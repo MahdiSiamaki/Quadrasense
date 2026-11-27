@@ -49,6 +49,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     anyOf: [Permission.AuditView],
   },
   {
+    to: '/settings/security',
+    label: 'Security',
+    description: 'The audit trail sealed and sent to the SIEM, backups, and what administrators were told.',
+    group: 'Oversight',
+    anyOf: [Permission.AuditView],
+  },
+  {
     to: '/settings/campaign-lists',
     label: 'Campaign lists',
     description: 'Lists of numbers for a campaign: why, who approved, who downloaded.',

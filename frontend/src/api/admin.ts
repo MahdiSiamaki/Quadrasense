@@ -494,6 +494,53 @@ export function useResendAuditTrail() {
   })
 }
 
+/** A notice to the administrators, sent or waiting (ADR-029). */
+export interface SecurityNotice {
+  id: number
+  kind: string
+  subject: string
+  body: string
+  raisedAt: string
+  sentAt: string | null
+  recipients: number
+  /** Why it has not reached anybody, while it has not. */
+  lastError: string | null
+}
+
+export interface BackupRun {
+  id: number
+  status: 'running' | 'ok' | 'failed'
+  startedAt: string
+  finishedAt: string | null
+  file: string | null
+  sizeBytes: number | null
+  sha256: string | null
+  error: string | null
+}
+
+export interface Backups {
+  runs: BackupRun[]
+  lastSuccessAt: string | null
+  overdue: boolean
+  overdueAfterHours: number
+}
+
+export function useSecurityNotices() {
+  return useQuery({
+    queryKey: ['security-notices'],
+    queryFn: ({ signal }) => api.get<SecurityNotice[]>('/api/v1/security/notices', undefined, signal),
+    staleTime: 30_000,
+  })
+}
+
+export function useBackups() {
+  return useQuery({
+    queryKey: ['backups'],
+    queryFn: ({ signal }) => api.get<Backups>('/api/v1/security/backups', undefined, signal),
+    staleTime: 60_000,
+  })
+}
+
 export function useAuditActions() {
   return useQuery({
     queryKey: ['audit-actions'],
