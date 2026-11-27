@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Sqm.Synthetic</RootNamespace>
+    <!--
+      Synthetic data for a test bed (MCI red line FR-NSM-204/00 1-3 row 2, ADR-031). Not part of any image:
+      it writes files a person uploads to a test copy through the Import Center, as a real delivery would be.
+    -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sqm.Ingestion.Tests" />
+  </ItemGroup>
+
+</Project>
