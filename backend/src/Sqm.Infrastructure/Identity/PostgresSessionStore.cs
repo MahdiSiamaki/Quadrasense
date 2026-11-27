@@ -26,6 +26,7 @@ public sealed class PostgresSessionStore : ISessionStore
     private readonly IdentityDataSource _db;
     private readonly SessionSettings _options;
     private readonly bool _twoStepAvailable;
+    private readonly bool _twoStepForEveryone;
     private readonly int _commandTimeout;
 
     /// <summary>Creates the store.</summary>
@@ -38,6 +39,7 @@ public sealed class PostgresSessionStore : ISessionStore
         _db = db;
         _options = auth.Value.Session;
         _twoStepAvailable = auth.Value.TwoStep.IsAvailable;
+        _twoStepForEveryone = auth.Value.TwoStep.RequiredForEveryone;
         _commandTimeout = postgres.Value.CommandTimeoutSeconds;
     }
 
@@ -115,9 +117,10 @@ public sealed class PostgresSessionStore : ISessionStore
                    s.idle_expires_at      AS IdleExpiresAt,
                    s.absolute_expires_at  AS AbsoluteExpiresAt,
                    ARRAY({IdentitySql.GrantedPermissionCodes("s.user_id")}) AS permissions,
-                   EXISTS (SELECT 1 FROM auth.user_role ur
-                           JOIN auth.role r ON r.id = ur.role_id
-                           WHERE ur.user_id = s.user_id AND r.two_step_required)
+                   (@everyone
+                    OR EXISTS (SELECT 1 FROM auth.user_role ur
+                               JOIN auth.role r ON r.id = ur.role_id
+                               WHERE ur.user_id = s.user_id AND r.two_step_required))
                    AND NOT EXISTS (SELECT 1 FROM auth.user_two_step t
                                    WHERE t.user_id = s.user_id AND t.confirmed_at IS NOT NULL)
                        AS MustSetUpTwoStep
@@ -128,7 +131,8 @@ public sealed class PostgresSessionStore : ISessionStore
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
 
         var row = await connection.QuerySingleOrDefaultAsync<ResolveRow>(
-            _db.Command(sql, new { hash = Sha256(token) }, ct)).ConfigureAwait(false);
+            _db.Command(sql, new { hash = Sha256(token), everyone = _twoStepForEveryone }, ct))
+            .ConfigureAwait(false);
 
         if (row is null)
         {

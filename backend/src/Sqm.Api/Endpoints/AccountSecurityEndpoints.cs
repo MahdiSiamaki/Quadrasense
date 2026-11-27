@@ -105,7 +105,8 @@ public static class AccountSecurityEndpoints
             (int)Math.Ceiling(auth.Recovery.CodeLifetime.TotalMinutes),
             // From this address only: the page does not know the name yet. A name's own failures ask
             // for the captcha on the first attempt that names it.
-            await captcha.RequiredAsync(CaptchaScope.Login, http, username: null, ct).ConfigureAwait(false));
+            await captcha.RequiredAsync(CaptchaScope.Login, http, username: null, ct).ConfigureAwait(false),
+            auth.TwoStep.RequiredForEveryone && twoStep.IsAvailable);
     }
 
     /// <summary>The refusal when a captcha was needed and not answered.</summary>
@@ -439,13 +440,15 @@ public static class AccountSecurityEndpoints
 /// <param name="RememberDays">How long "remember me" lasts.</param>
 /// <param name="CodeMinutes">How long a code works.</param>
 /// <param name="CaptchaRequired">Sign-ins from this address need the captcha now (ADR-026).</param>
+/// <param name="TwoStepRequiredForEveryone">Every account must set up an authenticator (ADR-027).</param>
 public sealed record SignInOptionsResponse(
     bool RecoverByEmail,
     bool RecoverBySms,
     bool TwoStepAvailable,
     int RememberDays,
     int CodeMinutes,
-    bool CaptchaRequired);
+    bool CaptchaRequired,
+    bool TwoStepRequiredForEveryone);
 
 /// <summary>A request for a recovery code; the captcha once five codes have failed (ADR-026).</summary>
 public sealed record RecoveryStartRequest(

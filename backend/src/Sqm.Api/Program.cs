@@ -368,6 +368,27 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+// An authenticator is demanded of every account (ADR-027), and it cannot be set up without the key
+// that protects its secrets. Started that way, the API would run with no second step while telling
+// everyone it had one, so outside Development it does not start; Development warns instead, because
+// a laptop's database is never given a key in source control.
+var twoStepOptions = app.Services.GetRequiredService<IOptions<AuthOptions>>().Value.TwoStep;
+if (twoStepOptions.RequiredForEveryone && !twoStepOptions.IsAvailable)
+{
+    const string missingKey =
+        "Auth:TwoStep:RequiredForEveryone is on and Auth:TwoStep:SecretKey is empty, so no account can "
+        + "set up the authenticator every account must have. Generate a key on the server "
+        + "(openssl rand -base64 32, SQM_TWO_STEP_KEY in deploy/compose/.env), or turn "
+        + "RequiredForEveryone off for a test copy.";
+
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(missingKey);
+    }
+
+    StartupLog.TwoStepKeyMissing(app.Logger, missingKey);
+}
+
 // ---------------------------------------------------------------- pipeline
 // Order matters: correlation ID first so every later log line and every error
 // response carries it.
@@ -440,3 +461,11 @@ await app.RunAsync().ConfigureAwait(false);
 
 /// <summary>Exposed so integration tests can spin up the real host.</summary>
 public partial class Program;
+
+/// <summary>What the host says about itself while it starts.</summary>
+internal static partial class StartupLog
+{
+    /// <summary>The authenticator is demanded and cannot be set up (Development only; elsewhere the API stops).</summary>
+    [LoggerMessage(EventId = 1010, Level = LogLevel.Warning, Message = "{Problem}")]
+    public static partial void TwoStepKeyMissing(ILogger logger, string problem);
+}

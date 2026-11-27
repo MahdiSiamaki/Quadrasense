@@ -224,6 +224,25 @@ public sealed partial class PostgresUserDirectory : IUserDirectory
         }
     }
 
+    /// <inheritdoc />
+    public async Task<int> CountAdministratorsAsync(CancellationToken ct)
+    {
+        // The effective set of each active account, the same rule the session resolves with:
+        // a deny beats any grant, a direct grant or any role grants.
+        var sql = $"""
+            SELECT count(*)::int
+            FROM auth.user_account u
+            WHERE u.is_active
+              AND @critical::text[] <@ ARRAY({IdentitySql.GrantedPermissionCodes("u.id")})
+            """;
+
+        await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
+
+        return await connection.ExecuteScalarAsync<int>(_db.Command(
+            sql, new { critical = Permissions.AdministrationCritical.ToArray() }, ct))
+            .ConfigureAwait(false);
+    }
+
     // =======================================================================
     // Shared loaders
     // =======================================================================

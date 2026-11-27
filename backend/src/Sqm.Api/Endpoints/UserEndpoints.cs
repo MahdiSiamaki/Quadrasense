@@ -23,6 +23,11 @@ public static class UserEndpoints
             .WithName("SearchUsers")
             .WithSummary("Users, filtered and paged.");
 
+        group.MapGet("/administrators", AdministratorsAsync)
+            .RequireAuthorization(Policy(Permissions.UserView))
+            .WithName("CountAdministrators")
+            .WithSummary("How many active accounts can manage users and roles: one is worth a warning.");
+
         group.MapGet("/{id:long}", GetAsync)
             .RequireAuthorization(Policy(Permissions.UserView))
             .WithName("GetUser")
@@ -113,6 +118,14 @@ public static class UserEndpoints
             pageSize is > 0 ? pageSize.Value : 25, order), ct).ConfigureAwait(false);
 
         return Results.Ok(result);
+    }
+
+    private static async Task<IResult> AdministratorsAsync(IUserDirectory users, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(users);
+
+        return Results.Ok(new AdministratorCount(
+            await users.CountAdministratorsAsync(ct).ConfigureAwait(false)));
     }
 
     private static async Task<IResult> GetAsync(long id, IUserDirectory users, CancellationToken ct)
@@ -447,6 +460,10 @@ public static class UserEndpoints
         detail: ex.Message,
         statusCode: StatusCodes.Status409Conflict);
 }
+
+/// <summary>Active accounts that can manage both users and roles.</summary>
+/// <param name="Count">Fewer than two is worth a warning (ADR-027).</param>
+public sealed record AdministratorCount(int Count);
 
 /// <summary>A new local account.</summary>
 public sealed record CreateUserRequest(

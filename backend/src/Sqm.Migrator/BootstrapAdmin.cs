@@ -100,7 +100,7 @@ internal static class BootstrapAdmin
             return 1;
         }
 
-        var password = ReadPassword();
+        var password = ReadPassword("SQM_BOOTSTRAP_PASSWORD");
         if (password is null)
         {
             Console.Error.WriteLine("no password supplied");
@@ -151,10 +151,10 @@ internal static class BootstrapAdmin
         }
     }
 
-    /// <summary>Reads the password from the environment, or from stdin without echoing it.</summary>
-    private static string? ReadPassword()
+    /// <summary>Reads a password from the environment, or from stdin without echoing it.</summary>
+    internal static string? ReadPassword(string variable)
     {
-        var fromEnvironment = Environment.GetEnvironmentVariable("SQM_BOOTSTRAP_PASSWORD");
+        var fromEnvironment = Environment.GetEnvironmentVariable(variable);
         if (!string.IsNullOrEmpty(fromEnvironment))
         {
             return fromEnvironment;

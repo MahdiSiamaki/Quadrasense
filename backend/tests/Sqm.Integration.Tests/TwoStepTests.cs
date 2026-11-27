@@ -84,7 +84,7 @@ public sealed class TwoStepTests : IClassFixture<IdentityFixture>, IAsyncLifetim
 
         Assert.Equal(LoginStatus.TwoStepRequired, outcome.Status);
 
-        var challenge = await _fixture.TwoStep.BeginChallengeAsync(account.Id, remember, Ct);
+        var challenge = await _fixture.TwoStep.BeginChallengeAsync(account.Id, remember, Context, Ct);
         return challenge.Ticket;
     }
 
@@ -305,6 +305,56 @@ public sealed class TwoStepTests : IClassFixture<IdentityFixture>, IAsyncLifetim
             ticket, CodeNow(account.Secret), Context, Ct);
 
         Assert.Equal(TwoStepResultStatus.ChallengeExpired, again.Status);
+    }
+
+    // ======================================================================= one address (ADR-027)
+
+    [Fact]
+    public async Task A_ticket_presented_from_another_address_is_void_and_audited()
+    {
+        SkipWithoutDatabase();
+        var account = await EnrolAsync();
+        var ticket = await PasswordStepAsync(account);
+        var elsewhere = new AuthenticationContext("10.20.30.40", "elsewhere", "test");
+
+        var stolen = await _fixture.TwoStep.CompleteChallengeAsync(
+            ticket, CodeNow(account.Secret), elsewhere, Ct);
+
+        Assert.Equal(TwoStepResultStatus.ChallengeExpired, stolen.Status);
+
+        // Void, not merely refused: from its own address, with the right code, it is gone too.
+        var owner = await _fixture.TwoStep.CompleteChallengeAsync(
+            ticket, CodeNow(account.Secret), Context, Ct);
+        Assert.Equal(TwoStepResultStatus.ChallengeExpired, owner.Status);
+
+        // No code was looked at, so the account lost no attempt and the code is still unused.
+        var user = await _fixture.Users.GetAsync(account.Id, Ct);
+        Assert.Equal(0, user!.FailedLoginCount);
+        var fresh = await _fixture.TwoStep.CompleteChallengeAsync(
+            await PasswordStepAsync(account), CodeNow(account.Secret), Context, Ct);
+        Assert.Equal(TwoStepResultStatus.Success, fresh.Status);
+
+        var reason = await _fixture.ScalarAsync<string>(
+            "SELECT detail->>'reason' || ' ' || host(source_ip) || ' ' || (detail->>'passwordFrom') "
+            + "FROM audit.event WHERE action = 'auth.login' AND actor_user_id = @id "
+            + "AND outcome = 'failure' ORDER BY id DESC LIMIT 1", ("id", account.Id));
+        Assert.Equal("second_step_from_another_address 10.20.30.40 127.0.0.1", reason);
+    }
+
+    [Fact]
+    public async Task Two_spellings_of_one_address_are_one_address()
+    {
+        SkipWithoutDatabase();
+        var account = await EnrolAsync();
+        var ticket = await PasswordStepAsync(account);
+
+        // How Kestrel reports an IPv4 client on a dual-stack socket.
+        var mapped = new AuthenticationContext("::ffff:127.0.0.1", "same machine", "test");
+
+        var result = await _fixture.TwoStep.CompleteChallengeAsync(
+            ticket, CodeNow(account.Secret), mapped, Ct);
+
+        Assert.Equal(TwoStepResultStatus.Success, result.Status);
     }
 
     [Fact]
@@ -545,6 +595,27 @@ public sealed class TwoStepTests : IClassFixture<IdentityFixture>, IAsyncLifetim
             id, CodeNow(DecodeBase32(setup!.Secret)), demanded.SessionId, Context, Ct);
 
         var after = await _fixture.Sessions.ResolveAsync(session.Token, Ct);
+        Assert.False(after!.User.MustSetUpTwoStep);
+    }
+
+    // ======================================================================= every account (ADR-027)
+
+    [Fact]
+    public async Task As_shipped_every_account_must_set_it_up_whatever_its_roles()
+    {
+        SkipWithoutDatabase();
+        var (id, _) = await CreateAsync();
+        var session = await _fixture.SessionsDemandingTwoStep.CreateAsync(id, null, null, false, Ct);
+
+        var demanded = await _fixture.SessionsDemandingTwoStep.ResolveAsync(session.Token, Ct);
+        Assert.True(demanded!.User.MustSetUpTwoStep);
+        Assert.True((await _fixture.TwoStepDemanded.GetStatusAsync(id, Ct)).Required);
+
+        var setup = await _fixture.TwoStepDemanded.BeginSetupAsync(id, Password, Context, Ct);
+        await _fixture.TwoStepDemanded.ConfirmSetupAsync(
+            id, CodeNow(DecodeBase32(setup!.Secret)), demanded.SessionId, Context, Ct);
+
+        var after = await _fixture.SessionsDemandingTwoStep.ResolveAsync(session.Token, Ct);
         Assert.False(after!.User.MustSetUpTwoStep);
     }
 

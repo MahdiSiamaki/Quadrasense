@@ -149,7 +149,7 @@ public static class AuthEndpoints
             await captcha.SucceededAsync(CaptchaScope.Login, username, ct).ConfigureAwait(false);
 
             var challenge = await twoStep
-                .BeginChallengeAsync(outcome.UserId!.Value, request.RememberMe, ct)
+                .BeginChallengeAsync(outcome.UserId!.Value, request.RememberMe, context, ct)
                 .ConfigureAwait(false);
 
             return Results.Json(

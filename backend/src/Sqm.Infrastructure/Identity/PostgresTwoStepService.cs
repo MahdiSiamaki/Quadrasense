@@ -64,19 +64,25 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
 
     /// <inheritdoc />
     public async Task<TwoStepChallenge> BeginChallengeAsync(
-        long userId, bool remember, CancellationToken ct)
+        long userId, bool remember, AuthenticationContext context, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(context);
+
         var ticket = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
             .TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
 
         var expires = await connection.ExecuteScalarAsync<DateTimeOffset>(_db.Command("""
-            INSERT INTO auth.sign_in_challenge (token_sha256, user_id, remember, expires_at)
-            VALUES (@hash, @userId, @remember, now() + @lifetime)
+            INSERT INTO auth.sign_in_challenge (token_sha256, user_id, remember, ip, expires_at)
+            VALUES (@hash, @userId, @remember, @ip::inet, now() + @lifetime)
             RETURNING expires_at
             """,
-            new { hash = Sha256(ticket), userId, remember, lifetime = _options.ChallengeLifetime },
+            new
+            {
+                hash = Sha256(ticket), userId, remember, ip = IdentitySql.NormaliseIp(context.Ip),
+                lifetime = _options.ChallengeLifetime,
+            },
             ct)).ConfigureAwait(false);
 
         return new TwoStepChallenge(ticket, expires);
@@ -93,14 +99,18 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
         var hash = Sha256(ticket);
 
         // The attempt is counted before the code is compared, in the statement that refuses too
-        // many, so guesses sent at the same moment cannot all see room for one more.
+        // many, so guesses sent at the same moment cannot all see room for one more. Whether it came
+        // from the ticket's own address is answered by the same statement, compared as inet so that
+        // two spellings of one address are one address.
         var challenge = await connection.QuerySingleOrDefaultAsync<ChallengeRow>(_db.Command("""
             UPDATE auth.sign_in_challenge
             SET attempts = attempts + 1
             WHERE token_sha256 = @hash AND expires_at > now() AND attempts < @max
-            RETURNING user_id AS UserId, remember AS Remember, attempts AS Attempts
+            RETURNING user_id AS UserId, remember AS Remember, attempts AS Attempts,
+                      (ip IS NOT DISTINCT FROM @ip::inet) AS SameAddress, host(ip) AS Address
             """,
-            new { hash, max = _options.MaxChallengeAttempts }, ct)).ConfigureAwait(false);
+            new { hash, max = _options.MaxChallengeAttempts, ip = IdentitySql.NormaliseIp(context.Ip) },
+            ct)).ConfigureAwait(false);
 
         if (challenge is null)
         {
@@ -108,6 +118,26 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
         }
 
         var account = await ReadAccountAsync(connection, challenge.UserId, ct).ConfigureAwait(false);
+
+        // From another address, the ticket has leaked: a proxy log, a page's memory. It is void, not
+        // merely refused - the person whose ticket it was enters the password again - and no code is
+        // looked at, so whoever holds it learns nothing and costs the account no attempt (ADR-027).
+        if (!challenge.SameAddress)
+        {
+            await DeleteChallengeAsync(connection, hash, ct).ConfigureAwait(false);
+
+            if (account is not null)
+            {
+                await AuditSignInAsync(connection, null, account, AuditOutcome.Failure, context,
+                    new Dictionary<string, object?>
+                    {
+                        ["reason"] = "second_step_from_another_address",
+                        ["passwordFrom"] = challenge.Address,
+                    }, ct).ConfigureAwait(false);
+            }
+
+            return new TwoStepResult(TwoStepResultStatus.ChallengeExpired);
+        }
 
         // Deactivated or turned off since the password step: nothing this ticket proved still holds.
         if (account is null || !account.IsActive || account.ConfirmedAt is null)
@@ -191,7 +221,7 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
 
         return new TwoStepStatus(
             IsAvailable, row.EnabledAt is not null, row.EnabledAt, row.RecoveryCodesLeft,
-            row.Required && IsAvailable);
+            (_options.RequiredForEveryone || row.Required) && IsAvailable);
     }
 
     /// <inheritdoc />
@@ -556,7 +586,8 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
 
     private static byte[] Sha256(string ticket) => SHA256.HashData(Encoding.UTF8.GetBytes(ticket));
 
-    private sealed record ChallengeRow(long UserId, bool Remember, short Attempts);
+    private sealed record ChallengeRow(
+        long UserId, bool Remember, short Attempts, bool SameAddress, string? Address);
 
     private sealed record StatusRow(DateTimeOffset? EnabledAt, int RecoveryCodesLeft, bool Required);
 

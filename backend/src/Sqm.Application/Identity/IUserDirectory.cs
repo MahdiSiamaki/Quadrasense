@@ -92,6 +92,17 @@ public interface IUserDirectory
     /// mutating transaction, where checking it is the only way it can be reliable.
     /// </remarks>
     Task<bool> AdministrationIsReachableAsync(CancellationToken ct);
+
+    /// <summary>
+    /// How many active accounts can manage both users and roles: every administration-critical
+    /// permission, held by one account.
+    /// </summary>
+    /// <remarks>
+    /// The guard keeps this from reaching zero by any change made in the application. One is the
+    /// state worth a warning: lose that account's password or authenticator, and only the
+    /// command-line reset on the server gets anybody back in (ADR-027).
+    /// </remarks>
+    Task<int> CountAdministratorsAsync(CancellationToken ct);
 }
 
 /// <summary>Thrown when a username is already in use.</summary>
