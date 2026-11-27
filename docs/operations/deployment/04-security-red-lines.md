@@ -37,7 +37,8 @@ Five rows below cannot be closed by engineering alone. They are repeated in `REA
    This is the largest architecture change in the list - see `03-mci-openshift.md`, "High
    availability".
 4. **Real data on test servers is forbidden** (§1-3): the security test bed must hold made-up data.
-   Quadrasense has no synthetic data set; one has to be built before the security review.
+   Built 2026-11-27 (ADR-031): `backend/src/Sqm.Synthetic` writes a TAC catalogue and daily change files
+   in the formats the import reads, every IMSI on ITU's test network.
 5. **Docker on a standalone server** (§1-1): a containerised system is to run on MCI's own container
    platform, not on Docker installed on a separate machine. Whether the department VM - stage 1 - is
    inside the scope of this form is a question for the owner and the department, not for code.
@@ -54,7 +55,7 @@ Five rows below cannot be closed by engineering alone. They are repeated in `REA
 | 2 | Application and database on separate servers; monitoring on its own server too | Stage 1 runs everything on one VM. On OpenShift each is its own pod | Stage 1: a known deviation for a test environment - confirm it is acceptable. Stage 2: ask the security office whether separate pods (with anti-affinity onto different nodes) satisfy "separate servers" | 1, 2 | decide |
 | 3 | Red Hat Enterprise Linux 8.10 / 9.x, licensed by MCI; anything else only with the security office's approval | The VM is Ubuntu 26.04. Container base images: Microsoft's .NET image (Ubuntu), postgres (Debian), nginx (Alpine), ClickHouse (Ubuntu). On OpenShift the nodes are Red Hat's | Ask whether the rule extends to container base images. If it does, Red Hat's UBI images exist for .NET and nginx - `01-container-images.md`, "Base images" | 1, 2 | decide |
 | 4 | Nothing out of vendor support | .NET 10 (LTS), PostgreSQL 17, nginx 1.28 (stable), Node 24 (LTS, build only), Ubuntu 26.04 (LTS) | **ClickHouse 25.8**: an LTS line, but ClickHouse supports only its most recent LTS lines - check its window before the review and plan the upgrade (a new image tag; the migrations are plain SQL) | 2 | partly |
-| 5 | Latest security patches on everything | Every image tag is pinned exactly, which makes a build reproducible and also means nothing updates itself | A patch routine: rebuild on base-image releases, scan images in CI (`03-…`, "CI/CD") | 2 | gap |
+| 5 | Latest security patches on everything | Every image tag is pinned exactly, which makes a build reproducible and also means nothing updates itself. **Every image of every release is scanned by Trivy in the department pipeline before it deploys** (ADR-031): a critical vulnerability with a fix stops the release; the scanner's database unreachable through Nexus is reported as *not scanned*, never as a pass. The patch routine - base-image tags moved forward monthly and when a scan finds a fixed critical - is in `01-container-images.md` | Nexus to proxy Trivy's database if it does not (`05-…`, request 9) | 1, 2 | met |
 | 6 | Software from legitimate providers with timely updates | Official images and packages only | - | - | met |
 | 7 | A containerised system runs on MCI's integrated container platform; Docker, Kubernetes or Rancher on separate physical or virtual servers is not allowed | Stage 1 is Docker on the department VM | Decision 5 above. Stage 2 is the platform itself | 1 | decide |
 | 8 | Ceph only via MCI's central Ceph | OpenShift's storage classes are the central Ceph | Request rbd / CephFS / S3 through the platform (`03-…`, "Storage") | 2 | met by design |
@@ -78,7 +79,7 @@ the Import Center in a browser.
 
 | # | Requirement | Quadrasense today | Action | Stage | |
 |---|---|---|---|---|---|
-| 1 | Administration panel deployed apart from the user panel; reachable only from the internal network or through PAM | One application: user, role and audit administration are pages of it, behind permissions (ADR-006). The whole system is internal-only | Either a second entry point for the administration API paths, reachable only from PAM's address range (nginx can split by path and source address with no code change), or the security office accepts in-app RBAC on an internal-only system | 2 | decide |
+| 1 | Administration panel deployed apart from the user panel; reachable only from the internal network or through PAM | One application: user, role and audit administration are pages of it, behind permissions (ADR-006), every administrative change audited and sealed (ADR-028). The whole system is internal-only | **Left to the security office, by the owner's decision of 2026-11-27**: the office is asked to accept in-app permissions on an internal-only system. If it does not, nginx can split the administration paths onto an entry point reachable only from PAM's range with no code change (ADR-031) | 2 | decided: ask the office |
 | 2 | No management protocols (SSH, RDP) between servers; manage through PAM or Ansible Tower | No SSH in any container. VM administration is the department's | - | 1 | met |
 | 3 | Files move between servers over web or web-service protocols, never over SSH/RDP | Uploads are HTTPS. **Moving images and data to the VM** is not yet decided | `02-…`, "Getting the software onto the VM" | 1 | decide |
 | 4 | Every web system behind WAF and IPS | Nothing of ours | Request it with the network access (stage 2); ask the department (stage 1) | 1, 2 | gap |
@@ -89,7 +90,7 @@ the Import Center in a browser.
 | # | Requirement | Quadrasense today | Action | Stage | |
 |---|---|---|---|---|---|
 | 1 | Evaluation on a test bed with the production architecture on minimal hardware; one test server per kind of server, two behind a load balancer if production has one | OpenShift's UAT namespace is that test bed | Deploy UAT from the same manifests as production (GitOps) | 2 | planned |
-| 2 | **Test-bed data is made up and sample-sized, never real** | **No synthetic data exists.** Every test so far used the real dump | Build a generator for operator-format daily files and a TAC file, with the shapes the pipeline depends on (dual-SIM pairs, the 15 September shift, invalid identifiers) | 2 | gap |
+| 2 | **Test-bed data is made up and sample-sized, never real** | `backend/src/Sqm.Synthetic` (ADR-031) writes a fictional TAC catalogue and daily change files, deterministic by seed: every IMSI on MCC 001 (ITU's test network), numbers from one block, both dual-SIM pairing schemes, SIM swaps, handset changes, leavers and joiners, the unknown-device IMEI and wrong-length IMEIs. Tests put every file through the import's own checks | Load it into the UAT namespace; the 15 September shift is not modelled | 2 | met |
 | 3 | The test bed goes to the security office before production; production must match what was approved | - | Production from the same commit and manifests as the approved UAT | 2 | planned |
 | 4 | No captcha, script, style or font loaded from outside MCI's data centres | Checked 2026-10-22: no external URL in `frontend/src` or `index.html`; the web image's Content-Security-Policy is `'self'` for everything | - | 1, 2 | met |
 
@@ -107,7 +108,7 @@ the Import Center in a browser.
 | 8 | Immutability: read-only root filesystem, only the capabilities needed | Read-only root, all capabilities dropped, verified for every container | - | 1, 2 | met |
 | 9 | Never run as root | Every container runs as an arbitrary UID in group 0, verified | - | 1, 2 | met |
 | 10 | CPU, memory and disk limits on every pod | CPU and memory limits on every container | Ephemeral-storage limits and a ResourceQuota on OpenShift | 1, 2 | partly |
-| 11 | Least privilege for people and services | PostgreSQL: the application role cannot alter the schema or rewrite the audit log (`db/operational/grants/003_…`). **ClickHouse: the application users have every privilege** - two secrets, one privilege set | GRANTs per user (`sqm_app`: SELECT plus the marts it writes), with a test that exercises every endpoint as that user | 2 | gap |
+| 11 | Least privilege for people and services | PostgreSQL: the application role cannot alter the schema or rewrite the audit log or its seals; the backup role reads and changes only its own record (`db/operational/grants`). **ClickHouse: a grant list per user** (ADR-031): the API reads `sqm` and writes only the active TAC version; the worker loads, folds and swaps tables in `sqm` and changes no table's shape; the migrator changes shapes in `sqm` only. Measured from the VM's own query log, completed from the code, and proved on a ClickHouse started from the deployed file: every statement kind as its user, the refusals refused, every API route answering as `sqm_app` | - | 1, 2 | met |
 
 ---
 
@@ -126,7 +127,7 @@ the Import Center in a browser.
 | 7 | Servers are not handed over with root | Running Docker on the VM needs root or the `docker` group, which is equivalent | `02-…`, "Access" | decide |
 | 8 | **HTTPS for every application, with a certificate from MCI's internal CA** | The web image serves TLS 1.2/1.3 when given a certificate; plain HTTP only redirects | Request the certificate. **Between services** (API to ClickHouse and PostgreSQL) traffic is plain inside the private network today - ask whether the rule extends to it; both stores support TLS | partly |
 | 9 | Systems talk through APIs, never to each other's databases | Nothing outside reads our stores; another system wanting the data gets an API | - | met |
-| 10 | No monitoring over SSH or WMI; use metrics, syslog or agents | Logs are JSON on stdout. No metrics endpoint | A Prometheus endpoint in the API and worker; ClickHouse has its own (`03-…`, "Monitoring") | partly |
+| 10 | No monitoring over SSH or WMI; use metrics, syslog or agents | Logs are JSON on stdout; every audit entry too, sealed. **`/metrics` in the Prometheus format on its own port (9464), never through nginx**, with alert rules in `deploy/monitoring` (ADR-029); the administrators are told by e-mail or SMS without any Prometheus | A ServiceMonitor on OpenShift; ClickHouse has its own metrics | met |
 
 ### §2-2 Network basics
 
@@ -157,8 +158,8 @@ the Import Center in a browser.
 
 | # | Requirement | Quadrasense today | Action | |
 |---|---|---|---|---|
-| 1 | Logs of every OS, application, database and service reach the SOC's collectors | Every container logs to stdout (the API and worker as JSON; nginx as JSON; ClickHouse once `logging.xml` stopped it writing files). The application's own audit trail is a PostgreSQL table | Platform log forwarding (stage 2, a ticket); an export of the audit table to the SOC - which events, in which format, is for the SOC to say | gap |
-| 2 | Backups of sensitive data and configuration, coordinated with the infrastructure team | None, beyond the originals kept forever (CLAUDE.md, retention) | `02-…`, "Backups"; `03-…`, "Backup" | gap |
+| 1 | Logs of every OS, application, database and service reach the SOC's collectors | Every container logs to stdout. **The audit trail goes to the SOC's syslog collector** (ADR-028): TLS by default, RFC 5424 or JSON, a cursor so nothing is lost, resend from any entry, the administrators told after 15 minutes down; each entry sealed into a tamper-evident chain and written to stdout as it is sealed | The collector's address and CA from the SOC (`SQM_SYSLOG_*`); platform log forwarding (stage 2) | partly: off until the SOC names a collector |
+| 2 | Backups of sensitive data and configuration, coordinated with the infrastructure team | **The operational PostgreSQL is backed up daily in the stack** (ADR-029): read back in full before it counts, SHA-256, the newest seven kept, overdue and failure alerts; a restore needs an administrator's current authenticator code. ClickHouse is rebuilt from the originals kept forever (CLAUDE.md, retention). The server's `.env` holds the keys and is kept apart from the database's backups | A copy of the backup volume off the server, with the infrastructure team | partly: the copy elsewhere is theirs |
 
 ### §2-5 APN, §3 Android, §4 iOS
 
