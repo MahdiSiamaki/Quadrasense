@@ -4,6 +4,7 @@ import { VueQueryPlugin } from '@tanstack/vue-query'
 import App from './App.vue'
 import { router } from './router'
 import { queryClient } from './lib/queryClient'
+import { watchActivity } from './api/activity'
 import './design-system/tokens.css'
 import './design-system/fonts.css'
 import './design-system/appearance.css'
@@ -16,5 +17,8 @@ app.use(router)
 // cache: the guard resolves the signed-in user before any component mounts, and every component
 // then reads that same answer instead of fetching it again.
 app.use(VueQueryPlugin, { queryClient })
+
+// What the person does decides whether a request keeps their session awake (ADR-027).
+watchActivity()
 
 app.mount('#app')

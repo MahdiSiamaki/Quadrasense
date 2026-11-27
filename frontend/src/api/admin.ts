@@ -171,6 +171,20 @@ export function useUsers(filters: MaybeRefOrGetter<UserFilters>) {
   })
 }
 
+/**
+ * How many active accounts can manage both users and roles. The guard keeps it above zero; one is
+ * worth a warning, because losing that account leaves only the command-line reset (ADR-027).
+ */
+export function useAdministratorCount(enabled: MaybeRefOrGetter<boolean> = true) {
+  return useQuery({
+    queryKey: ['users', 'administrators'],
+    queryFn: ({ signal }) =>
+      api.get<{ count: number }>('/api/v1/users/administrators', undefined, signal),
+    enabled: computed(() => toValue(enabled)),
+    staleTime: 60_000,
+  })
+}
+
 export function useUser(id: MaybeRefOrGetter<number | null>) {
   return useQuery({
     queryKey: ['user', computed(() => toValue(id))],

@@ -6,7 +6,7 @@ import Button from '@/design-system/Button.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import CreateUserDialog from './CreateUserDialog.vue'
-import { useRoles, useUsers, type UserFilters } from '@/api/admin'
+import { useAdministratorCount, useRoles, useUsers, type UserFilters } from '@/api/admin'
 import { useAuth, Permission } from '@/features/auth/useAuth'
 import { formatDateTime, formatFull, formatRelative } from '@/lib/format'
 
@@ -45,6 +45,14 @@ const filters = computed<UserFilters>(() => ({
 
 const users = useUsers(filters)
 
+// Fewer than two accounts that can manage users and roles: the guard stops the last one being
+// removed, but nothing in the application can help if that one person's password or phone is lost.
+const administrators = useAdministratorCount()
+const fewAdministrators = computed(() => {
+  const count = administrators.data.value?.count
+  return count !== undefined && count < 2 ? count : null
+})
+
 // Any change to what is being filtered puts the reader back on page 1. Without this, narrowing a
 // search while on page 4 shows an empty table and looks like "no results".
 watch([search, roleFilter, activeFilter, sort], () => {
@@ -72,6 +80,30 @@ const selectClass =
         </Button>
       </div>
     </header>
+
+    <div
+      v-if="fewAdministrators !== null"
+      class="rounded-[var(--radius-md)] border px-3 py-2 text-sm"
+      :style="{
+        borderColor: 'var(--c-warning)',
+        backgroundColor: 'var(--c-warning-subtle)',
+        color: 'var(--c-warning-text)',
+      }"
+      role="status"
+      data-testid="few-administrators"
+    >
+      <p class="font-medium">
+        {{
+          fewAdministrators === 1
+            ? 'Only one active account can manage users and roles.'
+            : 'No single active account can manage both users and roles.'
+        }}
+      </p>
+      <p class="mt-0.5">
+        If that person loses their password or authenticator, nobody here can let them back in: only
+        a reset from the server's command line can. Give a second person the Administrator role.
+      </p>
+    </div>
 
     <Card flush>
       <template #actions>

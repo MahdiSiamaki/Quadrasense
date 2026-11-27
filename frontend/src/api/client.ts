@@ -5,6 +5,8 @@
  * layer only needs to build a request, surface a useful error, and hand back JSON.
  */
 
+import { BACKGROUND_HEADER, isBackground } from './activity'
+
 const BASE = import.meta.env.VITE_API_BASE_URL ?? ''
 
 /**
@@ -146,6 +148,8 @@ async function send(path: string, init?: RequestInit, accept = 'application/json
         ? { 'Content-Type': 'application/json' }
         : {}),
       ...(csrf ? { [CSRF_HEADER]: csrf } : {}),
+      // Sent while nobody is there, so a poll never keeps the session from timing out (activity.ts).
+      ...(isBackground() ? { [BACKGROUND_HEADER]: '1' } : {}),
       ...init?.headers,
     },
   })

@@ -107,6 +107,8 @@ export interface SignInOptions {
   codeMinutes: number
   /** Sign-ins from this address need the captcha now (ADR-026). */
   captchaRequired: boolean
+  /** Every account must set up an authenticator, whatever its roles say (ADR-027). */
+  twoStepRequiredForEveryone: boolean
 }
 
 /** A channel, as the API's enum spells it in a body. */
