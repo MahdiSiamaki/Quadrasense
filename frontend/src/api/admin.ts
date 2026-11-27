@@ -430,6 +430,70 @@ export function useAuditLog(filters: MaybeRefOrGetter<AuditFilters>) {
   })
 }
 
+/** What the last walk of the audit chain found (ADR-028). */
+export interface AuditIntegrity {
+  status: 'intact' | 'broken' | 'unavailable' | 'unchecked'
+  checkedAt: string | null
+  sealed: number
+  /** Entries older than a minute with no seal yet. */
+  unsealed: number
+  /** Seals made under a key this server does not hold. */
+  unverifiable: number
+  firstBrokenSeq: number | null
+  problem: string | null
+}
+
+/** The SIEM export: where the trail goes, how far it has gone, whether sending fails. */
+export interface AuditExport {
+  enabled: boolean
+  target: string
+  sentThrough: number
+  sealedThrough: number
+  lastSuccessAt: string | null
+  failingSince: string | null
+  lastError: string | null
+  alertAfterMinutes: number
+}
+
+export function useAuditIntegrity() {
+  return useQuery({
+    queryKey: ['audit-integrity'],
+    queryFn: ({ signal }) => api.get<AuditIntegrity>('/api/v1/audit/integrity', undefined, signal),
+    staleTime: 60_000,
+  })
+}
+
+/** Walks the whole chain now. */
+export function useVerifyAuditIntegrity() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.post<AuditIntegrity>('/api/v1/audit/integrity/verify', {}),
+    onSuccess: (result) => client.setQueryData(['audit-integrity'], result),
+  })
+}
+
+export function useAuditExport(enabled: MaybeRefOrGetter<boolean> = true) {
+  return useQuery({
+    queryKey: ['audit-export'],
+    queryFn: ({ signal }) => api.get<AuditExport>('/api/v1/audit/export', undefined, signal),
+    enabled: computed(() => toValue(enabled)),
+    staleTime: 15_000,
+  })
+}
+
+/** Sends the trail to the SIEM again from an entry on. Administrators only. */
+export function useResendAuditTrail() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (fromSeq: number) =>
+      api.post<{ fromSeq: number }>('/api/v1/audit/export/resend', { fromSeq }),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ['audit-export'] })
+      client.invalidateQueries({ queryKey: ['audit'] })
+    },
+  })
+}
+
 export function useAuditActions() {
   return useQuery({
     queryKey: ['audit-actions'],
