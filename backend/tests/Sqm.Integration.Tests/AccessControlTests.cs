@@ -418,37 +418,32 @@ public sealed class AccessControlTests : IClassFixture<IdentityFixture>, IAsyncL
 
         var ct = TestContext.Current.CancellationToken;
 
-        // The guard is a property of the whole database, so this test asserts on the real state
-        // rather than constructing an isolated one: there IS an administrator, and the last one
-        // cannot be removed. Taking the real administrator's role away to prove it would be a
-        // test that breaks the development environment when it fails halfway.
+        // The guard is a property of the whole database, so this asserts on the real state: there IS
+        // an administrator.
         Assert.True(await _fixture.Users.AdministrationIsReachableAsync(ct));
 
-        var administrators = await _fixture.Users.SearchAsync(
-            new UserQuery(RoleCode: "administrator", IsActive: true, PageSize: 100), ct);
+        // And it is proved inside a transaction that is always rolled back, never by deactivating the
+        // real administrator. That is how this test used to prove it - once it had counted exactly one
+        // administrator. Another test created a second between the count and the attempt, the guard
+        // rightly let the deactivation through, and the development database's administrator was
+        // deactivated, with eleven sessions ended (2026-11-27). A test may not commit a change to an
+        // account it did not create.
+        await using var connection = new NpgsqlConnection(IdentityFixture.ConnectionString);
+        await connection.OpenAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
 
-        Assert.NotEmpty(administrators.Items);
-
-        if (administrators.Total > 1)
+        await using (var everyone = new NpgsqlCommand(
+            "UPDATE auth.user_account SET is_active = false WHERE is_active", connection, transaction))
         {
-            Assert.Skip("more than one administrator exists, so removing one proves nothing");
+            await everyone.ExecuteNonQueryAsync(ct);
         }
 
-        var last = administrators.Items[0];
-
         await Assert.ThrowsAsync<LastAdministratorException>(() =>
-            _fixture.Users.SetRolesAsync(
-                last.Id, ["viewer"], "tests", IdentityFixture.Context, ct));
+            Sqm.Infrastructure.Identity.IdentitySql.EnsureAdministrationReachableAsync(
+                connection, transaction, 30, ct));
 
-        await Assert.ThrowsAsync<LastAdministratorException>(() =>
-            _fixture.Users.SetActiveAsync(
-                last.Id, false, "test", "tests", IdentityFixture.Context, ct));
-
-        // And the transaction really did roll back - not merely reported a failure.
-        var reread = await _fixture.Users.GetAsync(last.Id, ct);
-        Assert.NotNull(reread);
-        Assert.True(reread.IsActive);
-        Assert.Contains(reread.Roles, r => r.Code == "administrator");
+        await transaction.RollbackAsync(ct);
+        Assert.True(await _fixture.Users.AdministrationIsReachableAsync(ct));
     }
 
     [Fact]
