@@ -27,11 +27,13 @@ public sealed class PostgresSessionStore : ISessionStore
     private readonly SessionSettings _options;
     private readonly bool _twoStepAvailable;
     private readonly bool _twoStepForEveryone;
+    private readonly ISignInPolicyStore _signInPolicy;
     private readonly int _commandTimeout;
 
     /// <summary>Creates the store.</summary>
     public PostgresSessionStore(
-        IdentityDataSource db, IOptions<AuthOptions> auth, IOptions<PostgresOptions> postgres)
+        IdentityDataSource db, IOptions<AuthOptions> auth, IOptions<PostgresOptions> postgres,
+        ISignInPolicyStore? signInPolicy = null)
     {
         ArgumentNullException.ThrowIfNull(auth);
         ArgumentNullException.ThrowIfNull(postgres);
@@ -40,6 +42,7 @@ public sealed class PostgresSessionStore : ISessionStore
         _options = auth.Value.Session;
         _twoStepAvailable = auth.Value.TwoStep.IsAvailable;
         _twoStepForEveryone = auth.Value.TwoStep.RequiredForEveryone;
+        _signInPolicy = signInPolicy ?? new FixedSignInPolicy(SignInPolicy.FromOptions(auth.Value));
         _commandTimeout = postgres.Value.CommandTimeoutSeconds;
     }
 
@@ -61,20 +64,26 @@ public sealed class PostgresSessionStore : ISessionStore
                       absolute_expires_at AS AbsoluteExpiresAt
             """;
 
+        // The policy as it is now (ADR-030), and "remember me" only while it is offered.
+        var policy = await _signInPolicy.GetAsync(ct).ConfigureAwait(false);
+        var remember = remembered && policy.Remembered is not null;
+
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
 
         var row = await connection.QuerySingleAsync<SessionRow>(_db.Command(sql, new
         {
             userId,
             hash = Sha256(token),
-            idle = remembered ? _options.RememberedLifetime : _options.IdleTimeout,
-            absolute = remembered ? _options.RememberedLifetime : _options.AbsoluteTimeout,
+            idle = remember ? policy.Remembered!.Value : policy.Idle,
+            absolute = remember ? policy.Remembered!.Value : policy.Absolute,
             ip = IdentitySql.NormaliseIp(ip),
             userAgent = IdentitySql.Truncate(userAgent, 512),
-            remembered,
+            remembered = remember,
         }, ct)).ConfigureAwait(false);
 
-        return new SessionCreation(row.Id, token, row.IdleExpiresAt, row.AbsoluteExpiresAt);
+        return new SessionCreation(
+            row.Id, token, row.IdleExpiresAt, row.AbsoluteExpiresAt, remember,
+            remember ? policy.Remembered!.Value : policy.Absolute);
     }
 
     /// <inheritdoc />
@@ -112,7 +121,10 @@ public sealed class PostgresSessionStore : ISessionStore
                    u.id                   AS UserId,
                    u.username             AS Username,
                    u.display_name         AS DisplayName,
-                   u.must_change_password AS MustChangePassword,
+                   (u.must_change_password
+                    OR (@maxAgeDays > 0
+                        AND u.password_updated_at < now() - make_interval(days => @maxAgeDays)))
+                                          AS MustChangePassword,
                    s.last_seen_at         AS LastSeenAt,
                    s.idle_expires_at      AS IdleExpiresAt,
                    s.absolute_expires_at  AS AbsoluteExpiresAt,
@@ -130,8 +142,12 @@ public sealed class PostgresSessionStore : ISessionStore
 
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
 
+        // A password older than the policy allows is a password to change, as one an administrator
+        // reset is: the same forced-change path, nothing written (ADR-030).
+        var maxAgeDays = (await _signInPolicy.GetAsync(ct).ConfigureAwait(false)).PasswordMaxAgeDays;
+
         var row = await connection.QuerySingleOrDefaultAsync<ResolveRow>(
-            _db.Command(sql, new { hash = Sha256(token), everyone = _twoStepForEveryone }, ct))
+            _db.Command(sql, new { hash = Sha256(token), everyone = _twoStepForEveryone, maxAgeDays }, ct))
             .ConfigureAwait(false);
 
         if (row is null)
@@ -168,13 +184,15 @@ public sealed class PostgresSessionStore : ISessionStore
               AND last_seen_at < now() - @touchInterval
             """;
 
+        var policy = await _signInPolicy.GetAsync(ct).ConfigureAwait(false);
+
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
 
         await connection.ExecuteAsync(_db.Command(sql, new
         {
             sessionId,
-            idle = _options.IdleTimeout,
-            remembered = _options.RememberedLifetime,
+            idle = policy.Idle,
+            remembered = policy.Remembered ?? policy.Absolute,
             touchInterval = _options.TouchInterval,
         }, ct)).ConfigureAwait(false);
     }

@@ -25,7 +25,7 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
     private readonly IPasswordHasher _hasher;
     private readonly IAccountOutbox _outbox;
     private readonly TwoStepOptions _options;
-    private readonly LockoutOptions _lockout;
+    private readonly ISignInPolicyStore _signInPolicy;
     private readonly SecretBox? _box;
     private readonly TimeProvider _clock;
     private readonly int _commandTimeout;
@@ -39,7 +39,8 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
         IOptions<AuthOptions> auth,
         IOptions<PostgresOptions> postgres,
         ILogger<PostgresTwoStepService> logger,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        ISignInPolicyStore? signInPolicy = null)
     {
         ArgumentNullException.ThrowIfNull(auth);
         ArgumentNullException.ThrowIfNull(postgres);
@@ -48,7 +49,7 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
         _hasher = hasher;
         _outbox = outbox;
         _options = auth.Value.TwoStep;
-        _lockout = auth.Value.Lockout;
+        _signInPolicy = signInPolicy ?? new FixedSignInPolicy(SignInPolicy.FromOptions(auth.Value));
         _box = SecretBox.FromConfiguration(_options.SecretKey);
         _clock = clock ?? TimeProvider.System;
         _commandTimeout = postgres.Value.CommandTimeoutSeconds;
@@ -157,7 +158,8 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
         if (method is null)
         {
             var failure = await IdentitySql.RecordFailedSignInAsync(
-                connection, null, account.Id, _lockout, _commandTimeout, ct).ConfigureAwait(false);
+                connection, null, account.Id, (await _signInPolicy.GetAsync(ct).ConfigureAwait(false)).Lockout,
+                _commandTimeout, ct).ConfigureAwait(false);
 
             await AuditSignInAsync(connection, null, account, AuditOutcome.Failure, context,
                 new Dictionary<string, object?>
@@ -435,7 +437,8 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
         if (!proved)
         {
             var failure = await IdentitySql.RecordFailedSignInAsync(
-                connection, null, account.Id, _lockout, _commandTimeout, ct).ConfigureAwait(false);
+                connection, null, account.Id, (await _signInPolicy.GetAsync(ct).ConfigureAwait(false)).Lockout,
+                _commandTimeout, ct).ConfigureAwait(false);
 
             await IdentitySql.WriteAuditAsync(connection, null, new AuditEntry(
                 ActorName: account.Username,

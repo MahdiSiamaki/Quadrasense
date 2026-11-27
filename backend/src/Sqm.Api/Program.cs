@@ -217,6 +217,8 @@ if (runWorkerInProcess)
 // ---------------------------------------------------------------- identity
 // One pool for every identity repository, rather than one per repository.
 builder.Services.AddSingleton<IdentityDataSource>();
+// The sign-in policy an administrator changes on the Security page, read by every path below (ADR-030).
+builder.Services.AddSingleton<ISignInPolicyStore, PostgresSignInPolicyStore>();
 builder.Services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
 builder.Services.AddSingleton<IPasswordAuthenticator, LocalPasswordAuthenticator>();
 builder.Services.AddSingleton<ISessionStore, PostgresSessionStore>();

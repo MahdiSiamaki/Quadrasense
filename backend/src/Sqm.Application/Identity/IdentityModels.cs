@@ -187,7 +187,9 @@ public sealed record SessionCreation(
     Guid SessionId,
     string Token,
     DateTimeOffset IdleExpiresAt,
-    DateTimeOffset AbsoluteExpiresAt);
+    DateTimeOffset AbsoluteExpiresAt,
+    bool Remembered = false,
+    TimeSpan Lifetime = default);
 
 /// <summary>A session resolved from a cookie, with its user already loaded.</summary>
 public sealed record ResolvedSession(

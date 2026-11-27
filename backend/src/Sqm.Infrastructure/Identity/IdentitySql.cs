@@ -291,6 +291,84 @@ internal static class IdentitySql
         }
     }
 
+    /// <summary>
+    /// Why a new password is refused as one used too recently, or <see langword="null"/> (ADR-030).
+    /// </summary>
+    /// <remarks>
+    /// The policy's history counts the current password and the ones before it, newest first. Each is
+    /// an Argon2id verification - a quarter of a second at most for twelve - paid only when a password
+    /// changes, and only while history is on.
+    /// </remarks>
+    public static async Task<string?> EarlierPasswordProblemAsync(
+        NpgsqlConnection connection,
+        IDbTransaction transaction,
+        IPasswordHasher hasher,
+        long userId,
+        string? currentHash,
+        string newPassword,
+        int history,
+        int commandTimeout,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(hasher);
+
+        if (history <= 0)
+        {
+            return null;
+        }
+
+        var problem = history == 1
+            ? "That is your current password. Choose a new one."
+            : string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $"That password is one of your last {history}. Choose one you have not used recently.");
+
+        if (currentHash is not null && hasher.Verify(newPassword, currentHash) != PasswordVerification.Failed)
+        {
+            return problem;
+        }
+
+        var earlier = await connection.QueryAsync<string>(new CommandDefinition("""
+            SELECT password_hash FROM auth.password_history
+            WHERE user_id = @userId ORDER BY retired_at DESC, id DESC LIMIT @take
+            """, new { userId, take = history - 1 }, transaction, commandTimeout, cancellationToken: ct))
+            .ConfigureAwait(false);
+
+        return earlier.Any(hash => hasher.Verify(newPassword, hash) != PasswordVerification.Failed)
+            ? problem
+            : null;
+    }
+
+    /// <summary>
+    /// Keeps the password being replaced, and no more than the policy's history needs (ADR-030).
+    /// </summary>
+    /// <remarks>Nothing is kept while history is off: an old hash kept for nothing is a gift to whoever steals it.</remarks>
+    public static async Task RecordPasswordHistoryAsync(
+        NpgsqlConnection connection,
+        IDbTransaction transaction,
+        long userId,
+        string? retiredHash,
+        int history,
+        int commandTimeout,
+        CancellationToken ct)
+    {
+        if (history <= 1 || retiredHash is null)
+        {
+            await connection.ExecuteAsync(new CommandDefinition(
+                "DELETE FROM auth.password_history WHERE user_id = @userId",
+                new { userId }, transaction, commandTimeout, cancellationToken: ct)).ConfigureAwait(false);
+            return;
+        }
+
+        await connection.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO auth.password_history (user_id, password_hash) VALUES (@userId, @retiredHash);
+            DELETE FROM auth.password_history
+            WHERE user_id = @userId
+              AND id NOT IN (SELECT id FROM auth.password_history WHERE user_id = @userId
+                             ORDER BY retired_at DESC, id DESC LIMIT @keep);
+            """, new { userId, retiredHash, keep = history - 1 }, transaction, commandTimeout, cancellationToken: ct))
+            .ConfigureAwait(false);
+    }
+
     /// <summary>Maps the enum to the value the CHECK constraint accepts.</summary>
     public static string ToDatabase(AuditCategory category) => category switch
     {

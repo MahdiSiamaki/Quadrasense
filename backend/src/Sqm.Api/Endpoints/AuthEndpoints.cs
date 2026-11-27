@@ -279,11 +279,12 @@ public static class AuthEndpoints
             // and the server enforces the real limit anyway. With it, exactly the session's own
             // lifetime, so the cookie ends with the session it names and with the CSRF cookie
             // beside it. A session cookie that outlives its CSRF cookie refuses the next sign-in.
-            MaxAge = remember ? options.RememberedLifetime : null,
+            // The session's own end, as the policy set it (ADR-030): "remember me" is honoured only while
+            // the policy offers it, and the store says whether it was.
+            MaxAge = session.Remembered ? session.Lifetime : null,
         });
 
-        CsrfMiddleware.IssueToken(
-            http, options, remember ? options.RememberedLifetime : options.AbsoluteTimeout);
+        CsrfMiddleware.IssueToken(http, options, session.Lifetime);
 
         var detail = await users.GetAsync(userId, ct).ConfigureAwait(false);
         var status = await twoStep.GetStatusAsync(userId, ct).ConfigureAwait(false);

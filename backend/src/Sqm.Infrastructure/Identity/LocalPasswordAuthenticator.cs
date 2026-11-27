@@ -38,7 +38,7 @@ public sealed partial class LocalPasswordAuthenticator : IPasswordAuthenticator
 
     private readonly IdentityDataSource _db;
     private readonly IPasswordHasher _hasher;
-    private readonly LockoutOptions _lockout;
+    private readonly ISignInPolicyStore _signInPolicy;
     private readonly int _commandTimeout;
     private readonly ILogger<LocalPasswordAuthenticator> _logger;
 
@@ -48,14 +48,15 @@ public sealed partial class LocalPasswordAuthenticator : IPasswordAuthenticator
         IPasswordHasher hasher,
         IOptions<AuthOptions> auth,
         IOptions<PostgresOptions> postgres,
-        ILogger<LocalPasswordAuthenticator> logger)
+        ILogger<LocalPasswordAuthenticator> logger,
+        ISignInPolicyStore? signInPolicy = null)
     {
         ArgumentNullException.ThrowIfNull(auth);
         ArgumentNullException.ThrowIfNull(postgres);
 
         _db = db;
         _hasher = hasher;
-        _lockout = auth.Value.Lockout;
+        _signInPolicy = signInPolicy ?? new FixedSignInPolicy(SignInPolicy.FromOptions(auth.Value));
         _commandTimeout = postgres.Value.CommandTimeoutSeconds;
         _logger = logger;
     }
@@ -103,7 +104,8 @@ public sealed partial class LocalPasswordAuthenticator : IPasswordAuthenticator
         if (verification == PasswordVerification.Failed)
         {
             var failures = await IdentitySql.RecordFailedSignInAsync(
-                connection, null, account.Id, _lockout, _commandTimeout, ct).ConfigureAwait(false);
+                connection, null, account.Id, (await _signInPolicy.GetAsync(ct).ConfigureAwait(false)).Lockout,
+                _commandTimeout, ct).ConfigureAwait(false);
 
             await AuditAsync(connection, account.Id, account.Username, "auth.login",
                 AuditOutcome.Failure, context, new Dictionary<string, object?>

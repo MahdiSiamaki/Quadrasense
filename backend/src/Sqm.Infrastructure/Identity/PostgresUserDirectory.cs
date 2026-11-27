@@ -29,6 +29,7 @@ public sealed partial class PostgresUserDirectory : IUserDirectory
     private readonly IdentityDataSource _db;
     private readonly IPasswordHasher _hasher;
     private readonly PasswordPolicyOptions _policy;
+    private readonly ISignInPolicyStore _signInPolicy;
     private readonly string _defaultCountryCode;
     private readonly int _commandTimeout;
     private readonly ILogger<PostgresUserDirectory> _logger;
@@ -39,7 +40,8 @@ public sealed partial class PostgresUserDirectory : IUserDirectory
         IPasswordHasher hasher,
         IOptions<AuthOptions> auth,
         IOptions<PostgresOptions> postgres,
-        ILogger<PostgresUserDirectory> logger)
+        ILogger<PostgresUserDirectory> logger,
+        ISignInPolicyStore? signInPolicy = null)
     {
         ArgumentNullException.ThrowIfNull(auth);
         ArgumentNullException.ThrowIfNull(postgres);
@@ -47,6 +49,7 @@ public sealed partial class PostgresUserDirectory : IUserDirectory
         _db = db;
         _hasher = hasher;
         _policy = auth.Value.Policy;
+        _signInPolicy = signInPolicy ?? new FixedSignInPolicy(SignInPolicy.FromOptions(auth.Value));
         _defaultCountryCode = auth.Value.Recovery.DefaultCountryCode;
         _commandTimeout = postgres.Value.CommandTimeoutSeconds;
         _logger = logger;
@@ -145,7 +148,10 @@ public sealed partial class PostgresUserDirectory : IUserDirectory
         var sql = $"""
             SELECT u.id, u.username, u.display_name AS DisplayName, u.email, u.job_title AS JobTitle,
                    u.phone, u.provider, u.is_active AS IsActive,
-                   u.must_change_password AS MustChangePassword,
+                   (u.must_change_password
+                    OR (@maxAgeDays > 0
+                        AND u.password_updated_at < now() - make_interval(days => @maxAgeDays)))
+                        AS MustChangePassword,
                    u.last_login_at AS LastLoginAt, u.previous_login_at AS PreviousLoginAt,
                    host(u.last_login_ip) AS LastLoginIp,
                    u.failed_login_count AS FailedLoginCount, u.locked_until AS LockedUntil,
@@ -168,8 +174,10 @@ public sealed partial class PostgresUserDirectory : IUserDirectory
 
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
 
+        var maxAgeDays = (await _signInPolicy.GetAsync(ct).ConfigureAwait(false)).PasswordMaxAgeDays;
+
         var row = await connection.QuerySingleOrDefaultAsync<DetailRow>(
-            _db.Command(sql, new { key }, ct)).ConfigureAwait(false);
+            _db.Command(sql, new { key, maxAgeDays }, ct)).ConfigureAwait(false);
 
         if (row is null)
         {

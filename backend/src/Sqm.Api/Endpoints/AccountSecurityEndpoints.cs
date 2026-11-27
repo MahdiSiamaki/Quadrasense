@@ -92,16 +92,19 @@ public static class AccountSecurityEndpoints
 
     private static async Task<SignInOptionsResponse> SignInOptions(
         HttpContext http, IContactDelivery delivery, ITwoStepService twoStep, CaptchaGate captcha,
-        IOptions<AuthOptions> authOptions, CancellationToken ct)
+        ISignInPolicyStore signInPolicy, IOptions<AuthOptions> authOptions, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(captcha);
+        ArgumentNullException.ThrowIfNull(signInPolicy);
         var auth = authOptions.Value;
+        var policy = await signInPolicy.GetAsync(ct).ConfigureAwait(false);
 
         return new SignInOptionsResponse(
             delivery.IsAvailable(ContactChannel.Email),
             delivery.IsAvailable(ContactChannel.Sms),
             twoStep.IsAvailable,
-            (int)Math.Ceiling(auth.Session.RememberedLifetime.TotalDays),
+            // 0 when the policy does not offer "remember me": the page then hides it (ADR-030).
+            policy.RememberDays,
             (int)Math.Ceiling(auth.Recovery.CodeLifetime.TotalMinutes),
             // From this address only: the page does not know the name yet. A name's own failures ask
             // for the captcha on the first attempt that names it.

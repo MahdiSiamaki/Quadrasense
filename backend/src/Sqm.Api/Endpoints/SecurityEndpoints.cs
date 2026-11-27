@@ -26,7 +26,44 @@ public static class SecurityEndpoints
             .WithName("Backups")
             .WithSummary("The database's recent backups, and whether one is overdue.");
 
+        // The sign-in policy (ADR-030): read with the audit log, changed by an administrator.
+        group.MapGet("/policy", PolicyAsync)
+            .WithName("SignInPolicy")
+            .WithSummary("How long sessions last, when an account locks, what a password must be.");
+
+        group.MapPut("/policy", UpdatePolicyAsync)
+            .RequireAuthorization(PermissionPolicyProvider.Prefix + Permissions.SystemAdmin)
+            .WithName("UpdateSignInPolicy")
+            .WithSummary("Changes the sign-in policy; audited with what it was and what it became.");
+
         return app;
+    }
+
+    private static async Task<IResult> PolicyAsync(ISignInPolicyStore policy, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        return Results.Ok(await policy.GetAsync(ct).ConfigureAwait(false));
+    }
+
+    private static async Task<IResult> UpdatePolicyAsync(
+        SignInPolicyRequest request, HttpContext http, ISignInPolicyStore policy, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(policy);
+
+        var wanted = new SignInPolicy(
+            request.SessionHours, request.IdleMinutes, request.RememberDays, request.LockoutAttempts,
+            request.LockoutFirstMinutes, request.LockoutLongestMinutes, request.PasswordMinLength,
+            request.PasswordMaxAgeDays, request.PasswordHistory);
+
+        var problems = wanted.Problems();
+        if (problems.Count > 0)
+        {
+            return Results.ValidationProblem(problems);
+        }
+
+        return Results.Ok(await policy.UpdateAsync(
+            wanted, CurrentUser.Require(http).Username, CurrentUser.Context(http), ct).ConfigureAwait(false));
     }
 
     private static async Task<IResult> NoticesAsync(ISecurityNoticeStore store, CancellationToken ct)
@@ -61,3 +98,15 @@ public static class SecurityEndpoints
 /// <param name="OverdueAfterHours">How long without one is overdue.</param>
 public sealed record BackupsResponse(
     IReadOnlyList<BackupRun> Runs, DateTimeOffset? LastSuccessAt, bool Overdue, int OverdueAfterHours);
+
+/// <summary>A new sign-in policy: every knob, each in its range (<see cref="SignInPolicy.Problems"/>).</summary>
+public sealed record SignInPolicyRequest(
+    int SessionHours,
+    int IdleMinutes,
+    int RememberDays,
+    int LockoutAttempts,
+    int LockoutFirstMinutes,
+    int LockoutLongestMinutes,
+    int PasswordMinLength,
+    int PasswordMaxAgeDays,
+    int PasswordHistory);

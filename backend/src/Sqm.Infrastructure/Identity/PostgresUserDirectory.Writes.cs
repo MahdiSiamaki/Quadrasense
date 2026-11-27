@@ -30,7 +30,8 @@ public sealed partial class PostgresUserDirectory
         ArgumentNullException.ThrowIfNull(context);
 
         var problem = PasswordPolicy.Validate(
-            initialPassword, _policy, user.Username, user.DisplayName);
+            initialPassword, (await _signInPolicy.GetAsync(ct).ConfigureAwait(false)).Password(_policy),
+            user.Username, user.DisplayName);
 
         if (problem is not null)
         {
@@ -371,8 +372,8 @@ public sealed partial class PostgresUserDirectory
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
 
-        var target = await connection.QuerySingleOrDefaultAsync<NameRow>(_db.Command(
-            "SELECT username AS Username, display_name AS DisplayName "
+        var target = await connection.QuerySingleOrDefaultAsync<PasswordRow>(_db.Command(
+            "SELECT username AS Username, display_name AS DisplayName, password_hash AS PasswordHash "
             + "FROM auth.user_account WHERE id = @userId FOR UPDATE",
             new { userId }, ct, transaction)).ConfigureAwait(false);
 
@@ -382,14 +383,21 @@ public sealed partial class PostgresUserDirectory
             return false;
         }
 
+        var policy = await _signInPolicy.GetAsync(ct).ConfigureAwait(false);
         var problem = PasswordPolicy.Validate(
-            newPassword, _policy, target.Username, target.DisplayName);
+            newPassword, policy.Password(_policy), target.Username, target.DisplayName);
 
         if (problem is not null)
         {
             await transaction.RollbackAsync(ct).ConfigureAwait(false);
             throw new PasswordPolicyException(problem);
         }
+
+        // Not checked against history: this is a temporary password the person changes at once. The
+        // one it replaces is kept, so they cannot change back to it.
+        await IdentitySql.RecordPasswordHistoryAsync(
+            connection, transaction, userId, target.PasswordHash, policy.PasswordHistory, _commandTimeout, ct)
+            .ConfigureAwait(false);
 
         const string sql = """
             UPDATE auth.user_account
@@ -462,12 +470,21 @@ public sealed partial class PostgresUserDirectory
             return false;
         }
 
-        var problem = PasswordPolicy.Validate(newPassword, _policy, row.Username, row.DisplayName);
+        var policy = await _signInPolicy.GetAsync(ct).ConfigureAwait(false);
+        var problem = PasswordPolicy.Validate(newPassword, policy.Password(_policy), row.Username, row.DisplayName)
+            ?? await IdentitySql.EarlierPasswordProblemAsync(
+                connection, transaction, _hasher, userId, row.PasswordHash, newPassword, policy.PasswordHistory,
+                _commandTimeout, ct).ConfigureAwait(false);
+
         if (problem is not null)
         {
             await transaction.RollbackAsync(ct).ConfigureAwait(false);
             throw new PasswordPolicyException(problem);
         }
+
+        await IdentitySql.RecordPasswordHistoryAsync(
+            connection, transaction, userId, row.PasswordHash, policy.PasswordHistory, _commandTimeout, ct)
+            .ConfigureAwait(false);
 
         const string sql = """
             UPDATE auth.user_account

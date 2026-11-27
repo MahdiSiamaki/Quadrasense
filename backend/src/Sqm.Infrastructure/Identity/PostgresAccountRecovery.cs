@@ -33,6 +33,7 @@ public sealed partial class PostgresAccountRecovery : IAccountRecovery
     private readonly OneTimeCodes _codes;
     private readonly RecoveryOptions _options;
     private readonly PasswordPolicyOptions _policy;
+    private readonly ISignInPolicyStore _signInPolicy;
     private readonly int _commandTimeout;
     private readonly ILogger<PostgresAccountRecovery> _logger;
 
@@ -44,7 +45,8 @@ public sealed partial class PostgresAccountRecovery : IAccountRecovery
         IAccountOutbox outbox,
         IOptions<AuthOptions> auth,
         IOptions<PostgresOptions> postgres,
-        ILogger<PostgresAccountRecovery> logger)
+        ILogger<PostgresAccountRecovery> logger,
+        ISignInPolicyStore? signInPolicy = null)
     {
         ArgumentNullException.ThrowIfNull(auth);
         ArgumentNullException.ThrowIfNull(postgres);
@@ -55,6 +57,7 @@ public sealed partial class PostgresAccountRecovery : IAccountRecovery
         _outbox = outbox;
         _options = auth.Value.Recovery;
         _policy = auth.Value.Policy;
+        _signInPolicy = signInPolicy ?? new FixedSignInPolicy(SignInPolicy.FromOptions(auth.Value));
         _codes = new OneTimeCodes(db, hasher, _options);
         _commandTimeout = postgres.Value.CommandTimeoutSeconds;
         _logger = logger;
@@ -170,7 +173,8 @@ public sealed partial class PostgresAccountRecovery : IAccountRecovery
 
         // The rules that need no account, before anything else: a password too short tells the
         // person so without spending an attempt, and it says nothing about any account.
-        var problem = PasswordPolicy.Validate(newPassword, _policy, null, null);
+        var policy = await _signInPolicy.GetAsync(ct).ConfigureAwait(false);
+        var problem = PasswordPolicy.Validate(newPassword, policy.Password(_policy), null, null);
         if (problem is not null)
         {
             throw new PasswordPolicyException(problem);
@@ -196,7 +200,7 @@ public sealed partial class PostgresAccountRecovery : IAccountRecovery
         // A right code and a password with the owner's name in it. Whoever holds the code holds
         // the contact, so telling them this reveals nothing, and the code stays usable.
         problem = PasswordPolicy.Validate(
-            newPassword, _policy, account!.Username, account.DisplayName);
+            newPassword, policy.Password(_policy), account!.Username, account.DisplayName);
         if (problem is not null)
         {
             throw new PasswordPolicyException(problem);
@@ -205,11 +209,30 @@ public sealed partial class PostgresAccountRecovery : IAccountRecovery
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
 
+        // An earlier password is refused before the code is spent, so the person tries another with it.
+        var current = await connection.ExecuteScalarAsync<string?>(_db.Command(
+            "SELECT password_hash FROM auth.user_account WHERE id = @id FOR UPDATE",
+            new { id = account.Id }, ct, transaction)).ConfigureAwait(false);
+
+        var earlier = await IdentitySql.EarlierPasswordProblemAsync(
+            connection, transaction, _hasher, account.Id, current, newPassword, policy.PasswordHistory,
+            _commandTimeout, ct).ConfigureAwait(false);
+
+        if (earlier is not null)
+        {
+            await transaction.RollbackAsync(ct).ConfigureAwait(false);
+            throw new PasswordPolicyException(earlier);
+        }
+
         if (!await _codes.ConsumeAsync(connection, transaction, live!.Id, ct).ConfigureAwait(false))
         {
             await transaction.RollbackAsync(ct).ConfigureAwait(false);
             return false;
         }
+
+        await IdentitySql.RecordPasswordHistoryAsync(
+            connection, transaction, account.Id, current, policy.PasswordHistory, _commandTimeout, ct)
+            .ConfigureAwait(false);
 
         const string sql = """
             UPDATE auth.user_account
