@@ -112,11 +112,12 @@ left out of every count.
 #### Identity and audit
 
 Local sign-in, server-side sessions, permission-based RBAC, and an audit trail PostgreSQL itself keeps
-append-only. A test enumerates the router to prove no endpoint escapes a permission. After three failed
-sign-ins, a Persian captcha drawn on the server, as MCI's red line asks: five typefaces, twelve patterns,
-an on-screen keyboard - and off-the-shelf OCR read none of 300.
+append-only - each entry sealed into a keyed hash chain that shows any edit, deletion or reordering, and
+sent to the SOC's syslog collector. A test enumerates the router to prove no endpoint escapes a
+permission. After three failed sign-ins, a Persian captcha drawn on the server, as MCI's red line asks:
+five typefaces, twelve patterns, an on-screen keyboard - and off-the-shelf OCR read none of 300.
 
-[Identity and access](docs/architecture/12-identity-and-access.md) · [ADR-006](docs/adr/ADR-006-authentication-and-access-control.md) · [ADR-026](docs/adr/ADR-026-persian-captcha.md)
+[Identity and access](docs/architecture/12-identity-and-access.md) · [ADR-006](docs/adr/ADR-006-authentication-and-access-control.md) · [ADR-026](docs/adr/ADR-026-persian-captcha.md) · [ADR-028](docs/adr/ADR-028-tamper-evident-audit-trail.md)
 
 </td>
 </tr>
@@ -126,10 +127,12 @@ an on-screen keyboard - and off-the-shelf OCR read none of 300.
 #### Getting back in
 
 Password recovery by a code to an email address or phone number proved beforehand, which cannot be
-used to find out whether an account exists. Two-step sign-in with an authenticator app, which a role
-can demand. Remember me, and every device signed in, with a way to end them.
+used to find out whether an account exists. An authenticator app is every account's second step, from
+the address that gave the password. Remember me, and every device signed in, with a way to end them.
+Lockout, session lengths, password history and expiry are a policy the administrators set on the
+Security page.
 
-[Identity and access](docs/architecture/12-identity-and-access.md) · [ADR-022](docs/adr/ADR-022-account-recovery-and-two-step.md)
+[Identity and access](docs/architecture/12-identity-and-access.md) · [ADR-022](docs/adr/ADR-022-account-recovery-and-two-step.md) · [ADR-027](docs/adr/ADR-027-sign-in-hardening.md) · [ADR-030](docs/adr/ADR-030-sign-in-policy-and-client-limits.md)
 
 </td>
 <td valign="top">
@@ -158,6 +161,24 @@ lookup by number at a median of 194 ms. Its reference is in the product, under H
 running server generates - so it is the API as it runs - beside guides to importing files and reading the figures.
 
 [Catalogue](docs/integration/PI-API-CATALOG.md) · [Integration matrix](docs/integration/PI-INTEGRATION-MATRIX.md) · [Architecture](docs/integration/PI-API-ARCHITECTURE.md) · [ADR-024](docs/adr/ADR-024-integration-api.md)
+
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
+#### Held to MCI's security red lines
+
+The administrators are told by e-mail or SMS when something needs them - the audit chain broken, the SIEM
+unreachable, a backup failed or overdue, sign-in failures piling up, a client's secret about to expire - and
+Prometheus reads metrics from a port nginx never serves. The operational database is backed up every night
+inside the stack and read back in full before the backup counts; a restore asks for an administrator's
+current authenticator code. Each ClickHouse user holds only what it was measured to use in 30 days of the
+server's query log - 2.5 million statements - proved on a server started from the deployed file. Every image
+is scanned before it deploys, and a critical vulnerability with a fix stops the release. A test bed gets a
+synthetic estate on ITU's test network, never a real subscriber.
+
+[Red lines](docs/operations/deployment/04-security-red-lines.md) · [ADR-029](docs/adr/ADR-029-operations-metrics-notices-backups.md) · [ADR-031](docs/adr/ADR-031-red-line-platform-gaps.md)
 
 </td>
 </tr>
@@ -311,7 +332,8 @@ grants as jobs that run on every start and do nothing when nothing changed.
    deleted: `main` is the only branch that lasts.
 2. **Pushed to the department's GitLab.** Over HTTPS from the development machine after each merge. The
    red lines let developers push and servers only pull, so no server pushes to another.
-3. **The push deploys.** The pipeline tests, builds the four images with kaniko and deploys them to the VM.
+3. **The push deploys.** The pipeline tests, builds the four images with kaniko, scans each with Trivy and
+   deploys them to the VM.
    `deploy/compose/update.sh` remains the way to do it by hand.
 
 [`docs/operations/deployment/`](docs/operations/deployment/) has the rest. The MCI documents behind it are
@@ -377,6 +399,12 @@ chosen because of that is [listed](docs/operations/dedicated-hardware.md), to re
 | [ADR-023](docs/adr/ADR-023-appearance-settings.md) | Each person's look: settings as tokens, steps not free values, one contract with the API, on every page and chart | Accepted |
 | [ADR-024](docs/adr/ADR-024-integration-api.md) | The estate's systems reach PI through an integration API: OAuth 2.0 client credentials issued by PI, scopes, a pulled event feed, declared events in | Accepted |
 | [ADR-025](docs/adr/ADR-025-packed-files-and-file-dates.md) | A file may arrive packed as GZ, ZIP or RAR and is stored as the file inside; every file has a date settled by its name, its archive's, or a person | Accepted |
+| [ADR-026](docs/adr/ADR-026-persian-captcha.md) | A Persian captcha drawn on the server after three failed sign-ins or five failed recovery codes, as MCI's red line asks | Accepted |
+| [ADR-027](docs/adr/ADR-027-sign-in-hardening.md) | An authenticator for every account, the second step from the address that gave the password, and a break-glass reset on the server | Accepted |
+| [ADR-028](docs/adr/ADR-028-tamper-evident-audit-trail.md) | The audit trail sealed into a keyed hash chain, written to stdout and sent to the SOC's syslog collector | Accepted |
+| [ADR-029](docs/adr/ADR-029-operations-metrics-notices-backups.md) | Metrics on a port of their own, security notices to the administrators, nightly backups read back before they count | Accepted |
+| [ADR-030](docs/adr/ADR-030-sign-in-policy-and-client-limits.md) | A sign-in policy the administrators set; API clients held to their own addresses and a secret that expires | Accepted |
+| [ADR-031](docs/adr/ADR-031-red-line-platform-gaps.md) | A ClickHouse grant list per user, every image scanned before it deploys, synthetic data for test beds | Accepted |
 
 Every one of these was decided against measurement on the real dataset, not on reputation. Where a claim
 appears in these documents, the number behind it is there too.

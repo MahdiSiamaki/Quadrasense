@@ -160,7 +160,9 @@ with `SQM_TAG` set in `.env`.
 ```bash
 cd /opt/quadrasense/repo/deploy/compose       # the checkout and its links (section 3)
 cp .env.example /opt/quadrasense/config/.env && chmod 640 /opt/quadrasense/config/.env
-# fill in: five passwords (openssl rand -hex 24), SQM_PUBLIC_ORIGIN. SQM_TAG is set by update.sh.
+# fill in, generated here and never typed into a chat or a ticket: six passwords (openssl rand -hex 24),
+# the two-step key (openssl rand -base64 32), SQM_PUBLIC_ORIGIN. SQM_TAG is set by update.sh.
+# Keep a copy of this .env apart from the database's backups: the key opens every authenticator.
 mkdir /opt/quadrasense/config/tls
 cp /path/to/tls.crt /path/to/tls.key /opt/quadrasense/config/tls/
 chmod 644 /opt/quadrasense/config/tls/*       # the containers' UID reads them through the bind mount;
@@ -268,17 +270,42 @@ It counts the file's rows first and refuses any file that does not hold exactly 
 
 ### Backups
 
-There are none until this is done, and the data disk is one disk.
+The operational database is backed up in the stack since ADR-029. Everything else still needs a copy
+off the VM, and the data disk is one disk.
 
 | What | How | Where to |
 |---|---|---|
-| PostgreSQL | nightly `docker compose exec -T postgres pg_dump -U sqm -Fc sqm > sqm-$(date +%F).dump` | off the VM |
-| ClickHouse | `BACKUP DATABASE sqm TO Disk('backups', ...)` after adding a backup disk to the config; or an LVM snapshot of the data volume with ClickHouse stopped | off the VM |
+| PostgreSQL | **The `backup` service** (ADR-029): nightly at `SQM_BACKUP_AT` (23:00 UTC), and at start when the last good one is a day old; each read back in full before it counts, with its SHA-256 beside it; the newest `SQM_BACKUP_KEEP` (7) kept in the `postgres-backups` volume. The Security page and `/metrics` show the last good one; the administrators are told when one fails or none is newer than 26 hours | the volume is on the data disk: a copy elsewhere is the infrastructure team's (red lines §2-4 row 2) |
+| ClickHouse | `BACKUP DATABASE sqm TO Disk('backups', ...)` after adding a backup disk to the config; or an LVM snapshot of the data volume with ClickHouse stopped. Every table is also rebuilt from the originals and the pipeline | off the VM |
 | Originals | they are the backup of everything else - so they need one of their own | off the VM |
-| `.env`, `tls/` | with the department's secret handling | not in Git |
+| `.env`, `tls/` | with the department's secret handling, **never beside the database's backups**: `.env` holds the key that opens every authenticator and seals the audit trail | not in Git |
 
 "Off the VM" needs a place: a NAS, a backup server, the department's backup system. That is a
 question for the department (README, "Decisions needed").
+
+**A restore needs an administrator's current authenticator code** (ADR-029). From
+`/opt/quadrasense/current/deploy/compose`:
+
+```bash
+docker compose stop api worker backup
+docker compose run --rm migrate dotnet Sqm.Migrator.dll --authorise-restore --username <admin> --file <dump>
+docker compose --profile restore run --rm restore <dump>     # asks for the token the line above printed
+docker compose up -d                                         # newer migrations, then the application
+```
+
+The token works once, for that file, for ten minutes. The restore checks the file against its SHA-256,
+restores into a database of its own, and only a complete restore takes the live database's name; the one
+it replaces is kept beside it under another name until someone drops it.
+
+### Security operations
+
+| | |
+|---|---|
+| **The authenticator key** | `SQM_TWO_STEP_KEY` in `.env`: every account must set up an authenticator (ADR-027), and outside Development the API refuses to start without the key. Generated on this server, `openssl rand -base64 32`, never typed anywhere else |
+| **Locked out of administration** | The break-glass reset, from this directory: `docker compose run --rm migrate dotnet Sqm.Migrator.dll --reset-password --username <name>` (or `--reset-two-step`). The password is typed, and audited as `command line` (ADR-027) |
+| **The SIEM** | `SQM_SYSLOG_HOST`, `_PORT` and, for an internal CA, `SQM_SYSLOG_CA_DIR` / `_CA_FILE` (`deploy/compose/siem/README.md`). Off until the SOC names its collector; the Audit page shows how far the export has got (ADR-028) |
+| **Metrics** | `/metrics` on port 9464 of the api container, inside the stack's network only - nginx never forwards it (ADR-029). Alert rules: `deploy/monitoring/prometheus-rules.yml` |
+| **ClickHouse users** | Each holds a grant list (ADR-031). A release that changes `clickhouse/*.xml` restarts ClickHouse in `deploy-release.sh`, after any import in progress has finished |
 
 ## 7. Acceptance - what to check on the VM
 
@@ -295,7 +322,8 @@ Each is a measurement to record in `docs/operations/dedicated-hardware.md` besid
 | 7 | `SELECT count() FROM sqm.binding_current FINAL` and the filtered KPI | the laptop: 74 s and 100 s (ADR-017); disk speed decides the VM's |
 | 8 | A full mart refresh (`--refresh-dashboard`, in the worker image) | the laptop: 499 s for delivery 247 |
 | 9 | `docker compose restart clickhouse` while idle; then under an import | comes back healthy; the import resumes from its lease |
-| 10 | Restore last night's PostgreSQL dump into a scratch container | it restores |
+| 10 | Restore last night's PostgreSQL dump into a scratch container | it restores. The nightly job already reads every backup back in full; this proves a restore end to end |
+| 11 | The Security page | last night's backup verified, the audit chain intact, no notice waiting without a reason |
 
 ## 8. Order of work for stage 1
 

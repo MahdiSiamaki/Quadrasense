@@ -83,6 +83,14 @@ Do not re-open these without asking:
   always takes precedence**: where another system - Ganjineh, whose security mechanisms the owner asked
   for in full - does a thing otherwise, the red line is followed. It is asked for after three failed
   sign-ins and five failed recovery codes, on top of the lockout and rate limits (ADR-006, ADR-022).
+- **Every account has an authenticator** (2026-11-26, ADR-027): `Auth:TwoStep:RequiredForEveryone` is on, and
+  outside Development the API refuses to start without the key. The key is generated on the server it serves
+  (`openssl rand -base64 32` into `.env`), never in the repository or a conversation, and kept apart from the
+  database's backups: it also seals the audit trail (ADR-028).
+- **The sign-in policy is the administrators'** (2026-11-26, ADR-030): Ganjineh's knobs on the Security page,
+  starting at Quadrasense's values; password expiry and history are present and **off**.
+- **The administration panel's separation is the security office's call** (2026-11-27, ADR-031): nothing is
+  built for red line §1-2 row 1. If the office refuses in-app permissions, nginx can split the paths.
 - **Device images are proposed, never auto-applied.** Automatic sourcing once put a photograph of
   an office building into the catalogue. Nothing reaches the live image table without a person
   approving it — see `docs/adr/ADR-011-device-image-sourcing.md`.
