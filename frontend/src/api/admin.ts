@@ -541,6 +541,42 @@ export function useBackups() {
   })
 }
 
+/** The sign-in policy (ADR-030). */
+export interface SignInPolicy {
+  sessionHours: number
+  /** 0: no idle sign-out. */
+  idleMinutes: number
+  /** 0: "remember me" is not offered. */
+  rememberDays: number
+  lockoutAttempts: number
+  lockoutFirstMinutes: number
+  lockoutLongestMinutes: number
+  passwordMinLength: number
+  /** 0: passwords never expire. */
+  passwordMaxAgeDays: number
+  /** 0: earlier passwords are not refused. */
+  passwordHistory: number
+}
+
+export function useSignInPolicy() {
+  return useQuery({
+    queryKey: ['sign-in-policy'],
+    queryFn: ({ signal }) => api.get<SignInPolicy>('/api/v1/security/policy', undefined, signal),
+    staleTime: 60_000,
+  })
+}
+
+export function useUpdateSignInPolicy() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (policy: SignInPolicy) => api.put<SignInPolicy>('/api/v1/security/policy', policy),
+    onSuccess: (policy) => {
+      client.setQueryData(['sign-in-policy'], policy)
+      client.invalidateQueries({ queryKey: ['audit'] })
+    },
+  })
+}
+
 export function useAuditActions() {
   return useQuery({
     queryKey: ['audit-actions'],

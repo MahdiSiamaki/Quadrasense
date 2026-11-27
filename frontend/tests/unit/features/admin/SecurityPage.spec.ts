@@ -57,6 +57,7 @@ async function page(exportState: AuditExport, admin = false) {
     if (path === '/api/v1/audit/export') return exportState as never
     if (path === '/api/v1/security/backups') return overdue as never
     if (path === '/api/v1/security/notices') return notices as never
+    if (path === '/api/v1/security/policy') return { sessionHours: 24, idleMinutes: 480, rememberDays: 7, lockoutAttempts: 5, lockoutFirstMinutes: 1, lockoutLongestMinutes: 15, passwordMinLength: 12, passwordMaxAgeDays: 0, passwordHistory: 0 } as never
     if (path === '/api/v1/audit/integrity') return { status: 'intact', checkedAt: null, sealed: 1, unsealed: 0, unverifiable: 0, firstBrokenSeq: null, problem: null } as never
     throw new Error(`unexpected ${path}`)
   })
@@ -73,7 +74,7 @@ describe('the security page', () => {
 
     expect(w.text()).toContain('Off.')
     expect(w.text()).toContain('SQM_SYSLOG_HOST')
-    expect(w.find('form').exists()).toBe(false)
+    expect(w.find('[data-testid="resend-form"]').exists()).toBe(false)
   })
 
   it('raises a failing export as an alert, with its error and what is waiting', async () => {
@@ -86,14 +87,14 @@ describe('the security page', () => {
   })
 
   it('lets only an administrator send the trail again, from the entry they name', async () => {
-    expect((await page(failing, false)).find('form').exists()).toBe(false)
+    expect((await page(failing, false)).find('[data-testid="resend-form"]').exists()).toBe(false)
     wrapper?.unmount()
 
     const w = await page(failing, true)
     const post = vi.spyOn(api, 'post').mockImplementation(async () => ({ fromSeq: 1200 }) as never)
 
     await w.find('input[type="number"]').setValue('1200')
-    await w.find('form').trigger('submit')
+    await w.find('[data-testid="resend-form"]').trigger('submit')
     await flushPromises()
 
     expect(post).toHaveBeenCalledWith('/api/v1/audit/export/resend', { fromSeq: 1200 })

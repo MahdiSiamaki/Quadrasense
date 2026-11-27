@@ -192,7 +192,9 @@ function recover() {
         />
 
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <!-- Not offered while the sign-in policy turns it off (ADR-030). -->
           <label
+            v-if="rememberDays > 0"
             class="flex cursor-pointer items-center gap-2 text-xs text-[var(--c-text-secondary)]"
             :title="`Stay signed in on this browser for ${rememberDays} days`"
           >

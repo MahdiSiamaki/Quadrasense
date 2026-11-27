@@ -40,6 +40,8 @@ const displayName = ref('')
 const description = ref('')
 const chosen = ref<string[]>([])
 const active = ref(true)
+/** One address or network a line, as an administrator types them; the server says which it cannot read. */
+const networks = ref('')
 
 watch(
   () => props.open,
@@ -50,6 +52,7 @@ watch(
     description.value = props.client?.description ?? ''
     chosen.value = [...(props.client?.scopes ?? [])]
     active.value = props.client?.isActive ?? true
+    networks.value = (props.client?.allowedNetworks ?? []).join('\n')
     create.reset()
     update.reset()
   },
@@ -87,6 +90,13 @@ const canSubmit = computed(
 /** Turning a client off ends every token it holds: said where the switch is, not after. */
 const deactivating = computed(() => editing.value && props.client?.isActive === true && !active.value)
 
+const networkList = computed(() =>
+  networks.value
+    .split(/[\n,]+/)
+    .map((n) => n.trim())
+    .filter((n) => n.length > 0),
+)
+
 function toggleScope(scope: string) {
   chosen.value = chosen.value.includes(scope) ? chosen.value.filter((s) => s !== scope) : [...chosen.value, scope]
 }
@@ -103,6 +113,7 @@ async function submit() {
           description: description.value.trim(),
           scopes: chosen.value,
           isActive: active.value,
+          allowedNetworks: networkList.value,
         },
       })
       emit('close')
@@ -114,6 +125,7 @@ async function submit() {
       displayName: displayName.value.trim(),
       description: description.value.trim(),
       scopes: chosen.value,
+      allowedNetworks: networkList.value,
     })
     emit('issued', issued)
   } catch {
@@ -202,6 +214,30 @@ async function submit() {
           With no scope, a system can obtain a token and read nothing with it.
         </p>
       </fieldset>
+
+      <div>
+        <label for="client-networks" class="text-xs font-medium text-[var(--c-text-secondary)]">
+          Where it may call from
+          <span class="font-normal text-[var(--c-text-muted)]">optional</span>
+        </label>
+        <textarea
+          id="client-networks"
+          v-model="networks"
+          rows="3"
+          spellcheck="false"
+          placeholder="10.20.0.0/16"
+          class="mt-1 w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 font-mono text-xs"
+          :aria-invalid="fieldErrors['allowedNetworks'] ? 'true' : undefined"
+          aria-describedby="client-networks-hint"
+        />
+        <p v-if="fieldErrors['allowedNetworks']" class="mt-1 text-xs text-[var(--c-danger-text)]" role="alert">
+          {{ fieldErrors['allowedNetworks'] }}
+        </p>
+        <p id="client-networks-hint" class="mt-1 text-xs text-[var(--c-text-muted)]">
+          One address or network a line. Empty: anywhere. From anywhere else it gets no token, and a token it
+          holds is refused.
+        </p>
+      </div>
 
       <template v-if="editing">
         <Toggle

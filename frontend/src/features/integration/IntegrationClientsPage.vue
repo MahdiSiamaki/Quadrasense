@@ -41,6 +41,15 @@ const list = computed(() =>
   ),
 )
 
+/** Two weeks' notice, as the administrators' notice gives (ADR-030). */
+const WARN_MS = 14 * 24 * 60 * 60 * 1000
+
+function expiry(client: IntegrationClient): 'ok' | 'soon' | 'expired' {
+  if (!client.secretExpiresAt) return 'ok'
+  const left = Date.parse(client.secretExpiresAt) - Date.now()
+  return left <= 0 ? 'expired' : left < WARN_MS ? 'soon' : 'ok'
+}
+
 function onIssued(secret: IssuedSecret) {
   editing.value = null
   issued.value = secret
@@ -137,6 +146,18 @@ async function renew() {
                   </span>
                   <p class="mt-0.5 text-2xs text-[var(--c-text-muted)]" :title="formatDateTime(client.secretSetAt)">
                     secret set {{ formatRelative(client.secretSetAt) }}
+                  </p>
+                  <p
+                    v-if="client.secretExpiresAt"
+                    class="mt-0.5 text-2xs"
+                    :class="expiry(client) === 'ok' ? 'text-[var(--c-text-muted)]' : 'font-medium text-[var(--c-warning-text)]'"
+                    :title="formatDateTime(client.secretExpiresAt)"
+                    :data-testid="`expiry-${client.clientId}`"
+                  >
+                    {{ expiry(client) === 'expired' ? 'secret expired' : 'secret expires' }} {{ formatRelative(client.secretExpiresAt) }}
+                  </p>
+                  <p v-if="client.allowedNetworks.length" class="mt-0.5 font-mono text-2xs text-[var(--c-text-muted)]">
+                    from {{ client.allowedNetworks.join(', ') }}
                   </p>
                 </td>
 

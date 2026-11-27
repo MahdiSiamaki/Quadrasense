@@ -50,6 +50,14 @@ describe('the sign-in page', () => {
     expect(wrapper.text()).toContain('Remember me for 14 days')
   })
 
+  it('does not offer "remember me" while the sign-in policy turns it off', async () => {
+    fakeApi({ [OPTIONS_PATH]: { status: 200, body: { ...OPTIONS, rememberDays: 0 } } })
+    const { wrapper } = await mountPage(LoginPage)
+
+    expect(wrapper.text()).not.toContain('Remember me')
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
+  })
+
   it('sends "remember me" when it is ticked', async () => {
     const api = fakeApi({
       [OPTIONS_PATH]: { status: 200, body: OPTIONS },

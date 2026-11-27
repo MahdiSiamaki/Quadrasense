@@ -4,6 +4,7 @@ import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import AuditIntegrityBanner from '@/features/admin/audit/AuditIntegrityBanner.vue'
+import SignInPolicyCard from './SignInPolicyCard.vue'
 import { useAuditExport, useBackups, useResendAuditTrail, useSecurityNotices } from '@/api/admin'
 import { useAuth, Permission } from '@/features/auth/useAuth'
 import { formatBytes, formatDateTime, formatFull, formatRelative } from '@/lib/format'
@@ -68,6 +69,8 @@ const inputClass =
 
     <AuditIntegrityBanner />
 
+    <SignInPolicyCard :can-change="admin" />
+
     <div class="grid gap-5 lg:grid-cols-2">
       <Card title="The audit trail in the SIEM" subtitle="MCI red line 2-4 row 1">
         <AsyncBoundary
@@ -121,6 +124,7 @@ const inputClass =
             <form
               v-if="admin && exporting.data.value.enabled"
               class="mt-4 flex flex-wrap items-end gap-2 border-t pt-3"
+              data-testid="resend-form"
               @submit.prevent="sendAgain"
             >
               <label class="flex flex-col gap-1 text-xs text-[var(--c-text-secondary)]">
