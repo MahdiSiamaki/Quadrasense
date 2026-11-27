@@ -40,6 +40,8 @@ builder.Services.Configure<ImportStorageOptions>(
     builder.Configuration.GetSection(ImportStorageOptions.SectionName));
 builder.Services.Configure<AuthOptions>(
     builder.Configuration.GetSection(AuthOptions.SectionName));
+builder.Services.Configure<Sqm.Application.Audit.AuditOptions>(
+    builder.Configuration.GetSection(Sqm.Application.Audit.AuditOptions.SectionName));
 
 // ---------------------------------------------------------------- services
 // One pooled HttpClient for every ClickHouse call. Without this the driver builds
@@ -238,6 +240,16 @@ builder.Services.AddHostedService<AccountOutboxDispatcher>();
 builder.Services.AddSingleton<ICaptchaRenderer, Sqm.Infrastructure.Identity.Captcha.SkiaCaptchaRenderer>();
 builder.Services.AddSingleton<ICaptchaService, Sqm.Infrastructure.Identity.Captcha.PostgresCaptchaService>();
 builder.Services.AddSingleton<CaptchaGate>();
+
+// The audit trail made tamper-evident, written to stdout as it is sealed, and sent to the SOC's SIEM
+// when a collector is configured (ADR-028). The chain's key is derived from the authenticator key.
+builder.Services.AddSingleton<Sqm.Application.Audit.IAuditChainStore, Sqm.Infrastructure.Audit.PostgresAuditChainStore>();
+builder.Services.AddSingleton<Sqm.Api.Audit.AuditChainMonitor>();
+if (builder.Configuration.GetValue("Audit:SealingEnabled", true))
+{
+    builder.Services.AddHostedService<Sqm.Api.Audit.AuditChainService>();
+    builder.Services.AddHostedService<Sqm.Api.Audit.AuditExportService>();
+}
 
 // The integration API (ADR-024): registered systems, their tokens, CRM's declared events, PI's event feed
 // and each day's binding changes. PostgreSQL holds the first four; the changes are read from ClickHouse.
