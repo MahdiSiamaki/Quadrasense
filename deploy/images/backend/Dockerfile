@@ -78,7 +78,9 @@ FROM ${RUNTIME_IMAGE:-mcr.microsoft.com/dotnet/aspnet:10.0.11} AS runtime
 # explicitly (deploy/compose/compose.yaml) to prove nothing depends on it.
 ARG APP_UID=10001
 
-ENV ASPNETCORE_HTTP_PORTS=8080 \
+# 8080 is the API, the one port nginx forwards to; 9464 answers /metrics and nothing else, for a
+# Prometheus inside the deployment's network (ADR-029).
+ENV ASPNETCORE_HTTP_PORTS="8080;9464" \
     DOTNET_NOLOGO=1 \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     # InvariantGlobalization is set in Directory.Build.props; this says the same thing to the
@@ -100,7 +102,7 @@ USER ${APP_UID}:0
 
 FROM runtime AS api
 COPY --from=build --chown=0:0 /out/api/ /app/
-EXPOSE 8080
+EXPOSE 8080 9464
 ENTRYPOINT ["dotnet", "Sqm.Api.dll"]
 
 FROM runtime AS worker

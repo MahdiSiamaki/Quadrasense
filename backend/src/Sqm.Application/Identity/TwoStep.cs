@@ -62,6 +62,18 @@ public interface ITwoStepService
         long userId, string currentPassword, string code, AuthenticationContext context,
         CancellationToken ct);
 
+    /// <summary>
+    /// Checks a code from this person's authenticator before something irreversible: a restore of the
+    /// database (ADR-029). Recovery codes do not count, and a code is taken once.
+    /// </summary>
+    /// <remarks>
+    /// A wrong code counts towards the account's lockout and is audited under <paramref name="action"/>,
+    /// as a wrong second step is.
+    /// </remarks>
+    /// <returns>Whether the code was this person's current one.</returns>
+    Task<bool> VerifyAuthenticatorCodeAsync(
+        long userId, string code, string action, AuthenticationContext context, CancellationToken ct);
+
     /// <summary>An administrator turns it off for someone who has lost their authenticator.</summary>
     /// <remarks>Ends every session of that account.</remarks>
     Task<bool> ResetAsync(

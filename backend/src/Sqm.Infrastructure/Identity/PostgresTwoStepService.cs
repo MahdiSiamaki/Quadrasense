@@ -408,6 +408,56 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
     }
 
     /// <inheritdoc />
+    public async Task<bool> VerifyAuthenticatorCodeAsync(
+        long userId, string code, string action, AuthenticationContext context, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
+
+        var account = await ReadAccountAsync(connection, userId, ct).ConfigureAwait(false);
+
+        if (account is null || !account.IsActive || account.ConfirmedAt is null)
+        {
+            return false;
+        }
+
+        if (account.LockedUntil is { } until && until > _clock.GetUtcNow())
+        {
+            return false;
+        }
+
+        // The authenticator only: a recovery code is for getting back in, not for authorising a
+        // restore, and someone holding a sheet of them is not proved to hold the phone.
+        var proved = RecoveryCodes.Normalise(code) is null
+            && await CheckCodeAsync(connection, account, code, ct).ConfigureAwait(false) == "authenticator";
+
+        if (!proved)
+        {
+            var failure = await IdentitySql.RecordFailedSignInAsync(
+                connection, null, account.Id, _lockout, _commandTimeout, ct).ConfigureAwait(false);
+
+            await IdentitySql.WriteAuditAsync(connection, null, new AuditEntry(
+                ActorName: account.Username,
+                Action: action,
+                Category: AuditCategory.Authentication,
+                Outcome: AuditOutcome.Failure,
+                ActorUserId: account.Id,
+                Ip: context.Ip,
+                UserAgent: context.UserAgent,
+                CorrelationId: context.CorrelationId,
+                Detail: new Dictionary<string, object?>
+                {
+                    ["reason"] = "wrong_authenticator_code",
+                    ["failedAttempts"] = failure.FailedLoginCount,
+                    ["lockedUntil"] = failure.LockedUntil,
+                }), _commandTimeout, ct).ConfigureAwait(false);
+        }
+
+        return proved;
+    }
+
+    /// <inheritdoc />
     public async Task<bool> ResetAsync(
         long userId, string actor, AuthenticationContext context, CancellationToken ct)
     {

@@ -47,6 +47,7 @@ public sealed class EndpointAuthorizationTests : IClassFixture<WebApplicationFac
         ["/api/v1/auth/recovery/complete"] = "whoever needs this cannot sign in",
         ["/api/integration/v1/oauth/token"] = "where a system becomes known: it trades its id and secret for a token (ADR-024)",
         ["/openapi/{documentName}.json"] = "development only; not mapped outside Development",
+        ["/metrics"] = "Prometheus has no account; the route answers only on the metrics port, which nginx never forwards to (ADR-029)",
     };
 
     private readonly WebApplicationFactory<Program> _factory;

@@ -37,5 +37,9 @@ public sealed class TestHostDefaults
     {
         Environment.SetEnvironmentVariable("Import__RunWorkerInProcess", "false");
         Environment.SetEnvironmentVariable("Audit__SealingEnabled", "false");
+
+        // Nor the security notices: they would raise notices from the development database's state
+        // every minute, from every host. Their tests run a round when they mean to.
+        Environment.SetEnvironmentVariable("Security__Notices__Enabled", "false");
     }
 }

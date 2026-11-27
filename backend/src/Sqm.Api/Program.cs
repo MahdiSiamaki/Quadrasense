@@ -42,6 +42,10 @@ builder.Services.Configure<AuthOptions>(
     builder.Configuration.GetSection(AuthOptions.SectionName));
 builder.Services.Configure<Sqm.Application.Audit.AuditOptions>(
     builder.Configuration.GetSection(Sqm.Application.Audit.AuditOptions.SectionName));
+builder.Services.Configure<Sqm.Application.Operations.SecurityNoticeOptions>(
+    builder.Configuration.GetSection(Sqm.Application.Operations.SecurityNoticeOptions.SectionName));
+builder.Services.Configure<Sqm.Api.Operations.MetricsOptions>(
+    builder.Configuration.GetSection(Sqm.Api.Operations.MetricsOptions.SectionName));
 
 // ---------------------------------------------------------------- services
 // One pooled HttpClient for every ClickHouse call. Without this the driver builds
@@ -251,6 +255,17 @@ if (builder.Configuration.GetValue("Audit:SealingEnabled", true))
     builder.Services.AddHostedService<Sqm.Api.Audit.AuditExportService>();
 }
 
+// The system watching itself (ADR-029): notices to the administrators by e-mail or SMS, and the numbers
+// Prometheus scrapes on their own port.
+builder.Services.AddSingleton<Sqm.Application.Operations.ISecurityNoticeStore, Sqm.Infrastructure.Operations.PostgresSecurityNoticeStore>();
+builder.Services.AddSingleton<Sqm.Application.Operations.IOperationsStatus, Sqm.Infrastructure.Operations.PostgresOperationsStatus>();
+builder.Services.AddSingleton<Sqm.Api.Operations.MetricsEndpoint>();
+builder.Services.AddSingleton<Sqm.Api.Operations.SecurityNoticeService>();
+if (builder.Configuration.GetValue("Security:Notices:Enabled", true))
+{
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<Sqm.Api.Operations.SecurityNoticeService>());
+}
+
 // The integration API (ADR-024): registered systems, their tokens, CRM's declared events, PI's event feed
 // and each day's binding changes. PostgreSQL holds the first four; the changes are read from ClickHouse.
 builder.Services.Configure<Sqm.Application.Integration.IntegrationOptions>(
@@ -440,6 +455,8 @@ app.MapAccountSecurityEndpoints();
 app.MapUserEndpoints();
 app.MapRoleEndpoints();
 app.MapAuditEndpoints();
+app.MapSecurityEndpoints();
+Sqm.Api.Operations.MetricsEndpoint.Map(app);
 
 app.MapDashboardEndpoints();
 app.MapDashboardBuilderEndpoints();
