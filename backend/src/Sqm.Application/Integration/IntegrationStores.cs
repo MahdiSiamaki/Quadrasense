@@ -26,10 +26,16 @@ public interface IIntegrationClientStore
     /// The client credentials grant: checks the client and its secret, and issues a token carrying the
     /// scopes asked for, or all the client holds when none were named.
     /// </summary>
-    Task<TokenGrant> GrantAsync(string clientId, string secret, IReadOnlySet<string>? requested, CancellationToken ct);
+    /// <remarks>
+    /// The secret is checked first and alike for everyone; only a caller who knew it is told that it has expired
+    /// or that the address is not allowed (ADR-030).
+    /// </remarks>
+    Task<TokenGrant> GrantAsync(
+        string clientId, string secret, IReadOnlySet<string>? requested, string? clientIp, CancellationToken ct);
 
     /// <summary>The client a bearer token belongs to, or null when it is unknown, expired or its client is inactive.</summary>
-    Task<AuthenticatedClient?> ResolveAsync(string token, CancellationToken ct);
+    /// <remarks>A token used from outside the client's allowlist resolves with <c>AddressAllowed</c> false.</remarks>
+    Task<AuthenticatedClient?> ResolveAsync(string token, string? clientIp, CancellationToken ct);
 
     /// <summary>Deletes expired tokens; returns how many.</summary>
     Task<int> DeleteExpiredTokensAsync(CancellationToken ct);

@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
+using Sqm.Application.Identity;
 using Sqm.Application.Integration;
 
 namespace Sqm.Api.Auth;
@@ -23,13 +24,49 @@ public sealed class IntegrationBearerHandler : AuthenticationHandler<Authenticat
     /// <summary>The claim carrying one scope.</summary>
     public const string ScopeClaim = "scope";
 
+    // One refusal per client and address in ten minutes reaches the audit log: a misconfigured system
+    // retrying all day is one line of evidence, repeated, not thousands.
+    private static readonly TimeSpan RefusalAuditInterval = TimeSpan.FromMinutes(10);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTimeOffset> RecentRefusals = new();
+
     private readonly IIntegrationClientStore _clients;
+    private readonly IAuditLog _audit;
 
     /// <summary>Creates the handler.</summary>
     public IntegrationBearerHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder,
-        IIntegrationClientStore clients)
-        : base(options, logger, encoder) => _clients = clients;
+        IIntegrationClientStore clients, IAuditLog audit)
+        : base(options, logger, encoder)
+    {
+        _clients = clients;
+        _audit = audit;
+    }
+
+    private async Task AuditRefusalAsync(AuthenticatedClient client)
+    {
+        var address = Context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var key = $"{client.Id}|{address}";
+        var now = DateTimeOffset.UtcNow;
+
+        if (RecentRefusals.TryGetValue(key, out var last) && now - last < RefusalAuditInterval)
+        {
+            return;
+        }
+
+        RecentRefusals[key] = now;
+
+        await _audit.WriteAsync(new AuditEntry(
+            ActorName: client.Actor,
+            Action: "integration.request.refused",
+            Category: AuditCategory.Authentication,
+            Outcome: AuditOutcome.Denied,
+            TargetType: "integration_client",
+            TargetId: client.ClientId,
+            Ip: address,
+            CorrelationId: Context.TraceIdentifier,
+            Detail: new Dictionary<string, object?> { ["reason"] = "address not allowed" }),
+            Context.RequestAborted).ConfigureAwait(false);
+    }
 
     /// <inheritdoc />
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -46,10 +83,18 @@ public sealed class IntegrationBearerHandler : AuthenticationHandler<Authenticat
         }
 
         var token = header["Bearer ".Length..].Trim();
-        var client = await _clients.ResolveAsync(token, Context.RequestAborted).ConfigureAwait(false);
+        var client = await _clients.ResolveAsync(
+            token, Context.Connection.RemoteIpAddress?.ToString(), Context.RequestAborted).ConfigureAwait(false);
         if (client is null)
         {
             return AuthenticateResult.Fail("The token is unknown, expired or its client is inactive.");
+        }
+
+        // A token used from outside the client's allowlist has left the system it was issued to (ADR-030).
+        if (!client.AddressAllowed)
+        {
+            await AuditRefusalAsync(client).ConfigureAwait(false);
+            return AuthenticateResult.Fail("This client may not call from this address.");
         }
 
         Context.Items[ClientItemKey] = client;

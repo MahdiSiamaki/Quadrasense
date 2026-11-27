@@ -11,8 +11,14 @@ public sealed class PostgresIntegrationClientStore : IIntegrationClientStore
     private const string Columns = """
         id AS Id, client_id AS ClientId, display_name AS DisplayName, description AS Description, scopes AS Scopes,
         is_active AS IsActive, secret_set_at AS SecretSetAt, last_token_at AS LastTokenAt, created_at AS CreatedAt,
-        created_by AS CreatedBy, updated_at AS UpdatedAt, updated_by AS UpdatedBy
+        created_by AS CreatedBy, updated_at AS UpdatedAt, updated_by AS UpdatedBy,
+        allowed_networks::text[] AS AllowedNetworks, secret_expires_at AS SecretExpiresAt
         """;
+
+    // An empty list is anywhere; otherwise the caller's address must fall in one of the networks, and an
+    // address the server does not know falls in none.
+    private const string AddressAllowed =
+        "(cardinality(allowed_networks) = 0 OR (@ip::inet IS NOT NULL AND @ip::inet <<= ANY(allowed_networks)))";
 
     private readonly IdentityDataSource _db;
     private readonly IntegrationOptions _options;
@@ -56,8 +62,11 @@ public sealed class PostgresIntegrationClientStore : IIntegrationClientStore
         // ON CONFLICT DO NOTHING rather than a check first: two administrators registering the same name at
         // once would both pass a check, and the unique index decides anyway.
         var row = await connection.QuerySingleOrDefaultAsync<ClientRow>(_db.Command($"""
-            INSERT INTO integration.client (client_id, display_name, description, scopes, secret_hash, created_by, updated_by)
-            VALUES (@clientId, @displayName, @description, @scopes, @hash, @actor, @actor)
+            INSERT INTO integration.client
+                (client_id, display_name, description, scopes, secret_hash, created_by, updated_by,
+                 allowed_networks, secret_expires_at)
+            VALUES (@clientId, @displayName, @description, @scopes, @hash, @actor, @actor,
+                    @networks::cidr[], now() + @lifetime)
             ON CONFLICT (client_id) DO NOTHING
             RETURNING {Columns}
             """,
@@ -69,6 +78,8 @@ public sealed class PostgresIntegrationClientStore : IIntegrationClientStore
                 scopes = client.Scopes.ToArray(),
                 hash = IntegrationCredentials.Hash(secret),
                 actor,
+                networks = (client.AllowedNetworks ?? []).ToArray(),
+                lifetime = _options.SecretLifetime,
             }, ct)).ConfigureAwait(false);
 
         return row is null ? null : new IssuedSecret(row.ToClient(), secret);
@@ -85,7 +96,8 @@ public sealed class PostgresIntegrationClientStore : IIntegrationClientStore
         var row = await connection.QuerySingleOrDefaultAsync<ClientRow>(_db.Command($"""
             UPDATE integration.client
                SET display_name = @displayName, description = @description, scopes = @scopes,
-                   is_active = @active, updated_at = now(), updated_by = @actor
+                   is_active = @active, updated_at = now(), updated_by = @actor,
+                   allowed_networks = COALESCE(@networks::cidr[], allowed_networks)
              WHERE id = @id
             RETURNING {Columns}
             """,
@@ -97,6 +109,7 @@ public sealed class PostgresIntegrationClientStore : IIntegrationClientStore
                 scopes = change.Scopes.ToArray(),
                 active = change.IsActive,
                 actor,
+                networks = change.AllowedNetworks?.ToArray(),
             }, ct, transaction)).ConfigureAwait(false);
 
         // A deactivated client's tokens are refused by the join in ResolveAsync already; deleting them as
@@ -121,10 +134,12 @@ public sealed class PostgresIntegrationClientStore : IIntegrationClientStore
 
         var row = await connection.QuerySingleOrDefaultAsync<ClientRow>(_db.Command($"""
             UPDATE integration.client
-               SET secret_hash = @hash, secret_set_at = now(), updated_at = now(), updated_by = @actor
+               SET secret_hash = @hash, secret_set_at = now(), secret_expires_at = now() + @lifetime,
+                   updated_at = now(), updated_by = @actor
              WHERE id = @id
             RETURNING {Columns}
-            """, new { id, hash = IntegrationCredentials.Hash(secret), actor }, ct, transaction)).ConfigureAwait(false);
+            """, new { id, hash = IntegrationCredentials.Hash(secret), actor, lifetime = _options.SecretLifetime },
+            ct, transaction)).ConfigureAwait(false);
 
         if (row is not null)
         {
@@ -137,7 +152,8 @@ public sealed class PostgresIntegrationClientStore : IIntegrationClientStore
     }
 
     /// <inheritdoc />
-    public async Task<TokenGrant> GrantAsync(string clientId, string secret, IReadOnlySet<string>? requested, CancellationToken ct)
+    public async Task<TokenGrant> GrantAsync(
+        string clientId, string secret, IReadOnlySet<string>? requested, string? clientIp, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(clientId);
         ArgumentNullException.ThrowIfNull(secret);
@@ -145,15 +161,28 @@ public sealed class PostgresIntegrationClientStore : IIntegrationClientStore
         var none = new HashSet<string>(StringComparer.Ordinal);
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
 
-        var client = await connection.QuerySingleOrDefaultAsync<SecretRow>(_db.Command(
-            "SELECT id AS Id, secret_hash AS SecretHash, scopes AS Scopes, is_active AS IsActive FROM integration.client WHERE client_id = @clientId",
-            new { clientId }, ct)).ConfigureAwait(false);
+        var client = await connection.QuerySingleOrDefaultAsync<SecretRow>(_db.Command($"""
+            SELECT id AS Id, secret_hash AS SecretHash, scopes AS Scopes, is_active AS IsActive,
+                   secret_expires_at > now() AS SecretValid, {AddressAllowed} AS AddressAllowed
+            FROM integration.client WHERE client_id = @clientId
+            """, new { clientId, ip = IdentitySql.NormaliseIp(clientIp) }, ct)).ConfigureAwait(false);
 
         // An unknown client is hashed against a throwaway value too, so that it costs what a known one does.
         var matches = IntegrationCredentials.Matches(secret, client?.SecretHash ?? new byte[32]);
         if (client is null || !matches || !client.IsActive)
         {
             return new TokenGrant(TokenGrantOutcome.InvalidClient, null, none, null, client?.Id);
+        }
+
+        // Told only to a caller who knew the secret: they are the system's own operator, and need to know why.
+        if (!client.SecretValid)
+        {
+            return new TokenGrant(TokenGrantOutcome.SecretExpired, null, none, null, client.Id);
+        }
+
+        if (!client.AddressAllowed)
+        {
+            return new TokenGrant(TokenGrantOutcome.AddressNotAllowed, null, none, null, client.Id);
         }
 
         var held = client.Scopes.ToHashSet(StringComparer.Ordinal);
@@ -182,7 +211,7 @@ public sealed class PostgresIntegrationClientStore : IIntegrationClientStore
     }
 
     /// <inheritdoc />
-    public async Task<AuthenticatedClient?> ResolveAsync(string token, CancellationToken ct)
+    public async Task<AuthenticatedClient?> ResolveAsync(string token, string? clientIp, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(token);
         if (!IntegrationCredentials.IsWellFormed(token))
@@ -191,16 +220,19 @@ public sealed class PostgresIntegrationClientStore : IIntegrationClientStore
         }
 
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
-        var row = await connection.QuerySingleOrDefaultAsync<TokenRow>(_db.Command("""
-            SELECT c.id AS Id, c.client_id AS ClientId, c.display_name AS DisplayName, t.scopes AS Scopes
+        var row = await connection.QuerySingleOrDefaultAsync<TokenRow>(_db.Command($"""
+            SELECT c.id AS Id, c.client_id AS ClientId, c.display_name AS DisplayName, t.scopes AS Scopes,
+                   {AddressAllowed.Replace("allowed_networks", "c.allowed_networks", StringComparison.Ordinal)} AS AddressAllowed
               FROM integration.access_token t
               JOIN integration.client c ON c.id = t.client_pk
              WHERE t.token_hash = @hash AND t.expires_at > now() AND c.is_active
-            """, new { hash = IntegrationCredentials.Hash(token) }, ct)).ConfigureAwait(false);
+            """, new { hash = IntegrationCredentials.Hash(token), ip = IdentitySql.NormaliseIp(clientIp) }, ct))
+            .ConfigureAwait(false);
 
         return row is null
             ? null
-            : new AuthenticatedClient(row.Id, row.ClientId, row.DisplayName, row.Scopes.ToHashSet(StringComparer.Ordinal));
+            : new AuthenticatedClient(
+                row.Id, row.ClientId, row.DisplayName, row.Scopes.ToHashSet(StringComparer.Ordinal), row.AddressAllowed);
     }
 
     /// <inheritdoc />
@@ -237,9 +269,13 @@ public sealed class PostgresIntegrationClientStore : IIntegrationClientStore
 
         public string UpdatedBy { get; init; } = string.Empty;
 
+        public string[] AllowedNetworks { get; init; } = [];
+
+        public DateTimeOffset SecretExpiresAt { get; init; }
+
         public IntegrationClient ToClient() => new(
             Id, ClientId, DisplayName, Description, [.. Scopes.Order(StringComparer.Ordinal)], IsActive, SecretSetAt, LastTokenAt,
-            CreatedAt, CreatedBy, UpdatedAt, UpdatedBy);
+            CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, AllowedNetworks, SecretExpiresAt);
     }
 
     private sealed class SecretRow
@@ -251,6 +287,10 @@ public sealed class PostgresIntegrationClientStore : IIntegrationClientStore
         public string[] Scopes { get; init; } = [];
 
         public bool IsActive { get; init; }
+
+        public bool SecretValid { get; init; }
+
+        public bool AddressAllowed { get; init; }
     }
 
     private sealed class TokenRow
@@ -262,5 +302,7 @@ public sealed class PostgresIntegrationClientStore : IIntegrationClientStore
         public string DisplayName { get; init; } = string.Empty;
 
         public string[] Scopes { get; init; } = [];
+
+        public bool AddressAllowed { get; init; }
     }
 }

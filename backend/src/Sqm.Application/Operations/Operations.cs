@@ -22,6 +22,9 @@ public sealed class SecurityNoticeOptions
     /// <summary>How long without a good backup is overdue: a day, and a margin for a slow one.</summary>
     public TimeSpan BackupOverdueAfter { get; init; } = TimeSpan.FromHours(26);
 
+    /// <summary>How long before a system's secret expires its administrators are told (ADR-030).</summary>
+    public TimeSpan SecretExpiryWarning { get; init; } = TimeSpan.FromDays(14);
+
 }
 
 /// <summary>What is looked for, with this deployment's thresholds.</summary>
@@ -30,12 +33,14 @@ public sealed class SecurityNoticeOptions
 /// <param name="BackupOverdueAfter">How long without a good backup is overdue.</param>
 /// <param name="AuditExportEnabled">Whether a SIEM collector is configured.</param>
 /// <param name="AuditExportAlertAfter">How long the collector may be unreachable.</param>
+/// <param name="SecretExpiryWarning">How long before a client's secret expires to warn; 14 days when not given.</param>
 public sealed record NoticeRules(
     int FailedSignIns,
     TimeSpan FailedSignInWindow,
     TimeSpan BackupOverdueAfter,
     bool AuditExportEnabled,
-    TimeSpan AuditExportAlertAfter);
+    TimeSpan AuditExportAlertAfter,
+    TimeSpan? SecretExpiryWarning = null);
 
 /// <summary>A notice to the administrators.</summary>
 /// <param name="Id">Its id.</param>
@@ -147,9 +152,15 @@ public sealed class OperationsSnapshot
     public long Administrators { get; set; }
 }
 
+/// <summary>An active integration client's secret and when it expires, in Unix seconds (ADR-030).</summary>
+public sealed record SecretExpiry(string ClientId, double ExpiresAt);
+
 /// <summary>The system's own state, for the metrics endpoint and the Security page (ADR-029).</summary>
 public interface IOperationsStatus
 {
+    /// <summary>When each active integration client's secret expires.</summary>
+    Task<IReadOnlyList<SecretExpiry>> SecretExpiriesAsync(CancellationToken ct);
+
     /// <summary>Every number the metrics endpoint reports.</summary>
     Task<OperationsSnapshot> SnapshotAsync(CancellationToken ct);
 

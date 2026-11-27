@@ -586,13 +586,27 @@ public sealed class MetricsTests : IClassFixture<WebApplicationFactory<Program>>
     public void Every_metric_an_alert_rule_names_is_one_the_api_serves()
     {
         var rules = System.IO.File.ReadAllText(Path.Combine(RepositoryRoot(), "deploy", "monitoring", "prometheus-rules.yml"));
-        var served = MetricsEndpoint.Render(Everything(), exportEnabled: true);
+        var served = MetricsEndpoint.Render(Everything(), exportEnabled: true, [new SecretExpiry("lodestone", 1_800_000_000)]);
 
         var named = Regex.Matches(rules, @"\bquadrasense_[a-z0-9_]+\b", RegexOptions.None, TimeSpan.FromSeconds(1))
             .Select(m => m.Value).Distinct(StringComparer.Ordinal).ToList();
 
         Assert.NotEmpty(named);
-        Assert.All(named, name => Assert.Contains($"\n{name} ", served, StringComparison.Ordinal));
+
+        // A plain sample, or one with labels.
+        Assert.All(named, name => Assert.True(
+            served.Contains($"\n{name} ", StringComparison.Ordinal) || served.Contains($"\n{name}{{", StringComparison.Ordinal),
+            $"{name} is not served"));
+    }
+
+    [Fact]
+    public void Each_secrets_expiry_is_a_sample_labelled_with_its_client()
+    {
+        var text = MetricsEndpoint.Render(Everything(), false, [new SecretExpiry("lodestone", 1_800_000_000), new SecretExpiry("tessera", 1_790_000_000)]);
+
+        Assert.Contains("\nquadrasense_integration_client_secret_expiry_timestamp_seconds{client=\"lodestone\"} 1800000000\n", text, StringComparison.Ordinal);
+        Assert.Contains("\nquadrasense_integration_client_secret_expiry_timestamp_seconds{client=\"tessera\"} 1790000000\n", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret_expiry", MetricsEndpoint.Render(Everything(), false, []), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -311,9 +311,12 @@ public sealed record SourceStatusInfo(string Source, string? LatestBusinessDate,
 /// <param name="CreatedBy">By whom.</param>
 /// <param name="UpdatedAt">When it last changed.</param>
 /// <param name="UpdatedBy">By whom.</param>
+/// <param name="AllowedNetworks">The addresses it may call from, as CIDR; empty for anywhere.</param>
+/// <param name="SecretExpiresAt">When its secret stops working.</param>
 public sealed record IntegrationClientInfo(
     long Id, string ClientId, string DisplayName, string Description, IReadOnlyList<string> Scopes, bool IsActive,
-    string SecretSetAt, string? LastTokenAt, string CreatedAt, string CreatedBy, string UpdatedAt, string UpdatedBy);
+    string SecretSetAt, string? LastTokenAt, string CreatedAt, string CreatedBy, string UpdatedAt, string UpdatedBy,
+    IReadOnlyList<string> AllowedNetworks, string? SecretExpiresAt);
 
 /// <summary>A client with a secret just issued: shown once, never again.</summary>
 /// <param name="Client">The client.</param>
@@ -335,11 +338,17 @@ public sealed record IntegrationClientList(IReadOnlyList<IntegrationClientInfo> 
 /// <param name="DisplayName">What a person reads.</param>
 /// <param name="Description">Why it is registered.</param>
 /// <param name="Scopes">What it may ask for.</param>
-public sealed record IntegrationClientCreateRequest(string? ClientId, string? DisplayName, string? Description, IReadOnlyList<string>? Scopes);
+/// <param name="AllowedNetworks">Addresses or CIDR networks it may call from; none for anywhere.</param>
+public sealed record IntegrationClientCreateRequest(
+    string? ClientId, string? DisplayName, string? Description, IReadOnlyList<string>? Scopes,
+    IReadOnlyList<string>? AllowedNetworks = null);
 
 /// <summary>A change to a client.</summary>
 /// <param name="DisplayName">What a person reads.</param>
 /// <param name="Description">Why it is registered.</param>
 /// <param name="Scopes">What it may ask for.</param>
 /// <param name="IsActive">False deactivates it and ends its tokens.</param>
-public sealed record IntegrationClientUpdateRequest(string? DisplayName, string? Description, IReadOnlyList<string>? Scopes, bool IsActive);
+/// <param name="AllowedNetworks">Addresses or CIDR networks it may call from; none for anywhere; left out, unchanged.</param>
+public sealed record IntegrationClientUpdateRequest(
+    string? DisplayName, string? Description, IReadOnlyList<string>? Scopes, bool IsActive,
+    IReadOnlyList<string>? AllowedNetworks = null);

@@ -78,7 +78,9 @@ public sealed class MetricsEndpoint : IDisposable
                 return cached.Text;
             }
 
-            var text = Render(await _status.SnapshotAsync(ct).ConfigureAwait(false), _audit.Value.Syslog.IsConfigured);
+            var text = Render(
+                await _status.SnapshotAsync(ct).ConfigureAwait(false), _audit.Value.Syslog.IsConfigured,
+                await _status.SecretExpiriesAsync(ct).ConfigureAwait(false));
             _cached = (DateTimeOffset.UtcNow, text);
             return text;
         }
@@ -92,7 +94,7 @@ public sealed class MetricsEndpoint : IDisposable
     public void Dispose() => _reading.Dispose();
 
     /// <summary>Formats one reading. Public for the tests.</summary>
-    public static string Render(OperationsSnapshot s, bool exportEnabled)
+    public static string Render(OperationsSnapshot s, bool exportEnabled, IReadOnlyList<SecretExpiry>? secrets = null)
     {
         ArgumentNullException.ThrowIfNull(s);
 
@@ -136,8 +138,27 @@ public sealed class MetricsEndpoint : IDisposable
         Gauge(text, "quadrasense_administrators",
             "Active accounts that can manage users and roles: one is worth a warning (ADR-027).", s.Administrators);
 
+        if (secrets is { Count: > 0 })
+        {
+            const string name = "quadrasense_integration_client_secret_expiry_timestamp_seconds";
+            text.Append("# HELP ").Append(name).Append(" When each active integration client's secret expires (ADR-030).\n");
+            text.Append("# TYPE ").Append(name).Append(" gauge\n");
+
+            foreach (var secret in secrets)
+            {
+                text.Append(name).Append("{client=\"").Append(Label(secret.ClientId)).Append("\"} ")
+                    .Append(secret.ExpiresAt.ToString("R", CultureInfo.InvariantCulture)).Append('\n');
+            }
+        }
+
         return text.ToString();
     }
+
+    /// <summary>A label value as the text format wants it: backslash, quote and newline escaped.</summary>
+    private static string Label(string value) =>
+        value.Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("\"", "\\\"", StringComparison.Ordinal)
+            .Replace("\n", "\\n", StringComparison.Ordinal);
 
     private static void Gauge(StringBuilder text, string name, string help, double? value)
     {

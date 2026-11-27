@@ -57,6 +57,19 @@ public sealed class PostgresOperationsStatus : IOperationsStatus
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<SecretExpiry>> SecretExpiriesAsync(CancellationToken ct)
+    {
+        await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
+
+        var rows = await connection.QueryAsync<SecretExpiry>(new CommandDefinition("""
+            SELECT client_id AS ClientId, extract(epoch FROM secret_expires_at)::float8 AS ExpiresAt
+            FROM integration.client WHERE is_active ORDER BY client_id
+            """, commandTimeout: _commandTimeout, cancellationToken: ct)).ConfigureAwait(false);
+
+        return rows.AsList();
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<BackupRun>> RecentBackupsAsync(int limit, CancellationToken ct)
     {
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);

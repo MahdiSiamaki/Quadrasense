@@ -133,9 +133,25 @@ public sealed class PostgresSecurityNoticeStore : ISecurityNoticeStore
                 WHERE COALESCE(o.last_ok, o.since) < now() - @overdueAfter
                 ON CONFLICT (dedupe_key) DO NOTHING
                 RETURNING 1
+            ), secrets AS (
+                -- A system's secret about to expire, or expired: one notice per secret (ADR-030).
+                INSERT INTO auth.security_notice (kind, dedupe_key, subject, body)
+                SELECT 'client_secret_expiring',
+                       'client_secret_expiring:' || c.id || ':' || floor(extract(epoch FROM c.secret_expires_at))::bigint,
+                       CASE WHEN c.secret_expires_at <= now() THEN 'A system''s secret has expired'
+                            ELSE 'A system''s secret expires soon' END,
+                       format('The secret of %s (%s) %s %s UTC. Issue a new one on the API clients page and give it to the system''s operator.',
+                              c.display_name, c.client_id,
+                              CASE WHEN c.secret_expires_at <= now() THEN 'expired' ELSE 'expires' END,
+                              to_char(c.secret_expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI'))
+                FROM integration.client c
+                WHERE c.is_active AND c.secret_expires_at < now() + @secretWarning
+                ON CONFLICT (dedupe_key) DO NOTHING
+                RETURNING 1
             )
             SELECT (SELECT count(*) FROM raised) + (SELECT count(*) FROM locked) + (SELECT count(*) FROM chain)
                  + (SELECT count(*) FROM siem) + (SELECT count(*) FROM failed) + (SELECT count(*) FROM overdue)
+                 + (SELECT count(*) FROM secrets)
             """;
 
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
@@ -149,6 +165,7 @@ public sealed class PostgresSecurityNoticeStore : ISecurityNoticeStore
             exportEnabled = rules.AuditExportEnabled,
             exportAfter = rules.AuditExportAlertAfter,
             overdueAfter = rules.BackupOverdueAfter,
+            secretWarning = rules.SecretExpiryWarning ?? TimeSpan.FromDays(14),
         }, ct)).ConfigureAwait(false);
     }
 

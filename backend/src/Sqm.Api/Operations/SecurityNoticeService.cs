@@ -89,7 +89,7 @@ public sealed partial class SecurityNoticeService : BackgroundService
 
         var raised = await _store.RaiseDueAsync(new NoticeRules(
             _options.FailedSignIns, _options.FailedSignInWindow, _options.BackupOverdueAfter,
-            _syslog.IsConfigured, _syslog.AlertAfter), ct).ConfigureAwait(false);
+            _syslog.IsConfigured, _syslog.AlertAfter, _options.SecretExpiryWarning), ct).ConfigureAwait(false);
 
         if (raised > 0)
         {

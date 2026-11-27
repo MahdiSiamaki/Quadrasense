@@ -110,6 +110,16 @@ groups:
             No mail server or SMS gateway is configured, or no administrator has a proved contact. The
             Security page lists the notices and why each waits.
 
+      - alert: QuadrasenseClientSecretExpiring
+        expr: quadrasense_integration_client_secret_expiry_timestamp_seconds - time() < 14 * 86400
+        labels:
+          severity: warning
+        annotations:
+          summary: An integration client's secret expires within two weeks
+          description: >-
+            The secret of {{ $labels.client }} stops working on its expiry date (ADR-030). Issue a new one on
+            the API clients page and give it to the system's operator before then.
+
       - alert: QuadrasenseOneAdministrator
         expr: quadrasense_administrators < 2
         for: 1d

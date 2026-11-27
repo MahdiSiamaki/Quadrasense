@@ -6,6 +6,9 @@ public sealed class IntegrationOptions
     /// <summary>The configuration section.</summary>
     public const string SectionName = "Integration";
 
+    /// <summary>How long a client's secret works before an administrator must issue a new one (ADR-030).</summary>
+    public TimeSpan SecretLifetime { get; init; } = TimeSpan.FromDays(365);
+
     /// <summary>How long a bearer token lives. Short, because a leaked token is good until it expires.</summary>
     public TimeSpan TokenLifetime { get; init; } = TimeSpan.FromMinutes(15);
 

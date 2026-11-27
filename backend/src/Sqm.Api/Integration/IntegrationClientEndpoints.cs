@@ -56,13 +56,15 @@ public static class IntegrationClientEndpoints
         }
 
         var (name, description, scopes) = Check(request.DisplayName, request.Description, request.Scopes, problems);
+        var networks = Networks(request.AllowedNetworks, problems);
         if (problems.Count > 0)
         {
             return Results.ValidationProblem(problems);
         }
 
         var user = CurrentUser.Require(http);
-        var issued = await clients.CreateAsync(new NewIntegrationClient(clientId, name, description, scopes), user.Username, ct)
+        var issued = await clients.CreateAsync(
+                new NewIntegrationClient(clientId, name, description, scopes, networks), user.Username, ct)
             .ConfigureAwait(false);
         if (issued is null)
         {
@@ -83,13 +85,15 @@ public static class IntegrationClientEndpoints
 
         var problems = new Dictionary<string, string[]>(StringComparer.Ordinal);
         var (name, description, scopes) = Check(request.DisplayName, request.Description, request.Scopes, problems);
+        var networks = request.AllowedNetworks is null ? null : Networks(request.AllowedNetworks, problems);
         if (problems.Count > 0)
         {
             return Results.ValidationProblem(problems);
         }
 
         var user = CurrentUser.Require(http);
-        var updated = await clients.UpdateAsync(id, new IntegrationClientChange(name, description, scopes, request.IsActive), user.Username, ct)
+        var updated = await clients.UpdateAsync(
+                id, new IntegrationClientChange(name, description, scopes, request.IsActive, networks), user.Username, ct)
             .ConfigureAwait(false);
         if (updated is null)
         {
@@ -144,6 +148,46 @@ public static class IntegrationClientEndpoints
         return (name, about, [.. wanted.Order(StringComparer.Ordinal)]);
     }
 
+    /// <summary>
+    /// The networks a client may call from, written as PostgreSQL's cidr keeps them: a bare address is that one
+    /// address (/32 or /128). A network with bits set past its prefix is refused rather than guessed at.
+    /// </summary>
+    private static IReadOnlyList<string> Networks(IReadOnlyList<string>? entries, Dictionary<string, string[]> problems)
+    {
+        var networks = new List<string>();
+        var refused = new List<string>();
+
+        foreach (var entry in (entries ?? []).Select(e => e.Trim()).Where(e => e.Length > 0))
+        {
+            if (System.Net.IPAddress.TryParse(entry, out var single) && !entry.Contains('/', StringComparison.Ordinal))
+            {
+                var host = single.IsIPv4MappedToIPv6 ? single.MapToIPv4() : single;
+                networks.Add(host + (host.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? "/32" : "/128"));
+            }
+            else if (System.Net.IPNetwork.TryParse(entry, out var network)
+                && System.Net.IPAddress.TryParse(entry.Split('/')[0], out var written)
+                && written.Equals(network.BaseAddress))
+            {
+                networks.Add(network.ToString());
+            }
+            else
+            {
+                refused.Add(entry);
+            }
+        }
+
+        if (refused.Count > 0)
+        {
+            problems["allowedNetworks"] = [$"Not an address or a network such as 10.20.0.0/16: {string.Join(", ", refused)}."];
+        }
+        else if (networks.Count > 50)
+        {
+            problems["allowedNetworks"] = ["At most 50 addresses or networks."];
+        }
+
+        return [.. networks.Distinct(StringComparer.Ordinal)];
+    }
+
     private static bool IsClientId(string value) =>
         value.Length is >= 3 and <= 48 && char.IsAsciiLetterLower(value[0])
         && value.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-');
@@ -151,7 +195,8 @@ public static class IntegrationClientEndpoints
     private static IntegrationClientInfo Info(IntegrationClient c) => new(
         c.Id, c.ClientId, c.DisplayName, c.Description, c.Scopes, c.IsActive, IntegrationApi.Iso(c.SecretSetAt),
         c.LastTokenAt is { } last ? IntegrationApi.Iso(last) : null, IntegrationApi.Iso(c.CreatedAt), c.CreatedBy,
-        IntegrationApi.Iso(c.UpdatedAt), c.UpdatedBy);
+        IntegrationApi.Iso(c.UpdatedAt), c.UpdatedBy, c.AllowedNetworks ?? [],
+        c.SecretExpiresAt is { } expires ? IntegrationApi.Iso(expires) : null);
 
     private static Task AuditAsync(
         IAuditLog audit, HttpContext http, AuthenticatedUser user, string action, IntegrationClient client, CancellationToken ct) =>
