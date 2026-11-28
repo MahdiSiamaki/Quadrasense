@@ -369,6 +369,10 @@ public sealed partial class PostgresUserDirectory
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        // Before the connection and its row lock: a reading past the policy's cache takes a
+        // connection of its own.
+        var policy = await _signInPolicy.GetAsync(ct).ConfigureAwait(false);
+
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
 
@@ -383,7 +387,6 @@ public sealed partial class PostgresUserDirectory
             return false;
         }
 
-        var policy = await _signInPolicy.GetAsync(ct).ConfigureAwait(false);
         var problem = PasswordPolicy.Validate(
             newPassword, policy.Password(_policy), target.Username, target.DisplayName);
 
@@ -438,6 +441,10 @@ public sealed partial class PostgresUserDirectory
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        // Before the connection and its row lock: a reading past the policy's cache takes a
+        // connection of its own.
+        var policy = await _signInPolicy.GetAsync(ct).ConfigureAwait(false);
+
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
 
@@ -470,7 +477,6 @@ public sealed partial class PostgresUserDirectory
             return false;
         }
 
-        var policy = await _signInPolicy.GetAsync(ct).ConfigureAwait(false);
         var problem = PasswordPolicy.Validate(newPassword, policy.Password(_policy), row.Username, row.DisplayName)
             ?? await IdentitySql.EarlierPasswordProblemAsync(
                 connection, transaction, _hasher, userId, row.PasswordHash, newPassword, policy.PasswordHistory,

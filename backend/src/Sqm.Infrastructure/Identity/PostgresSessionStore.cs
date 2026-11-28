@@ -140,11 +140,13 @@ public sealed class PostgresSessionStore : ISessionStore
             JOIN auth.user_account u ON u.id = s.user_id AND u.is_active
             """;
 
-        await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
-
         // A password older than the policy allows is a password to change, as one an administrator
-        // reset is: the same forced-change path, nothing written (ADR-030).
+        // reset is: the same forced-change path, nothing written (ADR-030). Read before this request
+        // takes its connection: a reading past the policy's cache takes one of its own, and holding
+        // two at once from one pool is how a busy pool waits on itself.
         var maxAgeDays = (await _signInPolicy.GetAsync(ct).ConfigureAwait(false)).PasswordMaxAgeDays;
+
+        await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
 
         var row = await connection.QuerySingleOrDefaultAsync<ResolveRow>(
             _db.Command(sql, new { hash = Sha256(token), everyone = _twoStepForEveryone, maxAgeDays }, ct))

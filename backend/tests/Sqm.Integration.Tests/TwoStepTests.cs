@@ -1,4 +1,8 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Sqm.Application.Identity;
+using Sqm.Infrastructure.DataImport;
+using Sqm.Infrastructure.Identity;
 
 namespace Sqm.Integration.Tests;
 
@@ -417,6 +421,39 @@ public sealed class TwoStepTests : IClassFixture<IdentityFixture>, IAsyncLifetim
             ticket, CodeNow(account.Secret), Context, Ct);
 
         Assert.Equal(TwoStepResultStatus.ChallengeExpired, result.Status);
+    }
+
+    [Fact]
+    public async Task With_one_connection_in_the_pool_a_wrong_code_does_not_wait_on_itself_for_the_policy()
+    {
+        // A wrong code records a failure under the policy's lockout. Read while the connection was held, a
+        // reading past the policy's cache needed a second connection from the same pool (SignInPolicyTests).
+        SkipWithoutDatabase();
+        var account = await EnrolAsync();
+        var ticket = await PasswordStepAsync(account);
+
+        var postgres = Options.Create(new PostgresOptions
+        {
+            ConnectionString = IdentityFixture.ConnectionString + ";Maximum Pool Size=1;Timeout=3",
+        });
+        await using var single = new IdentityDataSource(postgres);
+        var auth = Options.Create(_fixture.Options);
+
+        PostgresTwoStepService Service(ISignInPolicyStore policy) => new(
+            single, _fixture.Hasher, _fixture.Outbox, auth, postgres,
+            NullLogger<PostgresTwoStepService>.Instance, _fixture.Clock, policy);
+
+        using (var policy = new PostgresSignInPolicyStore(single, auth, postgres))
+        {
+            var result = await Service(policy).CompleteChallengeAsync(ticket, "000000", Context, Ct);
+            Assert.Equal(TwoStepResultStatus.InvalidCode, result.Status);
+        }
+
+        using (var policy = new PostgresSignInPolicyStore(single, auth, postgres))
+        {
+            Assert.False(await Service(policy).VerifyAuthenticatorCodeAsync(
+                account.Id, "000000", "tests.verify", Context, Ct));
+        }
     }
 
     [Fact]

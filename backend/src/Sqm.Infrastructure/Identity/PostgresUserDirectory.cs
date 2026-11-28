@@ -172,9 +172,10 @@ public sealed partial class PostgresUserDirectory : IUserDirectory
             WHERE {predicate}
             """;
 
-        await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
-
+        // Before the connection: a reading past the policy's cache takes one of its own.
         var maxAgeDays = (await _signInPolicy.GetAsync(ct).ConfigureAwait(false)).PasswordMaxAgeDays;
+
+        await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
 
         var row = await connection.QuerySingleOrDefaultAsync<DetailRow>(
             _db.Command(sql, new { key, maxAgeDays }, ct)).ConfigureAwait(false);

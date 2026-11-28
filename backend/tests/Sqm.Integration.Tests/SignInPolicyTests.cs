@@ -285,6 +285,62 @@ public sealed class SignInPolicyTests
         Assert.InRange(on.AbsoluteExpiresAt - DateTimeOffset.UtcNow, TimeSpan.FromDays(2.99), TimeSpan.FromDays(3.01));
     }
 
+    // ======================================================================= one connection is enough
+
+    /// <summary>
+    /// Every path reads the policy before it takes its connection. A reading past the policy's cache takes a
+    /// connection of its own, so a path that read it while holding one needed two from one pool at once - and a
+    /// busy pool, each connection held by a request waiting for a second, waits on itself until it times out.
+    /// With a pool of one and nothing cached, that order fails at the first step; this one cannot.
+    /// </summary>
+    [Fact]
+    public async Task With_one_connection_in_the_pool_no_path_waits_on_itself_for_the_policy()
+    {
+        SkipWithoutDatabase();
+        var (id, username) = await CreateAsync();
+
+        await using var single = new IdentityDataSource(Options.Create(new PostgresOptions
+        {
+            ConnectionString = IdentityFixture.ConnectionString + ";Maximum Pool Size=1;Timeout=3",
+        }));
+        var hasher = new Argon2PasswordHasher(Auth);
+
+        // A store of its own for each path, so that each starts with nothing cached.
+        PostgresSignInPolicyStore Cold() => new(single, Auth, Postgres);
+
+        PostgresUserDirectory Users(ISignInPolicyStore policy) => new(
+            single, hasher, Auth, Postgres, NullLogger<PostgresUserDirectory>.Instance, policy);
+
+        using (var policy = Cold())
+        {
+            Assert.Null(await new PostgresSessionStore(single, Auth, Postgres, policy).ResolveAsync("no-such-session", Ct));
+        }
+
+        using (var policy = Cold())
+        {
+            Assert.NotNull(await Users(policy).GetAsync(id, Ct));
+        }
+
+        using (var policy = Cold())
+        {
+            var outcome = await new LocalPasswordAuthenticator(
+                    single, hasher, Auth, Postgres, NullLogger<LocalPasswordAuthenticator>.Instance, policy)
+                .AuthenticateAsync(username, PasswordC, IdentityFixture.Context, Ct);
+            Assert.Equal(LoginStatus.InvalidCredentials, outcome.Status);
+        }
+
+        using (var policy = Cold())
+        {
+            Assert.True(await Users(policy).ChangeOwnPasswordAsync(
+                id, PasswordA, PasswordB, Guid.NewGuid(), IdentityFixture.Context, Ct));
+        }
+
+        using (var policy = Cold())
+        {
+            Assert.True(await Users(policy).ResetPasswordAsync(id, PasswordC, "tests", IdentityFixture.Context, Ct));
+        }
+    }
+
     // ======================================================================= the stored policy and its page
 
     private PostgresSignInPolicyStore Store() => new(_fixture.DataSource, Auth, Postgres);

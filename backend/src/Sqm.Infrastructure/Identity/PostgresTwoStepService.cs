@@ -95,6 +95,9 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        // Before the connection: a reading past the policy's cache takes a connection of its own.
+        var lockout = (await _signInPolicy.GetAsync(ct).ConfigureAwait(false)).Lockout;
+
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
 
         var hash = Sha256(ticket);
@@ -158,8 +161,7 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
         if (method is null)
         {
             var failure = await IdentitySql.RecordFailedSignInAsync(
-                connection, null, account.Id, (await _signInPolicy.GetAsync(ct).ConfigureAwait(false)).Lockout,
-                _commandTimeout, ct).ConfigureAwait(false);
+                connection, null, account.Id, lockout, _commandTimeout, ct).ConfigureAwait(false);
 
             await AuditSignInAsync(connection, null, account, AuditOutcome.Failure, context,
                 new Dictionary<string, object?>
@@ -415,6 +417,9 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        // Before the connection: a reading past the policy's cache takes a connection of its own.
+        var lockout = (await _signInPolicy.GetAsync(ct).ConfigureAwait(false)).Lockout;
+
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
 
         var account = await ReadAccountAsync(connection, userId, ct).ConfigureAwait(false);
@@ -437,8 +442,7 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
         if (!proved)
         {
             var failure = await IdentitySql.RecordFailedSignInAsync(
-                connection, null, account.Id, (await _signInPolicy.GetAsync(ct).ConfigureAwait(false)).Lockout,
-                _commandTimeout, ct).ConfigureAwait(false);
+                connection, null, account.Id, lockout, _commandTimeout, ct).ConfigureAwait(false);
 
             await IdentitySql.WriteAuditAsync(connection, null, new AuditEntry(
                 ActorName: account.Username,

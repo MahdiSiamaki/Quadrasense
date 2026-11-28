@@ -70,6 +70,10 @@ public sealed partial class LocalPasswordAuthenticator : IPasswordAuthenticator
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        // Before the connection, on every path: a reading past the policy's cache takes a connection
+        // of its own, and every path then costs the same.
+        var lockout = (await _signInPolicy.GetAsync(ct).ConfigureAwait(false)).Lockout;
+
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
 
         const string findSql = """
@@ -104,8 +108,7 @@ public sealed partial class LocalPasswordAuthenticator : IPasswordAuthenticator
         if (verification == PasswordVerification.Failed)
         {
             var failures = await IdentitySql.RecordFailedSignInAsync(
-                connection, null, account.Id, (await _signInPolicy.GetAsync(ct).ConfigureAwait(false)).Lockout,
-                _commandTimeout, ct).ConfigureAwait(false);
+                connection, null, account.Id, lockout, _commandTimeout, ct).ConfigureAwait(false);
 
             await AuditAsync(connection, account.Id, account.Username, "auth.login",
                 AuditOutcome.Failure, context, new Dictionary<string, object?>
