@@ -123,10 +123,18 @@ public sealed class SyslogClient : IAsyncDisposable
     }
 
     /// <summary>Closes the connection; the next send opens a new one.</summary>
+    /// <remarks>
+    /// Closed gracefully: TLS's close_notify, then the socket's sending side, then whatever the collector still
+    /// sends - a TLS 1.3 server's session tickets, its own close_notify - read and dropped until it closes, or
+    /// the timeout. Closed at once with such data unread, the socket sends a reset instead, and a reset lets the
+    /// collector throw away what it received and had not read yet: the batch this client had just counted as
+    /// sent. Found as a test that failed under load (SyslogClientTests, 2026-11-29).
+    /// </remarks>
     public async Task DisconnectAsync()
     {
         if (_stream is not null)
         {
+            await CloseGracefullyAsync(_stream, _tcp).ConfigureAwait(false);
             await _stream.DisposeAsync().ConfigureAwait(false);
             _stream = null;
         }
@@ -139,6 +147,31 @@ public sealed class SyslogClient : IAsyncDisposable
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync() => await DisconnectAsync().ConfigureAwait(false);
+
+    private async Task CloseGracefullyAsync(Stream stream, TcpClient? tcp)
+    {
+        using var timeout = new CancellationTokenSource(_options.Timeout);
+
+        try
+        {
+            if (stream is SslStream tls)
+            {
+                await tls.ShutdownAsync().ConfigureAwait(false);
+            }
+
+            tcp?.Client.Shutdown(SocketShutdown.Send);
+
+            var drain = new byte[4096];
+            while (await stream.ReadAsync(drain, timeout.Token).ConfigureAwait(false) > 0)
+            {
+            }
+        }
+        catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException
+            or ObjectDisposedException or InvalidOperationException or AuthenticationException)
+        {
+            // A collector already gone, or one that keeps the connection open past the timeout: closed as it is.
+        }
+    }
 
     private SslClientAuthenticationOptions TlsOptions()
     {

@@ -72,6 +72,29 @@ public sealed class SyslogClientTests : IDisposable
         Assert.Equal(["first سلام", "second"], await received);
     }
 
+    /// <summary>
+    /// A collector busy elsewhere reads late, and still gets every message - the batch the client counted as sent
+    /// before it closed. Closed abruptly while data it never read was waiting - a TLS 1.3 server's session tickets
+    /// - the client's socket sent a reset, and a reset lets the receiver throw away what it had not read yet: the
+    /// test above failed that way under the load of the full runs of 2026-11-29.
+    /// </summary>
+    [Fact]
+    public async Task A_collector_that_reads_late_still_gets_every_message()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+
+        var received = ReceiveTlsAsync(listener, expected: 2, readAfter: TimeSpan.FromSeconds(1));
+
+        await using (var client = new SyslogClient(Options(port, SyslogProtocol.Tls, ca: _caFile)))
+        {
+            await client.SendAsync(["first", "second"], Ct);
+        }
+
+        Assert.Equal(["first", "second"], await received);
+    }
+
     [Fact]
     public async Task A_certificate_for_another_name_is_refused()
     {
@@ -149,11 +172,16 @@ public sealed class SyslogClientTests : IDisposable
         Assert.Equal("datagram", Encoding.UTF8.GetString(datagram.Buffer));
     }
 
-    private async Task<string[]> ReceiveTlsAsync(TcpListener listener, int expected)
+    private async Task<string[]> ReceiveTlsAsync(TcpListener listener, int expected, TimeSpan? readAfter = null)
     {
         using var socket = await listener.AcceptTcpClientAsync(Ct);
         await using var tls = new SslStream(socket.GetStream());
         await tls.AuthenticateAsServerAsync(_server, false, System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13, false);
+
+        if (readAfter is { } delay)
+        {
+            await Task.Delay(delay, Ct);
+        }
 
         var messages = new List<string>();
         var buffer = new List<byte>();
