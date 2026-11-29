@@ -308,6 +308,12 @@ public sealed class DeliveryOptions
     public SmppGatewayOptions Smpp { get; init; } = new();
 
     /// <summary>
+    /// MCI's Bulk Sender, which carries the short code MCI gives this system (ADR-032). Used in place of
+    /// SMPP and HTTP when it is set.
+    /// </summary>
+    public BulkSenderOptions BulkSender { get; init; } = new();
+
+    /// <summary>
     /// Writes every message, code included, to the log instead of sending it. Development only.
     /// </summary>
     /// <remarks>
@@ -452,4 +458,64 @@ public sealed class SmppGatewayOptions
         !string.IsNullOrWhiteSpace(Host)
         && !string.IsNullOrWhiteSpace(SystemId)
         && !string.IsNullOrWhiteSpace(SourceAddress);
+}
+
+/// <summary>MCI's Bulk Sender: an OAuth2 sign-in, then its Peer2Peer API (ADR-032).</summary>
+/// <remarks>
+/// <para>
+/// Every value comes from MCI with the account: the two addresses, the OAuth2 client its documents name, the
+/// account and its password, and the short code texts are sent from. None has a default. They are MCI's, and
+/// this repository is public: the owner keeps them, with MCI's documents, apart from it.
+/// </para>
+/// <para>
+/// MCI's documents give plain-HTTP addresses. Over HTTP the account's password and every code cross the network
+/// in clear, so the API says so in its log at every start. Use HTTPS where MCI offers it.
+/// </para>
+/// </remarks>
+public sealed class BulkSenderOptions
+{
+    private const int SettingCount = 6;
+
+    /// <summary>The OAuth2 token endpoint the account signs in at.</summary>
+    public string? TokenUrl { get; init; }
+
+    /// <summary>The Peer2Peer send endpoint: one list of messages, each with its own number and text.</summary>
+    public string? SendUrl { get; init; }
+
+    /// <summary>The OAuth2 client, the same for every account of the Bulk Sender.</summary>
+    public string? ClientId { get; init; }
+
+    /// <summary>The account MCI issued.</summary>
+    public string? Username { get; init; }
+
+    /// <summary>Its password.</summary>
+    public string? Password { get; init; }
+
+    /// <summary>The short code texts are sent from.</summary>
+    public string? Source { get; init; }
+
+    /// <summary>How long to wait for each request: the sign-in, then the message.</summary>
+    public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>Whether every value is there.</summary>
+    public bool IsConfigured => MissingSettings().Count == 0;
+
+    /// <summary>Whether some values are there and some are not: a channel half set up, which stays off.</summary>
+    public bool IsPartlyConfigured => MissingSettings().Count is > 0 and < SettingCount;
+
+    /// <summary>The names of the settings left empty. Names only: never a value.</summary>
+    public IReadOnlyList<string> MissingSettings() =>
+    [
+        .. new (string Name, string? Value)[]
+        {
+            (nameof(TokenUrl), TokenUrl),
+            (nameof(SendUrl), SendUrl),
+            (nameof(ClientId), ClientId),
+            (nameof(Username), Username),
+            (nameof(Password), Password),
+            (nameof(Source), Source),
+        }
+        .Where(setting => string.IsNullOrWhiteSpace(setting.Value))
+        .Select(setting => setting.Name),
+    ];
 }

@@ -14,6 +14,14 @@ public sealed partial class ContactDelivery : IContactDelivery, IDisposable
         Message = "Auth:Delivery:WriteToLog is set outside Development and is ignored.")]
     private partial void LogRefused();
 
+    [LoggerMessage(EventId = 4232, Level = LogLevel.Warning,
+        Message = "SMS through MCI's Bulk Sender is off: Auth:Delivery:BulkSender is partly set, and {Missing} is empty.")]
+    private partial void LogBulkSenderIncomplete(string missing);
+
+    [LoggerMessage(EventId = 4233, Level = LogLevel.Warning,
+        Message = "MCI's Bulk Sender is reached over plain HTTP: its account's password and every code cross the network in clear. Use HTTPS if MCI offers it.")]
+    private partial void LogBulkSenderInClear();
+
     private readonly SmtpEmailSender? _email;
     private readonly ISmsSender? _sms;
     private readonly bool _writeToLog;
@@ -34,10 +42,7 @@ public sealed partial class ContactDelivery : IContactDelivery, IDisposable
 
         _logger = logger;
         _email = options.Email.IsConfigured ? new SmtpEmailSender(options.Email) : null;
-        // SMPP when it is set, which is what MCI's gateway speaks; an HTTP gateway otherwise.
-        _sms = options.Smpp.IsConfigured
-            ? new SmppSmsSender(options.Smpp)
-            : options.Sms.IsConfigured ? new HttpSmsSender(options.Sms, smsHandler) : null;
+        _sms = SmsSender(options, smsHandler);
         _writeToLog = options.WriteToLog && isDevelopment;
 
         if (options.WriteToLog && !isDevelopment)
@@ -84,4 +89,32 @@ public sealed partial class ContactDelivery : IContactDelivery, IDisposable
 
     /// <inheritdoc />
     public void Dispose() => _sms?.Dispose();
+
+    /// <summary>
+    /// MCI's Bulk Sender when it is set, which carries the short code MCI gives this system (ADR-032); SMPP
+    /// when that is set; an HTTP gateway otherwise.
+    /// </summary>
+    private ISmsSender? SmsSender(DeliveryOptions options, HttpMessageHandler? handler)
+    {
+        if (options.BulkSender.IsConfigured)
+        {
+            var bulk = new BulkSenderSmsSender(options.BulkSender, handler);
+
+            if (bulk.IsInClear)
+            {
+                LogBulkSenderInClear();
+            }
+
+            return bulk;
+        }
+
+        if (options.BulkSender.IsPartlyConfigured)
+        {
+            LogBulkSenderIncomplete(string.Join(", ", options.BulkSender.MissingSettings()));
+        }
+
+        return options.Smpp.IsConfigured
+            ? new SmppSmsSender(options.Smpp)
+            : options.Sms.IsConfigured ? new HttpSmsSender(options.Sms, handler) : null;
+    }
 }
