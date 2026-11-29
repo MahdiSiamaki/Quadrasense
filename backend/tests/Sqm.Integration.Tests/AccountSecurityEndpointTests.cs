@@ -72,7 +72,17 @@ public sealed class AccountSecurityEndpointTests
             // only for what they test.
             host.UseSetting("Auth:Captcha:Enabled", "false");
             host.ConfigureTestServices(services =>
-                services.AddSingleton<IContactDelivery>(_delivery));
+            {
+                services.AddSingleton<IContactDelivery>(_delivery);
+
+                // The policy as it ships, held here, for the same reason: the stored one has tests of its own
+                // (SignInPolicyTests), and reading it needs the database, which the routes tested without
+                // one - what the page is told, a password refused before any account is looked at - do not.
+                // The API itself never puts a default in place of a policy it cannot read: that would fail
+                // open, a "remember me" the administrators turned off offered again during an outage.
+                services.AddSingleton<ISignInPolicyStore>(
+                    new FixedSignInPolicy(SignInPolicy.FromOptions(new AuthOptions())));
+            });
         });
 
     private async Task<(long Id, string Username, string Email)> CreateAsync(
