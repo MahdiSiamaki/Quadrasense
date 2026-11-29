@@ -115,7 +115,8 @@ each part). `finalStatus` is one of:
 An incoming message (Url-002 §3) carries `src` (the subscriber's number), `dst` (the short code), `msg` (the text) and
 `createdAt`.
 
-**In PI:** neither is built (ADR-032, `docs/backlog.md`). If MCI's form for the short code asks for these URLs, the
+**In PI:** neither is built (ADR-032, `docs/backlog.md`). The delivery-report receiver comes once the first real code
+has arrived through the Bulk Sender (the owner, 2026-11-29). If MCI's form for the short code asks for these URLs, the
 answer today is none.
 
 ## 5. To settle with MCI as the short code is issued
