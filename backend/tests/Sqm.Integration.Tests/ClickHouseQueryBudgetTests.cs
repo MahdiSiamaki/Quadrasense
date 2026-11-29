@@ -57,10 +57,7 @@ public sealed class ClickHouseQueryBudgetTests : IAsyncLifetime
 
     private sealed class Factory : IHttpClientFactory
     {
-        public HttpClient CreateClient(string name) => new(new HttpClientHandler
-        {
-            AutomaticDecompression = System.Net.DecompressionMethods.All,
-        });
+        public HttpClient CreateClient(string name) => ClickHouseTestHttp.Client();
     }
 
     /// <summary>The runner as the API builds it, as the API's user.</summary>

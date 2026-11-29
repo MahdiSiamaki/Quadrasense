@@ -152,13 +152,7 @@ public sealed class TacVersionStoreTests : IAsyncLifetime
 
     private sealed class Factory : IHttpClientFactory
     {
-        public HttpClient CreateClient(string name) => new(new HttpClientHandler
-        {
-            AutomaticDecompression = System.Net.DecompressionMethods.All,
-        })
-        {
-            Timeout = TimeSpan.FromMinutes(2),
-        };
+        public HttpClient CreateClient(string name) => ClickHouseTestHttp.Client(TimeSpan.FromMinutes(2));
     }
 
     private sealed class Options<T>(T value) : IOptions<T> where T : class

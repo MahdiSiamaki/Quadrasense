@@ -65,10 +65,7 @@ public sealed class DashboardFilteredRealDataTests : IAsyncLifetime
 
     private sealed class Factory : IHttpClientFactory
     {
-        public HttpClient CreateClient(string name) => new(new HttpClientHandler
-        {
-            AutomaticDecompression = System.Net.DecompressionMethods.All,
-        });
+        public HttpClient CreateClient(string name) => ClickHouseTestHttp.Client();
     }
 
     private static ClickHouseAnalyticsStore Store() => new(

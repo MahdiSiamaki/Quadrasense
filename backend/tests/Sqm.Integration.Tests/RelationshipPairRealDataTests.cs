@@ -65,10 +65,7 @@ public sealed class RelationshipPairRealDataTests : IAsyncLifetime
 
     private sealed class Factory : IHttpClientFactory
     {
-        public HttpClient CreateClient(string name) => new(new HttpClientHandler
-        {
-            AutomaticDecompression = System.Net.DecompressionMethods.All,
-        });
+        public HttpClient CreateClient(string name) => ClickHouseTestHttp.Client();
     }
 
     private static Task<RelationshipGraph> ExploreAsync(RelatedKind kind, string identifier) =>
