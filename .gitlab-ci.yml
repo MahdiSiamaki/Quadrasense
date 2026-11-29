@@ -110,12 +110,16 @@ build:
 
 # Every image of the commit, scanned before it is deployed: MCI red line 1-1 row 5 (ADR-031).
 # deploy/ci/trivy-scan.sh says what each exit code means. A critical vulnerability with a fix stops the
-# release (exit 1); the database not reachable through Nexus is said loudly and allowed (exit 3): amber,
-# never green, and the image is reported as not scanned.
+# release (exit 1). Trivy or its database not readable through Nexus is said loudly and allowed (exit 3):
+# amber, never green, and the image is reported as not scanned.
+# The job runs in the regctl image the mirror job already pulls, and the script takes the trivy binary out
+# of Trivy's image as a file. Run as the job's image, a Trivy that Nexus could not serve failed the job
+# before any script ran - a runner failure, which no exit code can allow - and stopped the release
+# (pipeline 527, 2026-11-29).
 scan:
   stage: scan
   image:
-    name: $REGISTRY_PULL/aquasec/trivy:$TRIVY_VERSION
+    name: $REGISTRY_PULL/regclient/regctl:v0.11.6-alpine
     entrypoint: [""]
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -123,6 +127,7 @@ scan:
     matrix:
       - COMPONENT: [api, worker, migrator, web]
   variables:
+    TRIVY_IMAGE: $REGISTRY_PULL/aquasec/trivy:$TRIVY_VERSION
     TRIVY_USERNAME: $NEXUS_PULL_USER
     TRIVY_PASSWORD: $NEXUS_PULL_PASS
     TRIVY_DB_REPOSITORY: $REGISTRY_PULL/aquasec/trivy-db:2

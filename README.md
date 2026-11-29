@@ -174,8 +174,9 @@ unreachable, a backup failed or overdue, sign-in failures piling up, a client's 
 Prometheus reads metrics from a port nginx never serves. The operational database is backed up every night
 inside the stack and read back in full before the backup counts; a restore asks for an administrator's
 current authenticator code. Each ClickHouse user holds only what it was measured to use in 30 days of the
-server's query log - 2.5 million statements - proved on a server started from the deployed file. Every image
-is scanned before it deploys, and a critical vulnerability with a fix stops the release. A test bed gets a
+server's query log - 2.5 million statements - proved on a server started from the deployed file. The pipeline
+scans every image before it deploys - a critical vulnerability with a fix stops the release - once the department's
+Nexus serves the scanner; until then each release says it was not scanned, never that it passed. A test bed gets a
 synthetic estate on ITU's test network, never a real subscriber.
 
 [Red lines](docs/operations/deployment/04-security-red-lines.md) · [ADR-029](docs/adr/ADR-029-operations-metrics-notices-backups.md) · [ADR-031](docs/adr/ADR-031-red-line-platform-gaps.md)
