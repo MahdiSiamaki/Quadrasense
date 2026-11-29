@@ -36,7 +36,7 @@ namespace Sqm.Integration.Tests;
 public sealed class ExplorerRealDataPlanTests : IAsyncLifetime
 {
     private const string Endpoint = "http://localhost:18123/";
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(2) };
+    private readonly HttpClient _http = ClickHouseTestHttp.Client(TimeSpan.FromMinutes(2));
     private string? _unavailable;
     private string _msisdn = string.Empty;
     private string _imsi = string.Empty;

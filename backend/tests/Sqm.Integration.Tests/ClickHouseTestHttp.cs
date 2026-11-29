@@ -1,3 +1,5 @@
+using Sqm.Infrastructure.ClickHouse;
+
 namespace Sqm.Integration.Tests;
 
 /// <summary>
@@ -16,6 +18,13 @@ namespace Sqm.Integration.Tests;
 /// Idle connections are dropped after five seconds, below ClickHouse's <c>keep_alive_timeout</c> of ten, as in
 /// the application, so a connection the server has already closed is never reused.
 /// </para>
+/// <para>
+/// And a statement whose client gives up is killed, by the application's own <see cref="AbandonedQueryCanceller"/>.
+/// Without it a test's statement outran its client's timeout and went on - in the full run of 2026-11-29 one
+/// needing 753 CPU-seconds ran two more minutes, until the server ran out of memory - and the next test's
+/// statement, run on top of it, failed the same way. The default timeout is the application's, 180 s, above the
+/// stores' own 120 s limit on the server; the tests used .NET's 100 s.
+/// </para>
 /// </remarks>
 internal static class ClickHouseTestHttp
 {
@@ -29,7 +38,10 @@ internal static class ClickHouseTestHttp
         AutomaticDecompression = System.Net.DecompressionMethods.All,
     };
 
-    /// <summary>A client on the shared handler; disposing it leaves the handler to the others.</summary>
+    /// <summary>A client on the shared handler, behind the canceller; disposing it leaves the handler to the others.</summary>
     public static HttpClient Client(TimeSpan? timeout = null) =>
-        new(Handler, disposeHandler: false) { Timeout = timeout ?? TimeSpan.FromSeconds(100) };
+        new(new AbandonedQueryCanceller { InnerHandler = Handler }, disposeHandler: false)
+        {
+            Timeout = timeout ?? TimeSpan.FromSeconds(180),
+        };
 }

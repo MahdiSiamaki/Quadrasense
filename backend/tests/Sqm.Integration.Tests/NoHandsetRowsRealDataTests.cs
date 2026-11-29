@@ -31,7 +31,7 @@ public sealed class NoHandsetRowsRealDataTests : IAsyncLifetime
     private static readonly DashboardFilter Counted = new();
     private static readonly DashboardFilter Everything = new(IncludeUnknownDevice: true);
 
-    private readonly HttpClient _reader = new() { Timeout = TimeSpan.FromMinutes(2) };
+    private readonly HttpClient _reader = ClickHouseTestHttp.Client(TimeSpan.FromMinutes(2));
     private string? _unavailable;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

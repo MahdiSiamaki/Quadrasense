@@ -31,7 +31,7 @@ public sealed class RelationshipPairRealDataTests : IAsyncLifetime
     private const string OtherRadio = "35446511748626";
     private const string SharedNumber = "9132108209";
 
-    private readonly HttpClient _reader = new() { Timeout = TimeSpan.FromMinutes(1) };
+    private readonly HttpClient _reader = ClickHouseTestHttp.Client(TimeSpan.FromMinutes(1));
     private string? _unavailable;
 
     public async ValueTask InitializeAsync()
