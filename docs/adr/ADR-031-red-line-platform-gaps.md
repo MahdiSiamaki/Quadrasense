@@ -54,15 +54,21 @@ ClickHouse when they differ, after waiting for imports.
 
 ## 2. Every image scanned before it deploys (§1-1 row 5)
 
-A `scan` stage in the department pipeline, between build and deploy: Trivy (`aquasec/trivy`, Docker Hub, through
-Nexus's proxy, as every other job image) on each of the four images of the commit, with its vulnerability database
-read through Nexus too (`aquasec/trivy-db:2`).
+A `scan` stage in the department pipeline, between build and deploy: Trivy on each of the four images of the commit.
+Trivy (`aquasec/trivy`, Docker Hub) and its vulnerability database (`aquasec/trivy-db:2`) are both read through Nexus's
+Docker Hub proxy. The job runs in the regctl image the mirror job already pulls and takes the `trivy` binary out of
+Trivy's image as a file: first run as the job's own image, a Trivy that Nexus could not serve - it answered *not found*
+in pipeline 527 on 2026-11-29, while serving the Docker Hub images it already held - failed every scan job before any
+script ran, a runner failure no exit code can allow, and the release stopped.
 
 - **A critical vulnerability that a newer package fixes stops the release** (exit 1). Every severity is in the job's log
   and artifact; one with no fix yet is reported and does not stop it, because rebuilding cannot patch it.
-- **The database unreachable is said, never passed**: exit 3, allowed to fail - amber in the pipeline - with *NOT
-  SCANNED* in the log. A database the department has not mirrored yet does not stop every release, and does not read as
-  a pass (`05-…`, request 9).
+- **Trivy or its database unreachable is said, never passed**: exit 3, allowed to fail - amber in the pipeline - with
+  *NOT SCANNED* in the log. A scanner the department has not mirrored yet does not stop every release, and does not read
+  as a pass (`05-…`, request 9). Proved in Alpine's shell with stand-ins for both tools: the scanner missing 3, the
+  database missing 3, the image under scan unreadable 4, a critical with a fix 1, a clean image 0.
+- **Not yet scanning**: until Nexus serves Trivy, every release is reported *not scanned*. The gate is built; the
+  department's mirror is what it waits on.
 - **The patch routine**: pinned tags move forward monthly and whenever a scan finds a fixed critical
   (`01-container-images.md`). Nothing updates itself, so a build stays reproducible.
 
