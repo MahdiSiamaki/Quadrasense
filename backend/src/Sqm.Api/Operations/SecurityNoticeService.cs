@@ -176,6 +176,11 @@ public sealed partial class SecurityNoticeService : BackgroundService
     }
 
     /// <summary>The words sent. English, by product decision; the brief fits one SMS part.</summary>
+    /// <remarks>
+    /// A brief that is too long is cut with three dots, not an ellipsis: '…' is not in the SMS default alphabet.
+    /// One of them turns the whole text into UCS-2, where 160 characters take three paid parts, or arrives as
+    /// '?' from a sender that keeps to the default alphabet, as the SMPP sender does.
+    /// </remarks>
     public static OutgoingMessage Message(SecurityNotice notice)
     {
         ArgumentNullException.ThrowIfNull(notice);
@@ -186,6 +191,6 @@ public sealed partial class SecurityNoticeService : BackgroundService
         return new OutgoingMessage(
             $"Quadrasense security: {notice.Subject}",
             $"{notice.Body}\n\nRaised {raised} UTC. Every notice is listed on the Security page.",
-            brief.Length <= BriefLength ? brief : brief[..(BriefLength - 1)] + "…");
+            brief.Length <= BriefLength ? brief : brief[..(BriefLength - 3)] + "...");
     }
 }
