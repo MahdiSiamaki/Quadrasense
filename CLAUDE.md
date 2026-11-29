@@ -230,11 +230,11 @@ it (the pinned SDK's Linux container), 2026-11-29:
 Sqm.Domain.Tests          259 passed
 Sqm.Application.Tests     316 passed
 Sqm.Ingestion.Tests       208 passed
-Sqm.Integration.Tests     414 passed, 404 skipped   <- no database
-                         1197 passed, 404 skipped, 0 failed
+Sqm.Integration.Tests     456 passed, 404 skipped   <- no database
+                         1239 passed, 404 skipped, 0 failed
 ```
 
-So a green `dotnet test` in a cloud session means 1,197 of 1,601. What it cannot do is prove anything
+So a green `dotnet test` in a cloud session means 1,239 of 1,643. What it cannot do is prove anything
 about real data. Do not report a database-backed claim as verified when the integration tests
 skipped — say which ones skipped and why.
 
