@@ -21,7 +21,7 @@ Three tables carry the state, one view reads the trail:
 
 | | |
 |---|---|
-| `auth.permission` | The catalogue. 17 rows, extended by migration |
+| `auth.permission` | The catalogue, extended by migration: 33 rows on 2026-11-27 |
 | `auth.role`, `auth.role_permission` | Named sets of permissions |
 | `auth.user_account`, `auth.user_role`, `auth.user_permission` | People, their roles, and per-user overrides |
 | `auth.session` | Live sessions, addressed by the SHA-256 of a cookie value |
@@ -68,7 +68,12 @@ Seeded roles:
 | **Viewer** | `dashboard.view`, `import.view`, `device.view` |
 | **Analyst** | + `lookup.subscriber`, `lookup.imsi`, `lookup.imei`, `device.identifiers`, `identifier.reveal`, `data.export` |
 | **Data Operator** | + both uploads, `import.reprocess`, `import.cancel`, `lookup.imei`, `device.image.manage` |
-| **Administrator** | all 23 |
+| **Auditor** | `dashboard.view`, `device.view`, `import.view`, `planning.view`, `risk.view`, `user.view`, `role.view`, `audit.view` - reads, changes nothing, and looks up no subscriber (ADR-027) |
+| **Administrator** | all 33 |
+
+The table above is the catalogue as ADR-006 built it; the features since added their own - dashboards
+(`dashboard.create`, `.edit`, `.share`, `.manage`), Explorer (`explorer.query`), planning, risk and
+campaigns. `auth.permission` is the list, and each feature's ADR says why its permission exists.
 
 Data Operator does **not** hold `tac.activate`. That is decision D4 of the import platform —
 operator imports, administrator activates — and it corrects the table in
@@ -121,13 +126,25 @@ getting it wrong hides a button.
 | "Remember me" | 7 days, in place of both limits | `Auth:Session:RememberedLifetime` |
 | Ended sessions retained | 30 days | `Auth:Session:RetainEndedSessionsFor` |
 
+**The administrators change the idle and absolute timeouts and "remember me" on the Security page**
+(ADR-030): the sign-in policy, `auth.sign_in_policy`, one row, every change audited before and after.
+The values above are where it starts, and what applies where there is no row. "Remember me" can be
+switched off there, and the sign-in page then does not offer it.
+
 The cookie carries 256 bits of CSPRNG output and nothing else; the database stores its SHA-256, so
 a dump of `auth.session` does not hand the reader live sessions.
 
 A session cookie has no lifetime and dies with the browser. "Remember me" gives it a `Max-Age` of
-exactly the session's seven days, and gives the CSRF cookie the same one: a session cookie that
-outlives its CSRF cookie refuses the next sign-in. The session's row says `remembered`; everything
-else about it is the same.
+exactly the remembered session's lifetime, and gives the CSRF cookie the same one: a session cookie
+that outlives its CSRF cookie refuses the next sign-in. The session's row says `remembered`;
+everything else about it is the same.
+
+**A request nobody asked for leaves the idle window alone** (ADR-027). Every request the page sends while
+its tab is hidden, or more than a minute after the person last pressed, clicked, scrolled or touched,
+carries `X-Background-Request: 1`, and the session is not touched for it - so a dashboard refreshing on
+its own at an empty desk still signs out after the idle timeout. Judged by presence, not by a list of
+polling queries, which the next polling query would forget to join. The header is the page's word, not
+proof: leaving it off only keeps one's own session alive.
 
 **Sessions are revoked** — not merely left to expire — on deactivation, password change, password
 reset, recovery, turning two-step sign-in on, an administrator's explicit revocation, and "sign out
@@ -160,6 +177,14 @@ Lockout: 5 consecutive failures, then 1 minute doubling to a 15-minute ceiling. 
 per-IP is the control for an internet-facing deployment, and on an internal network it mostly
 locks out an office behind one NAT address.
 
+**Both are the sign-in policy's** (ADR-030), changed on the Security page within fixed bounds: the minimum
+length (10-64), the lockout's threshold (3-10) and its first and longest lock (1-60 minutes). It adds two
+rules other MCI systems apply, **present and off**: a password that expires after a number of days (30-365),
+which sends its owner down the same forced-change path as an administrator's reset, and a history that
+refuses the last few passwords (1-12), kept as the Argon2id hashes they were stored as, in
+`auth.password_history`. NIST's advice against expiry is why they ship off. Every change to the policy is
+audited with the values before and after (`system.sign_in_policy.update`).
+
 A missing username costs the same time as a wrong password, because the login path runs a real
 Argon2 derivation against a throwaway salt either way. Measured over the running API: **176 / 162 /
 179 / 136 ms**, existing account and non-existent account interleaved.
@@ -188,9 +213,9 @@ ADR-022 has the reasoning; this is what exists.
 | `POST auth/recovery/start` | Looks at no account. Queues the request and answers 202 with no body, for everyone |
 | `POST auth/recovery/complete` | One hash on every failing path, one answer for all of them. Success sets the password, lifts any lockout, ends every session and tells the owner. It signs nobody in |
 | The second step | An authenticator app (RFC 6238), and ten single-use recovery codes. `auth.user_two_step`, `auth.user_recovery_code` |
-| Between the steps | A ticket, not a session: five minutes, five attempts (`auth.sign_in_challenge`). A wrong code counts towards the lockout |
-| The secret | AES-256-GCM under `Auth:TwoStep:SecretKey`, bound to the user id. No key, no feature |
-| Demanded by a role | `auth.role.two_step_required`, held back like a forced password change. Off on every role |
+| Between the steps | A ticket, not a session: five minutes, five attempts (`auth.sign_in_challenge`). A wrong code counts towards the lockout. **Bound to the address that gave the password**: a code from another one voids the ticket, and is audited as a failed sign-in, `second_step_from_another_address` (ADR-027) |
+| The secret | AES-256-GCM under `Auth:TwoStep:SecretKey`, bound to the user id. Outside Development the API refuses to start without the key while the second step is required |
+| Required | **For every account** (`Auth:TwoStep:RequiredForEveryone`, on; ADR-027, the owner's decision of 2026-11-26). An account without an authenticator sets one up at its next sign-in, held back like a forced password change. With the setting off, a role can demand it (`auth.role.two_step_required`) |
 | Lost the phone | A recovery code, or an administrator's reset (`user.manage`, never on oneself) |
 
 A code by SMS or e-mail is not offered as a second step, on purpose: that phone and that mailbox can
@@ -234,6 +259,17 @@ CREATE TABLE auth.evil (x int)   -> ERROR: permission denied for schema auth
 `AccessControlTests.The_application_role_cannot_rewrite_or_delete_audit_history` asserts this
 against the running database, connected as that role.
 
+### Sealed, and sent to the SIEM
+
+The database's owner can still rewrite a table, so the trail does not rest on grants alone (ADR-028):
+
+| | |
+|---|---|
+| The chain | Each entry, in order, sealed with HMAC-SHA256 over its content and the previous seal, under a key derived (HKDF) from `Auth:TwoStep:SecretKey` - which the database does not hold. `audit.seal`, checked in `audit.chain_check`; a sealer in the API, every 5 seconds |
+| The check | Every hour, and on demand from the Audit page (`audit.view`): an edited, deleted, inserted or reordered entry breaks the chain at that entry. A break raises a notice to every administrator and shows at the top of the Audit and Security pages |
+| stdout | Every sealed entry is written to the API's log as it is sealed, so the platform's log collection holds a copy too |
+| The SIEM | Syslog to the SOC's collector: TLS by default, RFC 5424 or JSON, from a cursor, so an outage is caught up rather than skipped; resend from any entry (`system.admin`). Off until `Audit:Syslog:Host` is set (`SQM_SYSLOG_*` in `deploy/compose`); after 15 minutes failing, the administrators are told |
+
 ## 6. Operating it
 
 ### First run on a fresh database
@@ -271,6 +307,20 @@ ON CONFLICT DO NOTHING;
 
 run as the owner, not as `sqm_app`.
 
+**When nobody can sign in to administer** - the last administrator's password or phone lost - the
+break-glass reset runs on the server, where the owner's credentials already are (ADR-027):
+
+```bash
+cd /opt/quadrasense/current/deploy/compose
+docker compose run --rm migrate dotnet Sqm.Migrator.dll --reset-password --username <name>
+docker compose run --rm migrate dotnet Sqm.Migrator.dll --reset-two-step --username <name>
+```
+
+The password is typed, never an argument; it must meet the policy and be changed at the next sign-in. The
+account is unlocked and every session ended, and the audit names `command line` as the actor. The Users
+page warns while fewer than two active accounts can manage users and roles. There is no such route in the
+API: an unauthenticated way to reset an administrator would be the backdoor the bootstrap avoids.
+
 ### A user cannot sign in
 
 | Symptom | Cause | Fix |
@@ -278,7 +328,9 @@ run as the owner, not as `sqm_app`.
 | "Incorrect username or password" | Wrong password, no such account, or **deactivated** — the message is identical on purpose | Check the Users page |
 | "Too many failed attempts" | Locked. Clears itself within 15 minutes | Unlock on their detail page |
 | A "Security check" picture appears | Three failed sign-ins from their address or for their name in 15 minutes (ADR-026) | Type the characters, or use the on-screen keyboard; it stops being asked 15 minutes after the last failure |
-| Signs in, then everything is refused | A password change is pending | They must complete it; the app sends them there |
+| Signs in, then everything is refused | A password change is pending, or the authenticator is not set up yet | They must complete it; the app sends them there |
+| "Sign in again": the code was right | The code came from another address than the password - a VPN or proxy that changed between the two | Sign in again from one address; the audit records `second_step_from_another_address` |
+| Lost their phone | - | A recovery code; or an administrator resets the second step on their page; or, for the last administrator, the break-glass reset |
 | Signed out unexpectedly | Password changed elsewhere, deactivated, or an administrator revoked sessions | The audit log says which |
 
 ### Turning on TLS
@@ -289,8 +341,9 @@ a `__Host-` cookie that is not Secure, silently, with no error a developer can a
 
 ### If this ever faces the internet
 
-In order of importance: add per-IP lockout, drop the idle timeout to 30–60 minutes, shorten "remember
-me", and have a role demand two-step sign-in. ADR-006 and ADR-022 record why each is the way it is.
+In order of importance: add per-IP lockout, drop the idle timeout to 30–60 minutes and shorten or switch
+off "remember me" - both on the Security page now. Every account already has a second step. ADR-006,
+ADR-022 and ADR-030 record why each is the way it is.
 
 ## 7. Calling the API without a browser
 

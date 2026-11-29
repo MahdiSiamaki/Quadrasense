@@ -83,17 +83,17 @@ public sealed class IntegrationStoreTests : IAsyncLifetime
             new NewIntegrationClient($"{Prefix}{_run}-a", "Test A", "", [IntegrationScopes.InventoryRead, IntegrationScopes.EventsRead]), "test", Ct);
 
         Assert.NotNull(issued);
-        var all = await store.GrantAsync(issued.Client.ClientId, issued.Secret, null, Ct);
-        var narrow = await store.GrantAsync(issued.Client.ClientId, issued.Secret, new HashSet<string> { IntegrationScopes.EventsRead }, Ct);
-        var wrong = await store.GrantAsync(issued.Client.ClientId, issued.Secret + "x", null, Ct);
-        var notHeld = await store.GrantAsync(issued.Client.ClientId, issued.Secret, new HashSet<string> { IntegrationScopes.EventsWrite }, Ct);
+        var all = await store.GrantAsync(issued.Client.ClientId, issued.Secret, null, null, Ct);
+        var narrow = await store.GrantAsync(issued.Client.ClientId, issued.Secret, new HashSet<string> { IntegrationScopes.EventsRead }, null, Ct);
+        var wrong = await store.GrantAsync(issued.Client.ClientId, issued.Secret + "x", null, null, Ct);
+        var notHeld = await store.GrantAsync(issued.Client.ClientId, issued.Secret, new HashSet<string> { IntegrationScopes.EventsWrite }, null, Ct);
 
         Assert.Equal(TokenGrantOutcome.Issued, all.Outcome);
-        var resolved = await store.ResolveAsync(all.AccessToken!, Ct);
+        var resolved = await store.ResolveAsync(all.AccessToken!, null, Ct);
         Assert.Equal(new[] { IntegrationScopes.EventsRead, IntegrationScopes.InventoryRead }, resolved!.Scopes.Order(StringComparer.Ordinal).ToArray());
-        Assert.Equal(new[] { IntegrationScopes.EventsRead }, (await store.ResolveAsync(narrow.AccessToken!, Ct))!.Scopes.ToArray());
+        Assert.Equal(new[] { IntegrationScopes.EventsRead }, (await store.ResolveAsync(narrow.AccessToken!, null, Ct))!.Scopes.ToArray());
         Assert.Equal((TokenGrantOutcome.InvalidClient, TokenGrantOutcome.InvalidScope), (wrong.Outcome, notHeld.Outcome));
-        Assert.Null(await store.ResolveAsync(IntegrationCredentials.NewValue(), Ct));
+        Assert.Null(await store.ResolveAsync(IntegrationCredentials.NewValue(), null, Ct));
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public sealed class IntegrationStoreTests : IAsyncLifetime
         SkipIfUnavailable();
         var store = Clients();
         var issued = (await store.CreateAsync(new NewIntegrationClient($"{Prefix}{_run}-h", "Test H", "", [IntegrationScopes.InventoryRead]), "test", Ct))!;
-        var token = (await store.GrantAsync(issued.Client.ClientId, issued.Secret, null, Ct)).AccessToken!;
+        var token = (await store.GrantAsync(issued.Client.ClientId, issued.Secret, null, null, Ct)).AccessToken!;
 
         await using var connection = new NpgsqlConnection(App);
         var secretHash = await connection.ExecuteScalarAsync<byte[]>(
@@ -122,18 +122,18 @@ public sealed class IntegrationStoreTests : IAsyncLifetime
         SkipIfUnavailable();
         var store = Clients();
         var issued = (await store.CreateAsync(new NewIntegrationClient($"{Prefix}{_run}-r", "Test R", "", [IntegrationScopes.InventoryRead]), "test", Ct))!;
-        var before = (await store.GrantAsync(issued.Client.ClientId, issued.Secret, null, Ct)).AccessToken!;
+        var before = (await store.GrantAsync(issued.Client.ClientId, issued.Secret, null, null, Ct)).AccessToken!;
 
         var rotated = (await store.RotateSecretAsync(issued.Client.Id, "test", Ct))!;
-        Assert.Null(await store.ResolveAsync(before, Ct));
-        Assert.Equal(TokenGrantOutcome.InvalidClient, (await store.GrantAsync(issued.Client.ClientId, issued.Secret, null, Ct)).Outcome);
+        Assert.Null(await store.ResolveAsync(before, null, Ct));
+        Assert.Equal(TokenGrantOutcome.InvalidClient, (await store.GrantAsync(issued.Client.ClientId, issued.Secret, null, null, Ct)).Outcome);
 
-        var after = (await store.GrantAsync(issued.Client.ClientId, rotated.Secret, null, Ct)).AccessToken!;
-        Assert.NotNull(await store.ResolveAsync(after, Ct));
+        var after = (await store.GrantAsync(issued.Client.ClientId, rotated.Secret, null, null, Ct)).AccessToken!;
+        Assert.NotNull(await store.ResolveAsync(after, null, Ct));
 
         await store.UpdateAsync(issued.Client.Id, new IntegrationClientChange("Test R", "", [IntegrationScopes.InventoryRead], false), "test", Ct);
-        Assert.Null(await store.ResolveAsync(after, Ct));
-        Assert.Equal(TokenGrantOutcome.InvalidClient, (await store.GrantAsync(issued.Client.ClientId, rotated.Secret, null, Ct)).Outcome);
+        Assert.Null(await store.ResolveAsync(after, null, Ct));
+        Assert.Equal(TokenGrantOutcome.InvalidClient, (await store.GrantAsync(issued.Client.ClientId, rotated.Secret, null, null, Ct)).Outcome);
     }
 
     [Fact]
@@ -142,9 +142,9 @@ public sealed class IntegrationStoreTests : IAsyncLifetime
         SkipIfUnavailable();
         var store = Clients(TimeSpan.FromSeconds(-5));
         var issued = (await store.CreateAsync(new NewIntegrationClient($"{Prefix}{_run}-e", "Test E", "", [IntegrationScopes.InventoryRead]), "test", Ct))!;
-        var token = (await store.GrantAsync(issued.Client.ClientId, issued.Secret, null, Ct)).AccessToken!;
+        var token = (await store.GrantAsync(issued.Client.ClientId, issued.Secret, null, null, Ct)).AccessToken!;
 
-        Assert.Null(await store.ResolveAsync(token, Ct));
+        Assert.Null(await store.ResolveAsync(token, null, Ct));
         Assert.True(await store.DeleteExpiredTokensAsync(Ct) >= 1);
     }
 

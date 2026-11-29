@@ -40,6 +40,12 @@ builder.Services.Configure<ImportStorageOptions>(
     builder.Configuration.GetSection(ImportStorageOptions.SectionName));
 builder.Services.Configure<AuthOptions>(
     builder.Configuration.GetSection(AuthOptions.SectionName));
+builder.Services.Configure<Sqm.Application.Audit.AuditOptions>(
+    builder.Configuration.GetSection(Sqm.Application.Audit.AuditOptions.SectionName));
+builder.Services.Configure<Sqm.Application.Operations.SecurityNoticeOptions>(
+    builder.Configuration.GetSection(Sqm.Application.Operations.SecurityNoticeOptions.SectionName));
+builder.Services.Configure<Sqm.Api.Operations.MetricsOptions>(
+    builder.Configuration.GetSection(Sqm.Api.Operations.MetricsOptions.SectionName));
 
 // ---------------------------------------------------------------- services
 // One pooled HttpClient for every ClickHouse call. Without this the driver builds
@@ -211,6 +217,8 @@ if (runWorkerInProcess)
 // ---------------------------------------------------------------- identity
 // One pool for every identity repository, rather than one per repository.
 builder.Services.AddSingleton<IdentityDataSource>();
+// The sign-in policy an administrator changes on the Security page, read by every path below (ADR-030).
+builder.Services.AddSingleton<ISignInPolicyStore, PostgresSignInPolicyStore>();
 builder.Services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
 builder.Services.AddSingleton<IPasswordAuthenticator, LocalPasswordAuthenticator>();
 builder.Services.AddSingleton<ISessionStore, PostgresSessionStore>();
@@ -238,6 +246,27 @@ builder.Services.AddHostedService<AccountOutboxDispatcher>();
 builder.Services.AddSingleton<ICaptchaRenderer, Sqm.Infrastructure.Identity.Captcha.SkiaCaptchaRenderer>();
 builder.Services.AddSingleton<ICaptchaService, Sqm.Infrastructure.Identity.Captcha.PostgresCaptchaService>();
 builder.Services.AddSingleton<CaptchaGate>();
+
+// The audit trail made tamper-evident, written to stdout as it is sealed, and sent to the SOC's SIEM
+// when a collector is configured (ADR-028). The chain's key is derived from the authenticator key.
+builder.Services.AddSingleton<Sqm.Application.Audit.IAuditChainStore, Sqm.Infrastructure.Audit.PostgresAuditChainStore>();
+builder.Services.AddSingleton<Sqm.Api.Audit.AuditChainMonitor>();
+if (builder.Configuration.GetValue("Audit:SealingEnabled", true))
+{
+    builder.Services.AddHostedService<Sqm.Api.Audit.AuditChainService>();
+    builder.Services.AddHostedService<Sqm.Api.Audit.AuditExportService>();
+}
+
+// The system watching itself (ADR-029): notices to the administrators by e-mail or SMS, and the numbers
+// Prometheus scrapes on their own port.
+builder.Services.AddSingleton<Sqm.Application.Operations.ISecurityNoticeStore, Sqm.Infrastructure.Operations.PostgresSecurityNoticeStore>();
+builder.Services.AddSingleton<Sqm.Application.Operations.IOperationsStatus, Sqm.Infrastructure.Operations.PostgresOperationsStatus>();
+builder.Services.AddSingleton<Sqm.Api.Operations.MetricsEndpoint>();
+builder.Services.AddSingleton<Sqm.Api.Operations.SecurityNoticeService>();
+if (builder.Configuration.GetValue("Security:Notices:Enabled", true))
+{
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<Sqm.Api.Operations.SecurityNoticeService>());
+}
 
 // The integration API (ADR-024): registered systems, their tokens, CRM's declared events, PI's event feed
 // and each day's binding changes. PostgreSQL holds the first four; the changes are read from ClickHouse.
@@ -368,6 +397,27 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+// An authenticator is demanded of every account (ADR-027), and it cannot be set up without the key
+// that protects its secrets. Started that way, the API would run with no second step while telling
+// everyone it had one, so outside Development it does not start; Development warns instead, because
+// a laptop's database is never given a key in source control.
+var twoStepOptions = app.Services.GetRequiredService<IOptions<AuthOptions>>().Value.TwoStep;
+if (twoStepOptions.RequiredForEveryone && !twoStepOptions.IsAvailable)
+{
+    const string missingKey =
+        "Auth:TwoStep:RequiredForEveryone is on and Auth:TwoStep:SecretKey is empty, so no account can "
+        + "set up the authenticator every account must have. Generate a key on the server "
+        + "(openssl rand -base64 32, SQM_TWO_STEP_KEY in deploy/compose/.env), or turn "
+        + "RequiredForEveryone off for a test copy.";
+
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(missingKey);
+    }
+
+    StartupLog.TwoStepKeyMissing(app.Logger, missingKey);
+}
+
 // ---------------------------------------------------------------- pipeline
 // Order matters: correlation ID first so every later log line and every error
 // response carries it.
@@ -407,6 +457,8 @@ app.MapAccountSecurityEndpoints();
 app.MapUserEndpoints();
 app.MapRoleEndpoints();
 app.MapAuditEndpoints();
+app.MapSecurityEndpoints();
+Sqm.Api.Operations.MetricsEndpoint.Map(app);
 
 app.MapDashboardEndpoints();
 app.MapDashboardBuilderEndpoints();
@@ -440,3 +492,11 @@ await app.RunAsync().ConfigureAwait(false);
 
 /// <summary>Exposed so integration tests can spin up the real host.</summary>
 public partial class Program;
+
+/// <summary>What the host says about itself while it starts.</summary>
+internal static partial class StartupLog
+{
+    /// <summary>The authenticator is demanded and cannot be set up (Development only; elsewhere the API stops).</summary>
+    [LoggerMessage(EventId = 1010, Level = LogLevel.Warning, Message = "{Problem}")]
+    public static partial void TwoStepKeyMissing(ILogger logger, string problem);
+}

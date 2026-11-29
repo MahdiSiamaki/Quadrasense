@@ -14,7 +14,7 @@ namespace Sqm.Integration.Tests;
 /// leaves %2F undecoded in a route value, so Verify, Remove and Current answered 404 for every
 /// such model.
 /// </remarks>
-public sealed class ModelKeyRouteTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class ModelKeyRouteTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private const string Key = "xiaomi|redmi note 8/8t";
 
@@ -46,6 +46,14 @@ public sealed class ModelKeyRouteTests : IClassFixture<WebApplicationFactory<Pro
                 };
             }));
         }));
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Theory]
     [InlineData("POST", "/verify")]

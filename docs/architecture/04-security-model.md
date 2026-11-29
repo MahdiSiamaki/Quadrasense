@@ -3,7 +3,11 @@
 **Status:** Implemented. Authentication, RBAC and audit are built and verified. The decisions and
 their evidence are in `docs/adr/ADR-006-authentication-and-access-control.md`; how to operate them
 is in `docs/architecture/12-identity-and-access.md`. Q9 is answered: local accounts now with an
-AD seam and a strictly internal deployment. Two-step sign-in and recovery came later: ADR-022.
+AD seam and a strictly internal deployment. Two-step sign-in and recovery came later: ADR-022. On
+2026-11-26 the owner asked for every security mechanism of Ganjineh, another system of the estate, with MCI's
+red lines always first: an authenticator for every account (ADR-027), the audit trail sealed and sent to the
+SIEM (ADR-028), notices, metrics and verified backups (ADR-029), a sign-in policy the administrators set and
+limits on API clients (ADR-030), and the red lines Ganjineh has no counterpart for (ADR-031).
 
 ---
 
@@ -142,10 +146,23 @@ full comparison.
   the lockout handles that - it bounds the memory an unauthenticated caller can make the server
   allocate, since each attempt costs 19 MiB.
 
-**Two-step sign-in is an authenticator app** (ADR-022), offered to everyone and demanded by a role
-where that is set. A code by SMS is deliberately not a second step: that phone can already reset the
-password, so one person holding it would hold both factors. A wrong code counts towards the same
-lockout as a wrong password, and there is no session until the second step has succeeded.
+**Two-step sign-in is an authenticator app** (ADR-022), and **every account must have one** (ADR-027,
+the owner's decision of 2026-11-26): an account without one sets it up at its next sign-in, and the setup
+page is the only page open to it until then. Outside Development the API refuses to start without the key
+that seals the authenticators' secrets, rather than run without a second step while telling everyone they
+have one. A code by SMS is deliberately not a second step: that phone can already reset the password, so
+one person holding it would hold both factors. A wrong code counts towards the same lockout as a wrong
+password, and there is no session until the second step has succeeded - **from the address that gave the
+password**: a code from anywhere else voids the sign-in, and is audited as a failure.
+
+**The rules are a policy the administrators set** (ADR-030), on the Security page: the lockout's threshold
+and length, the idle and absolute session lengths, how long "remember me" lasts or whether it is offered,
+the password's length, history and age. Every value starts where ADR-006 set it; history and expiry ship
+off. A request a page makes on its own - polling, a refresh - never extends the idle window (ADR-027).
+
+**When every administrator is locked out**, a break-glass reset runs from the server's shell, where the
+database's owner credentials already are, under the same password policy, and audited as `command line`
+(ADR-027). There is no such route in the API.
 
 **Recovery cannot be used to find out whether an account exists.** A code goes only to a contact
 proved beforehand, in the terms MCI sets for one-time passwords, and the endpoint that asks for one
@@ -224,6 +241,15 @@ refusal that leaves no trace is how someone probing for what they can reach stay
 **role and permission changes record before and after**, because "roles are now Viewer" does not
 tell a reviewer what was taken away, which is the half that matters.
 
+**A role cannot rewrite history; the chain shows whoever can** (ADR-028). The database's owner can still
+edit a table, so every entry is sealed in order into a chain of HMAC-SHA256 seals under a key derived from
+the authenticator key, which the database does not hold. A check - every hour, and on demand by anyone who
+may read the audit - finds an edited, deleted, inserted or reordered entry and says where; a break raises a
+notice to every administrator and is shown at the top of the Audit and Security pages. Each sealed entry is also written to stdout and
+sent to the SOC's syslog collector (TLS, RFC 5424), from a cursor, so a collector that was down is caught up
+rather than skipped. An **Auditor** role (ADR-027) reads the audit log, the users and roles and the product's
+pages, and changes nothing.
+
 ## 9. Secrets
 
 - No secret is ever committed. `.env.example` documents every variable by name with a placeholder value.
@@ -233,12 +259,23 @@ tell a reviewer what was taken away, which is the half that matters.
   loses something: without it no authenticator can be read. It is kept with `.env` and apart from the
   database's backups, so that a stolen backup does not carry it.
 - Database credentials are per-service and least-privilege: the API cannot `DROP`, the ingestion worker
-  cannot read the audit table, the audit writer cannot `DELETE`.
+  cannot read the audit table, the audit writer cannot `DELETE`, the backup job reads the database and
+  writes only its own record. In ClickHouse each user holds a grant list measured from the server's own
+  query log (ADR-031): the API reads and writes only the active TAC version; the worker loads, folds and swaps
+  tables in `sqm` and changes no table's shape; only the migrator changes shapes, and only in `sqm`.
+- **The operational database is backed up nightly, inside the stack** (ADR-029), each backup read back in
+  full before it counts. A restore asks for a current authenticator code from an administrator, because a
+  backup put back is every account, role and session as they were.
+- API clients' secrets can expire, and a client can be held to the addresses it calls from (ADR-030); the
+  administrators are told before a secret expires.
 
 ## 10. Dependency and supply chain
 
 - Dependencies pinned to exact versions with a committed lock file.
-- CI runs vulnerability scanning on every build and fails on high/critical findings.
+- Every image of a release is scanned by Trivy in the department pipeline before it deploys (ADR-031): a
+  critical vulnerability that a newer package fixes stops the release; every severity is reported; a scanner
+  that cannot read its database says *not scanned* and never passes. The pinned tags move forward monthly
+  and whenever a scan finds a fixed critical (`docs/operations/deployment/01-container-images.md`).
 - Dependency count kept deliberately small (thirteen runtime frontend packages, three of them only typefaces) — the most reliable defence
   against supply-chain risk is not depending on much.
 

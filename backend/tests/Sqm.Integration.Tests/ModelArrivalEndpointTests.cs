@@ -14,7 +14,7 @@ namespace Sqm.Integration.Tests;
 /// one, and count network age as days in this data - a lower bound for the dump's models.
 /// </summary>
 /// <remarks>The real host with the reader stubbed; the reader is proven against ClickHouse in ModelArrivalTests.</remarks>
-public sealed class ModelArrivalEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class ModelArrivalEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private static readonly DateOnly Through = new(2026, 9, 26);
 
@@ -65,6 +65,14 @@ public sealed class ModelArrivalEndpointTests : IClassFixture<WebApplicationFact
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         return (response.StatusCode, text.StartsWith('{') ? JsonDocument.Parse(text).RootElement.Clone() : default);
     }
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task New_models_default_to_the_last_30_days_with_their_network_age()

@@ -14,7 +14,7 @@ namespace Sqm.Integration.Tests;
 /// reduced to its closed set, the page size clamped, and no page number able to break the offset.
 /// </summary>
 /// <remarks>The real host with the store stubbed; the store's SQL is proven in DeviceImageCandidateTests.</remarks>
-public sealed class DeviceImageListEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class DeviceImageListEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private readonly WebApplicationFactory<Program> _factory;
     private readonly List<DeviceImageCandidateQuery> _queries = [];
@@ -54,6 +54,14 @@ public sealed class DeviceImageListEndpointTests : IClassFixture<WebApplicationF
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
         return response.StatusCode;
     }
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task Every_filter_reaches_the_store_as_named()

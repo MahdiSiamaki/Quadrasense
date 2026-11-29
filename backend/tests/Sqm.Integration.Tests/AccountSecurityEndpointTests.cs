@@ -58,17 +58,31 @@ public sealed class AccountSecurityEndpointTests
     }
 
     /// <summary>A host of its own, so that each test has the rate limiters to itself.</summary>
-    private WebApplicationFactory<Program> Host(string? key = null) =>
+    private WebApplicationFactory<Program> Host(string? key = null, bool everyone = false) =>
         _factory.WithWebHostBuilder(host =>
         {
             host.UseSetting("Auth:TwoStep:SecretKey", key ?? Key);
+
+            // What a role demands is tested apart from the demand on every account (ADR-027), which
+            // has tests of its own (SignInHardeningEndpointTests and the one below).
+            host.UseSetting("Auth:TwoStep:RequiredForEveryone", everyone ? "true" : "false");
 
             // The captcha has tests of its own (CaptchaEndpointTests). Here it would turn the sixth wrong
             // code into a captcha question, and it reads the database, which these routes otherwise need
             // only for what they test.
             host.UseSetting("Auth:Captcha:Enabled", "false");
             host.ConfigureTestServices(services =>
-                services.AddSingleton<IContactDelivery>(_delivery));
+            {
+                services.AddSingleton<IContactDelivery>(_delivery);
+
+                // The policy as it ships, held here, for the same reason: the stored one has tests of its own
+                // (SignInPolicyTests), and reading it needs the database, which the routes tested without
+                // one - what the page is told, a password refused before any account is looked at - do not.
+                // The API itself never puts a default in place of a policy it cannot read: that would fail
+                // open, a "remember me" the administrators turned off offered again during an outage.
+                services.AddSingleton<ISignInPolicyStore>(
+                    new FixedSignInPolicy(SignInPolicy.FromOptions(new AuthOptions())));
+            });
         });
 
     private async Task<(long Id, string Username, string Email)> CreateAsync(
@@ -708,60 +722,5 @@ public sealed class AccountSecurityEndpointTests
         }
 
         return [.. bytes];
-    }
-
-    /// <summary>Cookies and the CSRF header, as the SPA sends them.</summary>
-    private sealed class Browser : IDisposable
-    {
-        private readonly HttpClient _client;
-        private readonly Dictionary<string, string> _cookies = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, string> _setCookies = new(StringComparer.Ordinal);
-
-        public Browser(WebApplicationFactory<Program> host) =>
-            _client = host.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
-
-        public string SetCookie(string name) => _setCookies[name];
-
-        public Task<HttpResponseMessage> GetAsync(string url) => SendAsync(HttpMethod.Get, url, null);
-
-        public Task<HttpResponseMessage> PostAsync(string url, object body) =>
-            SendAsync(HttpMethod.Post, url, body);
-
-        public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, object? body)
-        {
-            using var request = new HttpRequestMessage(method, url);
-
-            if (body is not null)
-            {
-                request.Content = JsonContent.Create(body);
-            }
-
-            if (_cookies.Count > 0)
-            {
-                request.Headers.Add(
-                    "Cookie", string.Join("; ", _cookies.Select(c => $"{c.Key}={c.Value}")));
-            }
-
-            if (_cookies.TryGetValue("sqm_csrf", out var csrf))
-            {
-                request.Headers.Add("X-CSRF-Token", csrf);
-            }
-
-            var response = await _client.SendAsync(request, Ct);
-
-            if (response.Headers.TryGetValues("Set-Cookie", out var values))
-            {
-                foreach (var value in values)
-                {
-                    var pair = value.Split(';')[0].Split('=', 2);
-                    _cookies[pair[0]] = pair[1];
-                    _setCookies[pair[0]] = value;
-                }
-            }
-
-            return response;
-        }
-
-        public void Dispose() => _client.Dispose();
     }
 }

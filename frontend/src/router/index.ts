@@ -205,6 +205,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'Audit log', permission: Permission.AuditView },
       },
       {
+        path: 'security',
+        name: 'security',
+        component: () => import('@/features/admin/security/SecurityPage.vue'),
+        meta: { title: 'Security', permission: Permission.AuditView },
+      },
+      {
         path: 'campaign-lists',
         name: 'campaign-lists',
         component: () => import('@/features/planning/CampaignListsPage.vue'),

@@ -21,7 +21,7 @@ namespace Sqm.Integration.Tests;
 /// So the whole intake now runs off the request's token, and a file that still ends up with no job
 /// is listed on the Import Center and queued from there.
 /// </remarks>
-public sealed class OrphanedUploadTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class OrphanedUploadTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private static readonly UnqueuedFile Stranded = new(
         41, "SQM", "daily_subs_device_sim_info_2026-10-26.csv", "sqm/copy.csv", 10, "operator", DateTimeOffset.UtcNow);
@@ -94,6 +94,14 @@ public sealed class OrphanedUploadTests : IClassFixture<WebApplicationFactory<Pr
         _queuedFor = (DateOnly?)args[2];
         return Noting("EnqueueAsync", args, Task.FromResult(77L));
     }
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task A_registered_file_with_no_job_is_queued_on_the_next_upload()

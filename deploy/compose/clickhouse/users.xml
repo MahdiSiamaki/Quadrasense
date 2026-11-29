@@ -5,7 +5,8 @@
     variables come from a Secret.
 
     The development file (infra/clickhouse/sqm-app-user.xml) carries one hashed development
-    password for both application users. Here each has its own secret.
+    password for both application users, and no grants: the integration tests create databases of
+    their own as those users. Here each has its own secret and only what it needs.
 
     'default' is the image's administrative user: no password, reachable from any address, allowed
     to manage access. The image's entrypoint would normally lock it to loopback by writing a file
@@ -13,6 +14,17 @@
     entrypoint is told to leave users alone (CLICKHOUSE_SKIP_USER_SETUP=1) and the lock is here: the
     container's own healthcheck and an operator's `docker exec ... clickhouse-client` still work,
     nothing on the network can use it.
+
+    LEAST PRIVILEGE (MCI red line FR-NSM-204/00 1-4 row 11, ADR-031). A user with a <grants> list holds
+    those grants and nothing else. Each list is what the user was measured to use - the department
+    VM's query log, every statement of 30 days, read from used_privileges - together with what the
+    code issues on paths those 30 days did not take (removing a TAC version, swapping a mart,
+    stopping merges during a load). Proved on a ClickHouse started from this file: the migrator built
+    the whole schema as sqm_migrator, every statement kind ran as its user, the refusals were refused,
+    and every endpoint answered as sqm_app (ClickHouseGrantsTests, tools/clickhouse-grants-drill.sh).
+    A user with a grants list reads a system table only with a grant for it - the drill showed it: the
+    API's data-quality routes read system.parts, and KILL QUERY reads system.processes - so each user
+    lists the system tables it reads, and no others.
   -->
   <users>
     <default>
@@ -23,30 +35,49 @@
       <access_management>0</access_management>
     </default>
 
-    <!-- Runs the migrations (DDL). Used by the one-shot migrate job only. -->
+    <!-- Runs the migrations (DDL). Used by the one-shot migrate job only, and only in sqm. -->
     <sqm_migrator>
       <password from_env="SQM_CH_MIGRATOR_PASSWORD"/>
       <networks><ip>::/0</ip></networks>
       <profile>default</profile>
       <quota>default</quota>
       <access_management>0</access_management>
+      <grants>
+        <query>GRANT ALL ON sqm.*</query>
+      </grants>
     </sqm_migrator>
 
-    <!-- The import worker: inserts into the event log and alters partitions. -->
+    <!--
+      The import worker: loads the event log, folds and refreshes the marts. It creates, swaps and
+      drops tables of its own in sqm (staging tables, mart swaps), deletes and replaces partitions,
+      and pauses merges during a load; it changes no table's shape and touches no other database.
+    -->
     <sqm_ingest>
       <password from_env="SQM_CH_INGEST_PASSWORD"/>
       <networks><ip>::/0</ip></networks>
       <profile>default</profile>
       <quota>default</quota>
       <access_management>0</access_management>
+      <grants>
+        <query>GRANT SELECT, INSERT, ALTER DELETE, ALTER UPDATE, TRUNCATE, OPTIMIZE, CREATE TABLE, DROP TABLE, SHOW TABLES ON sqm.*</query>
+        <query>GRANT SYSTEM MERGES ON sqm.*</query>
+        <query>GRANT CREATE TEMPORARY TABLE ON *.*</query>
+        <query>GRANT KILL QUERY ON *.*</query>
+        <query>GRANT SELECT ON system.parts</query>
+        <query>GRANT SELECT ON system.tables</query>
+        <query>GRANT SELECT ON system.processes</query>
+        <query>GRANT SELECT ON system.query_log</query>
+        <query>GRANT SELECT ON system.server_settings</query>
+        <!-- Read by the merge control of a dump load (Sqm.Ingestion/MergeControl.cs): no load in the 30 days
+             measured used it, so the code, not the log, is why it is here. -->
+        <query>GRANT SELECT ON system.merges</query>
+      </grants>
     </sqm_ingest>
 
     <!--
-      The API. Like the development user it carries no GRANT list, so it can do what sqm_ingest
-      can: the separation today is two secrets, not two privilege sets. Narrowing it to SELECT plus
-      the marts it writes is a red-line item (least privilege, FR-NSM-204/00 1-4) recorded in
-      docs/operations/deployment/04-security-red-lines.md - to be done with a test that exercises
-      every endpoint as this user, not by guessing the list.
+      The API: reads sqm. It writes in one place - which TAC version is active (tac.activate,
+      tac.rollback); loading, removing and parsing a TAC version are the worker's. It kills its own
+      queries when the person who asked for them has gone (AbandonedQueryCanceller).
     -->
     <sqm_app>
       <password from_env="SQM_CH_APP_PASSWORD"/>
@@ -54,6 +85,14 @@
       <profile>default</profile>
       <quota>default</quota>
       <access_management>0</access_management>
+      <grants>
+        <query>GRANT SELECT, SHOW TABLES ON sqm.*</query>
+        <query>GRANT INSERT ON sqm.tac_active</query>
+        <query>GRANT KILL QUERY ON *.*</query>
+        <query>GRANT SELECT ON system.parts</query>
+        <query>GRANT SELECT ON system.tables</query>
+        <query>GRANT SELECT ON system.processes</query>
+      </grants>
     </sqm_app>
   </users>
 </clickhouse>

@@ -25,6 +25,10 @@ export interface IntegrationClient {
   createdBy: string
   updatedAt: string
   updatedBy: string
+  /** Addresses or networks it may call from, as CIDR; empty for anywhere (ADR-030). */
+  allowedNetworks: string[]
+  /** When its secret stops working; null only for a client from before secrets expired. */
+  secretExpiresAt: string | null
 }
 
 /** A scope an administrator may grant, and what it allows. */
@@ -49,6 +53,7 @@ export interface NewIntegrationClient {
   displayName: string
   description: string
   scopes: string[]
+  allowedNetworks: string[]
 }
 
 export interface IntegrationClientChange {
@@ -57,6 +62,7 @@ export interface IntegrationClientChange {
   scopes: string[]
   /** False deactivates it, and every token it holds stops working. */
   isActive: boolean
+  allowedNetworks: string[]
 }
 
 const CLIENTS_KEY = ['integration', 'clients'] as const

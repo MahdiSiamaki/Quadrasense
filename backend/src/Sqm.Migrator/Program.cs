@@ -34,6 +34,18 @@ static async Task<int> Run(string[] args, CancellationToken cancellationToken)
         return await BootstrapAdmin.RunAsync(args, cancellationToken).ConfigureAwait(false);
     }
 
+    // The way back into an account when no administrator can help (ADR-027).
+    if (BreakGlass.Handles(args))
+    {
+        return await BreakGlass.RunAsync(args, cancellationToken).ConfigureAwait(false);
+    }
+
+    // A restore of the database, authorised with an administrator's authenticator code (ADR-029).
+    if (args.Contains("--authorise-restore"))
+    {
+        return await AuthoriseRestore.RunAsync(args, cancellationToken).ConfigureAwait(false);
+    }
+
     var options = CommandLine.Parse(args);
     if (options is null)
     {
@@ -178,6 +190,14 @@ internal static class CommandLine
 
         Sqm.Migrator --create-admin --username <name> [--display-name <name>]
             creates the first administrator on a database that has none. See BootstrapAdmin.
+
+        Sqm.Migrator --reset-password --username <name>
+        Sqm.Migrator --reset-two-step --username <name>
+            gets somebody back into an account when no administrator can. See BreakGlass.
+
+        Sqm.Migrator --authorise-restore --username <administrator> --file <sqm-...dump>
+            lets one backup be restored, with that administrator's authenticator code. See
+            AuthoriseRestore and deploy/compose/backup/restore.sh.
         """;
 
     public static Options? Parse(string[] args)

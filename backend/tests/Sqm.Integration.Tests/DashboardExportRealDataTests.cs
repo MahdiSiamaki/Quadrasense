@@ -23,7 +23,7 @@ namespace Sqm.Integration.Tests;
 /// (90 s on the raw table, see docs/architecture/17-dashboard-builder.md) starved their connections.
 /// </remarks>
 [Collection("clickhouse-scratch")]
-public sealed class DashboardExportRealDataTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class DashboardExportRealDataTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private static readonly AuthenticatedUser Everyone = new(
         1, "user1", "Person 1", false, Permissions.All);
@@ -146,6 +146,14 @@ public sealed class DashboardExportRealDataTests : IClassFixture<WebApplicationF
             }.ToJsonString();
         }
     }
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task Every_type_exports_from_the_real_stores_or_says_why_not_and_none_fails()

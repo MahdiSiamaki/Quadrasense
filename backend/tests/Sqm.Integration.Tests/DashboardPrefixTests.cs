@@ -18,7 +18,7 @@ namespace Sqm.Integration.Tests;
 /// entry, with the number in the URL. The product owner capped it at six digits. Malformed input
 /// used to escape as an exception from the query builder, a 500; it is a 400 now.
 /// </remarks>
-public sealed class DashboardPrefixTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class DashboardPrefixTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private readonly List<DashboardFilter> _queried = [];
     private readonly WebApplicationFactory<Program> _factory;
@@ -48,6 +48,14 @@ public sealed class DashboardPrefixTests : IClassFixture<WebApplicationFactory<P
                 return Task.FromResult<IReadOnlyList<DimensionCount>>([]);
             }));
         }));
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Theory]
     [InlineData("9121234567")] // a whole number

@@ -21,7 +21,7 @@ namespace Sqm.Integration.Tests;
 /// The real host, with the engine stubbed: what is under test is the API's decisions, not the SQL -
 /// <see cref="ExplorerEngineTests"/> covers that against ClickHouse.
 /// </remarks>
-public sealed class ExplorerEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class ExplorerEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private const string Msisdn = "9121234567";
     private const string Imsi = "432110123456789";
@@ -185,6 +185,14 @@ public sealed class ExplorerEndpointTests : IClassFixture<WebApplicationFactory<
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         return (response.StatusCode, text, response.Content.Headers);
     }
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task Without_explorer_query_the_builder_is_closed()

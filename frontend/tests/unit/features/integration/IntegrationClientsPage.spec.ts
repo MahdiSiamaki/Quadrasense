@@ -24,6 +24,8 @@ const client = (over: Partial<IntegrationClient>): IntegrationClient => ({
   createdBy: 'admin',
   updatedAt: '2026-11-01T08:00:00Z',
   updatedBy: 'admin',
+  allowedNetworks: [],
+  secretExpiresAt: new Date(Date.now() + 200 * 24 * 3600 * 1000).toISOString(),
   ...over,
 })
 
@@ -114,6 +116,7 @@ describe('the API clients page', () => {
       displayName: 'Nexus BI',
       description: '',
       scopes: ['inventory.read'],
+      allowedNetworks: [],
     })
 
     const shown = dialog(w, 'The secret for Nexus BI')
@@ -168,7 +171,41 @@ describe('the API clients page', () => {
       description: 'Declared SIM swaps and the handset of a number.',
       scopes: ['inventory.read'],
       isActive: false,
+      allowedNetworks: [],
     })
+  })
+
+  it('sends the addresses a system may call from, one a line, and shows them back', async () => {
+    const put = vi.spyOn(api, 'put').mockResolvedValue(client({}) as never)
+    const w = await page()
+
+    await w.get('[aria-label="Change Lodestone CRM"]').trigger('click')
+    const form = dialog(w, 'Change Lodestone CRM')
+
+    await form.find('#client-networks').setValue('10.20.0.0/16\n 192.168.7.9 \n\n')
+    await form.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(put).toHaveBeenCalledWith('/api/v1/integration/clients/1', expect.objectContaining({
+      allowedNetworks: ['10.20.0.0/16', '192.168.7.9'],
+    }))
+  })
+
+  it('warns two weeks before a secret expires, and once it has', async () => {
+    vi.spyOn(api, 'get').mockImplementation(async () => ({
+      ...list,
+      clients: [
+        client({ id: 1, clientId: 'lodestone', secretExpiresAt: new Date(Date.now() + 5 * 24 * 3600 * 1000).toISOString() }),
+        client({ id: 3, clientId: 'tessera', displayName: 'Tessera', secretExpiresAt: new Date(Date.now() - 3600 * 1000).toISOString(), allowedNetworks: ['10.20.0.0/16'] }),
+        client({ id: 4, clientId: 'nexus', displayName: 'Nexus' }),
+      ],
+    }) as never)
+    const w = await page()
+
+    expect(w.get('[data-testid="expiry-lodestone"]').classes()).toContain('font-medium')
+    expect(w.get('[data-testid="expiry-tessera"]').text()).toContain('secret expired')
+    expect(w.get('[data-testid="expiry-nexus"]').classes()).not.toContain('font-medium')
+    expect(w.text()).toContain('from 10.20.0.0/16')
   })
 
   it('shows the field the server refused, in its words', async () => {

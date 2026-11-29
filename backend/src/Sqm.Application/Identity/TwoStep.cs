@@ -25,7 +25,12 @@ public interface ITwoStepService
     bool IsAvailable { get; }
 
     /// <summary>Records that the password step succeeded, and returns the ticket for the next.</summary>
-    Task<TwoStepChallenge> BeginChallengeAsync(long userId, bool remember, CancellationToken ct);
+    /// <remarks>
+    /// The ticket belongs to the address in <paramref name="context"/>: presented from any other, it
+    /// is void (ADR-027).
+    /// </remarks>
+    Task<TwoStepChallenge> BeginChallengeAsync(
+        long userId, bool remember, AuthenticationContext context, CancellationToken ct);
 
     /// <summary>Takes a code from the authenticator, or a recovery code.</summary>
     Task<TwoStepResult> CompleteChallengeAsync(
@@ -56,6 +61,18 @@ public interface ITwoStepService
     Task<bool> DisableAsync(
         long userId, string currentPassword, string code, AuthenticationContext context,
         CancellationToken ct);
+
+    /// <summary>
+    /// Checks a code from this person's authenticator before something irreversible: a restore of the
+    /// database (ADR-029). Recovery codes do not count, and a code is taken once.
+    /// </summary>
+    /// <remarks>
+    /// A wrong code counts towards the account's lockout and is audited under <paramref name="action"/>,
+    /// as a wrong second step is.
+    /// </remarks>
+    /// <returns>Whether the code was this person's current one.</returns>
+    Task<bool> VerifyAuthenticatorCodeAsync(
+        long userId, string code, string action, AuthenticationContext context, CancellationToken ct);
 
     /// <summary>An administrator turns it off for someone who has lost their authenticator.</summary>
     /// <remarks>Ends every session of that account.</remarks>
@@ -96,7 +113,7 @@ public sealed record TwoStepSetup(string Secret, string Uri);
 /// <param name="Enabled">It is on for this account.</param>
 /// <param name="EnabledAt">Since when.</param>
 /// <param name="RecoveryCodesLeft">Codes not yet used.</param>
-/// <param name="Required">A role this person holds demands it.</param>
+/// <param name="Required">It is demanded of this person: of every account, or by a role they hold.</param>
 public sealed record TwoStepStatus(
     bool Available, bool Enabled, DateTimeOffset? EnabledAt, int RecoveryCodesLeft, bool Required);
 
@@ -109,7 +126,10 @@ public enum TwoStepResultStatus
     /// <summary>The code was wrong; the same ticket may try again.</summary>
     InvalidCode,
 
-    /// <summary>The ticket is gone: too old, used, or out of attempts. Start again.</summary>
+    /// <summary>
+    /// The ticket is gone: too old, used, out of attempts, or presented from another address. Start
+    /// again.
+    /// </summary>
     ChallengeExpired,
 
     /// <summary>Too many failures on this account.</summary>

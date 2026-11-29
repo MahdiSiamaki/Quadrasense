@@ -25,7 +25,7 @@ namespace Sqm.Infrastructure.DataImport;
 /// text is fixed at compile time, and binds every value.
 /// </para>
 /// </remarks>
-public sealed partial class PostgresImportJobRepository : IImportJobRepository
+public sealed partial class PostgresImportJobRepository : IImportJobRepository, IAsyncDisposable, IDisposable
 {
     [LoggerMessage(EventId = 3000, Level = LogLevel.Information,
         Message = "Worker {WorkerId} claimed job {JobId} ({SourceCode}, attempt {Attempt})")]
@@ -132,6 +132,19 @@ public sealed partial class PostgresImportJobRepository : IImportJobRepository
         _commandTimeout = settings.CommandTimeoutSeconds;
         _logger = logger;
     }
+
+    /// <summary>Closes the pool this repository owns, so a host that stops gives its connections back.</summary>
+    /// <remarks>
+    /// The container disposes a singleton that says it can be disposed, and only then. Before this, a host
+    /// that stopped left this repository's pool open, its idle connections held for Npgsql's five minutes;
+    /// <c>ImportJobRepositoryPoolTests</c> proves a stopped host now leaves none. Found on 2026-11-28 while
+    /// tracing why the integration tests filled the development database's connections. The analyzer's
+    /// CA1001 did not see it, because the pool comes from a builder's <c>Build()</c>, not from <c>new</c>.
+    /// </remarks>
+    public ValueTask DisposeAsync() => _dataSource.DisposeAsync();
+
+    /// <inheritdoc cref="DisposeAsync"/>
+    public void Dispose() => _dataSource.Dispose();
 
     private async Task<NpgsqlConnection> OpenAsync(CancellationToken ct) =>
         await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);

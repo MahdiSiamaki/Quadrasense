@@ -18,7 +18,7 @@ namespace Sqm.Integration.Tests;
 /// identifier - and is not served from an incomplete history.
 /// </summary>
 /// <remarks>The real host with the store stubbed; the store itself is proven in BindingHistoryTests.</remarks>
-public sealed class TimelineEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class TimelineEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private const string Imei = "35085748000001";
     private const ulong Number = 9121234567, Sim = 432110123456789;
@@ -77,6 +77,14 @@ public sealed class TimelineEndpointTests : IClassFixture<WebApplicationFactory<
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         return (response.StatusCode, string.IsNullOrEmpty(text) ? default : JsonDocument.Parse(text).RootElement.Clone(), text);
     }
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task A_handsets_timeline_has_its_bindings_and_its_groups()

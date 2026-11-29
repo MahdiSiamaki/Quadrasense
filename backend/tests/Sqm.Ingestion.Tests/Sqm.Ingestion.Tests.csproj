@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Sqm.Ingestion\Sqm.Ingestion.csproj" />
+    <ProjectReference Include="..\..\src\Sqm.Synthetic\Sqm.Synthetic.csproj" />
   </ItemGroup>
 
 </Project>

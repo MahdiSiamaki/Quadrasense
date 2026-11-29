@@ -15,17 +15,22 @@ namespace Sqm.Application.Integration;
 /// <param name="CreatedBy">Who registered it.</param>
 /// <param name="UpdatedAt">When it was last changed.</param>
 /// <param name="UpdatedBy">Who last changed it.</param>
+/// <param name="AllowedNetworks">The addresses it may call from, as CIDR; empty for anywhere (ADR-030).</param>
+/// <param name="SecretExpiresAt">When its secret stops working (ADR-030).</param>
 public sealed record IntegrationClient(
     long Id, string ClientId, string DisplayName, string Description, IReadOnlyList<string> Scopes, bool IsActive,
     DateTimeOffset SecretSetAt, DateTimeOffset? LastTokenAt, DateTimeOffset CreatedAt, string CreatedBy,
-    DateTimeOffset UpdatedAt, string UpdatedBy);
+    DateTimeOffset UpdatedAt, string UpdatedBy, IReadOnlyList<string>? AllowedNetworks = null,
+    DateTimeOffset? SecretExpiresAt = null);
 
 /// <summary>A client authenticated by a bearer token, for the length of one request.</summary>
 /// <param name="Id">The client's row key.</param>
 /// <param name="ClientId">Its public name.</param>
 /// <param name="DisplayName">Its display name.</param>
 /// <param name="Scopes">The scopes the token carries: those asked for when it was issued, never more than the client holds.</param>
-public sealed record AuthenticatedClient(long Id, string ClientId, string DisplayName, IReadOnlySet<string> Scopes)
+/// <param name="AddressAllowed">False when the call came from an address outside the client's allowlist (ADR-030).</param>
+public sealed record AuthenticatedClient(
+    long Id, string ClientId, string DisplayName, IReadOnlySet<string> Scopes, bool AddressAllowed = true)
 {
     /// <summary>Whether the token carries a scope.</summary>
     public bool Has(string scope) => Scopes.Contains(scope);
@@ -39,14 +44,20 @@ public sealed record AuthenticatedClient(long Id, string ClientId, string Displa
 /// <param name="DisplayName">What a person reads.</param>
 /// <param name="Description">Why it is registered.</param>
 /// <param name="Scopes">What it may ask for.</param>
-public sealed record NewIntegrationClient(string ClientId, string DisplayName, string Description, IReadOnlyList<string> Scopes);
+/// <param name="AllowedNetworks">The addresses it may call from, as CIDR; empty for anywhere.</param>
+public sealed record NewIntegrationClient(
+    string ClientId, string DisplayName, string Description, IReadOnlyList<string> Scopes,
+    IReadOnlyList<string>? AllowedNetworks = null);
 
 /// <summary>A change to a registered client.</summary>
 /// <param name="DisplayName">What a person reads.</param>
 /// <param name="Description">Why it is registered.</param>
 /// <param name="Scopes">What it may ask for from now on; tokens already issued keep theirs until they expire.</param>
 /// <param name="IsActive">False deactivates it, ending every token it holds.</param>
-public sealed record IntegrationClientChange(string DisplayName, string Description, IReadOnlyList<string> Scopes, bool IsActive);
+/// <param name="AllowedNetworks">The addresses it may call from from now on; null leaves them as they are.</param>
+public sealed record IntegrationClientChange(
+    string DisplayName, string Description, IReadOnlyList<string> Scopes, bool IsActive,
+    IReadOnlyList<string>? AllowedNetworks = null);
 
 /// <summary>A client with a secret just issued: the only time the secret exists outside its hash.</summary>
 /// <param name="Client">The client.</param>
@@ -64,6 +75,12 @@ public enum TokenGrantOutcome
 
     /// <summary>A scope was asked for that the client does not hold.</summary>
     InvalidScope,
+
+    /// <summary>The right secret, past its expiry: an administrator issues a new one (ADR-030).</summary>
+    SecretExpired,
+
+    /// <summary>The right secret, from an address outside the client's allowlist (ADR-030).</summary>
+    AddressNotAllowed,
 }
 
 /// <summary>The outcome of a client credentials grant.</summary>

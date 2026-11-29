@@ -14,7 +14,7 @@ namespace Sqm.Integration.Tests;
 /// query's mapping, a repeated permission hit a primary key only the foreign key was translated
 /// for, and a missing password reached the hasher.
 /// </remarks>
-public sealed class MalformedInputTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class MalformedInputTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private static readonly FrozenSet<string> Held = new[]
     {
@@ -49,6 +49,14 @@ public sealed class MalformedInputTests : IClassFixture<WebApplicationFactory<Pr
             services.AddSingleton(TestStubs.Create<IUserDirectory>((method, _) =>
                 throw new NotSupportedException($"refused input must not reach the directory ({method.Name})")));
         }));
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task An_undefined_audit_category_is_ignored_rather_than_a_500()

@@ -14,7 +14,7 @@ namespace Sqm.Integration.Tests;
 /// run has none of it, and give each a share of its own base - never of the wrong population.
 /// </summary>
 /// <remarks>The real host with the reader stubbed; the categories are proven against ClickHouse in RiskSnapshotTests.</remarks>
-public sealed class QualitySignalEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class QualitySignalEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private readonly WebApplicationFactory<Program> _factory;
     private string[] _held = [Permissions.ImportView];
@@ -64,6 +64,14 @@ public sealed class QualitySignalEndpointTests : IClassFixture<WebApplicationFac
 
     private static JsonElement Category(JsonElement body, string code) =>
         body.GetProperty("categories").EnumerateArray().Single(c => c.GetProperty("code").GetString() == code);
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task Each_category_is_a_share_of_its_own_base()

@@ -5,6 +5,7 @@ import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import { useAuditActions, useAuditLog, type AuditRecord, type AuditFilters } from '@/api/admin'
+import AuditIntegrityBanner from './AuditIntegrityBanner.vue'
 import { formatDateTime, formatFull, formatRelative } from '@/lib/format'
 
 /**
@@ -20,7 +21,8 @@ import { formatDateTime, formatFull, formatRelative } from '@/lib/format'
  *
  * There is no export button and no delete. The application's database role holds INSERT and
  * SELECT on these tables and nothing else, so deletion is not merely absent from the UI - it is
- * refused by PostgreSQL.
+ * refused by PostgreSQL. And every entry is sealed into a chain under a key the database does not
+ * hold, so a change made with stronger credentials shows too (ADR-028): the banner says which.
  */
 const search = ref('')
 const action = ref('')
@@ -80,6 +82,8 @@ const selectClass =
         {{ formatFull(log.data.value.total) }} {{ log.data.value.total === 1 ? 'entry' : 'entries' }}
       </p>
     </header>
+
+    <AuditIntegrityBanner />
 
     <Card flush>
       <div class="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">

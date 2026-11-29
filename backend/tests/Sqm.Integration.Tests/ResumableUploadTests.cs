@@ -284,6 +284,8 @@ public sealed class ResumableUploadTests : IClassFixture<WebApplicationFactory<P
 
     public void Dispose()
     {
+        _factory.Dispose();
+
         if (!Directory.Exists(_root))
         {
             return;

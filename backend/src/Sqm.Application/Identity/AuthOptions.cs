@@ -3,8 +3,8 @@ namespace Sqm.Application.Identity;
 /// <summary>Everything tunable about authentication, in one place.</summary>
 /// <remarks>
 /// The defaults here are the ones the product owner's answers imply: a strictly internal
-/// deployment, local accounts, two-step sign-in offered and demanded of nobody until a role asks
-/// for it (ADR-022). They are stated as values rather than buried in code so
+/// deployment, local accounts, and an authenticator demanded of every account (ADR-022, made
+/// mandatory by ADR-027). They are stated as values rather than buried in code so
 /// that a different deployment is a configuration change, and so that a reviewer can see the
 /// whole policy without reading the implementation.
 /// </remarks>
@@ -139,6 +139,19 @@ public sealed class SessionSettings
     public string CsrfHeaderName { get; init; } = "X-CSRF-Token";
 
     /// <summary>
+    /// Header the SPA sends on a request nobody asked for: a poll, a timed refresh, anything sent
+    /// while the tab is hidden or the person has done nothing for a minute.
+    /// </summary>
+    /// <remarks>
+    /// Such a request is answered as any other, but it does not move the idle window. Without this
+    /// an open tab that polls kept its session alive to the absolute limit, so the idle sign-out
+    /// never happened at an unattended desk - the one place it is for (ADR-027). It is the page's
+    /// word, not proof: whoever holds the cookie can leave it off, and that is what the absolute
+    /// limit is for.
+    /// </remarks>
+    public string BackgroundHeaderName { get; init; } = "X-Background-Request";
+
+    /// <summary>
     /// Whether to mark cookies Secure. Off only for plain-HTTP local development.
     /// </summary>
     /// <remarks>
@@ -248,6 +261,18 @@ public sealed class TwoStepOptions
     /// unreadable; recovery codes and an administrator's reset still work.
     /// </remarks>
     public string? SecretKey { get; init; }
+
+    /// <summary>
+    /// Every account must set up an authenticator before it can use anything else.
+    /// </summary>
+    /// <remarks>
+    /// The owner's decision of 2026-11-26 (ADR-027), as in the estate's other systems: on for every
+    /// account and every role, whatever a role's own setting says. Off only for a test copy. It needs
+    /// <see cref="SecretKey"/>: with no key nothing can be set up and nothing is demanded, so outside
+    /// Development the API refuses to start with this on and no key, rather than run without the
+    /// second step it was told every account has.
+    /// </remarks>
+    public bool RequiredForEveryone { get; init; } = true;
 
     /// <summary>The name an authenticator app shows beside the code.</summary>
     public string Issuer { get; init; } = "Quadrasense";

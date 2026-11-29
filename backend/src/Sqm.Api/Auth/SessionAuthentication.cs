@@ -77,7 +77,12 @@ public sealed class SessionAuthenticationHandler
         // Roll the idle window forward, but only when it has actually gone stale. Writing on
         // every request would turn every GET into a write transaction for no behavioural gain;
         // the window only needs to be accurate to within the touch interval.
-        if (session.LastSeenAt < TimeProvider.System.GetUtcNow() - _options.TouchInterval)
+        //
+        // Never for a request the page marks as one nobody asked for - a poll, a timed refresh. An
+        // unattended tab would otherwise keep its session alive to the absolute limit, and the idle
+        // sign-out would never happen at the desk it exists for (ADR-027).
+        if (!IsBackground(Request, _options)
+            && session.LastSeenAt < TimeProvider.System.GetUtcNow() - _options.TouchInterval)
         {
             await _sessions.TouchAsync(session.SessionId, Context.RequestAborted)
                 .ConfigureAwait(false);
@@ -93,6 +98,15 @@ public sealed class SessionAuthenticationHandler
 
         var principal = new ClaimsPrincipal(identity);
         return AuthenticateResult.Success(new AuthenticationTicket(principal, SchemeName));
+    }
+
+    /// <summary>Whether the page marked this request as one the person did not ask for.</summary>
+    public static bool IsBackground(HttpRequest request, SessionSettings options)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(options);
+
+        return !string.IsNullOrEmpty(request.Headers[options.BackgroundHeaderName]);
     }
 
     /// <summary>

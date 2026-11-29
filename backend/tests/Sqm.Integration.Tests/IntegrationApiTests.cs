@@ -30,7 +30,7 @@ namespace Sqm.Integration.Tests;
 /// authentication, scopes, masking, the inventory reads, declared events, the feeds, rate limits and the
 /// administrators' routes. The stores are in memory; the rules they apply are the real ones.
 /// </summary>
-public sealed class IntegrationApiTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class IntegrationApiTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private const string Secret = "s3cret-for-the-test-client-only-0000000000";
     private const ulong Number = 9121234567, Sim = 432110123456789, OtherSim = 432110987654321;
@@ -136,6 +136,14 @@ public sealed class IntegrationApiTests : IClassFixture<WebApplicationFactory<Pr
         }));
 
     // ------------------------------------------------------------------ the token endpoint
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task A_client_trades_its_secret_for_a_short_token_carrying_its_scopes()

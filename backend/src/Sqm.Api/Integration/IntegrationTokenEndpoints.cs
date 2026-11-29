@@ -74,7 +74,8 @@ public static class IntegrationTokenEndpoints
             return Error(StatusCodes.Status400BadRequest, "invalid_scope", "A scope named is not one this API knows.");
         }
 
-        var grant = await clients.GrantAsync(clientId, secret, requested, ct).ConfigureAwait(false);
+        var grant = await clients.GrantAsync(clientId, secret, requested, http.Connection.RemoteIpAddress?.ToString(), ct)
+            .ConfigureAwait(false);
         switch (grant.Outcome)
         {
             case TokenGrantOutcome.InvalidClient:
@@ -84,6 +85,17 @@ public static class IntegrationTokenEndpoints
             case TokenGrantOutcome.InvalidScope:
                 await AuditAsync(audit, http, clientId, AuditOutcome.Failure, "scope not held", ct).ConfigureAwait(false);
                 return Error(StatusCodes.Status400BadRequest, "invalid_scope", "A scope named is not one this client holds.");
+
+            // The reason for each refusal, in the audit log and to the system that knew the secret (ADR-030).
+            case TokenGrantOutcome.SecretExpired:
+                await AuditAsync(audit, http, clientId, AuditOutcome.Failure, "secret expired", ct).ConfigureAwait(false);
+                return Error(StatusCodes.Status401Unauthorized, "invalid_client",
+                    "The client's secret has expired. An administrator issues a new one.", basic);
+
+            case TokenGrantOutcome.AddressNotAllowed:
+                await AuditAsync(audit, http, clientId, AuditOutcome.Failure, "address not allowed", ct).ConfigureAwait(false);
+                return Error(StatusCodes.Status401Unauthorized, "invalid_client",
+                    "This client may not ask for a token from this address.", basic);
         }
 
         await AuditAsync(audit, http, clientId, AuditOutcome.Success, null, ct, grant.Scopes).ConfigureAwait(false);

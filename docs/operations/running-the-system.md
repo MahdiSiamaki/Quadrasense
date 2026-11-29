@@ -28,7 +28,7 @@ reasoning.
 
 | To turn on | Set | Then |
 |---|---|---|
-| Two-step sign-in | `Auth:TwoStep:SecretKey`: `openssl rand -base64 32`, kept apart from the database's backups | People turn it on from their profile; a role can demand it |
+| Two-step sign-in | `Auth:TwoStep:SecretKey`: `openssl rand -base64 32`, kept apart from the database's backups | **Required for every account** (ADR-027): each person sets up an authenticator at their next sign-in. Outside Development the API refuses to start without the key. The same key seals the audit trail (ADR-028) |
 | Recovery by e-mail | `Auth:Delivery:Email:Host` and `:From`, with `:Port`, `:Security`, `:Username`, `:Password` as the server needs | Each person proves their address from their profile |
 | Recovery by SMS, through an SMSC (MCI's) | `Auth:Delivery:Smpp:Host`, `:SystemId`, `:SourceAddress`, with `:Port`, `:Password`, `:SystemType`, the TON and NPI of sender and destination, `:DestinationFormat` and `:DataCoding` as its operators give them | Each person proves their number from their profile |
 | Recovery by SMS, through an HTTP gateway | `Auth:Delivery:Sms:Url`, and `:Method`, `:ContentType`, `:Body`, `:Headers:*`, `:SuccessContains` as the gateway needs. Not used when SMPP is set | The same |
@@ -44,7 +44,12 @@ machine only is set. Outside Development that setting is refused, whatever it sa
 to it: the department's network is closed, and red line 1-4 row 4 allows egress only for what calls out.
 
 **If the key is lost**, no authenticator can be read. Recovery codes still sign in, and an administrator
-can reset the second step from the user's page, after which that person sets it up again.
+can reset the second step from the user's page, after which that person sets it up again. The audit
+entries sealed under the old key can no longer be checked: the chain reports them as unverifiable, not
+altered, and seals what follows under the new one.
+
+**Nobody left who can administer?** The break-glass reset runs on the server, never through the API:
+`Sqm.Migrator --reset-password` or `--reset-two-step --username <name>` (`12-identity-and-access.md` §6).
 
 ## 3. Schema
 

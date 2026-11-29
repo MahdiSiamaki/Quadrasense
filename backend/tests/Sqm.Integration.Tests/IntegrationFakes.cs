@@ -124,7 +124,8 @@ public sealed class InMemoryIntegrationClients : IIntegrationClientStore
     }
 
     /// <inheritdoc />
-    public Task<TokenGrant> GrantAsync(string clientId, string secret, IReadOnlySet<string>? requested, CancellationToken ct)
+    public Task<TokenGrant> GrantAsync(
+        string clientId, string secret, IReadOnlySet<string>? requested, string? clientIp, CancellationToken ct)
     {
         var none = new HashSet<string>(StringComparer.Ordinal);
         lock (_gate)
@@ -148,7 +149,7 @@ public sealed class InMemoryIntegrationClients : IIntegrationClientStore
     }
 
     /// <inheritdoc />
-    public Task<AuthenticatedClient?> ResolveAsync(string token, CancellationToken ct)
+    public Task<AuthenticatedClient?> ResolveAsync(string token, string? clientIp, CancellationToken ct)
     {
         lock (_gate)
         {

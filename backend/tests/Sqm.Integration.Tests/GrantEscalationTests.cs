@@ -25,7 +25,7 @@ namespace Sqm.Integration.Tests;
 /// record writes. A refused change must never reach the directory - asserted, not assumed.
 /// </para>
 /// </remarks>
-public sealed class GrantEscalationTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class GrantEscalationTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private const long ManagerId = 7;
     private const long TargetId = 42;
@@ -48,6 +48,14 @@ public sealed class GrantEscalationTests : IClassFixture<WebApplicationFactory<P
             services.AddSingleton<IUserDirectory>(_stubs.Users);
             services.AddSingleton<IRoleDirectory>(_stubs.Roles);
         }));
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task Giving_another_user_a_role_with_permissions_the_manager_lacks_is_refused()

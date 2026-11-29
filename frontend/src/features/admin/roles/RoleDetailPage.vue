@@ -340,7 +340,19 @@ const deleteError = computed(() => message(remove.error.value))
               v-if="signInOptions.data.value?.twoStepAvailable || role.data.value.twoStepRequired"
               title="Signing in"
             >
+              <!-- Demanded of every account on this system (ADR-027): a role's own setting changes
+                   nothing while that holds, so it is shown as on and cannot be changed here. -->
               <Toggle
+                v-if="signInOptions.data.value?.twoStepRequiredForEveryone"
+                :model-value="true"
+                label="Require two-step sign-in"
+                description="Every account on this system must set up an authenticator app, whatever its roles."
+                on-label="Required for everyone"
+                off-label="Optional"
+                disabled
+              />
+              <Toggle
+                v-else
                 :model-value="role.data.value.twoStepRequired"
                 label="Require two-step sign-in"
                 description="Members must set up an authenticator app before they can do anything else."

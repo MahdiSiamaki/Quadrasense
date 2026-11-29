@@ -17,7 +17,7 @@ namespace Sqm.Integration.Tests;
 /// and the browser saw "500 Internal Server Error" and retried it. The store here throws what the
 /// driver throws then: a TaskCanceledException around a TimeoutException.
 /// </remarks>
-public sealed class StoreTimeoutResponseTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class StoreTimeoutResponseTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private readonly WebApplicationFactory<Program> _factory;
     private Exception _failure = new TaskCanceledException(
@@ -54,6 +54,14 @@ public sealed class StoreTimeoutResponseTests : IClassFixture<WebApplicationFact
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
         return (response.StatusCode, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task A_store_timeout_is_a_504_that_names_it()

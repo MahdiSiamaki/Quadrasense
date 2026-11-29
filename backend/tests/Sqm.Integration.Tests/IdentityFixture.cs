@@ -84,10 +84,27 @@ public sealed class IdentityFixture : IAsyncLifetime
     public CountingHasher Hasher { get; private set; } = null!;
 
     /// <summary>The options the stack was built with.</summary>
+    /// <remarks>
+    /// The authenticator is not demanded of everyone here, so that what a role demands can be seen
+    /// apart from it; <see cref="SessionsDemandingTwoStep"/> is the stack as it ships.
+    /// </remarks>
     public AuthOptions Options { get; } = new()
     {
-        TwoStep = new TwoStepOptions { SecretKey = Convert.ToBase64String(new byte[32]) },
+        TwoStep = new TwoStepOptions
+        {
+            SecretKey = Convert.ToBase64String(new byte[32]),
+            RequiredForEveryone = false,
+        },
     };
+
+    /// <summary>Sessions as the product ships them: an authenticator demanded of every account.</summary>
+    public PostgresSessionStore SessionsDemandingTwoStep { get; private set; } = null!;
+
+    /// <summary>Two-step sign-in as the product ships it, on <see cref="Clock"/>.</summary>
+    public PostgresTwoStepService TwoStepDemanded { get; private set; } = null!;
+
+    /// <summary>The connection pool the stack shares, for a component a test builds itself.</summary>
+    public IdentityDataSource DataSource => _dataSource!;
 
     private IdentityDataSource? _dataSource;
 
@@ -146,6 +163,15 @@ public sealed class IdentityFixture : IAsyncLifetime
                 NullLogger<PostgresContactVerification>.Instance);
             TwoStep = new PostgresTwoStepService(
                 _dataSource, hasher, Outbox, auth, postgres,
+                NullLogger<PostgresTwoStepService>.Instance, Clock);
+
+            var shipped = Microsoft.Extensions.Options.Options.Create(new AuthOptions
+            {
+                TwoStep = new TwoStepOptions { SecretKey = Options.TwoStep.SecretKey },
+            });
+            SessionsDemandingTwoStep = new PostgresSessionStore(_dataSource, shipped, postgres);
+            TwoStepDemanded = new PostgresTwoStepService(
+                _dataSource, hasher, Outbox, shipped, postgres,
                 NullLogger<PostgresTwoStepService>.Instance, Clock);
 
             IsAvailable = true;

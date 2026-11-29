@@ -68,6 +68,30 @@ previous="$(readlink "$root/current" || true)"
 ln -sfn "$release" "$root/current"
 cd "$root/current/deploy/compose"
 
+# A running ClickHouse keeps the files it was started with: Docker stores each bind mount's path through
+# `current` and resolves it only when the container starts. So a release that changes them - users.xml
+# carries the grants of ADR-031 - must restart it, or the new files are never read. Measured 2026-11-27:
+# the VM's server, started 2026-10-31, still read an older users.xml than the running release's; and on
+# Docker 29.7 a container kept reading the old file after its link moved, and read the new one after
+# `docker restart`. The imports were waited for above; a restart is the two minutes the comment above
+# avoids on every other deploy.
+changed=""
+for pair in users.xml:users.d/sqm-users.xml memory.xml:config.d/memory.xml \
+            system-logs.xml:config.d/system-logs.xml logging.xml:config.d/logging.xml; do
+  file="clickhouse/${pair%%:*}"
+  want="$(sha256sum "$file" | cut -d' ' -f1)"
+  have="$(docker compose exec -T clickhouse sha256sum "/etc/clickhouse-server/${pair#*:}" < /dev/null 2>/dev/null | cut -d' ' -f1 || true)"
+  if [ -n "$have" ] && [ "$have" != "$want" ]; then changed="$changed ${pair%%:*}"; fi
+done
+if [ -n "$changed" ]; then
+  echo "== ClickHouse configuration changed ($changed ): restarting it so it reads the new files"
+  docker compose restart clickhouse
+  for _ in $(seq 60); do
+    [ "$(docker compose ps --format '{{.Health}}' clickhouse)" = healthy ] && break
+    sleep 5
+  done
+fi
+
 echo "== starting (migrate and grants run first; a failed migration keeps the old API and worker)"
 if ! docker compose up -d --no-build --remove-orphans; then
   [ -z "$previous" ] || ln -sfn "$previous" "$root/current"

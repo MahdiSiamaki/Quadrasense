@@ -28,6 +28,18 @@ namespace Sqm.Integration.Tests;
 public sealed class TestHostDefaults
 {
     /// <summary>Applies the settings. Runs once, before any test in the assembly.</summary>
-    public TestHostDefaults() =>
+    /// <remarks>
+    /// The audit chain's sealer and SIEM export do not run in a test host either: a host given the
+    /// test key would seal the development database's real trail under it, every few seconds, from
+    /// every host. The chain's own tests seal when they mean to (AuditChainTests).
+    /// </remarks>
+    public TestHostDefaults()
+    {
         Environment.SetEnvironmentVariable("Import__RunWorkerInProcess", "false");
+        Environment.SetEnvironmentVariable("Audit__SealingEnabled", "false");
+
+        // Nor the security notices: they would raise notices from the development database's state
+        // every minute, from every host. Their tests run a round when they mean to.
+        Environment.SetEnvironmentVariable("Security__Notices__Enabled", "false");
+    }
 }

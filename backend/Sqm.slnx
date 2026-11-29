@@ -7,6 +7,7 @@
     <Project Path="src/Sqm.Infrastructure/Sqm.Infrastructure.csproj" />
     <Project Path="src/Sqm.Ingestion/Sqm.Ingestion.csproj" />
     <Project Path="src/Sqm.Migrator/Sqm.Migrator.csproj" />
+    <Project Path="src/Sqm.Synthetic/Sqm.Synthetic.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Sqm.Application.Tests/Sqm.Application.Tests.csproj" />

@@ -3,6 +3,7 @@
 #   prepare the .NET base images copied from MCR into Nexus   instance runner  (docker-global)
 #   test    backend and frontend tests                        instance runner  (docker-global)
 #   build   the four images, kaniko, pushed to Nexus           instance runner  (docker-global)
+#   scan    each image checked by Trivy, through Nexus         instance runner  (docker-global)
 #   deploy  the server pulls those images and starts them     the group's shell runner (quadrasense-deploy)
 #
 # The instance runner has no Docker socket - deliberately, by the department's runner guide - so
@@ -12,7 +13,7 @@
 # Addresses and credentials are CI/CD variables of the Quadrasense group (05, section 7), not
 # written here: this file is also in a public mirror.
 
-stages: [prepare, test, build, deploy]
+stages: [prepare, test, build, scan, deploy]
 
 variables:
   IMAGE_PREFIX: quadrasense
@@ -26,6 +27,8 @@ variables:
   SDK_IMAGE: $REGISTRY_PULL/$IMAGE_PREFIX/dotnet/sdk:$DOTNET_SDK_VERSION
   RUNTIME_IMAGE: $REGISTRY_PULL/$IMAGE_PREFIX/dotnet/aspnet:$ASPNET_VERSION
   KANIKO_IMAGE: martizih/kaniko:v1.28.6-debug
+  # Trivy and its vulnerability database, both from Docker Hub through Nexus's proxy (ADR-031).
+  TRIVY_VERSION: "0.76.2"
 
 default:
   tags: [docker-global]
@@ -104,6 +107,38 @@ build:
     when: script_failure
   script:
     - sh deploy/ci/kaniko-build.sh "$COMPONENT"
+
+# Every image of the commit, scanned before it is deployed: MCI red line 1-1 row 5 (ADR-031).
+# deploy/ci/trivy-scan.sh says what each exit code means. A critical vulnerability with a fix stops the
+# release (exit 1); the database not reachable through Nexus is said loudly and allowed (exit 3): amber,
+# never green, and the image is reported as not scanned.
+scan:
+  stage: scan
+  image:
+    name: $REGISTRY_PULL/aquasec/trivy:$TRIVY_VERSION
+    entrypoint: [""]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  parallel:
+    matrix:
+      - COMPONENT: [api, worker, migrator, web]
+  variables:
+    TRIVY_USERNAME: $NEXUS_PULL_USER
+    TRIVY_PASSWORD: $NEXUS_PULL_PASS
+    TRIVY_DB_REPOSITORY: $REGISTRY_PULL/aquasec/trivy-db:2
+    TRIVY_CACHE_DIR: $CI_PROJECT_DIR/.trivycache
+    TRIVY_NO_PROGRESS: "true"
+  cache:
+    key: trivy-db
+    paths: [.trivycache/]
+  allow_failure:
+    exit_codes: [3]
+  script:
+    - sh deploy/ci/trivy-scan.sh "$COMPONENT"
+  artifacts:
+    when: always
+    paths: [trivy-$COMPONENT.txt]
+    expire_in: 30 days
 
 deploy:
   stage: deploy

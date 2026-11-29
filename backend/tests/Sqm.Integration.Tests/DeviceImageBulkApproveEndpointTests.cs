@@ -18,7 +18,7 @@ namespace Sqm.Integration.Tests;
 /// The real host with the store stubbed. What the store guarantees - the transaction, the race with
 /// a rejection - is proven against PostgreSQL in DeviceImageCandidateTests.
 /// </remarks>
-public sealed class DeviceImageBulkApproveEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class DeviceImageBulkApproveEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private readonly WebApplicationFactory<Program> _factory;
     private readonly List<long> _approved = [];
@@ -83,6 +83,14 @@ public sealed class DeviceImageBulkApproveEndpointTests : IClassFixture<WebAppli
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         return (response.StatusCode, text.StartsWith('{') ? JsonDocument.Parse(text).RootElement.Clone() : default);
     }
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task Each_candidate_is_approved_on_its_own_and_audited_once()

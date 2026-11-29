@@ -171,6 +171,20 @@ export function useUsers(filters: MaybeRefOrGetter<UserFilters>) {
   })
 }
 
+/**
+ * How many active accounts can manage both users and roles. The guard keeps it above zero; one is
+ * worth a warning, because losing that account leaves only the command-line reset (ADR-027).
+ */
+export function useAdministratorCount(enabled: MaybeRefOrGetter<boolean> = true) {
+  return useQuery({
+    queryKey: ['users', 'administrators'],
+    queryFn: ({ signal }) =>
+      api.get<{ count: number }>('/api/v1/users/administrators', undefined, signal),
+    enabled: computed(() => toValue(enabled)),
+    staleTime: 60_000,
+  })
+}
+
 export function useUser(id: MaybeRefOrGetter<number | null>) {
   return useQuery({
     queryKey: ['user', computed(() => toValue(id))],
@@ -413,6 +427,153 @@ export function useAuditLog(filters: MaybeRefOrGetter<AuditFilters>) {
     queryKey: ['audit', computed(() => toValue(filters))],
     queryFn: ({ signal }) => api.get<AuditPage>('/api/v1/audit/', { ...toValue(filters) }, signal),
     staleTime: 10_000,
+  })
+}
+
+/** What the last walk of the audit chain found (ADR-028). */
+export interface AuditIntegrity {
+  status: 'intact' | 'broken' | 'unavailable' | 'unchecked'
+  checkedAt: string | null
+  sealed: number
+  /** Entries older than a minute with no seal yet. */
+  unsealed: number
+  /** Seals made under a key this server does not hold. */
+  unverifiable: number
+  firstBrokenSeq: number | null
+  problem: string | null
+}
+
+/** The SIEM export: where the trail goes, how far it has gone, whether sending fails. */
+export interface AuditExport {
+  enabled: boolean
+  target: string
+  sentThrough: number
+  sealedThrough: number
+  lastSuccessAt: string | null
+  failingSince: string | null
+  lastError: string | null
+  alertAfterMinutes: number
+}
+
+export function useAuditIntegrity() {
+  return useQuery({
+    queryKey: ['audit-integrity'],
+    queryFn: ({ signal }) => api.get<AuditIntegrity>('/api/v1/audit/integrity', undefined, signal),
+    staleTime: 60_000,
+  })
+}
+
+/** Walks the whole chain now. */
+export function useVerifyAuditIntegrity() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.post<AuditIntegrity>('/api/v1/audit/integrity/verify', {}),
+    onSuccess: (result) => client.setQueryData(['audit-integrity'], result),
+  })
+}
+
+export function useAuditExport(enabled: MaybeRefOrGetter<boolean> = true) {
+  return useQuery({
+    queryKey: ['audit-export'],
+    queryFn: ({ signal }) => api.get<AuditExport>('/api/v1/audit/export', undefined, signal),
+    enabled: computed(() => toValue(enabled)),
+    staleTime: 15_000,
+  })
+}
+
+/** Sends the trail to the SIEM again from an entry on. Administrators only. */
+export function useResendAuditTrail() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (fromSeq: number) =>
+      api.post<{ fromSeq: number }>('/api/v1/audit/export/resend', { fromSeq }),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ['audit-export'] })
+      client.invalidateQueries({ queryKey: ['audit'] })
+    },
+  })
+}
+
+/** A notice to the administrators, sent or waiting (ADR-029). */
+export interface SecurityNotice {
+  id: number
+  kind: string
+  subject: string
+  body: string
+  raisedAt: string
+  sentAt: string | null
+  recipients: number
+  /** Why it has not reached anybody, while it has not. */
+  lastError: string | null
+}
+
+export interface BackupRun {
+  id: number
+  status: 'running' | 'ok' | 'failed'
+  startedAt: string
+  finishedAt: string | null
+  file: string | null
+  sizeBytes: number | null
+  sha256: string | null
+  error: string | null
+}
+
+export interface Backups {
+  runs: BackupRun[]
+  lastSuccessAt: string | null
+  overdue: boolean
+  overdueAfterHours: number
+}
+
+export function useSecurityNotices() {
+  return useQuery({
+    queryKey: ['security-notices'],
+    queryFn: ({ signal }) => api.get<SecurityNotice[]>('/api/v1/security/notices', undefined, signal),
+    staleTime: 30_000,
+  })
+}
+
+export function useBackups() {
+  return useQuery({
+    queryKey: ['backups'],
+    queryFn: ({ signal }) => api.get<Backups>('/api/v1/security/backups', undefined, signal),
+    staleTime: 60_000,
+  })
+}
+
+/** The sign-in policy (ADR-030). */
+export interface SignInPolicy {
+  sessionHours: number
+  /** 0: no idle sign-out. */
+  idleMinutes: number
+  /** 0: "remember me" is not offered. */
+  rememberDays: number
+  lockoutAttempts: number
+  lockoutFirstMinutes: number
+  lockoutLongestMinutes: number
+  passwordMinLength: number
+  /** 0: passwords never expire. */
+  passwordMaxAgeDays: number
+  /** 0: earlier passwords are not refused. */
+  passwordHistory: number
+}
+
+export function useSignInPolicy() {
+  return useQuery({
+    queryKey: ['sign-in-policy'],
+    queryFn: ({ signal }) => api.get<SignInPolicy>('/api/v1/security/policy', undefined, signal),
+    staleTime: 60_000,
+  })
+}
+
+export function useUpdateSignInPolicy() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (policy: SignInPolicy) => api.put<SignInPolicy>('/api/v1/security/policy', policy),
+    onSuccess: (policy) => {
+      client.setQueryData(['sign-in-policy'], policy)
+      client.invalidateQueries({ queryKey: ['audit'] })
+    },
   })
 }
 

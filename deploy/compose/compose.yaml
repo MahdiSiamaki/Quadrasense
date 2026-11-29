@@ -126,6 +126,8 @@ services:
       # The owners: schema change is the migrator's job and nobody else's.
       SQM_POSTGRES_CONNECTION: "Host=postgres;Port=5432;Database=sqm;Username=sqm;Password=${SQM_PG_OWNER_PASSWORD};GSS Encryption Mode=Disable"
       SQM_CLICKHOUSE_CONNECTION: "Host=clickhouse;Port=8123;Database=sqm;Username=sqm_migrator;Password=${SQM_CH_MIGRATOR_PASSWORD}"
+      # For `--authorise-restore`, which checks an administrator's authenticator code (ADR-029).
+      SQM_TWO_STEP_KEY: ${SQM_TWO_STEP_KEY:-}
     entrypoint: ["sh", "-c"]
     command:
       - >-
@@ -148,6 +150,7 @@ services:
       PGDATABASE: sqm
       PGPASSWORD: ${SQM_PG_OWNER_PASSWORD}
       SQM_PG_APP_PASSWORD: ${SQM_PG_APP_PASSWORD}
+      SQM_PG_BACKUP_PASSWORD: ${SQM_PG_BACKUP_PASSWORD:-}
     volumes:
       - ../../db/operational/grants:/grants:ro
     entrypoint: ["sh", "-c"]
@@ -156,7 +159,7 @@ services:
         set -e;
         for f in /grants/*.sql; do
           echo "applying $$f";
-          psql -X -q -v ON_ERROR_STOP=1 -c '\getenv app_password SQM_PG_APP_PASSWORD' -f "$$f";
+          psql -X -q -v ON_ERROR_STOP=1 -c '\getenv app_password SQM_PG_APP_PASSWORD' -c '\getenv backup_password SQM_PG_BACKUP_PASSWORD' -f "$$f";
         done
     networks: [data]
 
@@ -213,8 +216,19 @@ services:
       Auth__Delivery__Smpp__DestinationNpi: ${SQM_SMPP_DESTINATION_NPI:-1}
       Auth__Delivery__Smpp__DestinationFormat: ${SQM_SMPP_DESTINATION_FORMAT:-International}
       Auth__Delivery__Smpp__DataCoding: ${SQM_SMPP_DATA_CODING:-0}
+      # The SOC's syslog / SIEM collector (MCI red line 2-4 row 1, ADR-028). Off until a host is set.
+      Audit__Syslog__Host: ${SQM_SYSLOG_HOST:-}
+      Audit__Syslog__Port: ${SQM_SYSLOG_PORT:-}
+      Audit__Syslog__Protocol: ${SQM_SYSLOG_PROTOCOL:-Tls}
+      Audit__Syslog__Format: ${SQM_SYSLOG_FORMAT:-Rfc5424}
+      Audit__Syslog__Framing: ${SQM_SYSLOG_FRAMING:-OctetCounting}
+      Audit__Syslog__Hostname: ${SQM_SYSLOG_HOSTNAME:-}
+      Audit__Syslog__TrustedCaPath: ${SQM_SYSLOG_CA_FILE:-}
     volumes:
       - uploads:/var/lib/quadrasense/uploads
+      # The collector's CA certificate, when the system does not trust it: a directory of its own,
+      # so the API never sees the web server's private key that sits beside the web certificate.
+      - ${SQM_SYSLOG_CA_DIR:-./siem}:/etc/quadrasense/siem:ro
     mem_limit: ${API_MEMORY:-1536m}
     cpus: ${API_CPUS:-2}
     networks: [edge, data]
@@ -249,6 +263,53 @@ services:
     cpus: ${WORKER_CPUS:-2}
     # ImportWorker:ShutdownGrace is 30 s; a job still running after that is released and resumed.
     stop_grace_period: 45s
+    networks: [data]
+
+  # ------------------------------------------------------------------- backups (ADR-029)
+  # The operational PostgreSQL, every day at SQM_BACKUP_AT (UTC): pg_dump, read back in full to verify,
+  # checksummed, the newest SQM_BACKUP_KEEP kept, each run recorded in ops.backup_run for the overdue
+  # and failure alerts. The postgres image carries pg_dump of the server's own version; the scripts
+  # come from this directory. As sqm_backup, which can read every row and change nothing else.
+  backup:
+    <<: *hardened
+    image: ${POSTGRES_IMAGE:-postgres:17.11-bookworm}
+    depends_on:
+      grants: { condition: service_completed_successfully }
+    environment:
+      PGHOST: postgres
+      PGUSER: sqm_backup
+      PGDATABASE: sqm
+      PGPASSWORD: ${SQM_PG_BACKUP_PASSWORD:-}
+      SQM_BACKUP_AT: ${SQM_BACKUP_AT:-23:00}
+      SQM_BACKUP_KEEP: ${SQM_BACKUP_KEEP:-7}
+    volumes:
+      - ./backup:/backup-scripts:ro
+      # Mounted where the postgres image keeps a directory any user may write (mode 1777), so a new
+      # named volume takes that mode and the arbitrary UID writes it with no root step. On OpenShift a
+      # PVC with the namespace's fsGroup does the same.
+      - postgres-backups:/var/lib/postgresql/data
+    entrypoint: ["bash", "/backup-scripts/backup.sh"]
+    command: ["run"]
+    mem_limit: 512m
+    cpus: 1
+    networks: [data]
+
+  # A restore, run by hand only (`--profile restore`): deploy/compose/backup/restore.sh says how. It
+  # needs the owner, which a restore must have and the daily job must not.
+  restore:
+    <<: *hardened
+    image: ${POSTGRES_IMAGE:-postgres:17.11-bookworm}
+    profiles: [restore]
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGUSER: sqm
+      PGDATABASE: sqm
+      PGPASSWORD: ${SQM_PG_OWNER_PASSWORD}
+    volumes:
+      - ./backup:/backup-scripts:ro
+      - postgres-backups:/var/lib/postgresql/data:ro
+    entrypoint: ["bash", "/backup-scripts/restore.sh"]
     networks: [data]
 
   web:
@@ -297,3 +358,6 @@ volumes:
   clickhouse-data:
   postgres-data:
   uploads:
+  # The backup job's files: on the same disk as the database, so a copy kept elsewhere is the
+  # infrastructure team's (MCI red line 2-4 row 2, coordinated with the infrastructure team).
+  postgres-backups:

@@ -142,5 +142,5 @@ public sealed class ImportQueueFixture : IAsyncLifetime
         await command.ExecuteNonQueryAsync();
     }
 
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    public ValueTask DisposeAsync() => IsAvailable ? Repository.DisposeAsync() : ValueTask.CompletedTask;
 }
