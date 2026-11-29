@@ -221,17 +221,18 @@ PostgreSQL on `localhost:15432`. Uploaded originals live outside the repository,
 
 **Away from that machine — in a cloud session, in CI, on a fresh clone — none of it is present.**
 That is expected and the test suite is built for it: `Sqm.Integration.Tests` probes for a database
-and skips with a reason when there is none. Measured with the whole stack down, 2026-09-24:
+and skips with a reason when there is none. Measured with no database, as the department pipeline runs
+it (the pinned SDK's Linux container), 2026-11-29:
 
 ```
-Sqm.Domain.Tests         134 passed
-Sqm.Ingestion.Tests       47 passed
-Sqm.Integration.Tests      8 passed, 34 skipped   <- no database
-Sqm.Application.Tests      1 passed
-                         190 passed, 34 skipped, 0 failed
+Sqm.Domain.Tests          259 passed
+Sqm.Application.Tests     316 passed
+Sqm.Ingestion.Tests       208 passed
+Sqm.Integration.Tests     412 passed, 403 skipped   <- no database
+                         1195 passed, 403 skipped, 0 failed
 ```
 
-So a green `dotnet test` in a cloud session means 190 of 224. What it cannot do is prove anything
+So a green `dotnet test` in a cloud session means 1,195 of 1,598. What it cannot do is prove anything
 about real data. Do not report a database-backed claim as verified when the integration tests
 skipped — say which ones skipped and why.
 

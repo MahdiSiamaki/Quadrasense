@@ -115,7 +115,7 @@ isolates by network, not by port.)
 |---|---|---|
 | Source | MCI GitLab, the project's group | **Today the source is on GitHub, and public.** Decide whether MCI GitLab becomes the source of truth or a mirror (README, "Decisions needed") |
 | Build | The project's runner | The two Dockerfiles, with `NUGET_SOURCE`, `NPM_REGISTRY` and the base-image arguments pointing at MCI's Nexus proxies |
-| Tests | The runner | `dotnet test backend/Sqm.slnx` (190 pass, 34 skip without a database - CLAUDE.md), `npm test`, `npm run build`. A failed test fails the pipeline |
+| Tests | The runner | `dotnet test backend/Sqm.slnx` (1,195 pass, 403 skip without a database, 2026-11-29 - CLAUDE.md), `npm test`, `npm run build`. A failed test fails the pipeline |
 | Scan | The runner | Trivy on every image before it deploys, as the department pipeline already does (`deploy/ci/trivy-scan.sh`, ADR-031): a critical vulnerability with a fix stops the release - red lines §1-1 row 5. The security office may name its own scanner |
 | Push | The hosted Nexus repository | `<registry>:<port>/<project>/<image>:<git sha>` - never `latest`. Production images must carry the `prd` tag, and other tags are deleted periodically (section 1a), so how a release stays pinned is an open question |
 | Deploy | ArgoCD | The overlay's image tags are bumped by commit; ArgoCD syncs dev automatically, uat and prd by hand |
