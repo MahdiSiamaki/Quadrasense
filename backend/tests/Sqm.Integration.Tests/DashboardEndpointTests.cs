@@ -20,7 +20,7 @@ namespace Sqm.Integration.Tests;
 /// itself guarantees - grants through roles, the revision guard, cascades - is proven against the
 /// database in <see cref="DashboardStoreTests"/>.
 /// </remarks>
-public sealed class DashboardEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class DashboardEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private static readonly Dictionary<string, AuthenticatedUser> People = new(StringComparer.Ordinal)
     {
@@ -98,6 +98,14 @@ public sealed class DashboardEndpointTests : IClassFixture<WebApplicationFactory
         Assert.Equal(HttpStatusCode.Created, status);
         return body.GetProperty("id").GetInt64();
     }
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task A_dashboard_is_created_private_and_audited_by_id_not_content()

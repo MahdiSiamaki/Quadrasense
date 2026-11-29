@@ -21,7 +21,7 @@ namespace Sqm.Integration.Tests;
 /// The real host with the store in memory and the data loader faked: under test are the export's
 /// decisions. Each type's real data is read in <see cref="DashboardExportRealDataTests"/>.
 /// </remarks>
-public sealed class DashboardExportEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class DashboardExportEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private static readonly Dictionary<string, AuthenticatedUser> People = new(StringComparer.Ordinal)
     {
@@ -99,6 +99,14 @@ public sealed class DashboardExportEndpointTests : IClassFixture<WebApplicationF
 
     private static string Csv(string ids) =>
         $$"""{"dashboardId":null,"name":"Ops board","definition":{{Definition}},"lens":{"vendor":"Samsung"},"widgetIds":{{ids}}}""";
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task Without_data_export_nobody_exports()

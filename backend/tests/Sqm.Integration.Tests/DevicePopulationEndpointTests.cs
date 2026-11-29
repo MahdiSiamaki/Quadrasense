@@ -18,7 +18,7 @@ namespace Sqm.Integration.Tests;
 /// 9.3% over the span, a green "+9.3 pts" - for exactly the models the New models page links to.
 /// The vendor widget already answered null in the same case; the device page now does too.
 /// </remarks>
-public sealed class DevicePopulationEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class DevicePopulationEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private const string Tac = "35123456";
 
@@ -79,6 +79,14 @@ public sealed class DevicePopulationEndpointTests : IClassFixture<WebApplication
         using var document = JsonDocument.Parse(body);
         return document.RootElement.GetProperty("population").Clone();
     }
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task A_model_absent_at_the_first_delivery_has_no_change_and_no_comparison()

@@ -20,7 +20,7 @@ namespace Sqm.Integration.Tests;
 /// refuse to judge at all before a threshold is calibrated.
 /// </summary>
 /// <remarks>The real host with the reader stubbed; the reader's SQL is proven against ClickHouse elsewhere.</remarks>
-public sealed class RiskEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class RiskEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private const string Sim = "432110123456789";
     private static readonly DateOnly AsOf = new(2026, 9, 26);
@@ -128,6 +128,14 @@ public sealed class RiskEndpointTests : IClassFixture<WebApplicationFactory<Prog
 
     private Task<(HttpStatusCode Status, JsonElement Body, string Raw)> ListAsync(object body) =>
         SendAsync(HttpMethod.Post, "/api/v1/risk/list", body);
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task A_row_over_its_threshold_is_a_potential_risk_signal_with_the_servers_reason()

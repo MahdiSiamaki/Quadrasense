@@ -27,7 +27,7 @@ namespace Sqm.Integration.Tests;
 /// wrote no audit entry.
 /// </para>
 /// </remarks>
-public sealed class IdentifierExposureTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class IdentifierExposureTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private const string Imsi = "432110123456789";
     private const string Imei = "35085748123456";
@@ -73,6 +73,14 @@ public sealed class IdentifierExposureTests : IClassFixture<WebApplicationFactor
                 _ => throw new NotSupportedException(method.Name),
             }));
         }));
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task Msisdn_lookup_masks_sims_and_handsets_without_reveal()

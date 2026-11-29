@@ -22,7 +22,7 @@ namespace Sqm.Integration.Tests;
 /// in a cloud session and in CI as well as on the laptop.
 /// </para>
 /// </remarks>
-public sealed class SessionCookieTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class SessionCookieTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private readonly WebApplicationFactory<Program> _factory;
 
@@ -35,6 +35,14 @@ public sealed class SessionCookieTests : IClassFixture<WebApplicationFactory<Pro
             host.ConfigureTestServices(services =>
                 services.AddSingleton<ISessionStore, NoSessions>());
         });
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task A_dead_session_cookie_is_deleted_with_the_attributes_its_prefix_requires()

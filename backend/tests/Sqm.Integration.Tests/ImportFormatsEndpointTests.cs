@@ -391,6 +391,8 @@ public sealed class ImportFormatsEndpointTests : IClassFixture<WebApplicationFac
 
     public void Dispose()
     {
+        _factory.Dispose();
+
         if (!Directory.Exists(_root))
         {
             return;

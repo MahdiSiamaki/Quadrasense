@@ -19,7 +19,7 @@ namespace Sqm.Integration.Tests;
 /// The real host with the repository and the analytics switch stubbed: what is under test is the
 /// order of what the endpoint asks for, not the stores, which ImportQueueTests prove against PostgreSQL.
 /// </remarks>
-public sealed class TacActivationEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class TacActivationEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private readonly WebApplicationFactory<Program> _factory;
     private readonly List<string> _calls = [];
@@ -81,6 +81,14 @@ public sealed class TacActivationEndpointTests : IClassFixture<WebApplicationFac
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         return (response.StatusCode, text.StartsWith('{') ? JsonDocument.Parse(text).RootElement.Clone() : default);
     }
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task An_activation_owes_the_dashboard_a_rebuild_once_both_stores_have_switched()

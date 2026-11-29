@@ -19,7 +19,7 @@ namespace Sqm.Integration.Tests;
 /// the requester gets, only once approved and not expired, read from the run it was counted on.
 /// </summary>
 /// <remarks>The real host with the store and the reader stubbed; the store's SQL is proven against PostgreSQL elsewhere.</remarks>
-public sealed class CampaignExportEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class CampaignExportEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private const ulong Number = 9121234567;
     private static readonly PlanningRunInfo Run = new(1790000000000, 246, "2026-10-10", "2026-10-27T05:00:00Z", true, true);
@@ -128,6 +128,14 @@ public sealed class CampaignExportEndpointTests : IClassFixture<WebApplicationFa
     {
         view = "sunset", @class = "exposed", vendor = "Nokia", purpose = "2G/3G migration campaign, wave 1",
     };
+
+    /// <summary>
+    /// Stops the host this test's constructor built, and closes its connections, when the test ends. xUnit
+    /// builds the class for every test, and the fixture's factory disposes the hosts derived from it only
+    /// when the class ends: kept that long, they filled the development database's connections
+    /// (ImportJobRepositoryPoolTests).
+    /// </summary>
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task Without_campaign_export_nothing_is_counted_and_the_refusal_is_audited()
