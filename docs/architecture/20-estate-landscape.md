@@ -106,7 +106,7 @@ have it today.
 | **Cyanshyft**, which is **ACS** (owner, 2026-11-02): auto configuration server | Owns CPE configuration state and firmware campaigns. It manages routers, FWA gateways, ONTs and set-top boxes over TR-069 and TR-369: zero-touch bootstrap, TR-181 parameters, staged firmware, remote diagnostics. Provisioning creates the CPE record, and Cyanshyft owns everything from first contact onward. | None drawn. |
 | **DMC** (in service, not drawn) | Scope not given yet (owner, 2026-11-02). | Unknown. |
 | **Pardis (SDP)**: service delivery platform | Owns rate limits, service routing and priority. It is the mediation between applications and network capability, and the submission point for OTA binary SMS, where throttling keeps a campaign from taking ordinary messaging down. | None. |
-| **SMS Gateway**: SMSC and router | Owns the message queue and delivery receipts. It must be binary-safe end to end for OTA. | None. |
+| **SMS Gateway**: SMSC and router | Owns the message queue and delivery receipts. It must be binary-safe end to end for OTA. | None in the estate's sense. PI's own account messages - recovery codes, notices - go out through MCI's Bulk Sender (ADR-032). |
 
 ### Network and signalling, and outside our control
 

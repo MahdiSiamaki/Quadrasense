@@ -71,6 +71,7 @@ competes with a desktop.
 | 7 | Time synchronisation (NTP / chrony) - TLS, sessions and ClickHouse's dates depend on it | department |
 | 8 | Transparent huge pages `madvise` (ClickHouse's recommendation); swap left as it is, `vm.swappiness=1` | department |
 | 9 | Whether real subscriber data may live on this VM, and who may reach it (red lines §1-3 row 2 forbids real data on a *security test bed*; this is not one, but the department must agree) | the owner |
+| 10 | Outbound from the VM to MCI's Bulk Sender, its sign-in host and its API host, for SMS (ADR-032) - the only connection the VM makes outward. The hosts are in `.private/mci-bulk-sender/` | department, once MCI issues PI's account |
 
 ## 3. Getting the software onto the VM
 
@@ -303,6 +304,7 @@ it replaces is kept beside it under another name until someone drops it.
 |---|---|
 | **The authenticator key** | `SQM_TWO_STEP_KEY` in `.env`: every account must set up an authenticator (ADR-027), and outside Development the API refuses to start without the key. Generated on this server, `openssl rand -base64 32`, never typed anywhere else |
 | **Locked out of administration** | The break-glass reset, from this directory: `docker compose run --rm migrate dotnet Sqm.Migrator.dll --reset-password --username <name>` (or `--reset-two-step`). The password is typed, and audited as `command line` (ADR-027) |
+| **SMS** | `SQM_BULK_SENDER_*` in `.env` once MCI issues PI's short code and account: the six values, and the checks after the restart, are in `docs/integration/MCI-BULK-SENDER.md` §6. The password is written here, never typed into a chat |
 | **The SIEM** | `SQM_SYSLOG_HOST`, `_PORT` and, for an internal CA, `SQM_SYSLOG_CA_DIR` / `_CA_FILE` (`deploy/compose/siem/README.md`). Off until the SOC names its collector; the Audit page shows how far the export has got (ADR-028) |
 | **Metrics** | `/metrics` on port 9464 of the api container, inside the stack's network only - nginx never forwards it (ADR-029). Alert rules: `deploy/monitoring/prometheus-rules.yml` |
 | **ClickHouse users** | Each holds a grant list (ADR-031). A release that changes `clickhouse/*.xml` restarts ClickHouse in `deploy-release.sh`, after any import in progress has finished |

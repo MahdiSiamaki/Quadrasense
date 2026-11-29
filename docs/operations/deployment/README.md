@@ -42,6 +42,10 @@ MCI's internal confidential document, and this repository is public.** So these 
 documents *require*, in our own words, with section references - and leave out every address,
 hostname, URL, contact and ticket path. Those are in the documents, which the owner holds.
 
+Four more came on 2026-11-29 with the application for PI's short code: MCI's Bulk Sender documents, two of
+them marked confidential. `docs/integration/MCI-BULK-SENDER.md` summarises them under the same rule, and the
+documents with the values PI needs are in `.private/mci-bulk-sender/` on the owner's machine.
+
 ## Decisions needed
 
 Each blocks something; each has a recommendation. Numbers are referred to from the other pages.
@@ -72,9 +76,11 @@ Each blocks something; each has a recommendation. Numbers are referred to from t
 | Stage 1 | A DNS name and a certificate from MCI's internal CA | the department; MCI's Microsoft team |
 | Stage 1 | A route to move the images (~2 GB) and the data (~185 GiB) onto the VM | the department |
 | Stage 1 | A backup destination off the VM | the department |
+| Stage 1 | A short code and a Bulk Sender account for PI (applied for), HTTPS addresses for it, no social hours, a service (not promotional) registration - `docs/integration/MCI-BULK-SENDER.md` §5 | MCI |
+| Stage 1 | A route from the VM to the Bulk Sender's two hosts, outbound only | the department |
 | Stage 2 | Domain accounts, PAM and terminal-server access for each person who deploys | MCI, by SDM ticket |
 | Stage 2 | dev / uat / prd namespaces with the storage of `03-…` §4; a GitLab group and runner; a hosted Nexus repository | MCI, by SDM ticket |
 | Stage 2 | Firewall openings for the base-image registries the runner must reach (Microsoft's MCR, Docker Hub) unless the Nexus proxies serve them | MCI, by ticket |
-| Stage 2 | An ingress IP for the front door; an egress IP if alerts are sent by mail | MCI, by SDM ticket |
+| Stage 2 | An ingress IP for the front door; an egress IP for SMS through MCI's Bulk Sender and for alerts by mail | MCI, by SDM ticket |
 | Stage 2 | Log forwarding to central ELK / the SOC; a Grafana instance | MCI, by ticket |
 | Stage 2 | The meeting with the security office (decisions 5-9, 12, 13) | the owner |

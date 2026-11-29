@@ -351,6 +351,12 @@ public sealed class OperationsTests
 
         Assert.True(message.Brief!.Length <= 160);
         Assert.StartsWith("Quadrasense: Many failed sign-ins.", message.Brief, StringComparison.Ordinal);
+
+        // 160 characters are one part only in the SMS default alphabet: one character outside it makes the whole
+        // text UCS-2, three parts. The cut used to end in '…'.
+        Assert.All(message.Brief, c => Assert.True(
+            Sqm.Infrastructure.Identity.Delivery.SmsText.Gsm.Contains(c, StringComparison.Ordinal) && c != '\u001b',
+            $"'{c}' is not in the SMS default alphabet"));
     }
 
     private sealed class NoChannels : IContactDelivery

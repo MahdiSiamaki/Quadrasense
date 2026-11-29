@@ -125,6 +125,9 @@ told how long it lasts. It does not skip the second step on the next full sign-i
 SMPP is used when both are set. Neither is tried against MCI's real SMSC yet: `SmppSenderTests` plays the SMSC,
 field by field.
 
+**2026-11-29:** the short code MCI is issuing for PI comes through MCI's Bulk Sender, an HTTP API behind an OAuth2
+sign-in that neither way can speak. ADR-032 adds a sender for it, used before both.
+
 A channel with nothing configured is off, `GET auth/options` says so, and the sign-in page keeps "ask your
 administrator". A failure records what came back and never the text, which holds the code, or the address, which
 may hold a key. Writing messages to the log exists for development and is refused outside it.

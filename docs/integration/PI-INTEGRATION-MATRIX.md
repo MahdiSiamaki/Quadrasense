@@ -63,6 +63,8 @@ system.
 | Partners, MVNOs | PI | Any of the above | Through Lodestone only | - | - | Lodestone's OAuth2/mTLS and tenancy | **By design**: PI registers Lodestone, never a partner |
 | Ganjineh | Secureseed, Velafabric | IMSI ranges, IMSI portion per OF | - | - | - | - | **Not PI's** in v6 |
 | Provisioning | HSS | Subscriber create, Ki/OPc load | - | - | - | - | **Not PI's**: PI never writes to the network and holds no key values |
+| PI | MCI's Bulk Sender | PI's own account messages: recovery codes, contact proofs, notices (ADR-022, ADR-029) | PI calls | REST, request/response | Peer2Peer send (`MCI-BULK-SENDER.md`) | OAuth 2.0 password grant, an account MCI issues | **Implemented** (ADR-032); not yet tried against MCI's service: the account is being issued |
+| MCI's Bulk Sender | PI | Delivery reports; messages people send to the short code | The Bulk Sender calls PI | HTTP callback, batches of up to 200 | none | None defined by MCI | **Not built** (ADR-032): the owner's decision, with the cost in `docs/backlog.md` |
 
 ## 3. Gap analysis
 

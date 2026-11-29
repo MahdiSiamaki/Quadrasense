@@ -216,6 +216,14 @@ services:
       Auth__Delivery__Smpp__DestinationNpi: ${SQM_SMPP_DESTINATION_NPI:-1}
       Auth__Delivery__Smpp__DestinationFormat: ${SQM_SMPP_DESTINATION_FORMAT:-International}
       Auth__Delivery__Smpp__DataCoding: ${SQM_SMPP_DATA_CODING:-0}
+      # MCI's Bulk Sender, which carries PI's short code (ADR-032). Used before SMPP and the HTTP
+      # gateway when all six are set; partly set, it stays off and the log names what is empty.
+      Auth__Delivery__BulkSender__TokenUrl: ${SQM_BULK_SENDER_TOKEN_URL:-}
+      Auth__Delivery__BulkSender__SendUrl: ${SQM_BULK_SENDER_SEND_URL:-}
+      Auth__Delivery__BulkSender__ClientId: ${SQM_BULK_SENDER_CLIENT_ID:-}
+      Auth__Delivery__BulkSender__Username: ${SQM_BULK_SENDER_USERNAME:-}
+      Auth__Delivery__BulkSender__Password: ${SQM_BULK_SENDER_PASSWORD:-}
+      Auth__Delivery__BulkSender__Source: ${SQM_BULK_SENDER_SOURCE:-}
       # The SOC's syslog / SIEM collector (MCI red line 2-4 row 1, ADR-028). Off until a host is set.
       Audit__Syslog__Host: ${SQM_SYSLOG_HOST:-}
       Audit__Syslog__Port: ${SQM_SYSLOG_PORT:-}
