@@ -365,7 +365,7 @@ chosen because of that is [listed](docs/operations/dedicated-hardware.md), to re
 | [Data profiling report](docs/discovery/01-data-profiling-report.md) | what the data actually is, measured |
 | [Running the system](docs/operations/running-the-system.md) | setup, every batch command, the tests |
 | [Deployment](docs/operations/deployment/) | the containers, the department VM, MCI's OpenShift, the red lines, CI/CD |
-| [Integration](docs/integration/) | the API the estate's systems use: catalogue, matrix and gap analysis, architecture, OpenAPI |
+| [Integration](docs/integration/) | the API the estate's systems use: catalogue, matrix and gap analysis, architecture, OpenAPI; and MCI's Bulk Sender, which PI sends its SMS through |
 | [Backlog](docs/backlog.md) | suggestions not built yet, with their evidence and cost |
 
 <details>
@@ -406,6 +406,7 @@ chosen because of that is [listed](docs/operations/dedicated-hardware.md), to re
 | [ADR-029](docs/adr/ADR-029-operations-metrics-notices-backups.md) | Metrics on a port of their own, security notices to the administrators, nightly backups read back before they count | Accepted |
 | [ADR-030](docs/adr/ADR-030-sign-in-policy-and-client-limits.md) | A sign-in policy the administrators set; API clients held to their own addresses and a secret that expires | Accepted |
 | [ADR-031](docs/adr/ADR-031-red-line-platform-gaps.md) | A ClickHouse grant list per user, a scan of every image before it deploys (off until Trivy is in Nexus), synthetic data for test beds | Accepted |
+| [ADR-032](docs/adr/ADR-032-sms-through-mci-bulk-sender.md) | SMS through MCI's Bulk Sender, which carries PI's short code: one shared OAuth2 sign-in, and a refusal read from inside a 200 | Accepted |
 
 Every one of these was decided against measurement on the real dataset, not on reputation. Where a claim
 appears in these documents, the number behind it is there too.
