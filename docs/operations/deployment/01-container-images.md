@@ -122,12 +122,12 @@ the checks below, not a rewrite.
 
 MCI's red line §1-1 row 5 asks for the latest patches on everything and scanned images (ADR-031).
 
-- **Every release is scanned before it deploys.** The department pipeline's `scan` stage runs Trivy, read through
+- **A scan before every deploy - switched off for now.** The department pipeline's `scan` stage runs Trivy, read through
   Nexus, on each of the four images of the commit (`deploy/ci/trivy-scan.sh`). Every severity is reported in the job's log
   and artifact; a **critical vulnerability that a newer package fixes stops the release** before the deploy stage. One with
   no fix yet cannot be patched by rebuilding, and is reported without stopping it. If Trivy or its database cannot be
-  read through Nexus, the job ends amber, *not scanned* - never green: that is every release until Nexus serves Trivy
-  (`05-…`, request 9).
+  read through Nexus, the job ends amber, *not scanned* - never green. The stage is commented out of `.gitlab-ci.yml`
+  by the owner's decision of 2026-11-29 until Trivy is in Nexus (`05-…`, request 9).
 - **Monthly, and whenever a scan finds a fixed critical**, the pinned tags move forward: the .NET runtime and SDK to the
   newest patch of their band (`ASPNET_VERSION`, `DOTNET_SDK_VERSION`, `global.json` only within its feature band), nginx and
   Node to their newest patch release, PostgreSQL and ClickHouse to the newest patch of their line. A tag is moved in one

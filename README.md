@@ -174,9 +174,9 @@ unreachable, a backup failed or overdue, sign-in failures piling up, a client's 
 Prometheus reads metrics from a port nginx never serves. The operational database is backed up every night
 inside the stack and read back in full before the backup counts; a restore asks for an administrator's
 current authenticator code. Each ClickHouse user holds only what it was measured to use in 30 days of the
-server's query log - 2.5 million statements - proved on a server started from the deployed file. The pipeline
-scans every image before it deploys - a critical vulnerability with a fix stops the release - once the department's
-Nexus serves the scanner; until then each release says it was not scanned, never that it passed. A test bed gets a
+server's query log - 2.5 million statements - proved on a server started from the deployed file. A scan of
+every image before it deploys - a critical vulnerability with a fix stops the release - is built and switched off
+until the department's Nexus serves the scanner. A test bed gets a
 synthetic estate on ITU's test network, never a real subscriber.
 
 [Red lines](docs/operations/deployment/04-security-red-lines.md) · [ADR-029](docs/adr/ADR-029-operations-metrics-notices-backups.md) · [ADR-031](docs/adr/ADR-031-red-line-platform-gaps.md)
@@ -333,8 +333,8 @@ grants as jobs that run on every start and do nothing when nothing changed.
    deleted: `main` is the only branch that lasts.
 2. **Pushed to the department's GitLab.** Over HTTPS from the development machine after each merge. The
    red lines let developers push and servers only pull, so no server pushes to another.
-3. **The push deploys.** The pipeline tests, builds the four images with kaniko, scans each with Trivy and
-   deploys them to the VM.
+3. **The push deploys.** The pipeline tests, builds the four images with kaniko and deploys them to the VM. A Trivy
+   scan between build and deploy is built and switched off until Trivy is in the department's Nexus.
    `deploy/compose/update.sh` remains the way to do it by hand.
 
 [`docs/operations/deployment/`](docs/operations/deployment/) has the rest. The MCI documents behind it are
@@ -405,7 +405,7 @@ chosen because of that is [listed](docs/operations/dedicated-hardware.md), to re
 | [ADR-028](docs/adr/ADR-028-tamper-evident-audit-trail.md) | The audit trail sealed into a keyed hash chain, written to stdout and sent to the SOC's syslog collector | Accepted |
 | [ADR-029](docs/adr/ADR-029-operations-metrics-notices-backups.md) | Metrics on a port of their own, security notices to the administrators, nightly backups read back before they count | Accepted |
 | [ADR-030](docs/adr/ADR-030-sign-in-policy-and-client-limits.md) | A sign-in policy the administrators set; API clients held to their own addresses and a secret that expires | Accepted |
-| [ADR-031](docs/adr/ADR-031-red-line-platform-gaps.md) | A ClickHouse grant list per user, every image scanned before it deploys, synthetic data for test beds | Accepted |
+| [ADR-031](docs/adr/ADR-031-red-line-platform-gaps.md) | A ClickHouse grant list per user, a scan of every image before it deploys (off until Trivy is in Nexus), synthetic data for test beds | Accepted |
 
 Every one of these was decided against measurement on the real dataset, not on reputation. Where a claim
 appears in these documents, the number behind it is there too.

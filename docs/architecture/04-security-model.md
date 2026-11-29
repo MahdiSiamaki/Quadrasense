@@ -274,8 +274,8 @@ pages, and changes nothing.
 - Dependencies pinned to exact versions with a committed lock file.
 - Every image of a release is scanned by Trivy in the department pipeline before it deploys (ADR-031): a
   critical vulnerability that a newer package fixes stops the release; every severity is reported; Trivy or its
-  database unreachable through Nexus is reported *not scanned* and never passes - every release, until the
-  department's Nexus serves Trivy. The pinned tags move forward monthly
+  database unreachable through Nexus is reported *not scanned* and never passes. The stage is switched off, by the
+  owner's decision of 2026-11-29, until Trivy is in the department's Nexus. The pinned tags move forward monthly
   and whenever a scan finds a fixed critical (`docs/operations/deployment/01-container-images.md`).
 - Dependency count kept deliberately small (thirteen runtime frontend packages, three of them only typefaces) — the most reliable defence
   against supply-chain risk is not depending on much.
