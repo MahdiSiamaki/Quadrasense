@@ -1,12 +1,15 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from '@/design-system/Button.vue'
 import TwoStepSetup from './TwoStepSetup.vue'
 import { useAuth } from './useAuth'
-import { useLogout } from '@/api/auth'
+import { useLogout, useSignInOptions } from '@/api/auth'
 
 /**
- * When a role demands two-step sign-in and it is not set up yet.
+ * When two-step sign-in is required and not set up yet: of every account, as it ships (ADR-027), or by a
+ * role where a deployment has turned that off. The page says which, because "a role you hold" was the
+ * wrong reason for every account the day everyone needed one.
  *
  * The same shape as the forced password change, and for the same reason: the API refuses everything
  * else until this is done, so the application around it would be a menu of links that all fail.
@@ -14,6 +17,8 @@ import { useLogout } from '@/api/auth'
 const router = useRouter()
 const { user } = useAuth()
 const logout = useLogout()
+const options = useSignInOptions()
+const everyone = computed(() => options.data.value?.twoStepRequiredForEveryone === true)
 
 async function finished() {
   await router.replace('/')
@@ -32,7 +37,8 @@ async function signOut() {
         <h1 class="text-lg font-semibold tracking-tight">Set up two-step sign-in</h1>
         <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
           <template v-if="user">Signed in as {{ user.displayName }}.</template>
-          A role you hold requires it before you can continue.
+          <template v-if="everyone">Every account needs it before it can be used.</template>
+          <template v-else>A role you hold requires it before you can continue.</template>
         </p>
       </div>
 

@@ -7,7 +7,7 @@ import TextField from '@/design-system/TextField.vue'
 import FormMessage from '@/features/auth/FormMessage.vue'
 import RecoveryCodesList from '@/features/auth/RecoveryCodesList.vue'
 import TwoStepSetup from '@/features/auth/TwoStepSetup.vue'
-import { useDisableTwoStep, useNewRecoveryCodes, useTwoStepStatus } from '@/api/auth'
+import { useDisableTwoStep, useNewRecoveryCodes, useSignInOptions, useTwoStepStatus } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { formatDateTime, formatRelative } from '@/lib/format'
 
@@ -29,6 +29,8 @@ const shownCodes = ref<string[]>([])
 
 const enabled = computed(() => status.data.value?.enabled === true)
 const required = computed(() => status.data.value?.required === true)
+const options = useSignInOptions()
+const everyone = computed(() => options.data.value?.twoStepRequiredForEveryone === true)
 const left = computed(() => status.data.value?.recoveryCodesLeft ?? 0)
 
 function open(which: 'setup' | 'codes' | 'disable') {
@@ -111,7 +113,8 @@ async function turnOff() {
       </div>
 
       <p v-if="required" class="mt-3 text-xs text-[var(--c-text-muted)]">
-        A role you hold requires it, so it cannot be turned off here.
+        <template v-if="everyone">Every account needs it, so it cannot be turned off.</template>
+        <template v-else>A role you hold requires it, so it cannot be turned off here.</template>
       </p>
     </template>
 

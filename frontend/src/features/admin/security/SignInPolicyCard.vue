@@ -25,6 +25,10 @@ interface Knob {
   field: Field
   label: string
   unit: string
+  /** The unit for exactly one, where English says it differently: "1 minute", not "1 minutes". */
+  one?: string
+  /** How a value reads, where "<value> <unit>" would not. */
+  reads?: (value: number) => string
   min: number
   max: number
   /** A value outside the range that means "off". */
@@ -36,17 +40,17 @@ const groups: { title: string; knobs: Knob[] }[] = [
   {
     title: 'Sessions',
     knobs: [
-      { field: 'sessionHours', label: 'A session lasts at most', unit: 'hours', min: 1, max: 24 },
+      { field: 'sessionHours', label: 'A session lasts at most', unit: 'hours', one: 'hour', min: 1, max: 24 },
       { field: 'idleMinutes', label: 'Signed out after idling', unit: 'minutes', min: 5, max: 480, off: 0, offLabel: 'never' },
-      { field: 'rememberDays', label: '"Remember me" lasts', unit: 'days', min: 1, max: 30, off: 0, offLabel: 'not offered' },
+      { field: 'rememberDays', label: '"Remember me" lasts', unit: 'days', one: 'day', min: 1, max: 30, off: 0, offLabel: 'not offered' },
     ],
   },
   {
     title: 'Lockout',
     knobs: [
       { field: 'lockoutAttempts', label: 'Locked after', unit: 'failures in a row', min: 3, max: 10 },
-      { field: 'lockoutFirstMinutes', label: 'First lock', unit: 'minutes, doubling', min: 1, max: 60 },
-      { field: 'lockoutLongestMinutes', label: 'Longest lock', unit: 'minutes', min: 1, max: 60 },
+      { field: 'lockoutFirstMinutes', label: 'First lock', unit: 'minutes, doubling', one: 'minute, doubling', min: 1, max: 60 },
+      { field: 'lockoutLongestMinutes', label: 'Longest lock', unit: 'minutes', one: 'minute', min: 1, max: 60 },
     ],
   },
   {
@@ -54,7 +58,16 @@ const groups: { title: string; knobs: Knob[] }[] = [
     knobs: [
       { field: 'passwordMinLength', label: 'At least', unit: 'characters', min: 10, max: 64 },
       { field: 'passwordMaxAgeDays', label: 'Must be changed after', unit: 'days', min: 30, max: 365, off: 0, offLabel: 'never' },
-      { field: 'passwordHistory', label: 'Earlier passwords refused', unit: 'last ones', min: 1, max: 12, off: 0, offLabel: 'none' },
+      {
+        field: 'passwordHistory',
+        label: 'Earlier passwords refused',
+        unit: 'most recent',
+        reads: (value) => (value === 1 ? 'the most recent one' : `the ${value} most recent`),
+        min: 1,
+        max: 12,
+        off: 0,
+        offLabel: 'none',
+      },
     ],
   },
 ]
@@ -110,7 +123,9 @@ function problem(field: Field): string | null {
 const canSave = computed(() => changed.value && Object.keys(localProblems.value).length === 0 && !save.isPending.value)
 
 function describe(knob: Knob, value: number): string {
-  return knob.off !== undefined && value === knob.off ? knob.offLabel! : `${value} ${knob.unit}`
+  if (knob.off !== undefined && value === knob.off) return knob.offLabel!
+  if (knob.reads) return knob.reads(value)
+  return `${value} ${value === 1 && knob.one ? knob.one : knob.unit}`
 }
 
 function start() {

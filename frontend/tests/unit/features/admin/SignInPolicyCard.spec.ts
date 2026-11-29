@@ -45,6 +45,8 @@ describe('the sign-in policy card', () => {
     const w = await card(false)
 
     expect(w.get('[data-testid="policy-sessionHours"]').text()).toBe('24 hours')
+    // One is one: the shipped first lock is a minute, and read "1 minutes" on the first real page.
+    expect(w.get('[data-testid="policy-lockoutFirstMinutes"]').text()).toBe('1 minute, doubling')
     expect(w.get('[data-testid="policy-passwordMaxAgeDays"]').text()).toBe('never')
     expect(w.get('[data-testid="policy-passwordHistory"]').text()).toBe('none')
     expect(w.find('[data-testid="change-policy"]').exists()).toBe(false)
@@ -77,7 +79,19 @@ describe('the sign-in policy card', () => {
 
     expect(put).toHaveBeenCalledWith('/api/v1/security/policy', { ...shipped, passwordHistory: 5 })
     expect(w.text()).toContain('Saved, and recorded in the audit log.')
-    expect(w.get('[data-testid="policy-passwordHistory"]').text()).toBe('5 last ones')
+    expect(w.get('[data-testid="policy-passwordHistory"]').text()).toBe('the 5 most recent')
+  })
+
+  it('reads a history of one as the most recent password', async () => {
+    const w = await card(true)
+    vi.spyOn(api, 'put').mockImplementation(async (_path, body) => body as never)
+
+    await w.get('[data-testid="change-policy"]').trigger('click')
+    await w.get('#policy-passwordHistory').setValue('1')
+    await w.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(w.get('[data-testid="policy-passwordHistory"]').text()).toBe('the most recent one')
   })
 
   it('shows what the server refused beside its field', async () => {
