@@ -3,7 +3,7 @@
 #   prepare the .NET base images copied from MCR into Nexus   instance runner  (docker-global)
 #   test    backend and frontend tests                        instance runner  (docker-global)
 #   build   the four images, kaniko, pushed to Nexus           instance runner  (docker-global)
-#   scan    each image checked by Trivy, through Nexus         instance runner  (docker-global)
+#   scan    OFF until Trivy is in Nexus (the owner, 2026-11-29): the commented-out job below
 #   deploy  the server pulls those images and starts them     the group's shell runner (quadrasense-deploy)
 #
 # The instance runner has no Docker socket - deliberately, by the department's runner guide - so
@@ -13,7 +13,8 @@
 # Addresses and credentials are CI/CD variables of the Quadrasense group (05, section 7), not
 # written here: this file is also in a public mirror.
 
-stages: [prepare, test, build, scan, deploy]
+# `scan` goes back between build and deploy once Trivy is in Nexus: see the commented-out scan job.
+stages: [prepare, test, build, deploy]
 
 variables:
   IMAGE_PREFIX: quadrasense
@@ -27,8 +28,9 @@ variables:
   SDK_IMAGE: $REGISTRY_PULL/$IMAGE_PREFIX/dotnet/sdk:$DOTNET_SDK_VERSION
   RUNTIME_IMAGE: $REGISTRY_PULL/$IMAGE_PREFIX/dotnet/aspnet:$ASPNET_VERSION
   KANIKO_IMAGE: martizih/kaniko:v1.28.6-debug
-  # Trivy and its vulnerability database, both from Docker Hub through Nexus's proxy (ADR-031).
-  TRIVY_VERSION: "0.76.2"
+  # Trivy and its vulnerability database, both from Docker Hub through Nexus's proxy (ADR-031). Off with the
+  # scan job below.
+  # TRIVY_VERSION: "0.76.2"
 
 default:
   tags: [docker-global]
@@ -108,6 +110,11 @@ build:
   script:
     - sh deploy/ci/kaniko-build.sh "$COMPONENT"
 
+# THE SCAN IS OFF, by the owner's decision of 2026-11-29, until Trivy and its vulnerability database are in
+# the department's Nexus (docs/operations/deployment/05-department-ci-cd.md, request 9). The first pipeline to
+# scan (527) could not get Trivy from Nexus at all. To turn it back on - when the owner says Trivy is in Nexus -
+# uncomment this job and TRIVY_VERSION above, and put `scan` back into `stages` between build and deploy.
+#
 # Every image of the commit, scanned before it is deployed: MCI red line 1-1 row 5 (ADR-031).
 # deploy/ci/trivy-scan.sh says what each exit code means. A critical vulnerability with a fix stops the
 # release (exit 1). Trivy or its database not readable through Nexus is said loudly and allowed (exit 3):
@@ -116,34 +123,34 @@ build:
 # of Trivy's image as a file. Run as the job's image, a Trivy that Nexus could not serve failed the job
 # before any script ran - a runner failure, which no exit code can allow - and stopped the release
 # (pipeline 527, 2026-11-29).
-scan:
-  stage: scan
-  image:
-    name: $REGISTRY_PULL/regclient/regctl:v0.11.6-alpine
-    entrypoint: [""]
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-  parallel:
-    matrix:
-      - COMPONENT: [api, worker, migrator, web]
-  variables:
-    TRIVY_IMAGE: $REGISTRY_PULL/aquasec/trivy:$TRIVY_VERSION
-    TRIVY_USERNAME: $NEXUS_PULL_USER
-    TRIVY_PASSWORD: $NEXUS_PULL_PASS
-    TRIVY_DB_REPOSITORY: $REGISTRY_PULL/aquasec/trivy-db:2
-    TRIVY_CACHE_DIR: $CI_PROJECT_DIR/.trivycache
-    TRIVY_NO_PROGRESS: "true"
-  cache:
-    key: trivy-db
-    paths: [.trivycache/]
-  allow_failure:
-    exit_codes: [3]
-  script:
-    - sh deploy/ci/trivy-scan.sh "$COMPONENT"
-  artifacts:
-    when: always
-    paths: [trivy-$COMPONENT.txt]
-    expire_in: 30 days
+# scan:
+#   stage: scan
+#   image:
+#     name: $REGISTRY_PULL/regclient/regctl:v0.11.6-alpine
+#     entrypoint: [""]
+#   rules:
+#     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+#   parallel:
+#     matrix:
+#       - COMPONENT: [api, worker, migrator, web]
+#   variables:
+#     TRIVY_IMAGE: $REGISTRY_PULL/aquasec/trivy:$TRIVY_VERSION
+#     TRIVY_USERNAME: $NEXUS_PULL_USER
+#     TRIVY_PASSWORD: $NEXUS_PULL_PASS
+#     TRIVY_DB_REPOSITORY: $REGISTRY_PULL/aquasec/trivy-db:2
+#     TRIVY_CACHE_DIR: $CI_PROJECT_DIR/.trivycache
+#     TRIVY_NO_PROGRESS: "true"
+#   cache:
+#     key: trivy-db
+#     paths: [.trivycache/]
+#   allow_failure:
+#     exit_codes: [3]
+#   script:
+#     - sh deploy/ci/trivy-scan.sh "$COMPONENT"
+#   artifacts:
+#     when: always
+#     paths: [trivy-$COMPONENT.txt]
+#     expire_in: 30 days
 
 deploy:
   stage: deploy
