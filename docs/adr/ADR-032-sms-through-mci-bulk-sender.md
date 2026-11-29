@@ -81,6 +81,7 @@ built.
   authentication the documents define, that must answer within 300 ms at up to 30 calls at once, and it means
   nothing without the message ids stored. Whether PI takes inbound calls from the Bulk Sender is the owner's
   decision, and each such connection is requested (red lines §1-4 row 5). `docs/backlog.md` has the cost.
+  **The owner's answer, 2026-11-29:** once the first real code has arrived through the Bulk Sender, not before.
 
 If MCI's form for the short code asks for these URLs, the answer today is none.
 
