@@ -36,7 +36,7 @@ namespace Sqm.Integration.Tests;
 public sealed class ExplorerRealDataPlanTests : IAsyncLifetime
 {
     private const string Endpoint = "http://localhost:18123/";
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(2) };
+    private readonly HttpClient _http = ClickHouseTestHttp.Client(TimeSpan.FromMinutes(2));
     private string? _unavailable;
     private string _msisdn = string.Empty;
     private string _imsi = string.Empty;
@@ -88,10 +88,7 @@ public sealed class ExplorerRealDataPlanTests : IAsyncLifetime
 
     private sealed class Factory : IHttpClientFactory
     {
-        public HttpClient CreateClient(string name) => new(new HttpClientHandler
-        {
-            AutomaticDecompression = System.Net.DecompressionMethods.All,
-        });
+        public HttpClient CreateClient(string name) => ClickHouseTestHttp.Client();
     }
 
     private static readonly ExplorerOptions Options = new();

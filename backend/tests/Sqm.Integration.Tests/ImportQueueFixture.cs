@@ -26,7 +26,7 @@ public sealed class ImportQueueFixture : IAsyncLifetime
     /// <summary>Connection string, from the environment or the development default.</summary>
     public static string ConnectionString =>
         Environment.GetEnvironmentVariable("SQM_TEST_POSTGRES")
-        ?? "Host=localhost;Port=15432;Database=sqm;Username=sqm;Password=sqm_dev;Timeout=3";
+        ?? "Host=localhost;Port=15432;Database=sqm;Username=sqm;Password=sqm_dev";
 
     public bool IsAvailable { get; private set; }
 

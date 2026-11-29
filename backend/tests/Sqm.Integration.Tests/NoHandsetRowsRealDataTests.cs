@@ -31,7 +31,7 @@ public sealed class NoHandsetRowsRealDataTests : IAsyncLifetime
     private static readonly DashboardFilter Counted = new();
     private static readonly DashboardFilter Everything = new(IncludeUnknownDevice: true);
 
-    private readonly HttpClient _reader = new() { Timeout = TimeSpan.FromMinutes(2) };
+    private readonly HttpClient _reader = ClickHouseTestHttp.Client(TimeSpan.FromMinutes(2));
     private string? _unavailable;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -62,10 +62,7 @@ public sealed class NoHandsetRowsRealDataTests : IAsyncLifetime
 
     private sealed class Factory : IHttpClientFactory
     {
-        public HttpClient CreateClient(string name) => new(new HttpClientHandler
-        {
-            AutomaticDecompression = System.Net.DecompressionMethods.All,
-        });
+        public HttpClient CreateClient(string name) => ClickHouseTestHttp.Client();
     }
 
     private static ClickHouseAnalyticsStore Store() => new(

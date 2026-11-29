@@ -34,7 +34,9 @@ public sealed class DashboardFilteredRealDataTests : IAsyncLifetime
 
     private const string Served = "(SELECT max(seq) FROM sqm.mart_ready)";
 
-    private readonly HttpClient _reader = new() { Timeout = TimeSpan.FromMinutes(2) };
+    // Five minutes for this class's own checks: the one that merges every device type's models needs about 753
+    // CPU-seconds, and took 242 s with nothing else running on the laptop (2026-11-29). It times no product query.
+    private readonly HttpClient _reader = ClickHouseTestHttp.Client(TimeSpan.FromMinutes(5));
     private string? _unavailable;
 
     public async ValueTask InitializeAsync()
@@ -65,10 +67,7 @@ public sealed class DashboardFilteredRealDataTests : IAsyncLifetime
 
     private sealed class Factory : IHttpClientFactory
     {
-        public HttpClient CreateClient(string name) => new(new HttpClientHandler
-        {
-            AutomaticDecompression = System.Net.DecompressionMethods.All,
-        });
+        public HttpClient CreateClient(string name) => ClickHouseTestHttp.Client();
     }
 
     private static ClickHouseAnalyticsStore Store() => new(

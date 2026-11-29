@@ -29,7 +29,7 @@ public sealed class AuditChainStoreTests : IClassFixture<IdentityFixture>
 
     private static string OwnerConnection =>
         Environment.GetEnvironmentVariable("SQM_TEST_POSTGRES")
-        ?? "Host=localhost;Port=15432;Database=sqm;Username=sqm;Password=sqm_dev;Timeout=3";
+        ?? "Host=localhost;Port=15432;Database=sqm;Username=sqm;Password=sqm_dev";
 
     private readonly IdentityFixture _fixture;
 

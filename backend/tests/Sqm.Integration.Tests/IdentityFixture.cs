@@ -25,9 +25,14 @@ namespace Sqm.Integration.Tests;
 public sealed class IdentityFixture : IAsyncLifetime
 {
     /// <summary>Connection string for the application role.</summary>
+    /// <remarks>
+    /// No short connect timeout. Against localhost a missing database is refused at once, so a timeout only
+    /// fires on one that is there and slow - the run's own load: at 3 s it failed a test that opens ten
+    /// connections at the same moment, in the full run of 2026-11-29. Npgsql's own 15 s then.
+    /// </remarks>
     public static string ConnectionString =>
         Environment.GetEnvironmentVariable("SQM_TEST_POSTGRES_APP")
-        ?? "Host=localhost;Port=15432;Database=sqm;Username=sqm_app;Password=sqm_dev;Timeout=3";
+        ?? "Host=localhost;Port=15432;Database=sqm;Username=sqm_app;Password=sqm_dev";
 
     /// <summary>Whether a usable database with the auth schema was found.</summary>
     public bool IsAvailable { get; private set; }

@@ -110,6 +110,7 @@ the merge. On dedicated hardware:
 | System-log TTLs and flush settings tuned to stop thousands of tiny parts (`system-logs.xml`, `11-…` §7) | Keep, re-tune retention to the disk |
 | Idle work in at most two lanes (`ImportWorker:MaxIdleLanes`), the only number measured, on this machine (ADR-021) | The formula follows the memory and the cores by itself. Raise the cap against measurement, and consider several chunks of one run at once |
 | The integration API's batch lookup answers its identifiers one after another, and caps a batch at 50 (`Integration:MaxBatch`; ADR-024): one heavy statement at a time on this ClickHouse. Measured 2026-11-09: a batch of 20 in 4.7 s | A few in parallel, and a larger cap, measured against the per-client rate (`Integration:RequestsPerMinute`, 600) |
+| The integration tests' ClickHouse collection runs alone, after every parallel collection (`ClickHouseScratch`, 2026-11-29). Its real-data statements take most of this machine - 14 to 26 threads, one needing 574 CPU-seconds, one reading 3.4 GiB from disk, against a 5.2 GiB server - and run beside the parallel tests they went past their budgets and timeouts: two to four failures in each of three full runs, every one passing alone | Let it run beside the other collections again, and keep it so only if two full runs are green |
 
 ### 7. Stalls on the laptop's Docker port
 
@@ -119,6 +120,9 @@ inside the container, and the server's `http_receive_timeout` is 30 s. So the wa
 port forwarding on Windows, not the code or the database. A third run was green, and each test passed alone.
 Both failed runs had a sampler calling `wsl.exe` once a minute beside them, and neither green run did, which
 is a correlation and proves nothing: the stall that was examined did not start on a tick.
+
+The tests' 3-second connect timeout to PostgreSQL failed a test opening ten connections at once under
+the suite's own load on 2026-11-29; the fixtures use Npgsql's 15 s since.
 
 **On the new machine:** the containers talk on their own network, so this should not exist. Until then, run
 the suite with nothing beside it, and read a failure of 30 s or more here before reading it as a fault.
