@@ -67,8 +67,9 @@ script ran, a runner failure no exit code can allow, and the release stopped.
   *NOT SCANNED* in the log. A scanner the department has not mirrored yet does not stop every release, and does not read
   as a pass (`05-…`, request 9). Proved in Alpine's shell with stand-ins for both tools: the scanner missing 3, the
   database missing 3, the image under scan unreadable 4, a critical with a fix 1, a clean image 0.
-- **Not yet scanning**: until Nexus serves Trivy, every release is reported *not scanned*. The gate is built; the
-  department's mirror is what it waits on.
+- **Switched off** (the owner, 2026-11-29): until Trivy is in the department's Nexus, the `scan` job and stage are
+  commented out of `.gitlab-ci.yml`, with how to turn them back on; `deploy/ci/trivy-scan.sh` stays. The owner says
+  when.
 - **The patch routine**: pinned tags move forward monthly and whenever a scan finds a fixed critical
   (`01-container-images.md`). Nothing updates itself, so a build stays reproducible.
 

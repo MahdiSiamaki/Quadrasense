@@ -91,6 +91,8 @@ Do not re-open these without asking:
   starting at Quadrasense's values; password expiry and history are present and **off**.
 - **The administration panel's separation is the security office's call** (2026-11-27, ADR-031): nothing is
   built for red line §1-2 row 1. If the office refuses in-app permissions, nginx can split the paths.
+- **The image scan stays off until the owner says Trivy is in Nexus** (2026-11-29, ADR-031): the `scan` job and
+  stage are commented out of `.gitlab-ci.yml`, which says how to turn them back on. Do not re-enable it unasked.
 - **Device images are proposed, never auto-applied.** Automatic sourcing once put a photograph of
   an office building into the catalogue. Nothing reaches the live image table without a person
   approving it — see `docs/adr/ADR-011-device-image-sourcing.md`.
