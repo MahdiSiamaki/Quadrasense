@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
 import SegmentedControl, { type SegmentOption } from '@/design-system/SegmentedControl.vue'
 import AppearancePreview from './AppearancePreview.vue'
@@ -17,63 +18,47 @@ import { optionsOf, useAppearance, type AppearanceKey } from '@/lib/appearance'
  * colour that fails contrast or that means danger, which free choice would allow. ADR-023.
  */
 const { appearance, isDefault, saveState, set, reset } = useAppearance()
+const { t } = useI18n()
 
-const LABELS: Partial<Record<AppearanceKey, Record<string, string>>> = {
-  fontSize: { small: 'Small', medium: 'Medium', large: 'Large', larger: 'Larger' },
-  fontWeight: { light: 'Light', regular: 'Regular', medium: 'Medium' },
-  lineSpacing: { tight: 'Tight', normal: 'Normal', relaxed: 'Relaxed' },
-  density: { compact: 'Compact', normal: 'Normal', comfortable: 'Comfortable' },
-  corners: { square: 'Square', normal: 'Normal', round: 'Round' },
-  motion: { system: 'System', full: 'Full', reduced: 'Reduced', none: 'None' },
-}
-
+/** Each value's name in the messages: `appearance.<setting>.<value>`. */
 function segments(key: AppearanceKey): SegmentOption<string>[] {
-  return optionsOf(key).map((value) => ({ value, label: LABELS[key]?.[value] ?? value }))
+  return optionsOf(key).map((value) => ({ value, label: t(`appearance.${key}.${value}`) }))
 }
 
-const themes = [
-  { value: 'system', label: 'System', hint: 'Follows your operating system, and changes with it.' },
-  { value: 'light', label: 'Light', hint: 'Always light.' },
-  { value: 'dark', label: 'Dark', hint: 'Always dark.' },
-]
-
-const typefaces = [
-  { value: 'system', label: 'System', hint: 'What your computer uses. Nothing to download.' },
-  { value: 'inter', label: 'Inter', hint: 'Drawn for screens and small sizes.' },
-  { value: 'plex', label: 'IBM Plex Sans', hint: 'Plainer, with a little more character.' },
-  {
-    value: 'atkinson',
-    label: 'Atkinson Hyperlegible',
-    hint: 'Drawn so that letters are hard to confuse, for low vision.',
-  },
-]
-
-const accents: Record<string, string> = {
-  blue: 'Blue',
-  sky: 'Sky',
-  teal: 'Teal',
-  violet: 'Violet',
-  magenta: 'Magenta',
-  slate: 'Slate',
-}
-
-const motionHint = computed(
-  () =>
-    ({
-      system: 'Follows your operating system, and changes with it.',
-      full: 'Everything the interface does, even if your system asks for less.',
-      reduced: 'Nothing moves or turns. Fades stay, because they explain a change.',
-      none: 'Everything happens at once. Spinners stand still too.',
-    })[appearance.motion],
+/** Each language by its own name, so a person who cannot read the other one can still find theirs. */
+const languages = computed<SegmentOption<string>[]>(() =>
+  optionsOf('language').map((value) => ({ value, label: t(`language.${value}`) })),
 )
+
+const themes = computed(() =>
+  ['system', 'light', 'dark'].map((value) => ({
+    value,
+    label: t(`appearance.theme.${value}`),
+    hint: t(`appearance.theme.${value}Hint`),
+  })),
+)
+
+// Typefaces keep their names in every language; only what each is for is translated.
+const typefaces = computed(() => [
+  { value: 'system', label: t('appearance.typeface.system'), hint: t('appearance.typeface.systemHint') },
+  { value: 'inter', label: 'Inter', hint: t('appearance.typeface.interHint') },
+  { value: 'plex', label: 'IBM Plex Sans', hint: t('appearance.typeface.plexHint') },
+  { value: 'atkinson', label: 'Atkinson Hyperlegible', hint: t('appearance.typeface.atkinsonHint') },
+])
+
+const accents = computed<Record<string, string>>(() =>
+  Object.fromEntries(optionsOf('accent').map((value) => [value, t(`appearance.accent.${value}`)])),
+)
+
+const motionHint = computed(() => t(`appearance.motion.${appearance.motion}Hint`))
 
 const saveMessage = computed(
   () =>
     ({
       idle: null,
-      saving: 'Saving…',
-      saved: 'Saved to your account.',
-      failed: 'Kept in this browser, but it could not be saved to your account.',
+      saving: t('appearance.saving'),
+      saved: t('appearance.saved'),
+      failed: t('appearance.failed'),
     })[saveState.value],
 )
 </script>
@@ -82,11 +67,8 @@ const saveMessage = computed(
   <div class="flex flex-col gap-5">
     <header class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
       <div>
-        <h2 class="text-lg font-semibold tracking-tight">Appearance</h2>
-        <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-          Saved to your account, so it follows you to any browser. It changes nothing for anyone
-          else.
-        </p>
+        <h2 class="text-lg font-semibold tracking-tight">{{ t('appearance.title') }}</h2>
+        <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">{{ t('appearance.intro') }}</p>
       </div>
 
       <div class="flex items-center gap-3">
@@ -97,14 +79,26 @@ const saveMessage = computed(
         >
           {{ saveMessage }}
         </p>
-        <Button size="sm" :disabled="isDefault" @click="reset">Reset to defaults</Button>
+        <Button size="sm" :disabled="isDefault" @click="reset">{{ t('appearance.reset') }}</Button>
       </div>
     </header>
 
     <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_23rem]">
       <div class="flex min-w-0 flex-col gap-6">
+        <div class="flex flex-col gap-1.5">
+          <span class="text-sm font-medium">{{ t('appearance.language.label') }}</span>
+          <SegmentedControl
+            class="self-start"
+            :model-value="appearance.language"
+            :options="languages"
+            :label="t('appearance.language.label')"
+            @update:model-value="set('language', $event)"
+          />
+          <p class="text-xs text-[var(--c-text-muted)]">{{ t('appearance.language.preview') }}</p>
+        </div>
+
         <fieldset class="flex flex-col gap-2">
-          <legend class="mb-2 text-sm font-medium">Theme</legend>
+          <legend class="mb-2 text-sm font-medium">{{ t('appearance.theme.label') }}</legend>
           <div class="grid gap-3 sm:grid-cols-3">
             <label
               v-for="option in themes"
@@ -141,7 +135,7 @@ const saveMessage = computed(
         </fieldset>
 
         <fieldset class="flex flex-col gap-2">
-          <legend class="mb-2 text-sm font-medium">Typeface</legend>
+          <legend class="mb-2 text-sm font-medium">{{ t('appearance.typeface.label') }}</legend>
           <div class="grid gap-3 sm:grid-cols-2">
             <label
               v-for="option in typefaces"
@@ -167,72 +161,75 @@ const saveMessage = computed(
               </span>
             </label>
           </div>
+          <p v-if="appearance.language === 'fa'" class="text-xs text-[var(--c-text-muted)]">
+            {{ t('appearance.typeface.persianNote') }}
+          </p>
         </fieldset>
 
         <div class="grid gap-x-6 gap-y-5 sm:grid-cols-2">
           <div class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium">Text size</span>
+            <span class="text-sm font-medium">{{ t('appearance.fontSize.label') }}</span>
             <SegmentedControl
               class="self-start"
               :model-value="appearance.fontSize"
               :options="segments('fontSize')"
-              label="Text size"
+              :label="t('appearance.fontSize.label')"
               @update:model-value="set('fontSize', $event)"
             />
           </div>
 
           <div class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium">Text weight</span>
+            <span class="text-sm font-medium">{{ t('appearance.fontWeight.label') }}</span>
             <SegmentedControl
               class="self-start"
               :model-value="appearance.fontWeight"
               :options="segments('fontWeight')"
-              label="Text weight"
+              :label="t('appearance.fontWeight.label')"
               @update:model-value="set('fontWeight', $event)"
             />
           </div>
 
           <div class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium">Line spacing</span>
+            <span class="text-sm font-medium">{{ t('appearance.lineSpacing.label') }}</span>
             <SegmentedControl
               class="self-start"
               :model-value="appearance.lineSpacing"
               :options="segments('lineSpacing')"
-              label="Line spacing"
+              :label="t('appearance.lineSpacing.label')"
               @update:model-value="set('lineSpacing', $event)"
             />
           </div>
 
           <div class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium">Tables and forms</span>
+            <span class="text-sm font-medium">{{ t('appearance.density.label') }}</span>
             <SegmentedControl
               class="self-start"
               :model-value="appearance.density"
               :options="segments('density')"
-              label="Density of tables and forms"
+              :label="t('appearance.density.aria')"
               @update:model-value="set('density', $event)"
             />
           </div>
 
           <div class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium">Corners</span>
+            <span class="text-sm font-medium">{{ t('appearance.corners.label') }}</span>
             <SegmentedControl
               class="self-start"
               :model-value="appearance.corners"
               :options="segments('corners')"
-              label="Corners"
+              :label="t('appearance.corners.label')"
               @update:model-value="set('corners', $event)"
             />
           </div>
         </div>
 
         <fieldset class="flex flex-col gap-2">
-          <legend class="mb-2 text-sm font-medium">Accent colour</legend>
+          <legend class="mb-2 text-sm font-medium">{{ t('appearance.accent.label') }}</legend>
           <div class="flex flex-wrap gap-x-4 gap-y-2">
             <label
               v-for="(label, value) in accents"
               :key="value"
-              class="flex cursor-pointer items-center gap-2 rounded-[var(--radius-md)] py-1 pr-2 pl-1 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--c-accent)]"
+              class="flex cursor-pointer items-center gap-2 rounded-[var(--radius-md)] py-1 ps-1 pe-2 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--c-accent)]"
             >
               <input
                 type="radio"
@@ -251,18 +248,16 @@ const saveMessage = computed(
               {{ label }}
             </label>
           </div>
-          <p class="text-xs text-[var(--c-text-muted)]">
-            None of them is red, amber or green: those mean danger, warning and success here.
-          </p>
+          <p class="text-xs text-[var(--c-text-muted)]">{{ t('appearance.accent.note') }}</p>
         </fieldset>
 
         <div class="flex flex-col gap-1.5">
-          <span class="text-sm font-medium">Animation</span>
+          <span class="text-sm font-medium">{{ t('appearance.motion.label') }}</span>
           <SegmentedControl
             class="self-start"
             :model-value="appearance.motion"
             :options="segments('motion')"
-            label="Animation"
+            :label="t('appearance.motion.label')"
             @update:model-value="set('motion', $event)"
           />
           <p class="text-xs text-[var(--c-text-muted)]">{{ motionHint }}</p>

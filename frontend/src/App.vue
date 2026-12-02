@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useFreshness } from '@/features/imports/useImportQueries'
 import { formatDate } from '@/lib/format'
 import { useAuth, Permission } from '@/features/auth/useAuth'
@@ -13,6 +14,7 @@ import ThemeToggle from '@/design-system/ThemeToggle.vue'
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 
 const { user, isAuthenticated, can, canAny } = useAuth()
 const logout = useLogout()
@@ -49,23 +51,23 @@ const bare = computed(() => route.meta['chrome'] === false)
  */
 const nav = computed(() =>
   [
-    { to: '/', label: 'Dashboard', show: can(Permission.DashboardView) },
-    { to: '/devices', label: 'Devices', show: can(Permission.DeviceView) },
+    { to: '/', label: t('nav.dashboard'), show: can(Permission.DashboardView) },
+    { to: '/devices', label: t('nav.devices'), show: can(Permission.DeviceView) },
     // Simple mode for anybody who can look up any one of the three identifiers; the server decides
     // per lookup what they get back. It replaced the Lookup, IMSI and Relationships entries.
     {
       to: '/explorer',
-      label: 'Explorer',
+      label: t('nav.explorer'),
       show: canAny(Permission.ExplorerQuery, Permission.LookupSubscriber, Permission.LookupImsi, Permission.LookupImei),
     },
-    { to: '/planning', label: 'Planning', show: can(Permission.PlanningView) },
-    { to: '/risk', label: 'Risk signals', show: can(Permission.RiskView) },
-    { to: '/imports', label: 'Imports', show: can(Permission.ImportView) },
-    { to: '/quality', label: 'Data quality', show: can(Permission.ImportView) },
+    { to: '/planning', label: t('nav.planning'), show: can(Permission.PlanningView) },
+    { to: '/risk', label: t('nav.risk'), show: can(Permission.RiskView) },
+    { to: '/imports', label: t('nav.imports'), show: can(Permission.ImportView) },
+    { to: '/quality', label: t('nav.quality'), show: can(Permission.ImportView) },
     // Users, roles, the audit log and device image review moved to Settings (the gear): they
     // configure the system, and this bar is for the work done in it.
     // Help is for everyone signed in: guides, and the integration API's reference (owner, 2026-11-12).
-    { to: '/help', label: 'Help', show: true },
+    { to: '/help', label: t('nav.help'), show: true },
   ].filter((item) => item.show),
 )
 
@@ -101,7 +103,7 @@ async function signOut() {
     <!-- z-40: above any in-page sticky layer (z-10 table cells slid over it on the permission matrix). -->
     <header class="sticky top-0 z-40 border-b bg-[var(--c-surface)]/85 backdrop-blur-sm">
       <div class="mx-auto flex h-14 max-w-[1600px] items-center gap-6 px-5">
-        <RouterLink to="/" class="flex shrink-0 items-center gap-2">
+        <RouterLink to="/" class="flex shrink-0 items-center gap-2" :aria-label="t('nav.home')">
           <BrandMark :size="26" />
           <span class="hidden text-sm font-semibold tracking-tight sm:inline">
             Quadrasense
@@ -109,7 +111,7 @@ async function signOut() {
         </RouterLink>
 
         <!-- Scrolls within the bar on a narrow screen rather than widening the whole page. -->
-        <nav class="flex min-w-0 items-center gap-1 overflow-x-auto" aria-label="Main">
+        <nav class="flex min-w-0 items-center gap-1 overflow-x-auto" :aria-label="t('nav.main')">
           <RouterLink
             v-for="item in nav"
             :key="item.to"
@@ -125,14 +127,14 @@ async function signOut() {
           </RouterLink>
         </nav>
 
-        <div class="ml-auto flex items-center gap-3">
+        <div class="ms-auto flex items-center gap-3">
           <UploadIndicator />
 
           <RouterLink
             v-if="sqm?.latestBusinessDate"
             to="/imports"
             class="hidden items-center gap-1.5 text-2xs text-[var(--c-text-muted)] hover:text-[var(--c-text-secondary)] lg:inline-flex"
-            :title="`Latest successfully imported day. ${sqm.missingBusinessDates.length} expected day(s) missing.`"
+            :title="t('shell.dataThroughTitle', sqm.missingBusinessDates.length)"
           >
             <span
               class="size-1.5 rounded-full"
@@ -144,7 +146,7 @@ async function signOut() {
               }"
               aria-hidden="true"
             />
-            data through {{ formatDate(sqm.latestBusinessDate) }}
+            {{ t('shell.dataThrough', { date: formatDate(sqm.latestBusinessDate) }) }}
           </RouterLink>
 
           <div class="flex items-center gap-0.5">
@@ -154,8 +156,8 @@ async function signOut() {
               to="/settings"
               class="settings-link grid size-9 place-items-center rounded-full text-[var(--c-text-secondary)] transition-colors hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
               :class="{ 'is-current text-[var(--c-text)]': inSettings }"
-              aria-label="Settings"
-              title="Settings"
+              :aria-label="t('nav.settings')"
+              :title="t('nav.settings')"
               :aria-current="inSettings ? 'page' : undefined"
             >
               <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

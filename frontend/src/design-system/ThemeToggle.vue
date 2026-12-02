@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { useTheme } from '@/lib/theme'
 
 /**
@@ -16,6 +17,7 @@ import { useTheme } from '@/lib/theme'
  * resolution: this is CSS painting, not a canvas.
  */
 const { isDark, toggle } = useTheme()
+const { t } = useI18n()
 
 const rays = Array.from({ length: 8 }, (_, i) => i * 45)
 </script>
@@ -25,8 +27,8 @@ const rays = Array.from({ length: 8 }, (_, i) => i * 45)
     type="button"
     class="theme-toggle"
     :class="{ 'is-dark': isDark }"
-    :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
-    :title="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+    :aria-label="isDark ? t('theme.toLight') : t('theme.toDark')"
+    :title="isDark ? t('theme.toLight') : t('theme.toDark')"
     @click="toggle"
   >
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">

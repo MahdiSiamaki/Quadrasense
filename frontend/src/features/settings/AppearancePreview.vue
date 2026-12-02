@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import BarChart from '@/design-system/BarChart.vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
@@ -15,6 +16,7 @@ import Toggle from '@/design-system/Toggle.vue'
  *
  * The figures are invented, and say so by being round.
  */
+const { t } = useI18n()
 const sample = ref('Galaxy A55')
 const on = ref(true)
 
@@ -32,42 +34,42 @@ const bars = [
 </script>
 
 <template>
-  <Card title="Preview" subtitle="The real components, as they look now. The figures are made up.">
+  <Card :title="t('appearance.preview.title')" :subtitle="t('appearance.preview.subtitle')">
     <div class="flex flex-col gap-4">
       <div>
-        <p class="text-lg font-semibold tracking-tight">Device population</p>
+        <p class="text-lg font-semibold tracking-tight">{{ t('appearance.preview.heading') }}</p>
         <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-          Bindings on the network, by vendor. Text at this size is what most pages are made of.
+          {{ t('appearance.preview.description') }}
         </p>
       </div>
 
       <div class="overflow-x-auto rounded-[var(--radius-md)] border">
         <table class="w-full text-sm">
-          <thead class="bg-[var(--c-surface-sunken)] text-left text-xs text-[var(--c-text-muted)]">
+          <thead class="bg-[var(--c-surface-sunken)] text-start text-xs text-[var(--c-text-muted)]">
             <tr>
-              <th scope="col" class="px-3 py-2 font-medium">Vendor</th>
-              <th scope="col" class="px-3 py-2 text-right font-medium">Bindings</th>
-              <th scope="col" class="px-3 py-2 text-right font-medium">Share</th>
+              <th scope="col" class="px-3 py-2 font-medium">{{ t('appearance.preview.vendor') }}</th>
+              <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('appearance.preview.bindings') }}</th>
+              <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('appearance.preview.share') }}</th>
             </tr>
           </thead>
           <tbody class="divide-y">
             <tr v-for="row in rows" :key="row.vendor">
               <td class="px-3 py-2">{{ row.vendor }}</td>
-              <td class="px-3 py-2 text-right">{{ row.bindings }}</td>
-              <td class="px-3 py-2 text-right">{{ row.share }}</td>
+              <td class="px-3 py-2 text-end">{{ row.bindings }}</td>
+              <td class="px-3 py-2 text-end">{{ row.share }}</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <BarChart :data="bars" height="auto" unit="bindings" />
+      <BarChart :data="bars" height="auto" :unit="t('appearance.preview.unit')" />
 
       <form class="flex flex-col gap-3" @submit.prevent>
-        <TextField v-model="sample" label="Model" hint="A field, with its hint." />
-        <Toggle v-model="on" label="A switch" description="With what it does, beneath it." />
+        <TextField v-model="sample" :label="t('appearance.preview.model')" :hint="t('appearance.preview.modelHint')" />
+        <Toggle v-model="on" :label="t('appearance.preview.switch')" :description="t('appearance.preview.switchHint')" />
         <div class="flex flex-wrap gap-2">
-          <Button variant="primary">Primary</Button>
-          <Button>Secondary</Button>
+          <Button variant="primary">{{ t('appearance.preview.primary') }}</Button>
+          <Button>{{ t('appearance.preview.secondary') }}</Button>
         </div>
       </form>
     </div>

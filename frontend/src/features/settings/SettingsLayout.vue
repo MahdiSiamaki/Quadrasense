@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useAuth } from '@/features/auth/useAuth'
 import { sectionsFor, type SettingsSection } from './sections'
 
@@ -14,6 +15,7 @@ import { sectionsFor, type SettingsSection } from './sections'
  */
 const route = useRoute()
 const { user } = useAuth()
+const { t } = useI18n()
 
 const sections = computed(() => sectionsFor(user.value?.permissions ?? []))
 
@@ -35,16 +37,16 @@ function isCurrent(to: string): boolean {
   <div class="flex flex-col gap-6 lg:flex-row lg:gap-8">
     <!-- Sticky beside long pages (user and role detail, the matrix), instead of a blank column after the first screen. -->
     <aside class="shrink-0 lg:sticky lg:top-20 lg:w-56 lg:self-start">
-      <h1 class="mb-3 text-xl font-semibold tracking-tight lg:mb-5">Settings</h1>
+      <h1 class="mb-3 text-xl font-semibold tracking-tight lg:mb-5">{{ t('settings.title') }}</h1>
 
-      <nav aria-label="Settings">
+      <nav :aria-label="t('settings.title')">
         <!-- Wide: grouped vertical list. -->
         <div class="hidden flex-col gap-5 lg:flex">
           <div v-for="group in groups" :key="group.name">
             <p
               class="mb-1.5 px-2.5 text-2xs font-semibold tracking-wider text-[var(--c-text-muted)] uppercase"
             >
-              {{ group.name }}
+              {{ t(`settings.groups.${group.name}`) }}
             </p>
             <ul class="flex flex-col gap-0.5">
               <li v-for="item in group.items" :key="item.to">
@@ -58,7 +60,7 @@ function isCurrent(to: string): boolean {
                       : 'text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]'
                   "
                 >
-                  {{ item.label }}
+                  {{ t(`settings.sections.${item.key}`) }}
                 </RouterLink>
               </li>
             </ul>
@@ -78,7 +80,7 @@ function isCurrent(to: string): boolean {
                   : 'text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)]'
               "
             >
-              {{ item.label }}
+              {{ t(`settings.sections.${item.key}`) }}
             </RouterLink>
           </li>
         </ul>
