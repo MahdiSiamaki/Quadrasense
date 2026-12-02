@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { formatTimeLeft } from '@/lib/format'
+import { useI18n } from 'vue-i18n'
+import { formatPercent, formatTimeLeft } from '@/lib/format'
 import { useUploadQueue } from './uploadQueue'
 
 /**
@@ -12,6 +13,7 @@ import { useUploadQueue } from './uploadQueue'
  * asking whether to leave the page. Not on the Import Center itself, which shows every file.
  */
 const route = useRoute()
+const { t } = useI18n()
 const { totals } = useUploadQueue()
 
 const shown = computed(() => totals.value !== null && route.name !== 'imports')
@@ -23,11 +25,10 @@ const left = computed(() => (totals.value ? formatTimeLeft(totals.value.msLeft) 
     v-if="shown && totals"
     to="/imports"
     class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
-    :title="`Uploading ${totals.files} file(s) - open the Import Center to follow or cancel them`"
+    :title="t('shell.uploadingTitle', totals.files)"
     aria-live="polite"
   >
     <span class="size-1.5 animate-pulse rounded-full bg-[var(--c-accent)]" aria-hidden="true" />
-    Uploading {{ totals.files === 1 ? '1 file' : `${totals.files} files` }} ·
-    {{ Math.floor(totals.percent) }}%<template v-if="left"> · {{ left }}</template>
+    {{ t('shell.uploading', { n: totals.files, percent: formatPercent(Math.floor(totals.percent), 0) }, totals.files) }}<template v-if="left"> · {{ left }}</template>
   </RouterLink>
 </template>

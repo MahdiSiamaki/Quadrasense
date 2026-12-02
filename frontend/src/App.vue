@@ -1,23 +1,17 @@
 <script setup lang="ts">
-import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import { RouterView, useRoute } from 'vue-router'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useFreshness } from '@/features/imports/useImportQueries'
-import { formatDate } from '@/lib/format'
-import { useAuth, Permission } from '@/features/auth/useAuth'
-import { useLogout } from '@/api/auth'
+import { useAuth } from '@/features/auth/useAuth'
 import { adoptAppearance, releaseAppearance } from '@/lib/appearance'
-import UserMenu from '@/features/auth/UserMenu.vue'
-import UploadIndicator from '@/features/imports/UploadIndicator.vue'
-import BrandMark from '@/design-system/BrandMark.vue'
-import ThemeToggle from '@/design-system/ThemeToggle.vue'
+import AppSidebar from '@/features/shell/AppSidebar.vue'
+import AppTopBar from '@/features/shell/AppTopBar.vue'
+import { useSidebar } from '@/features/shell/useSidebar'
 
 const route = useRoute()
-const router = useRouter()
 const { t } = useI18n()
-
-const { user, isAuthenticated, can, canAny } = useAuth()
-const logout = useLogout()
+const { user } = useAuth()
+const { rail, drawerOpen, closeDrawer } = useSidebar()
 
 /*
   The account's look, when the person is known. On the id and not the whole user: the user is
@@ -41,52 +35,27 @@ watch(
  */
 const bare = computed(() => route.meta['chrome'] === false)
 
-/**
- * The navigation, filtered to what this user can actually open.
- *
- * Hiding is a usability decision, not a security one - every one of these pages is checked again
- * server-side, and the route guard checks it a second time on the way in. What it buys is that a
- * Viewer does not see four links that all lead to an access-denied page, which is how people
- * learn to ignore what the interface tells them.
- */
-const nav = computed(() =>
-  [
-    { to: '/', label: t('nav.dashboard'), show: can(Permission.DashboardView) },
-    { to: '/devices', label: t('nav.devices'), show: can(Permission.DeviceView) },
-    // Simple mode for anybody who can look up any one of the three identifiers; the server decides
-    // per lookup what they get back. It replaced the Lookup, IMSI and Relationships entries.
-    {
-      to: '/explorer',
-      label: t('nav.explorer'),
-      show: canAny(Permission.ExplorerQuery, Permission.LookupSubscriber, Permission.LookupImsi, Permission.LookupImei),
-    },
-    { to: '/planning', label: t('nav.planning'), show: can(Permission.PlanningView) },
-    { to: '/risk', label: t('nav.risk'), show: can(Permission.RiskView) },
-    { to: '/imports', label: t('nav.imports'), show: can(Permission.ImportView) },
-    { to: '/quality', label: t('nav.quality'), show: can(Permission.ImportView) },
-    // Users, roles, the audit log and device image review moved to Settings (the gear): they
-    // configure the system, and this bar is for the work done in it.
-    // Help is for everyone signed in: guides, and the integration API's reference (owner, 2026-11-12).
-    { to: '/help', label: t('nav.help'), show: true },
-  ].filter((item) => item.show),
+/*
+  The phone's drawer is a native <dialog>, as Modal is: showModal() gives focus trapping, the page
+  behind made inert, Escape to close and focus returned to the menu button, for nothing. A click on
+  the backdrop lands on the dialog itself, and closes it; going anywhere closes it too.
+*/
+const drawer = ref<HTMLDialogElement | null>(null)
+
+watch(drawerOpen, (open) => {
+  const element = drawer.value
+  if (!element) return
+  if (open && !element.open) element.showModal()
+  if (!open && element.open) element.close()
+})
+
+watch(
+  () => route.fullPath,
+  () => closeDrawer(),
 )
 
-function isCurrent(to: string): boolean {
-  if (to === '/') return route.path === '/'
-  return route.path.startsWith(to)
-}
-
-const inSettings = computed(() => route.path.startsWith('/settings'))
-
-const freshness = useFreshness({ enabled: computed(() => can(Permission.ImportView)) })
-const sqm = computed(() => freshness.data.value?.find((f) => f.sourceCode === 'SQM') ?? null)
-
-const menuOpen = ref(false)
-
-async function signOut() {
-  menuOpen.value = false
-  await logout.mutateAsync().catch(() => undefined)
-  await router.replace('/login')
+function onDrawerClick(event: MouseEvent) {
+  if (event.target === drawer.value) closeDrawer()
 }
 </script>
 
@@ -94,124 +63,47 @@ async function signOut() {
   <!-- Login and the forced password change own the whole viewport. -->
   <RouterView v-if="bare" />
 
-  <div v-else class="flex min-h-screen flex-col">
+  <div v-else class="flex min-h-dvh">
+    <a
+      href="#main"
+      class="sr-only z-50 rounded-[var(--radius-md)] bg-[var(--c-surface)] px-3 py-2 text-sm font-medium shadow-[var(--shadow-md)] focus:not-sr-only focus:fixed focus:start-3 focus:top-3"
+    >
+      {{ t('shell.skip') }}
+    </a>
+
     <!--
-      A single top bar rather than a sidebar. With a handful of primary destinations a sidebar
-      would spend 240px of horizontal space to hold five links, and horizontal space is exactly
-      what dense tables and wide charts need.
+      The sidebar (ADR-034, approved by the owner on 2026-12-02), in place of the single top bar.
+      Docked from the large breakpoint up: full width at 1440 px and over, where it costs the page
+      nothing because the page stops at 1600 px anyway, and the 72 px rail below, so the dense tables
+      and wide charts keep their width. z-40: above any in-page sticky layer.
     -->
-    <!-- z-40: above any in-page sticky layer (z-10 table cells slid over it on the permission matrix). -->
-    <header class="sticky top-0 z-40 border-b bg-[var(--c-surface)]/85 backdrop-blur-sm">
-      <div class="mx-auto flex h-14 max-w-[1600px] items-center gap-6 px-5">
-        <RouterLink to="/" class="flex shrink-0 items-center gap-2" :aria-label="t('nav.home')">
-          <BrandMark :size="26" />
-          <span class="hidden text-sm font-semibold tracking-tight sm:inline">
-            Quadrasense
-          </span>
-        </RouterLink>
+    <aside
+      class="sticky top-0 z-40 hidden h-dvh shrink-0 overflow-hidden border-e lg:block motion-safe:transition-[width] motion-safe:duration-(--duration-dialog) motion-safe:ease-out"
+      :class="rail ? 'w-18' : 'w-66'"
+    >
+      <AppSidebar mode="docked" />
+    </aside>
 
-        <!-- Scrolls within the bar on a narrow screen rather than widening the whole page. -->
-        <nav class="flex min-w-0 items-center gap-1 overflow-x-auto" :aria-label="t('nav.main')">
-          <RouterLink
-            v-for="item in nav"
-            :key="item.to"
-            :to="item.to"
-            class="shrink-0 rounded-[var(--radius-md)] px-2.5 py-1.5 text-sm font-medium whitespace-nowrap"
-            :class="
-              isCurrent(item.to)
-                ? 'bg-[var(--c-surface-sunken)] text-[var(--c-text)]'
-                : 'text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]'
-            "
-          >
-            {{ item.label }}
-          </RouterLink>
-        </nav>
+    <dialog
+      ref="drawer"
+      class="m-0 me-auto h-dvh max-h-none w-[min(18.75rem,85vw)] max-w-none border-e bg-[var(--c-surface)] p-0 text-[var(--c-text)] backdrop:bg-black/40 backdrop:backdrop-blur-[1px] lg:hidden"
+      :aria-label="t('nav.main')"
+      @close="closeDrawer"
+      @click="onDrawerClick"
+    >
+      <AppSidebar mode="drawer" @close="closeDrawer" />
+    </dialog>
 
-        <div class="ms-auto flex items-center gap-3">
-          <UploadIndicator />
+    <div class="flex min-w-0 flex-1 flex-col">
+      <AppTopBar />
 
-          <RouterLink
-            v-if="sqm?.latestBusinessDate"
-            to="/imports"
-            class="hidden items-center gap-1.5 text-2xs text-[var(--c-text-muted)] hover:text-[var(--c-text-secondary)] lg:inline-flex"
-            :title="t('shell.dataThroughTitle', sqm.missingBusinessDates.length)"
-          >
-            <span
-              class="size-1.5 rounded-full"
-              :style="{
-                backgroundColor:
-                  sqm.missingBusinessDates.length || (sqm.daysBehind ?? 0) > 45
-                    ? 'var(--c-warning)'
-                    : 'var(--c-success)',
-              }"
-              aria-hidden="true"
-            />
-            {{ t('shell.dataThrough', { date: formatDate(sqm.latestBusinessDate) }) }}
-          </RouterLink>
-
-          <div class="flex items-center gap-0.5">
-            <ThemeToggle />
-
-            <RouterLink
-              to="/settings"
-              class="settings-link grid size-9 place-items-center rounded-full text-[var(--c-text-secondary)] transition-colors hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
-              :class="{ 'is-current text-[var(--c-text)]': inSettings }"
-              :aria-label="t('nav.settings')"
-              :title="t('nav.settings')"
-              :aria-current="inSettings ? 'page' : undefined"
-            >
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
-              </svg>
-            </RouterLink>
-          </div>
-
-          <UserMenu
-            v-if="isAuthenticated && user"
-            :user="user"
-            :open="menuOpen"
-            :signing-out="logout.isPending.value"
-            @toggle="menuOpen = !menuOpen"
-            @close="menuOpen = false"
-            @sign-out="signOut"
-          />
-        </div>
-      </div>
-    </header>
-
-    <main class="mx-auto w-full max-w-[1600px] flex-1 px-5 py-6">
-      <RouterView v-slot="{ Component }">
-        <Suspense>
-          <component :is="Component" />
-        </Suspense>
-      </RouterView>
-    </main>
+      <main id="main" tabindex="-1" class="mx-auto w-full max-w-[1600px] flex-1 px-5 py-6 focus:outline-none">
+        <RouterView v-slot="{ Component }">
+          <Suspense>
+            <component :is="Component" />
+          </Suspense>
+        </RouterView>
+      </main>
+    </div>
   </div>
 </template>
-
-<style scoped>
-/*
-  The gear turns 45deg on hover and while Settings is open; the one flourish it gets, kept by the
-  product owner and shortened to 250ms (from 400). A turn in place, so ease-in-out. Hover only
-  where a fine pointer really hovers: some touch screens report hover and leave a tap's :hover
-  stuck, and this one moves.
-*/
-.settings-link svg {
-  transition: transform var(--duration-turn) var(--ease-in-out);
-}
-
-.settings-link.is-current svg {
-  transform: rotate(45deg);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .settings-link:hover svg {
-    transform: rotate(45deg);
-  }
-}
-
-:root:not([data-motion='full']) .settings-link svg {
-  transition: none;
-}
-</style>

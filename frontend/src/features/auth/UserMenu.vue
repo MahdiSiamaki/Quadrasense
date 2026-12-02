@@ -3,9 +3,10 @@ import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { CurrentUser } from '@/api/auth'
+import NavIcon from '@/design-system/NavIcon.vue'
 
 /**
- * The account menu in the top bar.
+ * The account menu, at the foot of the sidebar (ADR-034).
  *
  * Shows the roles rather than only the name. On a system where what you can see depends entirely
  * on your role, "signed in as Ada Analyst · Analyst" answers a question people otherwise ask
@@ -18,13 +19,16 @@ import type { CurrentUser } from '@/api/auth'
  * it (the panel's items are removed with it, and focus fell to the page), and closing when focus
  * moves on past the last item.
  *
- * It opens out of its own corner, the one under the button (150ms, opacity and a 3% scale), and
- * closes at once: the reader asked for it and is watching it arrive; when it closes they are not.
+ * It opens upward out of its own corner (150ms, opacity and a 3% scale) - beside the rail when the sidebar
+ * is collapsed - and closes at once: the reader asked for it and is watching it arrive; when it closes
+ * they are not.
  */
 const props = defineProps<{
   user: CurrentUser
   open: boolean
   signingOut?: boolean
+  /** The sidebar is collapsed to its rail: the avatar alone, the name still read to a screen reader. */
+  compact?: boolean
 }>()
 
 const emit = defineEmits<{ toggle: []; close: []; signOut: [] }>()
@@ -78,26 +82,31 @@ onBeforeUnmount(() => {
     <button
       ref="trigger"
       type="button"
-      class="flex items-center gap-2 rounded-[var(--radius-md)] py-1 ps-1 pe-1.5 hover:bg-[var(--c-surface-hover)]"
+      class="flex w-full items-center gap-2.5 rounded-[var(--radius-md)] p-1.5 text-start hover:bg-[var(--c-surface-hover)]"
+      :class="compact ? 'justify-center' : ''"
+      :title="compact ? user.displayName : undefined"
       :aria-expanded="open"
       :aria-controls="panelId"
       @click="emit('toggle')"
     >
       <span
-        class="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--c-surface-sunken)] text-2xs font-semibold text-[var(--c-text-secondary)]"
+        class="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--c-surface-sunken)] text-2xs font-semibold text-[var(--c-text-secondary)]"
         aria-hidden="true"
       >
         {{ initials }}
       </span>
-      <span class="sr-only text-xs font-medium md:not-sr-only">
-        {{ user.displayName }}
+      <span :class="compact ? 'sr-only' : 'flex min-w-0 flex-1 flex-col leading-tight'">
+        <span class="truncate text-sm font-medium">{{ user.displayName }}</span>
+        <span v-if="!compact" class="truncate text-xs text-[var(--c-text-muted)]" dir="ltr">{{ user.username }}</span>
       </span>
+      <NavIcon v-if="!compact" name="chevrons" :size="16" class="text-[var(--c-text-muted)]" />
     </button>
 
     <div
       v-if="open"
       :id="panelId"
-      class="absolute end-0 z-20 mt-1.5 w-60 overflow-hidden rounded-[var(--radius-lg)] border bg-[var(--c-surface)] shadow-[var(--shadow-md)] ltr:origin-top-right rtl:origin-top-left transition-[opacity,scale] duration-(--duration-popover) ease-out starting:opacity-0 motion-safe:starting:scale-[0.97]"
+      class="absolute z-50 w-60 overflow-hidden rounded-[var(--radius-lg)] border bg-[var(--c-surface)] shadow-[var(--shadow-md)] ltr:origin-bottom-left rtl:origin-bottom-right transition-[opacity,scale] duration-(--duration-popover) ease-out starting:opacity-0 motion-safe:starting:scale-[0.97]"
+      :class="compact ? 'bottom-0 start-full ms-2' : 'bottom-full start-0 mb-1.5'"
     >
       <div class="border-b px-3 py-2.5">
         <p class="truncate text-sm font-medium">{{ user.displayName }}</p>
