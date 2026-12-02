@@ -36,6 +36,9 @@
   "dates": {
     "gregorian": "میلادی: ⁨{date}⁩"
   },
+  "lists": {
+    "separator": "، "
+  },
   "duration": {
     "ms": "{n} میلی‌ثانیه",
     "seconds": "{s} ثانیه",

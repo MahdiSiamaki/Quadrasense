@@ -130,13 +130,7 @@ export function maskIdentifier(value: string, keepStart = 4, keepEnd = 3): strin
  * single easiest way to make the whole product quietly untrustworthy.
  */
 export function formatSequence(sequence: number, dataDate: string | null): string {
-  if (dataDate) {
-    return new Intl.DateTimeFormat(persian() ? JALALI : LOCALE, {
-      month: persian() ? 'long' : 'short',
-      day: 'numeric',
-      timeZone: UTC,
-    }).format(new Date(dataDate))
-  }
+  if (dataDate) return formatDayMonth(dataDate)
   // A sequence number is an identifier: Latin digits in either language.
   return `#${sequence}`
 }
@@ -238,7 +232,19 @@ const persianTime = new Intl.DateTimeFormat(PERSIAN, {
 })
 
 const jalaliDate = new Intl.DateTimeFormat(JALALI, { year: 'numeric', month: 'long', day: 'numeric', timeZone: UTC })
-const jalaliMonth = new Intl.DateTimeFormat(JALALI, { year: 'numeric', month: 'long', timeZone: UTC })
+const jalaliDay = new Intl.DateTimeFormat(JALALI, { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: UTC })
+const dayMonth = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric', timeZone: UTC })
+const jalaliDayMonth = new Intl.DateTimeFormat(JALALI, { month: 'long', day: 'numeric', timeZone: UTC })
+const dayOnly = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', timeZone: UTC })
+const jalaliDayOnly = new Intl.DateTimeFormat(JALALI, { day: 'numeric', timeZone: UTC })
+const jalaliYear = new Intl.DateTimeFormat(JALALI, { year: 'numeric', timeZone: UTC })
+const jalaliMonthKey = new Intl.DateTimeFormat(JALALI, { year: 'numeric', month: 'numeric', timeZone: UTC })
+const persianGregorianMonth = new Intl.DateTimeFormat('fa-IR-u-ca-gregory', { year: 'numeric', month: 'long', timeZone: UTC })
+const monthOnly = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: UTC })
+const jalaliMonth = new Intl.DateTimeFormat(JALALI, { month: 'long', timeZone: UTC })
+/** The Jalali day and month as numbers a program can read. */
+const jalaliNumbers = new Intl.DateTimeFormat('en-US-u-ca-persian', { month: 'numeric', day: 'numeric', timeZone: UTC })
+const DAY_MS = 86_400_000
 
 /** "14 Jun 2026, 08:31" — absolute, for anything that will be quoted or compared. Jalali in Persian. */
 export function formatDateTime(iso: string | null): string {
@@ -251,39 +257,173 @@ export function formatTime(iso: string): string {
   return (persian() ? persianTime : timeOnly).format(new Date(iso))
 }
 
+/** The day a business date names, as the instant its UTC day begins. */
+function dayOf(iso: string): Date {
+  return new Date(`${iso.slice(0, 10)}T00:00:00Z`)
+}
+
 /** "Feb 3, 2026" — a business date, which has no time of day to show. "۹ اسفند ۱۴۰۴" in Persian. */
 export function formatDate(iso: string | null): string {
   if (!iso) return '—'
-  const day = new Date(`${iso.slice(0, 10)}T00:00:00Z`)
-  if (persian()) return jalaliDate.format(day)
+  if (persian()) return jalaliDate.format(dayOf(iso))
   return new Intl.DateTimeFormat(LOCALE, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     timeZone: UTC,
-  }).format(day)
+  }).format(dayOf(iso))
 }
 
-/** "Feb 2026" — a calendar month, given its first day. "اسفند ۱۴۰۴" in Persian, month first as it is written. */
-export function formatMonth(iso: string | null): string {
-  if (!iso) return '—'
-  const day = new Date(`${iso.slice(0, 10)}T00:00:00Z`)
+/** "Feb 3, 2026 – Feb 9, 2026" — a window of business days. "۱۴ تا ۲۰ بهمن ۱۴۰۴" in Persian, as it is written there. */
+export function formatDateRange(from: string | null, to: string | null): string {
+  if (persian() && from && to && from <= to) return jalaliDate.formatRange(dayOf(from), dayOf(to))
+  return `${formatDate(from)} – ${formatDate(to)}`
+}
+
+/** "Feb 28" — a day whose year is said elsewhere. "۹ اسفند" in Persian. */
+export function formatDayMonth(iso: string): string {
+  return (persian() ? jalaliDayMonth : dayMonth).format(dayOf(iso))
+}
+
+/** "May 8–10", "Apr 30 – May 2" — days in a row, the month said once when it is one. "۱۸ تا ۲۰ اردیبهشت" in Persian. */
+export function formatDayRun(first: string, last: string): string {
+  if (first === last) return formatDayMonth(first)
   if (persian()) {
-    const parts = jalaliMonth.formatToParts(day)
-    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? ''
-    return `${part('month')} ${part('year')}`
+    const oneMonth = jalaliMonthKey.format(dayOf(first)) === jalaliMonthKey.format(dayOf(last))
+    return `${oneMonth ? jalaliDayOnly.format(dayOf(first)) : formatDayMonth(first)} تا ${formatDayMonth(last)}`
   }
-  return new Intl.DateTimeFormat(LOCALE, { year: 'numeric', month: 'short', timeZone: UTC }).format(day)
+  if (first.slice(0, 7) === last.slice(0, 7)) return `${formatDayMonth(first)}–${dayOnly.format(dayOf(last))}`
+  return `${formatDayMonth(first)} – ${formatDayMonth(last)}`
+}
+
+/** "2026" — the year a day falls in, in the person's calendar. "۱۴۰۴" in Persian. */
+export function formatYear(iso: string): string {
+  if (!persian()) return iso.slice(0, 4)
+  return jalaliYear.formatToParts(dayOf(iso)).find((part) => part.type === 'year')?.value ?? ''
 }
 
 /**
- * The Gregorian date, for the title of a Jalali one: the data's business days, its file names and every
- * neighbouring system are Gregorian, so in Persian it stays one hover away (the owner, 2026-12-02). Empty in
+ * "Feb 2026" — a calendar month, given its first day.
+ *
+ * In Persian it is the same Gregorian month by its Persian name, "فوریهٔ ۲۰۲۶", and not a Jalali one. What is
+ * counted by month is counted by Gregorian month, and February 2026 is 19 days of Bahman and 9 of Esfand: under
+ * "بهمن ۱۴۰۴" the bar would be read as days it does not hold.
+ */
+export function formatMonth(iso: string | null): string {
+  if (!iso) return '—'
+  if (persian()) return persianGregorianMonth.format(dayOf(iso))
+  return new Intl.DateTimeFormat(LOCALE, { year: 'numeric', month: 'short', timeZone: UTC }).format(dayOf(iso))
+}
+
+/**
+ * "2026-03-01 01:00", in the reader's own time zone, as the moment beside it is: 21:30 UTC is already the next
+ * day in Tehran, and the first ten characters of the timestamp would name the day before.
+ */
+function gregorianMoment(iso: string): string {
+  const at = new Date(iso)
+  const two = (n: number) => String(n).padStart(2, '0')
+  return `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())} ${two(at.getHours())}:${two(at.getMinutes())}`
+}
+
+interface GregorianOptions {
+  /** The last day of a window that starts at the date given. */
+  to?: string | null
+  /** `moment` for a timestamp, which has a time of day. */
+  as?: 'day' | 'moment'
+}
+
+/**
+ * The Gregorian date behind a Jalali one, as the data writes it. The data's business days, its file names and
+ * every neighbouring system are Gregorian, so in Persian it stays one hover away (the owner, 2026-12-02). Empty in
  * English, where the date shown already is Gregorian.
  */
-export function gregorianTitle(iso: string | null): string {
+export function gregorianOf(iso: string | null, { to, as = 'day' }: GregorianOptions = {}): string {
   if (!iso || !persian()) return ''
-  return i18n.global.t('dates.gregorian', { date: iso.slice(0, 10) })
+  const one = (value: string) => (as === 'moment' ? gregorianMoment(value) : value.slice(0, 10))
+  return to && to !== iso ? `${one(iso)} – ${one(to)}` : one(iso)
+}
+
+/** The title of a Jalali date: its Gregorian one, named as such. Empty in English. */
+export function gregorianTitle(iso: string | null, options: GregorianOptions = {}): string {
+  const date = gregorianOf(iso, options)
+  return date && i18n.global.t('dates.gregorian', { date })
+}
+
+/** A Jalali date with its Gregorian one in brackets, in this order whichever way the words around them read. */
+function withGregorian(shown: string, gregorian: string): string {
+  return gregorian ? `\u2068${shown} (\u2068${gregorian}\u2069)\u2069` : shown
+}
+
+/**
+ * A business date for a place with no hover of its own - a title, a chart's tooltip, a sentence built in code: in
+ * Persian, both calendars.
+ */
+export function formatDateBoth(iso: string | null): string {
+  return withGregorian(formatDate(iso), gregorianOf(iso))
+}
+
+/** A moment for a place with no hover of its own: in Persian, both calendars. */
+export function formatDateTimeBoth(iso: string | null): string {
+  return withGregorian(formatDateTime(iso), gregorianOf(iso, { as: 'moment' }))
+}
+
+/** `formatSequence` for a place with no hover of its own, a list's option or a chart's tooltip: in Persian, both calendars. */
+export function formatSequenceBoth(sequence: number, dataDate: string | null): string {
+  return withGregorian(formatSequence(sequence, dataDate), gregorianOf(dataDate))
+}
+
+/** A business date where English writes it as the data does, "2026-02-28", and Persian in both calendars. */
+export function plainDay(iso: string): string {
+  return persian() ? formatDateBoth(iso) : iso
+}
+
+/** A window where English writes it as the data does, "2026-02-03 to 2026-02-09", and Persian in both calendars. */
+export function plainRange(from: string, to: string): string {
+  return persian() ? withGregorian(formatDateRange(from, to), gregorianOf(from, { to })) : `${from} to ${to}`
+}
+
+/**
+ * A business date on a chart's axis, where width is scarce: the date as the data has it, "2026-02-28", and
+ * "۱۴۰۴/۱۲/۰۹" in Persian, which is as wide. In an export, which nobody can hover, a Persian axis carries the
+ * Gregorian date on a second line.
+ */
+export function axisDay(iso: string, inReport = false): string {
+  if (!persian()) return iso
+  const jalali = jalaliDay.format(dayOf(iso))
+  return inReport ? `${jalali}\n${iso.slice(0, 10)}` : jalali
+}
+
+export interface MonthStart {
+  date: string
+  label: string
+  /** The first month of a year, whose label carries the year. */
+  yearStart: boolean
+}
+
+/**
+ * The first day of each month after `from`, up to `to`, for the scale under an axis of days: "Feb", "Jan 2027". In
+ * Persian they are the Jalali months, "اسفند", "فروردین ۱۴۰۵" - landmarks to read a day by, not what is counted.
+ */
+export function monthStarts(from: string, to: string): MonthStart[] {
+  const months: MonthStart[] = []
+  const last = dayOf(to).getTime()
+  for (let at = dayOf(from).getTime() + DAY_MS; at <= last; at += DAY_MS) {
+    const day = new Date(at)
+    const { dayOfMonth, month } = calendarParts(day)
+    if (dayOfMonth !== 1) continue
+    const date = day.toISOString().slice(0, 10)
+    const name = (persian() ? jalaliMonth : monthOnly).format(day)
+    // Put together here: Intl writes a Jalali month and its year the other way round, "۱۴۰۵ فروردین".
+    months.push({ date, label: month === 1 ? `${name} ${formatYear(date)}` : name, yearStart: month === 1 })
+  }
+  return months
+}
+
+function calendarParts(day: Date): { dayOfMonth: number; month: number } {
+  if (!persian()) return { dayOfMonth: day.getUTCDate(), month: day.getUTCMonth() + 1 }
+  const parts = jalaliNumbers.formatToParts(day)
+  const number = (type: 'day' | 'month') => Number(parts.find((part) => part.type === type)?.value)
+  return { dayOfMonth: number('day'), month: number('month') }
 }
 
 const relativeEnglish = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' })
