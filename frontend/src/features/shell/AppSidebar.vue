@@ -23,6 +23,8 @@ import { useSidebar } from './useSidebar'
  * The foot holds rows of that one kind only - Help, Settings, the account, Collapse - every icon on the
  * same column. Theme and language, which had a row of their own there, are in the account menu
  * (the owner's comment on the proposal, 2026-12-02).
+ *
+ * In the drawer everything is sized for a finger, as the proposal's phone frame drew it.
  */
 const props = defineProps<{ mode: 'docked' | 'drawer' }>()
 const emit = defineEmits<{ close: [] }>()
@@ -35,6 +37,8 @@ const logout = useLogout()
 const { rail, toggleRail } = useSidebar()
 
 const compact = computed(() => props.mode === 'docked' && rail.value)
+/** 44 px for a finger, in the drawer; 40 for a pointer. */
+const rowHeight = computed(() => (props.mode === 'drawer' ? 'h-11' : 'h-10'))
 const groups = computed(() => groupsFor(user.value?.permissions ?? []))
 
 const menuOpen = ref(false)
@@ -49,10 +53,11 @@ async function signOut() {
 <template>
   <nav :aria-label="t('nav.main')" class="flex h-full flex-col bg-[var(--c-surface)]">
     <!-- overflow-hidden: the aside no longer clips (the account menu opens past its edge), and while
-         it widens from the rail the name would otherwise be drawn over the page. -->
+         it widens from the rail the name would otherwise be drawn over the page. Docked, it is as tall
+         as the bar above the page, so one line runs under both; the name starts where the rows' labels do. -->
     <div
-      class="flex h-14 shrink-0 items-center gap-2.5 overflow-hidden border-b"
-      :class="compact ? 'justify-center px-0' : 'ps-4 pe-2'"
+      class="flex shrink-0 items-center gap-2.5 overflow-hidden border-b"
+      :class="[mode === 'drawer' ? 'h-16' : 'h-13', compact ? 'justify-center px-0' : 'ps-4.5 pe-3']"
     >
       <RouterLink
         to="/"
@@ -69,7 +74,7 @@ async function signOut() {
       <button
         v-if="mode === 'drawer'"
         type="button"
-        class="ms-auto grid size-10 place-items-center rounded-[var(--radius-md)] text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
+        class="ms-auto grid size-11 place-items-center rounded-[var(--radius-md)] text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
         :aria-label="t('shell.closeNav')"
         @click="emit('close')"
       >
@@ -103,8 +108,9 @@ async function signOut() {
           v-for="item in group.items"
           :key="item.to"
           :to="item.to"
-          class="relative flex h-10 items-center rounded-[var(--radius-md)] text-sm font-medium transition-colors"
+          class="relative flex items-center rounded-[var(--radius-md)] text-sm font-medium transition-colors"
           :class="[
+            rowHeight,
             compact ? 'justify-center' : 'gap-3 px-3',
             isCurrent(item, route.path)
               ? 'bg-[var(--c-surface-sunken)] text-[var(--c-text)]'
@@ -129,8 +135,9 @@ async function signOut() {
         v-for="item in FOOTER_ITEMS"
         :key="item.to"
         :to="item.to"
-        class="relative flex h-10 items-center rounded-[var(--radius-md)] text-sm font-medium transition-colors"
+        class="relative flex items-center rounded-[var(--radius-md)] text-sm font-medium transition-colors"
         :class="[
+          rowHeight,
           compact ? 'justify-center' : 'gap-3 px-3',
           item.key === 'settings' ? 'settings-link' : '',
           isCurrent(item, route.path)

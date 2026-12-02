@@ -193,6 +193,46 @@ describe('the account menu', () => {
     expect(panel(drawer).classes()).toEqual(expect.arrayContaining(['bottom-full', 'inset-x-0']))
   })
 
+  it('scrolls in a window too short for it, rather than losing its top', async () => {
+    for (const mode of ['docked', 'drawer']) {
+      const w = await mountShell(AppSidebar, '/', EVERYTHING, { mode })
+      await account(w).trigger('click')
+      expect(panel(w).classes()).toContain('overflow-y-auto')
+      expect(panel(w).classes().some((c) => c.startsWith('max-h-'))).toBe(true)
+      w.unmount()
+    }
+  })
+
+  /*
+    As the proposal's phone frame draws them: 44 px rows and buttons, 52 for the account, 36 px choices. Classes,
+    because happy-dom lays nothing out; the sizes themselves were measured in a browser (ADR-034).
+  */
+  it('is sized for a finger in the drawer, as everything there is, and for a pointer when docked', async () => {
+    const FINGER = ['h-11', 'h-13', 'size-11']
+    // Every control but the brand, which is a way home and not a row, and the choices, which are checked apart.
+    const controls = (w: VueWrapper) =>
+      w.findAll('a, button').filter((c) => c.attributes('role') !== 'radio' && c.attributes('aria-label') !== 'Quadrasense home')
+    const small = (w: VueWrapper) => controls(w).filter((c) => !FINGER.some((size) => c.classes().includes(size)))
+    const choices = (w: VueWrapper) => w.findAll('[role="radio"]')
+
+    const drawer = await mountShell(AppSidebar, '/', EVERYTHING, { mode: 'drawer' })
+    await account(drawer).trigger('click')
+    // Seven pages, Help, Settings, the account and its menu's two rows, and the button that closes the drawer.
+    expect(controls(drawer)).toHaveLength(13)
+    expect(small(drawer).map((c) => c.text() || c.attributes('aria-label'))).toEqual([])
+    expect(choices(drawer).map((c) => c.classes().includes('h-9'))).toEqual([true, true, true, true, true])
+    drawer.unmount()
+
+    const docked = await mountShell(AppSidebar, '/', EVERYTHING, { mode: 'docked' })
+    await account(docked).trigger('click')
+    expect(small(docked)).toHaveLength(13)
+    expect(choices(docked).some((c) => c.classes().includes('h-9'))).toBe(false)
+    docked.unmount()
+
+    const bar = await mountShell(AppTopBar, '/', EVERYTHING)
+    expect(bar.find('button[aria-label="Open navigation"]').classes()).toContain('size-11')
+  })
+
   it('counts the permissions in Persian digits, a quantity', async () => {
     i18n.global.locale.value = 'fa'
     const w = await mountShell(AppSidebar, '/', EVERYTHING, { mode: 'docked' })

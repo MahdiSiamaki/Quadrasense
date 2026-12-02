@@ -17,7 +17,8 @@ import { useSidebar } from './useSidebar'
  *
  * Breadcrumbs on the reading side - the section, and the page when it is deeper than the section - and on
  * the far side the two pieces of status that must be visible from every page: uploads still running, and
- * the latest day the data goes to. On a phone it also holds the button that opens the drawer.
+ * the latest day the data goes to. On a phone it also holds the button that opens the drawer, a finger's
+ * size and its icon on the page's own edge.
  */
 const route = useRoute()
 const { t } = useI18n()
@@ -60,11 +61,11 @@ const behind = computed(() =>
 <template>
   <!-- z-30: above any in-page sticky layer (z-10 table cells slid over the old top bar on the permission matrix). -->
   <header
-    class="sticky top-0 z-30 flex min-h-13 items-center gap-3 border-b bg-[var(--c-surface)]/85 px-5 backdrop-blur-sm"
+    class="sticky top-0 z-30 flex min-h-14 items-center gap-3 border-b bg-[var(--c-surface)]/85 px-5 backdrop-blur-sm lg:min-h-13"
   >
     <button
       type="button"
-      class="-ms-2 grid size-10 place-items-center rounded-[var(--radius-md)] text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)] lg:hidden"
+      class="-ms-3 grid size-11 place-items-center rounded-[var(--radius-md)] text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)] lg:hidden"
       :aria-label="t('shell.openNav')"
       :aria-expanded="drawerOpen"
       @click="openDrawer"

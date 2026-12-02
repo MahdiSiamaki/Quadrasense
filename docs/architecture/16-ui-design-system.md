@@ -216,7 +216,8 @@ see ADR-011's amendment.
 - **A label that names a control operates it.** `Toggle`'s label is `for` the switch, so the
   words toggle it, not only the 36×20px track.
 - **A two-to-five-way choice is `SegmentedControl`**, never hand-written. One look (joined,
-  26px, the chosen option on the accent-subtle ground) and the WAI-ARIA keyboard contract: one
+  26px - 38px with `tall`, for a finger - the chosen option on the accent-subtle ground) and the WAI-ARIA
+  keyboard contract: one
   Tab stop on the chosen option; arrows, Home and End move between enabled options and wrap; in
   a radio group the arrows also choose, in a tab row (`tabs`) they only move focus and Enter or
   Space opens the tab, because several panels behind tabs run a query. A tab row's panel carries
@@ -306,8 +307,9 @@ linear sRGB → WCAG luminance, against every ground the text is placed on. Neve
 ## Figures and words
 
 - **Every number goes through `lib/format.ts`**, fixed `en-US`. Never `toLocaleString()`: it uses
-  the browser's locale, and a fa-IR browser printed Persian digits in the pager. In Persian, dates are
-  written as numbers until the owner decides its calendar and digits (`22-internationalization.md`).
+  the browser's locale, and a fa-IR browser printed Persian digits in the pager. On a Persian page the same
+  functions write Jalali dates and Persian digits, and keep identifiers in Latin digits
+  (`22-internationalization.md`).
 - **Signed decimals** use `formatSignedDecimal` (grouped, never "-0.00"); their colour is chosen
   from the value as shown, not the raw one.
 - **A share above zero never reads 0.** `formatPercent` prints "<0.1%" (or "<0.01%") when a
@@ -396,6 +398,10 @@ Under reduced motion it is a faint full-width band, because a still third would 
 - Wide tables scroll inside their own wrapper; the permission matrix's wrapper also needs
   `contain-paint` (without it the role headers widened a 390px page by 80px even with
   `overflow-x: auto`).
+- **The phone's drawer is sized for a finger** (ADR-034): 44px rows and buttons, 52px for the account, 36px
+  choices. A row added to it takes `h-11`; `shell.spec.ts` fails on a smaller one.
+- **A menu fits the window it opens in**: a greatest height, and it scrolls inside. Measured on a phone on
+  its side (667x375): the account menu's top was 60px above the window without it, 8px inside with it.
 
 ## Stacking
 

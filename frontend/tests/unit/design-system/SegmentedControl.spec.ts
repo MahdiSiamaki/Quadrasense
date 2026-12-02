@@ -3,9 +3,9 @@ import { mount } from '@vue/test-utils'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 
 /*
-  The two options the account menu added (ADR-034): `block`, for a column of choices that share their
-  container's width, and a label's own language - "فارسی" on an English page is Persian, and a screen
-  reader should say it so.
+  The options the account menu added (ADR-034): `block`, for a column of choices that share their
+  container's width; `tall`, for a finger; and a label's own language - "فارسی" on an English page is
+  Persian, and a screen reader should say it so.
 */
 
 const languages = [
@@ -24,6 +24,15 @@ describe('the segmented control', () => {
     })
     expect(block.find('[role="radiogroup"]').classes()).toEqual(expect.arrayContaining(['flex', 'w-full']))
     expect(block.findAll('button').every((b) => b.classes().includes('flex-1'))).toBe(true)
+  })
+
+  it('is tall enough for a finger only where it is asked to be', () => {
+    const options = { modelValue: 'en', options: languages, label: 'Language' }
+    const tall = mount(SegmentedControl, { props: { ...options, tall: true } })
+    expect(tall.findAll('button').every((b) => b.classes().includes('h-9'))).toBe(true)
+
+    const pointer = mount(SegmentedControl, { props: options })
+    expect(pointer.findAll('button').some((b) => b.classes().includes('h-9'))).toBe(false)
   })
 
   it('marks a label written in another language as that language, and leaves the rest alone', () => {

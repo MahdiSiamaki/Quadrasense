@@ -31,6 +31,9 @@ well as left to right.
 - **Below 1024 px it is a drawer**, a native `<dialog>` like `Modal`. `showModal()` traps focus, Escape
   closes it, and the page behind is inert. It sits at the inline start: the left in English, the right in
   Persian.
+  - **Everything in it is sized for a finger**, as the proposal's phone frame drew it: 44 px rows and buttons,
+    52 px for the account, 36 px theme and language choices. The button that opens it is 44 px too. Docked,
+    where a pointer is used, they stay smaller: 40 px rows, 36 px menu rows, 24 px choices.
 - **Two groups.** Insights holds Dashboard, Devices, Explorer, Planning and Risk signals. Data holds
   Imports and Data quality.
   - Each item shows only to someone who can open it, as before. Hiding is a usability choice: the route
@@ -38,7 +41,10 @@ well as left to right.
   - The current page is marked three ways: its ground, an accent icon, and a bar on the inline-start edge.
 - **The foot** holds Help, Settings (the gear keeps its 45° turn), the account, and Collapse.
 - **A slim bar above the page**, sticky and 52 px tall. Breadcrumbs sit on the reading side; the uploads and
-  "data through" sit on the far side. On a phone it also holds the button that opens the drawer.
+  "data through" sit on the far side. On a phone it is 56 px and also holds the button that opens the drawer,
+  with its icon on the page's own edge.
+- **The lines meet.** The docked sidebar's head is 52 px too, so one line runs under it and the bar. Its name
+  starts where the rows' labels do.
 - **A skip link** leads past the navigation to the content.
 
 ## Decision 2: theme and language in the account menu
@@ -60,6 +66,7 @@ icons share. The comment asked whether the controls should be redesigned, groupe
 - **Where the menu opens.**
   - Beside the docked sidebar, expanded or rail, with its bottom level with the account row.
   - Upward inside the phone's drawer.
+  - In a window too short for it, such as a phone on its side, it scrolls. Without that its top was cut off.
   - The sidebar no longer clips (`overflow-hidden` removed), so the menu can open past its edge. The parts
     that could spill while the width animates clip themselves (the brand row, the account button), or
     truncate (every label).
@@ -100,9 +107,9 @@ icons share. The comment asked whether the controls should be redesigned, groupe
 
 ## How it was proved
 
-**Unit tests** (`tests/unit/features/shell/shell.spec.ts`, `tests/unit/design-system/SegmentedControl.spec.ts`).
-Each fault below was put back on its own and its test failed. Restored, the whole suite passes: 562 tests,
-and one skipped.
+**Unit tests** (`tests/unit/features/shell/shell.spec.ts`, `tests/unit/design-system/SegmentedControl.spec.ts`,
+`tests/unit/lib/wheelTraps.spec.ts`). Each fault below was put back on its own and its test failed. Restored,
+the whole suite passes: 565 tests, and one skipped.
 
 | Put back on purpose | Test that failed |
 |---|---|
@@ -115,6 +122,11 @@ and one skipped.
 | The theme icon showing the choice, not the theme in force | `shows the theme in force beside its label` |
 | A segmented control that ignores `block` | `sits inline at its own width unless asked to fill its container` |
 | A segmented control that drops `lang` | `marks a label written in another language as that language` |
+| In the drawer, a pointer's size for: the rows, the button that closes it, the button that opens it, the account, Your profile, Sign out, the theme choices, the language choices (eight, one at a time) | `is sized for a finger in the drawer` |
+| The docked sidebar's rows at a finger's size | `is sized for a finger in the drawer, ... and for a pointer when docked` |
+| A segmented control that ignores `tall`; one that is always tall | `is tall enough for a finger only where it is asked to be` |
+| A menu that clips instead of scrolling; a menu with no greatest height | `scrolls in a window too short for it` |
+| A menu that lets the wheel through to the page | `lists only overlays that still need it` |
 
 **In a real browser**, against the dev server with the API stubbed, in English and in Persian, at 320, 390,
 1280, 1440 and 1920 px:
@@ -130,3 +142,15 @@ and one skipped.
 - While the sidebar widens, nothing is drawn past its edge.
 - Each choice was saved to the account (the stub recorded each save).
 - The console showed only the existing `<Suspense>` warning.
+
+The drawer's sizes, measured the same way in both languages at 320x568, 390x844, 667x375 and 844x390:
+
+- Rows 44 px, the account 52 px, the menu's rows 44 px, its choices 36 px; the open and close buttons 44x44.
+  Docked: 40, 48, 36 and 24 px (25.6 in Persian, whose lines are taller).
+- Icon centres at 34 px and labels at 56 px from the inline start, the name Quadrasense among them. The close
+  button ends where the rows end. The icon of the button that opens the drawer starts where the page's
+  content does (20 px).
+- The docked head and the bar both end at 52 px.
+- On a phone on its side the menu starts 8 px inside the window and scrolls to its last row. With its greatest
+  height taken away in the page, its top was 60 px above the window at 667x375 (63 in Persian) and 44 px above
+  at 844x390 (48).

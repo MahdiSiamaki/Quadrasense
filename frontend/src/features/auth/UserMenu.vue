@@ -31,9 +31,11 @@ import { formatFull } from '@/lib/format'
  * closing when focus moves on past the last item.
  *
  * Docked, it opens beside the sidebar with its foot level with the button's, so the sidebar stays
- * in view, rail or full width alike; in the phone's drawer it opens upward over the drawer. It
- * arrives from its own corner (150ms, opacity and a 3% scale) and closes at once: the reader asked
- * for it and is watching it arrive; when it closes they are not.
+ * in view, rail or full width alike; in the phone's drawer it opens upward over the drawer, and
+ * everything in it is sized for a finger. In a window too short for it - a phone on its side - it
+ * scrolls, instead of losing its top past the window's. It arrives from its own corner (150ms,
+ * opacity and a 3% scale) and closes at once: the reader asked for it and is watching it arrive;
+ * when it closes they are not.
  */
 const props = withDefaults(
   defineProps<{
@@ -56,6 +58,9 @@ const panelId = useId()
 const preferencesId = useId()
 const { t } = useI18n()
 const { appearance, isDark, set } = useAppearance()
+
+/** In the phone's drawer: 44 px rows and 36 px segments, where a pointer has 36 and 24. */
+const touch = computed(() => props.placement === 'above')
 
 const initials = computed(() =>
   props.user.displayName
@@ -123,8 +128,8 @@ onBeforeUnmount(() => {
     <button
       ref="trigger"
       type="button"
-      class="flex h-12 w-full items-center overflow-hidden rounded-[var(--radius-md)] text-start transition-colors hover:bg-[var(--c-surface-hover)] aria-expanded:bg-[var(--c-surface-sunken)]"
-      :class="compact ? 'justify-center' : 'gap-2 px-2'"
+      class="flex w-full items-center overflow-hidden rounded-[var(--radius-md)] text-start transition-colors hover:bg-[var(--c-surface-hover)] aria-expanded:bg-[var(--c-surface-sunken)]"
+      :class="[touch ? 'h-13' : 'h-12', compact ? 'justify-center' : 'gap-2 px-2']"
       :title="compact ? user.displayName : undefined"
       :aria-expanded="open"
       :aria-controls="panelId"
@@ -146,10 +151,11 @@ onBeforeUnmount(() => {
       <NavIcon v-if="!compact" name="chevrons" :size="16" class="text-[var(--c-text-muted)]" />
     </button>
 
+    <!-- The greatest height: the window less the account row, what is under it, and a margin above. -->
     <div
       v-if="open"
       :id="panelId"
-      class="absolute z-50 overflow-hidden rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-1.5 shadow-[var(--shadow-md)] transition-[opacity,scale] duration-(--duration-popover) ease-out starting:opacity-0 motion-safe:starting:scale-[0.97]"
+      class="absolute z-50 max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-1.5 shadow-[var(--shadow-md)] transition-[opacity,scale] duration-(--duration-popover) ease-out starting:opacity-0 motion-safe:starting:scale-[0.97]"
       :class="
         placement === 'beside'
           ? 'start-full bottom-0 ms-5 w-66 ltr:origin-bottom-left rtl:origin-bottom-right'
@@ -196,6 +202,7 @@ onBeforeUnmount(() => {
         </p>
         <SegmentedControl
           block
+          :tall="touch"
           :model-value="appearance.theme"
           :options="themes"
           :label="t('appearance.theme.label')"
@@ -208,6 +215,7 @@ onBeforeUnmount(() => {
         </p>
         <SegmentedControl
           block
+          :tall="touch"
           :model-value="appearance.language"
           :options="languages"
           :label="t('appearance.language.label')"
@@ -219,7 +227,8 @@ onBeforeUnmount(() => {
 
       <RouterLink
         to="/profile"
-        class="flex h-9 items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 text-sm font-medium text-[var(--c-text-secondary)] transition-colors hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)] focus-visible:-outline-offset-2"
+        class="flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 text-sm font-medium text-[var(--c-text-secondary)] transition-colors hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)] focus-visible:-outline-offset-2"
+        :class="touch ? 'h-11' : 'h-9'"
         @click="emit('close')"
       >
         <NavIcon name="profile" :size="16" />
@@ -228,7 +237,8 @@ onBeforeUnmount(() => {
 
       <button
         type="button"
-        class="flex h-9 w-full items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 text-start text-sm font-medium text-[var(--c-text-secondary)] transition-colors enabled:hover:bg-[var(--c-surface-hover)] enabled:hover:text-[var(--c-text)] focus-visible:-outline-offset-2 disabled:opacity-50"
+        class="flex w-full items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 text-start text-sm font-medium text-[var(--c-text-secondary)] transition-colors enabled:hover:bg-[var(--c-surface-hover)] enabled:hover:text-[var(--c-text)] focus-visible:-outline-offset-2 disabled:opacity-50"
+        :class="touch ? 'h-11' : 'h-9'"
         :disabled="signingOut"
         @click="emit('signOut')"
       >

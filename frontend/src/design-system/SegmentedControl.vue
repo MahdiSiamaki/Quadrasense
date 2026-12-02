@@ -48,8 +48,10 @@ const props = withDefaults(
     panelId?: string
     /** As wide as its container, the options sharing it: a column of choices, as in the account menu. */
     block?: boolean
+    /** Tall enough for a finger, 36 px against 24: in the phone's drawer. */
+    tall?: boolean
   }>(),
-  { tabs: false, panelId: undefined, block: false },
+  { tabs: false, panelId: undefined, block: false, tall: false },
 )
 
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
@@ -150,6 +152,7 @@ export function tabId(panelId: string, index: number): string {
       class="rounded-none px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--c-accent)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
       :class="[
         block ? 'flex-1' : '',
+        tall ? 'h-9' : '',
         isOn(option)
           ? 'bg-[var(--c-accent-subtle)] text-[var(--c-accent)]'
           : 'bg-[var(--c-surface)] text-[var(--c-text-secondary)] not-aria-disabled:hover:bg-[var(--c-surface-hover)]',
