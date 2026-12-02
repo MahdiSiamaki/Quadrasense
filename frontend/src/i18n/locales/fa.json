@@ -1,7 +1,11 @@
 {
   "language": {
     "en": "English",
-    "fa": "فارسی"
+    "fa": "فارسی",
+    "short": {
+      "en": "EN",
+      "fa": "فا"
+    }
   },
   "common": {
     "on": "روشن",
@@ -20,7 +24,52 @@
     "help": "راهنما",
     "settings": "تنظیمات"
   },
+  "pages": {
+    "dashboardTemplate": "قالب داشبورد",
+    "newModels": "مدل‌های جدید",
+    "device": "دستگاه",
+    "import": "جزئیات ورود داده",
+    "user": "کاربر",
+    "permissionMatrix": "ماتریس مجوزها",
+    "role": "نقش",
+    "helpImporting": "ورود فایل‌ها",
+    "helpNumbers": "خواندن اعداد",
+    "helpConnecting": "اتصال یک سامانه",
+    "helpApi": "مرجع API"
+  },
+  "dates": {
+    "gregorian": "میلادی: ⁨{date}⁩"
+  },
+  "duration": {
+    "ms": "{n} میلی‌ثانیه",
+    "seconds": "{s} ثانیه",
+    "minutes": "{m} دقیقه {s} ثانیه",
+    "hours": "{h} ساعت {m} دقیقه"
+  },
+  "time": {
+    "never": "هرگز",
+    "justNow": "همین حالا",
+    "lessThanMinute": "کمتر از یک دقیقه مانده",
+    "minutesLeft": "حدود {n} دقیقه مانده",
+    "hoursLeft": "حدود {hours} ساعت مانده",
+    "hoursMinutesLeft": "حدود {hours} ساعت و {minutes} دقیقه مانده"
+  },
   "shell": {
+    "subtitle": "موجودی مرجع",
+    "groups": {
+      "insights": "تحلیل",
+      "data": "داده"
+    },
+    "collapse": "جمع کردن",
+    "collapseSidebar": "جمع کردن نوار کناری",
+    "expand": "باز کردن نوار کناری",
+    "openNav": "باز کردن منو",
+    "closeNav": "بستن منو",
+    "breadcrumb": "مسیر صفحه",
+    "skip": "رفتن به محتوا",
+    "switchLanguage": "تغییر به {language}",
+    "uploading": "در حال بارگذاری {n} فایل · {percent} | در حال بارگذاری {n} فایل · {percent}",
+    "uploadingTitle": "در حال بارگذاری {n} فایل؛ برای پیگیری یا لغو، مرکز ورود داده را باز کنید | در حال بارگذاری {n} فایل؛ برای پیگیری یا لغو، مرکز ورود داده را باز کنید",
     "dataThrough": "داده تا \u2068{date}\u2069",
     "dataThroughTitle": "آخرین روزی که با موفقیت وارد شده است. هیچ روزِ مورد انتظاری کم نیست. | آخرین روزی که با موفقیت وارد شده است. {n} روزِ مورد انتظار کم است. | آخرین روزی که با موفقیت وارد شده است. {n} روزِ مورد انتظار کم است."
   },

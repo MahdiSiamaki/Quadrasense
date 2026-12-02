@@ -1,7 +1,11 @@
 {
   "language": {
     "en": "English",
-    "fa": "فارسی"
+    "fa": "فارسی",
+    "short": {
+      "en": "EN",
+      "fa": "فا"
+    }
   },
   "common": {
     "on": "On",
@@ -20,7 +24,52 @@
     "help": "Help",
     "settings": "Settings"
   },
+  "pages": {
+    "dashboardTemplate": "Dashboard template",
+    "newModels": "New models",
+    "device": "Device",
+    "import": "Import",
+    "user": "User",
+    "permissionMatrix": "Permission matrix",
+    "role": "Role",
+    "helpImporting": "Importing files",
+    "helpNumbers": "Reading the numbers",
+    "helpConnecting": "Connecting a system",
+    "helpApi": "API reference"
+  },
+  "dates": {
+    "gregorian": "Gregorian: {date}"
+  },
+  "duration": {
+    "ms": "{n} ms",
+    "seconds": "{s}s",
+    "minutes": "{m}m {s}s",
+    "hours": "{h}h {m}m"
+  },
+  "time": {
+    "never": "never",
+    "justNow": "just now",
+    "lessThanMinute": "less than a minute left",
+    "minutesLeft": "about {n} min left",
+    "hoursLeft": "about {hours} h left",
+    "hoursMinutesLeft": "about {hours} h {minutes} min left"
+  },
   "shell": {
+    "subtitle": "Primary Inventory",
+    "groups": {
+      "insights": "Insights",
+      "data": "Data"
+    },
+    "collapse": "Collapse",
+    "collapseSidebar": "Collapse the sidebar",
+    "expand": "Expand the sidebar",
+    "openNav": "Open navigation",
+    "closeNav": "Close navigation",
+    "breadcrumb": "Breadcrumb",
+    "skip": "Skip to content",
+    "switchLanguage": "Switch to {language}",
+    "uploading": "Uploading {n} file · {percent} | Uploading {n} files · {percent}",
+    "uploadingTitle": "Uploading {n} file - open the Import Center to follow or cancel it | Uploading {n} files - open the Import Center to follow or cancel them",
     "dataThrough": "data through {date}",
     "dataThroughTitle": "Latest successfully imported day. No expected day is missing. | Latest successfully imported day. {n} expected day missing. | Latest successfully imported day. {n} expected days missing."
   },
