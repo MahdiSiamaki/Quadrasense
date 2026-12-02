@@ -223,9 +223,10 @@ see ADR-011's amendment.
   `role="tabpanel"`, the `panel-id` it was given and `aria-labelledby` from `tabId()`. Modifier
   keys are left to the browser. A choice the arrows can reach must be cheap to undo: the Explorer
   parks each dataset's query rather than discarding it when the other is chosen.
-- **A menu of two links and a button is a disclosure**, not `role="menu"` (the user menu):
+- **A menu of links, buttons and choices is a disclosure**, not `role="menu"` (the account menu):
   `aria-expanded` and `aria-controls`; Escape closes it and returns focus to its button; tabbing
-  past the last item closes it. A menu role promises arrow keys and roving focus.
+  past the last item closes it. A menu role promises arrow keys and roving focus. A choice inside it
+  keeps its own keyboard: the account menu's theme and language are segmented controls.
 - **Dialogs.** A form dialog's primary button is `type="submit"` and the dialog listens for
   `submit`, so Enter submits; a destructive confirmation does not listen, so it needs its button.
   Focus starts on the first field (`autofocus`, which the browser's dialog focusing steps
@@ -240,12 +241,14 @@ see ADR-011's amendment.
   definition and exact figure are also behind a small "i" button, in a popover over the card -
   over, not inside, because a card that grows stretches its whole row.
 - **A focus ring inside a clipping frame is drawn inside** (`focus-visible:-outline-offset-2`):
-  segmented controls, the user menu's items.
+  segmented controls, the account menu's items.
 
 ## What a person can change
 
-Theme, typeface, text size and weight, line spacing, density of tables and forms, accent, corners and
-animation, at `/settings/appearance`. ADR-023 has the reasoning; what a new page needs to know is short.
+Language, theme, typeface, text size and weight, line spacing, density of tables and forms, accent, corners
+and animation, at `/settings/appearance`. The two changed from anywhere - theme and language - are also in
+the account menu under Preferences, as the same choices (ADR-034). ADR-023 has the reasoning; what a new
+page needs to know is short.
 
 - **Use the tokens and it follows.** Each setting is an attribute on `<html>` that changes tokens
   (`appearance.css`), so nothing in a component mentions them. A size written as a literal does not grow
@@ -356,11 +359,11 @@ arrives, presses or retargets - entrances, the press, the bars; `--ease-in-out: 
   slid left by what is still to do, clipped by its track - the progress bar, the capability bars.
 - **Hovering a chart, a table row or a nav link changes at once**: tooltip `transitionDuration: 0`;
   rows, nav links and DOM-drawn chart bars carry no transition. Colour on pressable controls changes
-  in `--duration-press`, on the theme toggle in `--duration-morph`, on other controls in Tailwind's
-  default 150ms.
+  in `--duration-press`, on the theme icon (`ThemeIcon`, the sun that becomes a moon) in
+  `--duration-morph`, on other controls in Tailwind's default 150ms.
 - **Hover motion only where a pointer hovers**: Tailwind gates `hover:`; hand-written `:hover`
-  rules sit in a media query - `(hover: hover) and (pointer: fine)` for the gear, which moves,
-  `(hover: hover)` for the theme toggle's colour - or a tap leaves them stuck.
+  rules sit in a media query - `(hover: hover) and (pointer: fine)` for the gear, which moves - or a
+  tap leaves them stuck.
 
 **Reduced motion is less motion, not none.** Nothing moves, scales or turns; fades stay. Movement
 is opt-in where it is written - `motion-safe:` on presses and entrances, `motion-reduce:` on the
@@ -396,7 +399,9 @@ Under reduced motion it is a faint full-width band, because a still third would 
 
 ## Stacking
 
-- The app's top bar is `z-40`, above any in-page sticky layer.
+- The sidebar is `z-40`, above any in-page sticky layer, and does not clip: the account menu opens past its
+  edge. What could spill while its width changes clips itself (the brand row, the account button) or
+  truncates (every label) - measured, nothing drawn past the edge in any frame of the widening.
 - A table with sticky cells gets `isolate` on its scroll wrapper, so its `z-10` ranks only within the
   table (the permission matrix's first column slid over the top bar).
 - In-page sticky toolbars (the image review selection bar) use `top-16` and an opaque surface.
@@ -493,3 +498,4 @@ Design audit, Phase 3 (`feature/design-audit-phase3`):
 | 2026-11-05 | The page keeps the wheel: containment on overlays only, charts zoom on Ctrl + wheel | see git log |
 | 2026-11-26 | Help: guides and the API reference; its guides wrap above the page on a phone; a Help page opens at its top | see git log |
 | 2026-11-27 | The Persian captcha on sign-in and recovery: right to left, Vazirmatn, an on-screen keyboard | see git log |
+| 2026-12-02 | The sidebar in place of the top bar; theme and language in the account menu (ADR-034) | PR #105 |

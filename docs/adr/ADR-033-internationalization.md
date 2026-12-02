@@ -59,6 +59,10 @@ every other file none. The allowance can only shrink: a converted file must lowe
 
 ## Decision 5: dates in Persian until the owner decides the calendar
 
+**Superseded the same day.** The owner chose Jalali with the Gregorian date on hover, and Persian digits for
+quantities with Latin digits for identifiers (`22-internationalization.md`, The owner's answers); `lib/format.ts`
+does so since PR #105. Kept as it was decided:
+
 The calendar and the digits in Persian are the owner's to choose (`22-internationalization.md`). Until then a
 Persian page writes dates as numbers in the Gregorian calendar (`2026-02-28`, `2026-06-14 08:31`) rather than
 an English month name inside a Persian sentence; figures are unchanged. English is unchanged.

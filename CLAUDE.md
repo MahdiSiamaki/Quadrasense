@@ -141,7 +141,8 @@ The owner's standing brief of 2026-12-02, in full in `docs/architecture/21-desig
   glossary (`docs/architecture/23-persian-glossary.md`).
 - **Approved by the owner, 2026-12-02:** the sidebar in place of the top bar, as the preview showed it -
   264 px expanded and a 72 px rail (the rail below 1440 px), a drawer on phones, breadcrumbs and status in a
-  slim bar above the page.
+  slim bar above the page. Theme and language live in the account menu, under Preferences; the sidebar's foot
+  holds rows of one kind (ADR-034).
 - **Tools:** Stageshow is a project skill (`.claude/skills/stageshow`, restored by `npx skills install` from
   `skills-lock.json`); Magic UI is an MCP server in Claude Code's user configuration (`magicui`, pinned).
 
