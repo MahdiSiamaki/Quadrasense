@@ -3,6 +3,7 @@ import { queryClient } from '@/lib/queryClient'
 import { CURRENT_USER_KEY, forgetSession, type CurrentUser } from '@/api/auth'
 import { api, ApiError, setUnauthenticatedHandler } from '@/api/client'
 import { Permission } from '@/features/auth/useAuth'
+import { i18n } from '@/i18n'
 import { sectionsFor } from '@/features/settings/sections'
 
 /*
@@ -54,13 +55,13 @@ const routes: RouteRecordRaw[] = [
     path: '/dashboards/:id(\\d+)',
     name: 'dashboard-view',
     component: () => import('@/features/dashboard/DashboardPage.vue'),
-    meta: { title: 'Dashboard', permission: Permission.DashboardView },
+    meta: { titleKey: 'nav.dashboard', title: 'Dashboard', permission: Permission.DashboardView },
   },
   {
     path: '/dashboards/templates/:key([a-z][a-z0-9-]{1,47})',
     name: 'dashboard-template',
     component: () => import('@/features/dashboard/DashboardPage.vue'),
-    meta: { title: 'Dashboard template', permission: Permission.DashboardView },
+    meta: { titleKey: 'pages.dashboardTemplate', title: 'Dashboard template', permission: Permission.DashboardView },
   },
   {
     path: '/imports',
@@ -72,7 +73,7 @@ const routes: RouteRecordRaw[] = [
     path: '/imports/:jobId(\\d+)',
     name: 'import-detail',
     component: () => import('@/features/imports/ImportDetailPage.vue'),
-    meta: { title: 'Import', permission: Permission.ImportView },
+    meta: { titleKey: 'pages.import', title: 'Import', permission: Permission.ImportView },
   },
   {
     path: '/devices',
@@ -84,7 +85,7 @@ const routes: RouteRecordRaw[] = [
     path: '/devices/new-models',
     name: 'new-models',
     component: () => import('@/features/devices/NewModelsPage.vue'),
-    meta: { title: 'New models', permission: Permission.DeviceView },
+    meta: { titleKey: 'pages.newModels', title: 'New models', permission: Permission.DeviceView },
   },
   {
     // Eight digits, matching every TAC in the GSMA export. The constraint is real validation as
@@ -92,7 +93,7 @@ const routes: RouteRecordRaw[] = [
     path: '/devices/:tac(\\d{8})',
     name: 'device-detail',
     component: () => import('@/features/devices/DeviceDetailPage.vue'),
-    meta: { title: 'Device', permission: Permission.DeviceView },
+    meta: { titleKey: 'pages.device', title: 'Device', permission: Permission.DeviceView },
   },
   {
     // No identifiers in this route, by design: lookups and queries are POSTed, and drill-down is
@@ -138,7 +139,7 @@ const routes: RouteRecordRaw[] = [
     path: '/profile',
     name: 'profile',
     component: () => import('@/features/profile/ProfilePage.vue'),
-    meta: { title: 'Your profile' },
+    meta: { titleKey: 'userMenu.profile', title: 'Your profile' },
   },
   /*
     Settings: everything that configures the system rather than uses it, under one frame whose
@@ -178,7 +179,7 @@ const routes: RouteRecordRaw[] = [
         path: 'users/:id(\\d+)',
         name: 'user-detail',
         component: () => import('@/features/admin/users/UserDetailPage.vue'),
-        meta: { title: 'User', permission: Permission.UserView },
+        meta: { titleKey: 'pages.user', title: 'User', permission: Permission.UserView },
       },
       {
         path: 'roles',
@@ -190,13 +191,13 @@ const routes: RouteRecordRaw[] = [
         path: 'roles/matrix',
         name: 'permission-matrix',
         component: () => import('@/features/admin/roles/PermissionMatrixPage.vue'),
-        meta: { title: 'Permission matrix', permission: Permission.RoleView },
+        meta: { titleKey: 'pages.permissionMatrix', title: 'Permission matrix', permission: Permission.RoleView },
       },
       {
         path: 'roles/:id(\\d+)',
         name: 'role-detail',
         component: () => import('@/features/admin/roles/RoleDetailPage.vue'),
-        meta: { title: 'Role', permission: Permission.RoleView },
+        meta: { titleKey: 'pages.role', title: 'Role', permission: Permission.RoleView },
       },
       {
         path: 'audit',
@@ -244,25 +245,25 @@ const routes: RouteRecordRaw[] = [
         path: 'importing-files',
         name: 'help-importing-files',
         component: () => import('@/features/help/ImportingFilesGuide.vue'),
-        meta: { title: 'Importing files' },
+        meta: { titleKey: 'pages.helpImporting', title: 'Importing files' },
       },
       {
         path: 'reading-the-numbers',
         name: 'help-reading-the-numbers',
         component: () => import('@/features/help/ReadingNumbersGuide.vue'),
-        meta: { title: 'Reading the numbers' },
+        meta: { titleKey: 'pages.helpNumbers', title: 'Reading the numbers' },
       },
       {
         path: 'connecting-a-system',
         name: 'help-connecting-a-system',
         component: () => import('@/features/help/ConnectingSystemGuide.vue'),
-        meta: { title: 'Connecting a system' },
+        meta: { titleKey: 'pages.helpConnecting', title: 'Connecting a system' },
       },
       {
         path: 'api-reference',
         name: 'help-api-reference',
         component: () => import('@/features/help/ApiReference.vue'),
-        meta: { title: 'API reference' },
+        meta: { titleKey: 'pages.helpApi', title: 'API reference' },
       },
     ],
   },
@@ -389,7 +390,7 @@ setUnauthenticatedHandler(() => {
 })
 
 router.afterEach((to) => {
-  document.title = to.meta['title']
-    ? `${to.meta['title']} · Quadrasense`
-    : 'Quadrasense'
+  const key = to.meta['titleKey'] as string | undefined
+  const title = key ? i18n.global.t(key) : (to.meta['title'] as string | undefined)
+  document.title = title ? `${title} · Quadrasense` : 'Quadrasense'
 })

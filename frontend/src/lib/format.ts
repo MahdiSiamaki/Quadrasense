@@ -3,13 +3,36 @@ import { i18n } from '@/i18n'
 /**
  * Number and identifier formatting.
  *
- * Locale is fixed to en-US rather than the browser's: a user whose OS is set to a locale with
- * different grouping separators should still see the same figure as the colleague they are
- * discussing it with. In Persian, dates are written in numbers until the owner decides its calendar
- * and digits (docs/architecture/22-internationalization.md); figures stay as they are.
+ * Locale is fixed per language rather than taken from the browser: a user whose OS is set to a locale
+ * with different grouping separators should still see the same figure as the colleague they are
+ * discussing it with. English is en-US. Persian follows the owner's rules of 2026-12-02
+ * (docs/architecture/22-internationalization.md): Persian digits for quantities, percentages and
+ * dates, Jalali dates with the Gregorian one on hover - and Latin digits for identifiers, an MSISDN,
+ * an IMSI, an IMEI, a TAC, a sequence number, which are copied into other systems and must not
+ * change form.
  */
 
 const LOCALE = 'en-US'
+const PERSIAN = 'fa-IR'
+const JALALI = 'fa-IR-u-ca-persian'
+
+function persian(): boolean {
+  return i18n.global.locale.value === 'fa'
+}
+
+const numberFormats = new Map<string, Intl.NumberFormat>()
+
+/** A number format in the person's language, built once for each set of options. */
+function numbers(options: Intl.NumberFormatOptions = {}): Intl.NumberFormat {
+  const locale = persian() ? PERSIAN : LOCALE
+  const key = `${locale} ${JSON.stringify(options)}`
+  let format = numberFormats.get(key)
+  if (!format) {
+    format = new Intl.NumberFormat(locale, options)
+    numberFormats.set(key, format)
+  }
+  return format
+}
 
 /**
  * Business dates are rendered in UTC, and that is a correctness rule rather than a preference.
@@ -26,21 +49,14 @@ const LOCALE = 'en-US'
  */
 const UTC = 'UTC'
 
-const compact = new Intl.NumberFormat(LOCALE, {
-  notation: 'compact',
-  maximumFractionDigits: 1,
-})
-
-const full = new Intl.NumberFormat(LOCALE)
-
 /** 125939523 -> "125.9M". For headline figures where magnitude is the point. */
 export function formatCompact(value: number): string {
-  return compact.format(value)
+  return numbers({ notation: 'compact', maximumFractionDigits: 1 }).format(value)
 }
 
 /** 125939523 -> "125,939,523". For tooltips, tables and exports. */
 export function formatFull(value: number): string {
-  return full.format(value)
+  return numbers().format(value)
 }
 
 /**
@@ -49,8 +65,13 @@ export function formatFull(value: number): string {
  */
 export function formatPercent(value: number, digits = 1): string {
   const smallest = 10 ** -digits
-  if (value > 0 && value < smallest / 2) return `<${smallest.toFixed(digits)}%`
-  return `${value.toFixed(digits)}%`
+  if (!persian()) {
+    if (value > 0 && value < smallest / 2) return `<${smallest.toFixed(digits)}%`
+    return `${value.toFixed(digits)}%`
+  }
+  const decimals = numbers({ minimumFractionDigits: digits, maximumFractionDigits: digits })
+  if (value > 0 && value < smallest / 2) return `<${decimals.format(smallest)}٪`
+  return `${decimals.format(value)}٪`
 }
 
 /**
@@ -58,7 +79,7 @@ export function formatPercent(value: number, digits = 1): string {
  * "+41,233.33", and never "-0.00" for a change that rounds to nothing.
  */
 export function formatSignedDecimal(value: number, digits: number): string {
-  return new Intl.NumberFormat(LOCALE, {
+  return numbers({
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
     signDisplay: 'exceptZero',
@@ -67,8 +88,9 @@ export function formatSignedDecimal(value: number, digits: number): string {
 
 /** Signed, for net-change figures where direction carries the meaning. */
 export function formatSigned(value: number): string {
+  if (persian()) return numbers({ signDisplay: 'exceptZero' }).format(value)
   const sign = value > 0 ? '+' : ''
-  return `${sign}${full.format(value)}`
+  return `${sign}${numbers().format(value)}`
 }
 
 /**
@@ -109,21 +131,30 @@ export function maskIdentifier(value: string, keepStart = 4, keepEnd = 3): strin
  */
 export function formatSequence(sequence: number, dataDate: string | null): string {
   if (dataDate) {
-    return new Intl.DateTimeFormat(LOCALE, {
-      month: 'short',
+    return new Intl.DateTimeFormat(persian() ? JALALI : LOCALE, {
+      month: persian() ? 'long' : 'short',
       day: 'numeric',
       timeZone: UTC,
     }).format(new Date(dataDate))
   }
+  // A sequence number is an identifier: Latin digits in either language.
   return `#${sequence}`
 }
 
 /** 1073741824 -> "1.0 GB". Binary units, because that is what a file system reports. */
 export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`
-  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`
-  return `${(bytes / 1024 ** 3).toFixed(2)} GB`
+  const [value, digits, unit]: [number, number, string] =
+    bytes < 1024
+      ? [bytes, 0, 'B']
+      : bytes < 1024 ** 2
+        ? [bytes / 1024, 1, 'KB']
+        : bytes < 1024 ** 3
+          ? [bytes / 1024 ** 2, 1, 'MB']
+          : [bytes / 1024 ** 3, 2, 'GB']
+  const shown = persian()
+    ? numbers({ minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
+    : value.toFixed(digits)
+  return `${shown} ${unit}`
 }
 
 /** 4404019 -> "4.2 MB/s". */
@@ -140,14 +171,17 @@ export function formatRate(bytesPerSecond: number): string {
  */
 export function formatTimeLeft(ms: number | null): string | null {
   if (ms === null || !Number.isFinite(ms)) return null
-  if (ms < 60_000) return 'less than a minute left'
+  const t = i18n.global.t
+  if (ms < 60_000) return t('time.lessThanMinute')
 
   const minutes = Math.round(ms / 60_000)
-  if (minutes < 60) return `about ${minutes} min left`
+  if (minutes < 60) return t('time.minutesLeft', { n: numbers().format(minutes) })
 
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
-  return rest ? `about ${hours} h ${rest} min left` : `about ${hours} h left`
+  return rest
+    ? t('time.hoursMinutesLeft', { hours: numbers().format(hours), minutes: numbers().format(rest) })
+    : t('time.hoursLeft', { hours: numbers().format(hours) })
 }
 
 /**
@@ -158,15 +192,17 @@ export function formatTimeLeft(ms: number | null): string | null {
  */
 export function formatDuration(ms: number | null): string {
   if (ms === null) return '—'
-  if (ms < 1000) return `${ms} ms`
+  const t = i18n.global.t
+  const n = (value: number) => numbers().format(value)
+  if (ms < 1000) return t('duration.ms', { n: n(ms) })
 
   const seconds = Math.round(ms / 1000)
-  if (seconds < 60) return `${seconds}s`
+  if (seconds < 60) return t('duration.seconds', { s: n(seconds) })
 
   const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes}m ${seconds % 60}s`
+  if (minutes < 60) return t('duration.minutes', { m: n(minutes), s: n(seconds % 60) })
 
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+  return t('duration.hours', { h: n(Math.floor(minutes / 60)), m: n(minutes % 60) })
 }
 
 const dateTime = new Intl.DateTimeFormat(LOCALE, {
@@ -185,59 +221,73 @@ const timeOnly = new Intl.DateTimeFormat(LOCALE, {
   hour12: false,
 })
 
-const numericDateTime = new Intl.DateTimeFormat(LOCALE, {
+const jalaliDateTime = new Intl.DateTimeFormat(JALALI, {
   year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
+  month: 'long',
+  day: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
 })
 
-/** "14 Jun 2026, 08:31" — absolute, for anything that will be quoted or compared. "2026-06-14 08:31" in Persian. */
+const persianTime = new Intl.DateTimeFormat(PERSIAN, {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+})
+
+const jalaliDate = new Intl.DateTimeFormat(JALALI, { year: 'numeric', month: 'long', day: 'numeric', timeZone: UTC })
+const jalaliMonth = new Intl.DateTimeFormat(JALALI, { year: 'numeric', month: 'long', timeZone: UTC })
+
+/** "14 Jun 2026, 08:31" — absolute, for anything that will be quoted or compared. Jalali in Persian. */
 export function formatDateTime(iso: string | null): string {
   if (!iso) return '—'
-  if (!persian()) return dateTime.format(new Date(iso))
-  const part = Object.fromEntries(numericDateTime.formatToParts(new Date(iso)).map((p) => [p.type, p.value]))
-  return `${part['year']}-${part['month']}-${part['day']} ${part['hour']}:${part['minute']}`
+  return (persian() ? jalaliDateTime : dateTime).format(new Date(iso))
 }
 
 /** "08:31:07" — for a timeline where the date is already established by context. */
 export function formatTime(iso: string): string {
-  return timeOnly.format(new Date(iso))
+  return (persian() ? persianTime : timeOnly).format(new Date(iso))
 }
 
-/**
- * In Persian, until the owner decides its calendar and digits (docs/architecture/22-internationalization.md),
- * a date is Gregorian in Latin digits written as numbers: an English month name has no place in a Persian
- * sentence.
- */
-function persian(): boolean {
-  return i18n.global.locale.value === 'fa'
-}
-
-/** "Feb 3, 2026" — a business date, which has no time of day to show. "2026-02-03" in Persian. */
+/** "Feb 3, 2026" — a business date, which has no time of day to show. "۹ اسفند ۱۴۰۴" in Persian. */
 export function formatDate(iso: string | null): string {
   if (!iso) return '—'
-  if (persian()) return iso.slice(0, 10)
+  const day = new Date(`${iso.slice(0, 10)}T00:00:00Z`)
+  if (persian()) return jalaliDate.format(day)
   return new Intl.DateTimeFormat(LOCALE, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     timeZone: UTC,
-  }).format(new Date(`${iso}T00:00:00Z`))
+  }).format(day)
 }
 
-/** "Feb 2026" — a calendar month, given its first day. "2026-02" in Persian. */
+/** "Feb 2026" — a calendar month, given its first day. "اسفند ۱۴۰۴" in Persian, month first as it is written. */
 export function formatMonth(iso: string | null): string {
   if (!iso) return '—'
-  if (persian()) return iso.slice(0, 7)
-  return new Intl.DateTimeFormat(LOCALE, { year: 'numeric', month: 'short', timeZone: UTC }).format(
-    new Date(`${iso}T00:00:00Z`),
-  )
+  const day = new Date(`${iso.slice(0, 10)}T00:00:00Z`)
+  if (persian()) {
+    const parts = jalaliMonth.formatToParts(day)
+    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? ''
+    return `${part('month')} ${part('year')}`
+  }
+  return new Intl.DateTimeFormat(LOCALE, { year: 'numeric', month: 'short', timeZone: UTC }).format(day)
 }
 
-const relative = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' })
+/**
+ * The Gregorian date, for the title of a Jalali one: the data's business days, its file names and every
+ * neighbouring system are Gregorian, so in Persian it stays one hover away (the owner, 2026-12-02). Empty in
+ * English, where the date shown already is Gregorian.
+ */
+export function gregorianTitle(iso: string | null): string {
+  if (!iso || !persian()) return ''
+  return i18n.global.t('dates.gregorian', { date: iso.slice(0, 10) })
+}
+
+const relativeEnglish = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' })
+const relativePersian = new Intl.RelativeTimeFormat(PERSIAN, { numeric: 'auto' })
 
 /**
  * "2 hours ago". Paired with an absolute time in a tooltip, never used alone.
@@ -247,7 +297,7 @@ const relative = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' })
  * form is always one hover away.
  */
 export function formatRelative(iso: string | null, now: Date = new Date()): string {
-  if (!iso) return 'never'
+  if (!iso) return i18n.global.t('time.never')
 
   const seconds = (new Date(iso).getTime() - now.getTime()) / 1000
   const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [
@@ -259,8 +309,10 @@ export function formatRelative(iso: string | null, now: Date = new Date()): stri
   ]
 
   for (const [unit, size] of units) {
-    if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit)
+    if (Math.abs(seconds) >= size) {
+      return (persian() ? relativePersian : relativeEnglish).format(Math.round(seconds / size), unit)
+    }
   }
 
-  return 'just now'
+  return i18n.global.t('time.justNow')
 }

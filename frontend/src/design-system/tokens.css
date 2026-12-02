@@ -370,7 +370,7 @@ table,
 /*
   Switching theme changes every colour in one frame. Without this, every control with a colour
   transition faded from the old theme's colours for 150ms, so light buttons sat on a dark page
-  for a few frames. lib/theme.ts sets the attribute around the switch.
+  for a few frames. lib/appearance.ts sets the attribute around the switch.
 */
 :root[data-theme-switching] *,
 :root[data-theme-switching] *::before,

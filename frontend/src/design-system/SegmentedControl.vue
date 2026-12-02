@@ -29,6 +29,8 @@ export interface SegmentOption<V> {
   disabled?: string | null
   /** Hover text for an enabled option. */
   title?: string
+  /** The language of the label when it is not the page's: a language named in its own words. */
+  lang?: string
 }
 
 const props = withDefaults(
@@ -44,8 +46,12 @@ const props = withDefaults(
      * is labelled by the chosen one - see tabId().
      */
     panelId?: string
+    /** As wide as its container, the options sharing it: a column of choices, as in the account menu. */
+    block?: boolean
+    /** Tall enough for a finger, 36 px against 24: in the phone's drawer. */
+    tall?: boolean
   }>(),
-  { tabs: false, panelId: undefined },
+  { tabs: false, panelId: undefined, block: false, tall: false },
 )
 
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
@@ -125,7 +131,8 @@ export function tabId(panelId: string, index: number): string {
   -->
   <div
     ref="group"
-    class="inline-flex max-w-full flex-wrap overflow-hidden rounded-[var(--radius-md)] border"
+    class="flex-wrap overflow-hidden rounded-[var(--radius-md)] border"
+    :class="block ? 'flex w-full' : 'inline-flex max-w-full'"
     :role="tabs ? 'tablist' : 'radiogroup'"
     :aria-label="label"
   >
@@ -141,12 +148,15 @@ export function tabId(panelId: string, index: number): string {
       :aria-disabled="isDisabled(option) || undefined"
       :tabindex="tabStop(index) ? 0 : -1"
       :title="option.disabled || option.title || undefined"
+      :lang="option.lang"
       class="rounded-none px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--c-accent)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-      :class="
+      :class="[
+        block ? 'flex-1' : '',
+        tall ? 'h-9' : '',
         isOn(option)
           ? 'bg-[var(--c-accent-subtle)] text-[var(--c-accent)]'
-          : 'bg-[var(--c-surface)] text-[var(--c-text-secondary)] not-aria-disabled:hover:bg-[var(--c-surface-hover)]'
-      "
+          : 'bg-[var(--c-surface)] text-[var(--c-text-secondary)] not-aria-disabled:hover:bg-[var(--c-surface-hover)]',
+      ]"
       @click="choose(option)"
       @keydown="onKeydown($event, index)"
     >

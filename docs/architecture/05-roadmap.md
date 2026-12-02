@@ -132,10 +132,12 @@ restored is not a backup.
 
 In the owner's order of priority:
 
-1. **Sidebar navigation** in place of the top bar, after the Nili Design System. Proposed with a preview on
-   2026-12-02; **waiting for the owner's approval** (`21-design-governance.md`, decisions log).
-2. **Persian localization and right-to-left support**, high priority and active: foundations first, then
-   the shell, shared components and each area of pages (`22-internationalization.md`, Plan).
+1. **Sidebar navigation** in place of the top bar, after the Nili Design System. Proposed with a preview and
+   **approved by the owner on 2026-12-02** (`21-design-governance.md`, decisions log); **built** in PR #105,
+   with theme and language in the account menu (ADR-034).
+2. **Persian localization and right-to-left support**, high priority and active: the foundations, the shell
+   and the dates and figures done; shared components and each area of pages next (`22-internationalization.md`,
+   Plan).
 3. **General UI/UX improvements** within `21-design-governance.md`: minor refinements continuously, anything
    significant proposed first.
 

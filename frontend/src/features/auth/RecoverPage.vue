@@ -16,7 +16,7 @@ import {
   type ContactChannelName,
 } from '@/api/auth'
 import { ApiError } from '@/api/client'
-import { useTheme } from '@/lib/theme'
+import { useAppearance } from '@/lib/appearance'
 
 /**
  * Getting back into an account.
@@ -63,7 +63,7 @@ const minutes = computed(() => options.data.value?.codeMinutes ?? 10)
 */
 const captchaAsked = ref(false)
 const answer = ref('')
-const { isDark } = useTheme()
+const { isDark } = useAppearance()
 const captcha = useCaptcha(captchaAsked, () => (isDark.value ? 'dark' : 'light'))
 
 function captchaMessage(error: unknown): string | null {

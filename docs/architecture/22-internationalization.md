@@ -35,13 +35,13 @@ holds the design rules this works within; `23-persian-glossary.md` the terms.
 - **Persian needs more leading** than Latin at the same size; the Persian line height is set where the
   language is, not per component.
 
-## Waiting for the owner
+## The owner's answers (2026-12-02)
 
-| Question | Recommendation | Why |
+| Question | Decided | Why |
 |---|---|---|
-| **The calendar in Persian** | Jalali dates in Persian, with the Gregorian date beside or on hover; English stays Gregorian | Persian readers read Jalali natively, but the data's business days, file names and every neighbouring system are Gregorian: the Gregorian date must stay one glance away |
-| **The digits in Persian** | Persian digits for quantities, dates and percentages; Latin digits for identifiers and codes | Identifiers are copied into other systems and must not change form; quantities read naturally in Persian digits. Vazirmatn carries both at their own code points, so it is a formatting choice per value, as Nili does it |
-| **The default language** | English until the owner says otherwise; each person chooses, and the choice follows their account | Today's users read English; no one should wake up to a changed interface |
+| **The calendar in Persian** | **Jalali, with the Gregorian date on hover**; English stays Gregorian | Persian readers read Jalali natively, but the data's business days, file names and every neighbouring system are Gregorian: the Gregorian date stays one hover away |
+| **The digits in Persian** | **Persian digits for quantities, dates and percentages; Latin digits for identifiers and codes** | Identifiers are copied into other systems and must not change form; quantities read naturally in Persian digits. Vazirmatn carries both at their own code points, so it is a formatting choice per value, as Nili does it |
+| **The default language** | **English**; each person chooses, and the choice follows their account | Today's users read English; no one wakes up to a changed interface |
 
 ## Translation
 
@@ -59,8 +59,8 @@ data people entered.
 | Step | What | State |
 |---|---|---|
 | 1 | Foundations: the library, the language setting, `lang`/`dir`, Vazirmatn in every stack, the switch in Appearance (marked *preview* until coverage is real), message-file checks, the guard against physical direction classes | **Done** 2026-12-02 (ADR-033) |
-| 2 | The shell and navigation (after the sidebar decision), the sign-in pages | Waiting for the sidebar decision |
-| 3 | Shared components and formats (after the calendar and digits decisions) | Not started |
+| 2 | The shell and navigation (after the sidebar decision), the sign-in pages | The shell **done** 2026-12-02 (the sidebar, the bar above the page, the account menu with theme and language - ADR-034); the sign-in pages not started |
+| 3 | Shared components and formats (after the calendar and digits decisions) | The formats **done** 2026-12-02 (`lib/format.ts`); shared components next, first one that shows a date with its Gregorian title |
 | 4 | Pages, one area at a time: Dashboard and its widgets, Explorer, Devices, Risk, Planning, Imports, Data quality, Settings, Help, Profile | Not started |
 | 5 | Text the API produces for people: messages shown on pages, e-mail and SMS, exports | Not started |
 | 6 | Both languages checked end to end: layout, overflow, keyboard, contrast, charts, both themes, phone to desktop | Not started |
@@ -71,8 +71,9 @@ Updated with each step.
 
 | Area | Persian | RTL-correct |
 |---|---|---|
-| The top bar: navigation, freshness, theme, settings | Yes | Yes |
-| The user menu | Yes | Yes |
+| The sidebar and the bar above the page: navigation, breadcrumbs, uploads, freshness | Yes | Yes |
+| The account menu, with the theme and the language | Yes | Yes |
+| Dates and figures (`lib/format.ts`): Jalali, Persian digits for quantities, Latin identifiers; the Gregorian on hover in the bar only, so far | Yes | Yes |
 | Settings: its menu and groups | Yes | Yes |
 | Appearance, with its preview | Yes | Yes |
 | The switch (`Toggle`) | Yes | Yes |
@@ -88,8 +89,12 @@ Updated with each step.
 - **A date inside a Persian sentence is isolated** with U+2068 and U+2069, written as the escapes `⁨` and
   `⁩` in `fa.json` so the next editor can see them. Edit the file as text: a JSON tool that rewrites it
   turns them back into invisible characters.
-- **Until the owner decides the calendar and digits**, `lib/format.ts` writes Persian dates as numbers in the
-  Gregorian calendar (`2026-02-28`, `2026-06-14 08:31`); figures are unchanged.
+- **Dates and figures in Persian follow the owner's answers**, all in `lib/format.ts`: `formatDate` and
+  `formatDateTime` write Jalali with Persian digits, and a date shown in Persian carries `gregorianTitle` as its
+  title, the Gregorian one hover away - so far only the bar's "data through"; the other 158 places a page writes
+  a date gain it with step 3's date component; quantities and percentages take Persian digits; `formatImei`,
+  `formatMsisdn` and `formatSequence` keep Latin digits. A new kind of identifier gets a formatter of its own
+  rather than `formatFull`.
 - **Converting a file to logical properties** lowers its line in `tests/unit/lib/logicalDirection.baseline.json`
   (`UPDATE_DIRECTION_BASELINE=1 npx vitest run tests/unit/lib/logicalDirection.spec.ts`).
 - **Check it in a browser in both directions** before calling it done (`21-design-governance.md`, Quality bar).

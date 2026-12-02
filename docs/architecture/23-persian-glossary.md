@@ -59,6 +59,7 @@ Where one needs explaining, a Persian tooltip carries it.
 | Reset to defaults | بازگشت به پیش‌فرض‌ها | |
 | Insights (navigation group) | تحلیل | |
 | Data (navigation group) | داده | |
+| Preferences (the account menu) | ترجیحات | The theme and the language, one step from any page |
 | Collapse · Expand | جمع کردن · باز کردن | |
 | Sign in · Sign out | ورود · خروج | |
 | Your profile | نمایه شما | |

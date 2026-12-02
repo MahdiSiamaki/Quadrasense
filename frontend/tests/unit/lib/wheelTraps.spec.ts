@@ -15,6 +15,7 @@ import { leaveWheelToPage } from '@/lib/chart-zoom'
 const vue = import.meta.glob('/src/**/*.vue', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
 const OVERLAYS = new Set([
+  '/src/features/auth/UserMenu.vue',
   '/src/features/dashboard/components/ActionMenu.vue',
   '/src/features/dashboard/components/AddWidgetDialog.vue',
   '/src/features/dashboard/components/DashboardSwitcher.vue',

@@ -8,10 +8,10 @@ import { sectionsFor, type SettingsSection } from './sections'
 /**
  * The frame every settings page sits in: a side menu of sections, the page beside it.
  *
- * A side menu here although the application itself uses a top bar. The top bar holds a handful of
- * destinations people move between all day; settings is a place someone goes to do one thing,
- * and a vertical list names every section at once, grouped, without a second row of tabs. Below
- * the large breakpoint the menu becomes a single scrolling row so the page keeps its width.
+ * A menu of its own beside the application's sidebar. The sidebar holds a handful of destinations
+ * people move between all day; settings is a place someone goes to do one thing, and a vertical
+ * list names every section at once, grouped, without a row of tabs. Below the large breakpoint the
+ * menu becomes a single scrolling row so the page keeps its width.
  */
 const route = useRoute()
 const { user } = useAuth()

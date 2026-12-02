@@ -216,16 +216,18 @@ see ADR-011's amendment.
 - **A label that names a control operates it.** `Toggle`'s label is `for` the switch, so the
   words toggle it, not only the 36×20px track.
 - **A two-to-five-way choice is `SegmentedControl`**, never hand-written. One look (joined,
-  26px, the chosen option on the accent-subtle ground) and the WAI-ARIA keyboard contract: one
+  26px - 38px with `tall`, for a finger - the chosen option on the accent-subtle ground) and the WAI-ARIA
+  keyboard contract: one
   Tab stop on the chosen option; arrows, Home and End move between enabled options and wrap; in
   a radio group the arrows also choose, in a tab row (`tabs`) they only move focus and Enter or
   Space opens the tab, because several panels behind tabs run a query. A tab row's panel carries
   `role="tabpanel"`, the `panel-id` it was given and `aria-labelledby` from `tabId()`. Modifier
   keys are left to the browser. A choice the arrows can reach must be cheap to undo: the Explorer
   parks each dataset's query rather than discarding it when the other is chosen.
-- **A menu of two links and a button is a disclosure**, not `role="menu"` (the user menu):
+- **A menu of links, buttons and choices is a disclosure**, not `role="menu"` (the account menu):
   `aria-expanded` and `aria-controls`; Escape closes it and returns focus to its button; tabbing
-  past the last item closes it. A menu role promises arrow keys and roving focus.
+  past the last item closes it. A menu role promises arrow keys and roving focus. A choice inside it
+  keeps its own keyboard: the account menu's theme and language are segmented controls.
 - **Dialogs.** A form dialog's primary button is `type="submit"` and the dialog listens for
   `submit`, so Enter submits; a destructive confirmation does not listen, so it needs its button.
   Focus starts on the first field (`autofocus`, which the browser's dialog focusing steps
@@ -240,12 +242,14 @@ see ADR-011's amendment.
   definition and exact figure are also behind a small "i" button, in a popover over the card -
   over, not inside, because a card that grows stretches its whole row.
 - **A focus ring inside a clipping frame is drawn inside** (`focus-visible:-outline-offset-2`):
-  segmented controls, the user menu's items.
+  segmented controls, the account menu's items.
 
 ## What a person can change
 
-Theme, typeface, text size and weight, line spacing, density of tables and forms, accent, corners and
-animation, at `/settings/appearance`. ADR-023 has the reasoning; what a new page needs to know is short.
+Language, theme, typeface, text size and weight, line spacing, density of tables and forms, accent, corners
+and animation, at `/settings/appearance`. The two changed from anywhere - theme and language - are also in
+the account menu under Preferences, as the same choices (ADR-034). ADR-023 has the reasoning; what a new
+page needs to know is short.
 
 - **Use the tokens and it follows.** Each setting is an attribute on `<html>` that changes tokens
   (`appearance.css`), so nothing in a component mentions them. A size written as a literal does not grow
@@ -303,8 +307,9 @@ linear sRGB → WCAG luminance, against every ground the text is placed on. Neve
 ## Figures and words
 
 - **Every number goes through `lib/format.ts`**, fixed `en-US`. Never `toLocaleString()`: it uses
-  the browser's locale, and a fa-IR browser printed Persian digits in the pager. In Persian, dates are
-  written as numbers until the owner decides its calendar and digits (`22-internationalization.md`).
+  the browser's locale, and a fa-IR browser printed Persian digits in the pager. On a Persian page the same
+  functions write Jalali dates and Persian digits, and keep identifiers in Latin digits
+  (`22-internationalization.md`).
 - **Signed decimals** use `formatSignedDecimal` (grouped, never "-0.00"); their colour is chosen
   from the value as shown, not the raw one.
 - **A share above zero never reads 0.** `formatPercent` prints "<0.1%" (or "<0.01%") when a
@@ -356,11 +361,11 @@ arrives, presses or retargets - entrances, the press, the bars; `--ease-in-out: 
   slid left by what is still to do, clipped by its track - the progress bar, the capability bars.
 - **Hovering a chart, a table row or a nav link changes at once**: tooltip `transitionDuration: 0`;
   rows, nav links and DOM-drawn chart bars carry no transition. Colour on pressable controls changes
-  in `--duration-press`, on the theme toggle in `--duration-morph`, on other controls in Tailwind's
-  default 150ms.
+  in `--duration-press`, on the theme icon (`ThemeIcon`, the sun that becomes a moon) in
+  `--duration-morph`, on other controls in Tailwind's default 150ms.
 - **Hover motion only where a pointer hovers**: Tailwind gates `hover:`; hand-written `:hover`
-  rules sit in a media query - `(hover: hover) and (pointer: fine)` for the gear, which moves,
-  `(hover: hover)` for the theme toggle's colour - or a tap leaves them stuck.
+  rules sit in a media query - `(hover: hover) and (pointer: fine)` for the gear, which moves - or a
+  tap leaves them stuck.
 
 **Reduced motion is less motion, not none.** Nothing moves, scales or turns; fades stay. Movement
 is opt-in where it is written - `motion-safe:` on presses and entrances, `motion-reduce:` on the
@@ -370,14 +375,14 @@ skeleton, a running import's dot, the busy-worker dot, an image loading - they s
 the product owner chose to keep them. The pending spinner pulses instead of turning, because a
 still ring with a gap reads as stalled.
 
-**Theme switching changes everything in one frame.** `lib/theme.ts` sets `data-theme-switching`,
+**Theme switching changes everything in one frame.** `lib/appearance.ts` sets `data-theme-switching`,
 applies the theme, forces a style pass, removes the attribute and forces another, all
 synchronously; `tokens.css` disables every transition under the attribute. Measured on the Users
 page: switching with the attribute left out started 57 transitions, mostly colours on controls;
 with it, 5 - all the theme icon's own (its colour, three transforms, the rays' fade). **The first paint
 is already in the reader's theme**: `public/theme-init.js` runs from `<head>` before the bundle,
 a file rather than inline script because the security model allows no `unsafe-inline`; it must
-follow `lib/theme.ts`'s key and rule.
+follow `lib/appearance.ts`'s key and rule.
 
 **The indeterminate sweep** (`ProgressBar`, an import stage that cannot be counted) is the
 `--animate-indeterminate` token: translate −100% → 300% of a bar a third of the track, 1.4s.
@@ -393,10 +398,16 @@ Under reduced motion it is a faint full-width band, because a still third would 
 - Wide tables scroll inside their own wrapper; the permission matrix's wrapper also needs
   `contain-paint` (without it the role headers widened a 390px page by 80px even with
   `overflow-x: auto`).
+- **The phone's drawer is sized for a finger** (ADR-034): 44px rows and buttons, 52px for the account, 36px
+  choices. A row added to it takes `h-11`; `shell.spec.ts` fails on a smaller one.
+- **A menu fits the window it opens in**: a greatest height, and it scrolls inside. Measured on a phone on
+  its side (667x375): the account menu's top was 60px above the window without it, 8px inside with it.
 
 ## Stacking
 
-- The app's top bar is `z-40`, above any in-page sticky layer.
+- The sidebar is `z-40`, above any in-page sticky layer, and does not clip: the account menu opens past its
+  edge. What could spill while its width changes clips itself (the brand row, the account button) or
+  truncates (every label) - measured, nothing drawn past the edge in any frame of the widening.
 - A table with sticky cells gets `isolate` on its scroll wrapper, so its `z-10` ranks only within the
   table (the permission matrix's first column slid over the top bar).
 - In-page sticky toolbars (the image review selection bar) use `top-16` and an opaque surface.
@@ -493,3 +504,4 @@ Design audit, Phase 3 (`feature/design-audit-phase3`):
 | 2026-11-05 | The page keeps the wheel: containment on overlays only, charts zoom on Ctrl + wheel | see git log |
 | 2026-11-26 | Help: guides and the API reference; its guides wrap above the page on a phone; a Help page opens at its top | see git log |
 | 2026-11-27 | The Persian captcha on sign-in and recovery: right to left, Vazirmatn, an on-screen keyboard | see git log |
+| 2026-12-02 | The sidebar in place of the top bar; theme and language in the account menu (ADR-034) | PR #105 |
