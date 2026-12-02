@@ -211,6 +211,5 @@ Measured or observed on 2026-10-09; each says what was and was not checked.
   whose it is, but the refusal itself confirms the owner has a dashboard of that name. Each probe
   that does not collide really renames the dashboard and is audited, so it is noisy, not silent.
   Closing it fully - for example by not letting editors rename - is a product decision, not made.
-- **The old page's parts remain in the tree unused**: `DataFreshnessCard.vue`,
-  `VendorMovementCard.vue`, `useFilterState.ts`. Their content moved into widgets; removing them is
-  a separate change.
+- **The old page's parts are gone** (2026-12-02): `DataFreshnessCard.vue`, `VendorMovementCard.vue` and
+  `useFilterState.ts`, which nothing had imported since their content moved into widgets.

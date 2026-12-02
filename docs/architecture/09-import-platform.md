@@ -710,7 +710,7 @@ the headline figure is worse than a missing one, because it will be believed.
 | Worker | `backend/src/Sqm.Ingestion` |
 | API | `backend/src/Sqm.Api/Endpoints/ImportEndpoints.cs`, `TacEndpoints.cs` |
 | Import Center | `frontend/src/features/imports` |
-| Freshness on the dashboard | `frontend/src/features/dashboard/DataFreshnessCard.vue` |
+| Freshness on the dashboard | `frontend/src/features/dashboard/widgets/operations/FreshnessWidget.vue` |
 | Backfill of the pre-platform load | `db/operational/jobs/backfill_bulk_load_history.py` |
 
 ### Three guarantees the database enforces, not the application

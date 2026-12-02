@@ -123,7 +123,7 @@ export function isValidRange(range: string | undefined): boolean {
 
 /**
  * The URL lens with every value the contract would refuse dropped: a hand-edited link degrades to
- * "no filter" instead of failing - the rule `useFilterState` has always followed.
+ * "no filter" instead of failing - the rule the page has followed since it had a single fixed layout.
  */
 export function sanitizeLens(lens: DashboardLens): DashboardLens {
   const result: DashboardLens = {}
