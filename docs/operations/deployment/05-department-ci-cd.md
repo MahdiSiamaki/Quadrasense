@@ -111,6 +111,41 @@ registry=<npm-group>
 always-auth=true
 ```
 
+### A new npm release is not in Nexus at once
+
+On 2026-12-02 the pipeline failed at `npm ci`, and for hours no one noticed that nothing had been deployed.
+The lock file named Vue I18n 11.4.25, published two hours earlier. A laptop gets it from npmjs; Nexus did not
+have it.
+
+Measured that day, asking Nexus for 95 package files between 2 and 14 days old:
+
+| Age of the release | Files Nexus had |
+|---|---|
+| under 6 days | 0 of 15 |
+| 6 to 7 days | 2 of 9 |
+| 7 to 14 days | 34 of 71 |
+
+So a release under six days old is never there, and an older one may not be: versions few people use are often
+missing (Vue I18n 11.4.15 is, 11.4.14 and 11.4.16 are not). Why, we do not know. What to do about it:
+
+- **`frontend/.npmrc` sets `min-release-age=7`.** npm on a laptop then picks nothing younger than a week. It
+  changes only what npm picks: `npm ci` installs the lock file as it is, and makes no extra requests
+  (checked in the pipeline's Node image). To take a younger release anyway, name it and add
+  `--min-release-age=0`, and expect the pipeline to refuse it until Nexus has it.
+- **Before merging a changed lock file, ask Nexus for its files.** From a machine that reaches Nexus - the
+  laptop does not know its name, the VM does - this prints the missing ones, and nothing means all are there:
+
+  ```bash
+  grep -o '"resolved": "https://registry.npmjs.org/[^"]*' frontend/package-lock.json |
+    sed 's#.*npmjs.org/##' | sort -u |
+    ssh <server> "xargs -P 8 -I{} sh -c 'c=\$(curl -sI -o /dev/null -m 60 -w \"%{http_code}\" <npm-group>/{}); [ \$c = 200 ] || echo \$c {}'"
+  ```
+
+- **If `npm ci` fails with 404 for a package, pin an older release** of it, the newest for which the command
+  prints nothing.
+- **After every push to `main`, read the pipeline's own result**, not only what the VM runs: a failed test
+  stage leaves the VM as it was, and looks like a slow deploy.
+
 ### In a pipeline
 
 Credentials are CI/CD variables, at group or project level - **never in a project's files**:
@@ -158,6 +193,7 @@ server cannot pull it again - after a host rebuild, say.
 | `username is empty` at login | the variable did not reach the job: it is **Protected** and the branch is not in Protected Branches - GitLab then sends an empty value, without an error | add `echo "len=${#NEXUS_PUSH_USER}"` to the job for a moment (prints a length, not the value) |
 | A pull is very slow or times out | Nexus fetches an artifact from the internet the first time; if its own outbound access is blocked the request hangs until the timeout | the repository's status in the console: `Remote Unavailable` means **Nexus's** outbound access, not the client |
 | Login succeeds, pull fails | usually the nginx routing in front of Nexus | nginx's logs - traffic may land in the general `access.log`, not the domain's. A missing port-80 block once made login work and pulls fail silently |
+| `npm ci` fails with 404 for a package that npmjs has | the release is too new for Nexus, or one few people use | the section above: pin an older release |
 | A job gets an old image | the Docker runners' pull policy is `if-not-present` | cannot happen with SHA tags - only with `latest` |
 
 **The department's Nexus rules:** no build connects to the internet directly; `latest` is used in no
