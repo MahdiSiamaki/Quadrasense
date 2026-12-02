@@ -18,9 +18,9 @@ import {
   type ShareSubject,
 } from '@/api/dashboards'
 import Button from '@/design-system/Button.vue'
+import DateText from '@/design-system/DateText.vue'
 import Modal from '@/design-system/Modal.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
-import { formatDate } from '@/lib/format'
 import { problemText } from './apiProblem'
 
 const props = defineProps<{ open: boolean; dashboard: DashboardDetail }>()
@@ -163,7 +163,7 @@ const LEVELS = [
             <span class="min-w-0 flex-1">
               <span class="block truncate">{{ g.subjectName }}</span>
               <span class="block text-2xs text-[var(--c-text-muted)]">
-                {{ g.subjectType === 'role' ? 'Role' : g.subjectDetail }} · since {{ formatDate(g.grantedAt.slice(0, 10)) }}<template v-if="g.grantedBy"> by {{ g.grantedBy }}</template>
+                {{ g.subjectType === 'role' ? 'Role' : g.subjectDetail }} · since <DateText :value="g.grantedAt" as="datetime" /><template v-if="g.grantedBy"> by {{ g.grantedBy }}</template>
               </span>
             </span>
             <label class="sr-only" :for="`grant-level-${g.id}`">Level for {{ g.subjectName }}</label>

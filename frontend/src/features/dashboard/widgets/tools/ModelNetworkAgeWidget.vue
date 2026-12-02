@@ -4,10 +4,11 @@ import { RouterLink } from 'vue-router'
 import { useDevice } from '@/api/devices'
 import { networkAgeText, useModelNetworkAge } from '@/api/modelArrivals'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import type { ModelNetworkAgeConfig } from './config'
 
 /**
@@ -50,7 +51,7 @@ const name = computed(() => {
       </p>
       <p class="tabular text-lg font-semibold tracking-tight">{{ networkAgeText(a.networkAgeDays, a.atLeast) }}</p>
       <p class="text-[var(--c-text-secondary)]">
-        <template v-if="a.firstSeen">First seen {{ formatDate(a.firstSeen) }}<template v-if="a.inDump"> (in the initial dump)</template>, named on {{ formatFull(a.daysSeen) }} {{ a.daysSeen === 1 ? 'day' : 'days' }}.</template>
+        <template v-if="a.firstSeen">First seen <DateText :value="a.firstSeen" /><template v-if="a.inDump"> (in the initial dump)</template>, named on {{ formatFull(a.daysSeen) }} {{ a.daysSeen === 1 ? 'day' : 'days' }}.</template>
         <template v-else>Never seen in this data.</template>
       </p>
       <p class="text-2xs text-[var(--c-text-muted)]">

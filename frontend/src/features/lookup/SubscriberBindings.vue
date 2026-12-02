@@ -3,7 +3,8 @@ import { ref, watch } from 'vue'
 import { lookupMsisdn, type LookupResult } from '@/api/dashboard'
 import { ApiError } from '@/api/client'
 import Card from '@/design-system/Card.vue'
-import { formatDate, formatImei, formatMsisdn } from '@/lib/format'
+import DateText from '@/design-system/DateText.vue'
+import { formatImei, formatMsisdn } from '@/lib/format'
 import DerivedIccid from './DerivedIccid.vue'
 
 /**
@@ -136,7 +137,7 @@ function correlationId(e: unknown): string | null {
                   v-else-if="b.lastChangeDate"
                   class="mt-0.5 block text-2xs text-[var(--c-text-muted)]"
                 >
-                  {{ b.isActive ? 'confirmed' : 'removed' }} {{ formatDate(b.lastChangeDate) }}
+                  {{ b.isActive ? 'confirmed' : 'removed' }} <DateText :value="b.lastChangeDate" />
                 </span>
               </td>
               <td class="px-4 py-2.5 font-mono text-xs tabular">

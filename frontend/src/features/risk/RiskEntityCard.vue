@@ -2,8 +2,10 @@
 import { computed, watch } from 'vue'
 import { ApiError } from '@/api/client'
 import { useRiskEntity } from '@/api/risk'
-import { formatDate, formatFull } from '@/lib/format'
+import DateText from '@/design-system/DateText.vue'
+import { formatFull } from '@/lib/format'
 import RiskLevelBadge from './RiskLevelBadge.vue'
+import RiskMeasure from './RiskMeasure.vue'
 
 /**
  * One entity's risk verdicts, exactly as the server wrote them.
@@ -36,15 +38,6 @@ const FAMILY: Record<string, [string, string]> = {
   Number: ['number', 'numbers'],
 }
 const family = (name: string, count: number): string => FAMILY[name]?.[count === 1 ? 0 : 1] ?? name
-
-function value(name: string, type: string): string {
-  const v = data.value?.values[name]
-  if (v === null || v === undefined) return '—'
-  if (Array.isArray(v)) return v.join(' ')
-  if (type === 'Number' && typeof v === 'number') return formatFull(v)
-  if (type === 'Date' && typeof v === 'string') return formatDate(v)
-  return String(v)
-}
 </script>
 
 <template>
@@ -59,7 +52,7 @@ function value(name: string, type: string): string {
 
     <template v-else-if="data">
       <p v-if="!data.stored" class="text-2xs text-[var(--c-text-secondary)]">
-        Every measure is below its storage floor as of {{ formatDate(data.asOf) }}: nothing out of line.
+        Every measure is below its storage floor as of <DateText :value="data.asOf" />: nothing out of line.
       </p>
       <template v-else>
         <p v-if="!data.assessable" class="text-2xs text-[var(--c-text-secondary)]">
@@ -74,7 +67,7 @@ function value(name: string, type: string): string {
         <dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-2xs">
           <template v-for="c in data.columns" :key="c.name">
             <dt v-if="data.values[c.name] !== undefined" class="text-[var(--c-text-muted)]">{{ c.label }}</dt>
-            <dd v-if="data.values[c.name] !== undefined" class="tabular text-right text-[var(--c-text)]">{{ value(c.name, c.type) }}</dd>
+            <dd v-if="data.values[c.name] !== undefined" class="tabular text-right text-[var(--c-text)]"><RiskMeasure :value="data.values[c.name]" :type="c.type" /></dd>
           </template>
         </dl>
       </template>
@@ -82,7 +75,7 @@ function value(name: string, type: string): string {
         <RiskLevelBadge level="SuspiciousPattern" compact class="w-fit" />
         <p class="text-2xs text-[var(--c-text)]">
           Risk signals of two different kinds hold among this {{ KIND[data.kind] }} and the entities bound to it in the 30 days to
-          {{ formatDate(data.asOf) }}. Suspected, not proven.
+          <DateText :value="data.asOf" />. Suspected, not proven.
         </p>
       </div>
       <p v-if="data.linked.length" class="text-2xs text-[var(--c-text-secondary)]">
@@ -94,7 +87,7 @@ function value(name: string, type: string): string {
           </template>
         </template>.
       </p>
-      <p class="text-2xs text-[var(--c-text-muted)]">Rules {{ data.ruleSetVersion }}, as of {{ formatDate(data.asOf) }}.</p>
+      <p class="text-2xs text-[var(--c-text-muted)]">Rules {{ data.ruleSetVersion }}, as of <DateText :value="data.asOf" />.</p>
     </template>
   </section>
 </template>

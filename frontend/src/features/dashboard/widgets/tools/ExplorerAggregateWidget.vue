@@ -5,10 +5,11 @@ import { useExplorerCatalogue, useExplorerExport, useExplorerRun, type ExplorerF
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import BarChart from '@/design-system/BarChart.vue'
 import Button from '@/design-system/Button.vue'
+import DateText from '@/design-system/DateText.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import { daysBefore } from '@/features/explorer/model'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatDateBoth, formatFull } from '@/lib/format'
 import type { ExplorerAggregateConfig } from './config'
 
 /**
@@ -77,10 +78,11 @@ const error = computed(() => {
 
 const measureNames = computed(() => new Set((config.value.query?.measures ?? []).map((m) => m.name)))
 
+/** A cell as plain text. The table writes its dates with DateText; a bar's name has no hover, so it has both calendars. */
 function cell(value: ExplorerValue, type: string): string {
   if (value === null) return '—'
   if (typeof value === 'number') return formatFull(value)
-  if (type === 'Date' && typeof value === 'string') return formatDate(value)
+  if (type === 'Date' && typeof value === 'string') return formatDateBoth(value)
   return String(value)
 }
 
@@ -97,19 +99,14 @@ const bars = computed(() => {
   return { unit: measure.c.label, rows: rows.map((x) => ({ ...x, percent: (100 * x.count) / total })) }
 })
 
-const scope = computed(() => {
-  const q = config.value.query
-  if (!q) return ''
-  const what = q.dataset === 'Events' ? 'The event log' : 'Current bindings'
-  return window.value ? `${what}, ${formatDate(window.value.from)} – ${formatDate(window.value.to)}` : what
-})
+const dataset = computed(() => (config.value.query?.dataset === 'Events' ? 'The event log' : 'Current bindings'))
 </script>
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3">
     <div class="flex flex-wrap items-start justify-between gap-2">
       <p class="min-w-0 text-xs text-[var(--c-text-secondary)]">
-        <template v-if="config.query">{{ scope }}.</template>
+        <template v-if="config.query">{{ dataset }}<template v-if="window">, <DateText :value="window.from" :to="window.to" /></template>.</template>
         <template v-else>No query yet: build one in the widget’s settings.</template>
       </p>
       <div class="flex shrink-0 gap-2">
@@ -153,7 +150,8 @@ const scope = computed(() => {
             </tr>
             <tr v-for="(row, i) in result.rows" :key="i" class="border-t">
               <td v-for="(c, j) in result.columns" :key="c.name" class="px-2 py-1.5" :class="measureNames.has(c.name) ? 'tabular text-right' : ''">
-                {{ cell(row[j] ?? null, c.type) }}
+                <DateText v-if="c.type === 'Date' && typeof row[j] === 'string'" :value="row[j] as string" />
+                <template v-else>{{ cell(row[j] ?? null, c.type) }}</template>
               </td>
             </tr>
           </tbody>
@@ -165,7 +163,7 @@ const scope = computed(() => {
       {{ formatFull(result.rows.length) }} of {{ formatFull(result.total) }} {{ result.total === 1 ? 'group' : 'groups' }}<template v-if="config.display === 'bar' && !bars">
         - drawn as a table: a bar chart needs exactly one group column and a count</template>.
       Counts are exact. {{ formatFull(result.rowsRead) }} rows read in {{ formatFull(result.elapsedMs) }} ms ({{ result.plan.verdict.toLowerCase() }}).
-      <template v-if="dataThrough">Data through {{ formatDate(dataThrough) }}.</template>
+      <template v-if="dataThrough">Data through <DateText :value="dataThrough" />.</template>
     </p>
   </div>
 </template>

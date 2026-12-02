@@ -2,10 +2,11 @@
 import { computed, ref, useId } from 'vue'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
+import DateText from '@/design-system/DateText.vue'
 import DeviceImage from './DeviceImage.vue'
 import { apiUrl } from '@/api/client'
 import type { CandidateWarning, DeviceImageCandidate } from '@/api/deviceImageCandidates'
-import { formatBytes, formatDateTime, formatFull } from '@/lib/format'
+import { formatBytes, formatFull } from '@/lib/format'
 
 /**
  * One proposed image, with everything needed to decide it without leaving the card.
@@ -367,7 +368,7 @@ function onToggle(event: Event) {
         </div>
         <div class="flex gap-1.5">
           <dt class="shrink-0">Proposed:</dt>
-          <dd class="text-[var(--c-text-secondary)]">{{ formatDateTime(candidate.createdAt) }}</dd>
+          <dd class="text-[var(--c-text-secondary)]"><DateText :value="candidate.createdAt" as="datetime" /></dd>
         </div>
       </dl>
     </details>

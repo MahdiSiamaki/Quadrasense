@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { ApiError, saveFile } from '@/api/client'
-import { RULE_TITLES, useRiskExport, useRiskList, type RiskColumn, type RiskListRequest, type RiskRow } from '@/api/risk'
+import { RULE_TITLES, useRiskExport, useRiskList, type RiskColumn, type RiskListRequest } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
+import DateText from '@/design-system/DateText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import RiskLevelBadge from '@/features/risk/RiskLevelBadge.vue'
+import RiskMeasure from '@/features/risk/RiskMeasure.vue'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import type { RiskListConfig } from './config'
 import EntityDialog from './EntityDialog.vue'
 import RiskNotice from './RiskNotice.vue'
@@ -81,15 +83,6 @@ const error = computed(() => {
 
 /** The first three measures: a card is narrower than the risk page, and the reason carries the rest. */
 const columns = computed<RiskColumn[]>(() => (result.value?.columns ?? []).slice(0, 3))
-
-function cell(row: RiskRow, column: RiskColumn): string {
-  const value = row.values[column.name]
-  if (value === null || value === undefined) return '—'
-  if (Array.isArray(value)) return value.join(' ')
-  if (column.type === 'Number' && typeof value === 'number') return formatFull(value)
-  if (column.type === 'Date' && typeof value === 'string') return formatDate(value)
-  return String(value)
-}
 
 const kindLabel = computed(() => ({ msisdn: 'Number (MSISDN)', imsi: 'SIM (IMSI)', imei: 'IMEI' })[result.value?.kind ?? 'imsi'])
 const opened = ref<string | null>(null)
@@ -189,7 +182,7 @@ const settingsLine = computed(() => {
                   <span v-else class="font-mono tabular" :title="row.drillable ? undefined : 'Masked: opening it needs identifier.reveal'">{{ row.key }}</span>
                 </td>
                 <td v-for="c in columns" :key="c.name" class="px-2 py-1.5 whitespace-nowrap" :class="c.type === 'Number' ? 'tabular text-right' : ''">
-                  {{ cell(row, c) }}
+                  <RiskMeasure :value="row.values[c.name]" :type="c.type" />
                 </td>
                 <td class="px-2 py-1.5 text-[var(--c-text-secondary)]">
                   <p class="line-clamp-2" :title="row.reasons.map((r) => r.text).join('\n')">{{ row.reasons[0]?.text }}</p>
@@ -210,7 +203,7 @@ const settingsLine = computed(() => {
       <p v-if="result" class="text-2xs text-[var(--c-text-muted)]">
         {{ formatFull(result.total) }} listed<template v-if="result.total > result.reachable">, the first {{ formatFull(result.reachable) }} reachable</template>.
         Threshold: more than {{ formatFull(result.threshold) }}<template v-if="result.tacsThreshold !== null"> and {{ formatFull(result.tacsThreshold) }} TACs</template><template v-if="result.overridden"> (for this widget only)</template>.
-        Rules {{ result.ruleSetVersion }}, as of {{ formatDate(result.asOf) }}.<template v-if="result.masked"> Identifiers are masked.</template>
+        Rules {{ result.ruleSetVersion }}, as of <DateText :value="result.asOf" />.<template v-if="result.masked"> Identifiers are masked.</template>
         Observed, not proven.
       </p>
     </AsyncBoundary>

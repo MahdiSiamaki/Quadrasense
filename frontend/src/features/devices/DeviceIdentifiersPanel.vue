@@ -2,10 +2,11 @@
 import { computed, ref, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
+import DateText from '@/design-system/DateText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import { useDeviceIdentifiers } from '@/api/devices'
 import { ApiError } from '@/api/client'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import DerivedIccid from '@/features/lookup/DerivedIccid.vue'
 
 /**
@@ -182,7 +183,7 @@ const problem = computed(() => {
                 class="tabular px-2 py-1.5 text-right text-xs text-[var(--c-text-muted)]"
                 :title="row.lastChangeDate ? undefined : 'No daily file has ever named this binding.'"
               >
-                {{ row.lastChangeDate ? formatDate(row.lastChangeDate) : 'dump only' }}
+                <DateText :value="row.lastChangeDate" empty="dump only" />
               </td>
             </tr>
           </tbody>

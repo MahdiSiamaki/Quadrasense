@@ -5,17 +5,20 @@ import { useEsim, useIot, usePlanningStatus, useSunset, type PlanningClass, type
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
+import DateText from '@/design-system/DateText.vue'
 import SegmentedControl, { tabId } from '@/design-system/SegmentedControl.vue'
 import TextField from '@/design-system/TextField.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
-import { formatDate, formatDateTime, formatFull, formatPercent, formatSequence } from '@/lib/format'
+import { formatFull, formatPercent, formatSequenceBoth } from '@/lib/format'
 import CampaignRequestDialog from './CampaignRequestDialog.vue'
 import PlanningBandsView from './PlanningBandsView.vue'
 import PlanningLifecycleView from './PlanningLifecycleView.vue'
 import PlanningBreakdown from './PlanningBreakdown.vue'
 import PlanningNtnView from './PlanningNtnView.vue'
 import PlanningNumbers from './PlanningNumbers.vue'
+import DeliveryText from './DeliveryText.vue'
 import PlanningTrendChart from './PlanningTrendChart.vue'
+import { trendPoint, type TrendPoint } from './trend'
 
 /**
  * Network and product planning: what the devices on the network can do, counted by the numbers that
@@ -93,20 +96,19 @@ function series(classes: PlanningClass[] | undefined, colors: Record<string, str
 }
 
 function trendPoints(points: PlanningTrendPoint[] | undefined) {
-  const byRun = new Map<string, { label: string; values: Record<string, number> }>()
+  const byRun = new Map<number, TrendPoint>()
   for (const p of points ?? []) {
-    const label = formatSequence(p.asOfSequence, p.asOfDate)
-    const entry = byRun.get(label) ?? { label, values: {} }
+    const entry = byRun.get(p.asOfSequence) ?? trendPoint(p.asOfSequence, p.asOfDate)
     entry.values[p.class] = (entry.values[p.class] ?? 0) + p.numbers
-    byRun.set(label, entry)
+    byRun.set(p.asOfSequence, entry)
   }
   return [...byRun.values()]
 }
 
 function modelPoints(points: PlanningModelTrendPoint[] | undefined) {
-  const bySeq = new Map<number, { label: string; values: Record<string, number> }>()
+  const bySeq = new Map<number, TrendPoint>()
   for (const p of points ?? []) {
-    const entry = bySeq.get(p.sequence) ?? { label: formatSequence(p.sequence, p.date), values: {} }
+    const entry = bySeq.get(p.sequence) ?? trendPoint(p.sequence, p.date)
     entry.values[p.class] = (entry.values[p.class] ?? 0) + p.bindings
     bySeq.set(p.sequence, entry)
   }
@@ -179,7 +181,7 @@ const requestLabel = computed(() => {
           <template v-if="!data.deployed">The planning tables are not installed yet (analytics migrations 029 and 030).</template>
           <template v-else-if="data.running">
             The first planning run is being built for delivery
-            {{ formatSequence(data.running.asOfSequence, data.running.asOfDate) }}:
+            <DeliveryText :sequence="data.running.asOfSequence" :date="data.running.asOfDate" />:
             {{ data.running.chunksDone }} of {{ data.running.chunksTotal }} parts written. The import worker builds it while idle.
           </template>
           <template v-else>No planning run is published yet. The import worker builds one while it is idle.</template>
@@ -203,7 +205,7 @@ const requestLabel = computed(() => {
                 @change="runId = Number(($event.target as HTMLSelectElement).value)"
               >
                 <option v-for="r in runs" :key="r.runId" :value="r.runId">
-                  {{ formatSequence(r.asOfSequence, r.asOfDate) }}{{ r.hasNumbers ? '' : ' (figures only)' }}
+                  {{ formatSequenceBoth(r.asOfSequence, r.asOfDate) }}{{ r.hasNumbers ? '' : ' (figures only)' }}
                 </option>
               </select>
             </label>
@@ -531,8 +533,8 @@ const requestLabel = computed(() => {
               <li>Every share is of the numbers holding a handset at this delivery: {{ formatFull(sunset.data.value?.totalNumbers ?? esim.data.value?.totalNumbers ?? 0) }}.</li>
               <li>A number's class is decided by all its active handsets at once. One handset with LTE or 5G makes it ready.</li>
               <li>Handsets are distinct IMEIs counted with HyperLogLog (~0.5% error), so they are marked as estimated.</li>
-              <li>Published {{ formatDateTime(run.publishedAt) }}, for delivery {{ formatSequence(run.asOfSequence, run.asOfDate) }}<template v-if="run.asOfDate">
-                ({{ formatDate(run.asOfDate) }})</template>.</li>
+              <li>Published <DateText :value="run.publishedAt" as="datetime" />, for delivery <DeliveryText :sequence="run.asOfSequence" :date="run.asOfDate" /><template v-if="run.asOfDate">
+                (<DateText :value="run.asOfDate" />)</template>.</li>
             </ul>
           </details>
         </template>

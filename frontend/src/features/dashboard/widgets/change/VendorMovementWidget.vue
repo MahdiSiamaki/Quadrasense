@@ -2,12 +2,13 @@
 import { computed, inject } from 'vue'
 import { useVendorMovement, type VendorRanking } from '@/api/dashboard'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import VendorMovementChart from '@/design-system/VendorMovementChart.vue'
 import { resolveRange } from '@/features/dashboard/composables/lens'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import { DASHBOARD_CONTEXT, type WidgetViewProps } from '@/features/dashboard/types/widget'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import type { VendorMovementConfig } from './config'
 import { useKept } from '../overview/shared/useKept'
 
@@ -52,17 +53,6 @@ const { value: data, loading, updating } = useKept(movement)
 
 /** Normalising share or growth is meaningless - both are already relative. */
 const normalised = computed(() => config.value.rank === 'movement' && config.value.normalised)
-
-const windowLabel = computed(() => {
-  const d = data.value
-  if (!d) return ''
-  if (!d.from && !d.to) {
-    return d.earliestAvailable && d.latestAvailable
-      ? `all of ${formatDate(d.earliestAvailable)} – ${formatDate(d.latestAvailable)}`
-      : 'all available days'
-  }
-  return `${d.from ? formatDate(d.from) : '…'} – ${d.to ? formatDate(d.to) : '…'}`
-})
 
 function signed(value: number | null, digits = 0, suffix = ''): string {
   if (value === null) return '—'
@@ -152,7 +142,11 @@ function signed(value: number | null, digits = 0, suffix = ''): string {
         binding is one number + SIM + handset, so a subscriber with two handsets counts twice.
       </p>
       <p v-else>
-        Net events over {{ windowLabel }}.
+        Net events over
+        <DateText v-if="data.from && data.to" :value="data.from" :to="data.to" />
+        <template v-else-if="data.from || data.to"><DateText :value="data.from" empty="…" /> – <DateText :value="data.to" empty="…" /></template>
+        <template v-else-if="data.earliestAvailable && data.latestAvailable">all of <DateText :value="data.earliestAvailable" :to="data.latestAvailable" /></template>
+        <template v-else>all available days</template>.
         <template v-if="normalised">
           Shown as a percentage of each vendor's own population, so a small vendor with a big swing is comparable to a
           large one.

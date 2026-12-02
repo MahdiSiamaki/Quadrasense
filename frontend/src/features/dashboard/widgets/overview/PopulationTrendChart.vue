@@ -4,7 +4,7 @@ import * as echarts from 'echarts/core'
 import { LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent, MarkAreaComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
-import { formatCompact, formatDate, formatFull, formatMonth } from '@/lib/format'
+import { axisDay, formatCompact, formatDateBoth, formatFull, formatMonth, plainDay } from '@/lib/format'
 import { useChartRevision } from '@/lib/appearance'
 import { edgeDateLabels } from '@/lib/chart-axis'
 import { reportInitOptions, useReportMode } from '@/lib/report-mode'
@@ -61,13 +61,13 @@ const report = useReportMode()
 const cssVar = chartColor
 
 function axisLabel(key: string): string {
-  return props.grain === 'month' ? formatMonth(key) : key
+  return props.grain === 'month' ? formatMonth(key) : axisDay(key, report !== null)
 }
 
 function heading(bucket: TrendBucket): string {
   if (props.grain === 'month') return formatMonth(bucket.key)
-  if (props.grain === 'week') return `Week of ${formatDate(bucket.key)}`
-  return bucket.key
+  if (props.grain === 'week') return `Week of ${formatDateBoth(bucket.key)}`
+  return plainDay(bucket.key)
 }
 
 function flaggedLine(bucket: TrendBucket): string {
@@ -113,7 +113,7 @@ function render() {
           const lines = [`<strong>${heading(bucket)}</strong>`, `active bindings &nbsp; ${formatFull(bucket.value)}`]
           if (props.grain !== 'day') {
             lines.push(
-              `as of ${bucket.lastDelivered}, the last of ${formatFull(bucket.delivered)} delivered ${bucket.delivered === 1 ? 'day' : 'days'}`,
+              `as of ${plainDay(bucket.lastDelivered)}, the last of ${formatFull(bucket.delivered)} delivered ${bucket.delivered === 1 ? 'day' : 'days'}`,
             )
           }
           return lines.join('<br/>') + flaggedLine(bucket)

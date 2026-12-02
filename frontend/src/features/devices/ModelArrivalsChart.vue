@@ -6,7 +6,7 @@ import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/compon
 import { CanvasRenderer } from 'echarts/renderers'
 import type { ModelArrivals } from '@/api/modelArrivals'
 import { chartColor } from '@/lib/chart-colors'
-import { formatCompact, formatDate, formatFull, formatMonth } from '@/lib/format'
+import { formatCompact, formatDate, formatDateBoth, formatFull, formatMonth, gregorianOf } from '@/lib/format'
 import { useChartRevision } from '@/lib/appearance'
 import { reportInitOptions, useReportMode } from '@/lib/report-mode'
 import { setThemedOption } from '@/lib/chart-theme'
@@ -27,8 +27,17 @@ const revision = useChartRevision()
 // In an export the canvas is drawn at the export's pixel ratio, not the screen's (lib/report-mode).
 const report = useReportMode()
 
+/** Under a bar: a week by its first day, with the Gregorian date below it in a Persian export, which nobody can hover. */
 function label(iso: string): string {
-  return props.data.grain === 'month' ? formatMonth(iso) : formatDate(iso)
+  if (props.data.grain === 'month') return formatMonth(iso)
+  const gregorian = report ? gregorianOf(iso) : ''
+  return gregorian ? `${formatDate(iso)}
+${gregorian}` : formatDate(iso)
+}
+
+/** The tooltip's heading: a week by its first day, in Persian in both calendars. */
+function heading(iso: string): string {
+  return props.data.grain === 'month' ? formatMonth(iso) : formatDateBoth(iso)
 }
 
 function render() {
@@ -54,7 +63,7 @@ function render() {
           const p = periods[params[0]?.dataIndex ?? 0]
           if (!p) return ''
           return [
-            `<strong>${label(p.periodStart)}</strong>`,
+            `<strong>${heading(p.periodStart)}</strong>`,
             `known to GSMA &nbsp; ${formatFull(p.knownModels)}`,
             `TAC not in GSMA &nbsp; ${formatFull(p.models - p.knownModels)}`,
           ].join('<br/>')

@@ -2,8 +2,9 @@
 import { computed, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
+import DateText from '@/design-system/DateText.vue'
 import { useTacVersions, useActivateTacVersion, type TacVersion } from './useTacVersions'
-import { formatDate, formatDateTime, formatFull, formatRelative } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import { ApiError } from '@/api/client'
 
 /**
@@ -100,12 +101,10 @@ const tone: Record<string, string> = {
             </div>
             <p class="mt-0.5 text-xs text-[var(--c-text-muted)]">
               {{ formatFull(version.rowCount ?? 0) }} TACs
-              <template v-if="version.datasetDate"> · dated {{ formatDate(version.datasetDate) }}</template>
+              <template v-if="version.datasetDate"> · dated <DateText :value="version.datasetDate" /></template>
               <template v-if="version.activatedAt">
                 · activated
-                <span :title="formatDateTime(version.activatedAt)">
-                  {{ formatRelative(version.activatedAt) }}
-                </span>
+                <DateText :value="version.activatedAt" as="relative" />
                 <template v-if="version.activatedBy"> by {{ version.activatedBy }}</template>
               </template>
             </p>

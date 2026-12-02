@@ -3,14 +3,15 @@ import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useKpiSummary } from '@/api/dashboard'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
+import DayRuns from '@/design-system/DayRuns.vue'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
 import { useFreshness, useWorkerHealth } from '@/features/imports/useImportQueries'
 import { useTacVersions } from '@/features/imports/useTacVersions'
-import { formatDate, formatDateTime, formatRelative } from '@/lib/format'
+import { dayRuns } from '@/lib/calendar'
 import type { FreshnessConfig } from './config'
-import { summariseMissing } from './missingRuns'
 
 /**
  * How current the dashboard's data is - the old page's top card, unchanged in what it says.
@@ -68,9 +69,9 @@ const lagTone = computed(() => {
 
 const RUNS_SHOWN = 4
 const showAllRuns = ref(false)
-const missing = computed(() => summariseMissing(sqm.value?.missingBusinessDates ?? []))
-const visibleRuns = computed(() => (showAllRuns.value ? missing.value?.labels : missing.value?.labels.slice(0, RUNS_SHOWN)) ?? [])
-const hiddenRuns = computed(() => Math.max(0, (missing.value?.labels.length ?? 0) - RUNS_SHOWN))
+/** Distinct missing days: the source's list may name one twice. */
+const missing = computed(() => [...new Set(sqm.value?.missingBusinessDates ?? [])])
+const hiddenRuns = computed(() => Math.max(0, dayRuns(missing.value).length - RUNS_SHOWN))
 const link = computed(() => props.mode === 'view')
 </script>
 
@@ -87,28 +88,28 @@ const link = computed(() => props.mode === 'view')
     <dl class="grid h-full content-start gap-x-8 gap-y-4 overflow-auto sm:grid-cols-2 lg:grid-cols-4">
       <div>
         <dt class="text-xs text-[var(--c-text-muted)]">Data through</dt>
-        <dd class="tabular mt-1 text-lg font-semibold tracking-tight">{{ formatDate(sqm?.latestBusinessDate ?? null) }}</dd>
+        <dd class="tabular mt-1 text-lg font-semibold tracking-tight"><DateText :value="sqm?.latestBusinessDate" /></dd>
         <dd class="mt-0.5 text-xs" :style="{ color: lagTone }">
           <template v-if="sqm?.daysBehind !== null && sqm?.daysBehind !== undefined">{{ sqm.daysBehind }} days behind today</template>
           <template v-else>no successful import yet</template>
         </dd>
         <dd v-if="martBehind" class="mt-1 text-xs text-[var(--c-warning-text)]" title="The marts are being rebuilt. Figures are from the last complete delivery.">
-          figures are from {{ martBehind.served ? formatDate(martBehind.served) : 'the initial dump' }}
+          figures are from <DateText :value="martBehind.served" empty="the initial dump" />
         </dd>
         <dd v-if="sqm?.dashboardPendingSince" class="mt-1 text-xs text-[var(--c-warning-text)]">
           figures update once the queued files have landed
-          <span class="text-[var(--c-text-muted)]">(pending since {{ formatDateTime(sqm.dashboardPendingSince) }})</span>
+          <span class="text-[var(--c-text-muted)]">(pending since <DateText :value="sqm.dashboardPendingSince" as="datetime" />)</span>
         </dd>
       </div>
 
       <div>
         <dt class="text-xs text-[var(--c-text-muted)]">Days not delivered</dt>
-        <dd class="tabular mt-1 text-lg font-semibold tracking-tight" :style="{ color: missing ? 'var(--c-warning-text)' : 'var(--c-success-text)' }">
-          {{ missing?.count ?? 0 }}
+        <dd class="tabular mt-1 text-lg font-semibold tracking-tight" :style="{ color: missing.length ? 'var(--c-warning-text)' : 'var(--c-success-text)' }">
+          {{ missing.length }}
         </dd>
         <dd class="mt-0.5 text-xs text-[var(--c-text-secondary)]">
-          <template v-if="missing">
-            {{ visibleRuns.join(', ') }}<template v-if="missing.year">, {{ missing.year }}</template><template v-if="hiddenRuns && !showAllRuns">
+          <template v-if="missing.length">
+            <DayRuns :days="missing" :limit="showAllRuns ? undefined : RUNS_SHOWN" /><template v-if="hiddenRuns && !showAllRuns">
               and
               <button type="button" class="font-medium text-[var(--c-accent)] hover:underline" @click="showAllRuns = true">
                 {{ hiddenRuns }} more {{ hiddenRuns === 1 ? 'period' : 'periods' }}
@@ -128,7 +129,7 @@ const link = computed(() => props.mode === 'view')
             </component>
           </template>
           <template v-else-if="activeTac?.activatedAt">
-            activated <span :title="formatDateTime(activeTac.activatedAt)">{{ formatRelative(activeTac.activatedAt) }}</span>
+            activated <DateText :value="activeTac.activatedAt" as="relative" />
           </template>
           <template v-else>GSMA manufacturer and model mapping.</template>
         </dd>

@@ -2,10 +2,11 @@
 import { computed } from 'vue'
 import { CHECK_LABELS, RULE_TITLES, useRiskOverview } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import { useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
-import { formatDate, formatFull, formatPercent } from '@/lib/format'
+import { formatFull, formatPercent } from '@/lib/format'
 import type { EvidenceQualityConfig } from './config'
 import RiskNotice from './RiskNotice.vue'
 import { useRiskSource } from './shared'
@@ -51,7 +52,7 @@ const rows = computed(() => {
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
     <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
       Over the threshold on clean evidence, against over it only through feed defects<template v-if="data">, as of
-      {{ formatDate(data.asOf) }}</template>.
+      <DateText :value="data.asOf" /></template>.
     </p>
     <RiskNotice :status="status.data.value" />
     <AsyncBoundary

@@ -3,11 +3,12 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { networkAgeText, useModelArrivalStatus, useNewModels } from '@/api/modelArrivals'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import { resolveRange } from '@/features/dashboard/composables/lens'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import type { NewModelsConfig } from './config'
 import { useKept } from '../overview/shared/useKept'
 
@@ -108,7 +109,7 @@ const caption = computed(() => {
                     <template v-if="m.brand">{{ m.brand }} · </template><span class="tabular font-mono">{{ m.tac }}</span>
                   </span>
                 </td>
-                <td class="tabular px-2 py-1.5 whitespace-nowrap">{{ formatDate(m.firstSeen) }}</td>
+                <td class="tabular px-2 py-1.5 whitespace-nowrap"><DateText :value="m.firstSeen" /></td>
                 <td class="tabular px-2 py-1.5 text-right whitespace-nowrap">{{ networkAgeText(m.networkAgeDays, false) }}</td>
                 <td class="tabular px-2 py-1.5 text-right">{{ m.handsets === null ? '—' : formatFull(m.handsets) }}</td>
               </tr>
@@ -118,7 +119,7 @@ const caption = computed(() => {
         <p class="shrink-0 text-2xs text-[var(--c-text-muted)]">
           <template v-if="result.total > result.rows.length">Top {{ result.rows.length }} of </template>
           {{ formatFull(result.total) }} {{ result.total === 1 ? 'model' : 'models' }} first seen between
-          {{ formatDate(result.from) }} and {{ formatDate(result.to) }}.
+          <DateText :value="result.from" /> and <DateText :value="result.to" />.
           <RouterLink v-if="mode === 'view'" to="/devices/new-models" class="text-[var(--c-accent)] hover:underline">
             All new models →
           </RouterLink>

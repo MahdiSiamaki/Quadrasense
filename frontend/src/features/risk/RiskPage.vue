@@ -4,11 +4,12 @@ import { CHECK_LABELS, RULE_TITLES, useRiskDaily, useRiskOverview, useRiskStatus
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import SplitView from '@/design-system/SplitView.vue'
 import Card from '@/design-system/Card.vue'
+import DateText from '@/design-system/DateText.vue'
 import SegmentedControl, { tabId } from '@/design-system/SegmentedControl.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import EntityPanel from '@/features/explorer/EntityPanel.vue'
 import TimelineView from '@/features/timeline/TimelineView.vue'
-import { formatDate, formatDateTime, formatFull } from '@/lib/format'
+import { formatDateTimeBoth, formatFull } from '@/lib/format'
 import ColumnHeading from './ColumnHeading.vue'
 import RiskLevelBadge from './RiskLevelBadge.vue'
 import RiskListView from './RiskListView.vue'
@@ -96,19 +97,19 @@ function drill(identifier: string) {
 
       <div v-if="data" class="flex flex-wrap gap-2 text-xs text-[var(--c-text-secondary)]">
         <span v-if="data.dataThrough" class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1">
-          Data through {{ formatDate(data.dataThrough) }}
+          <span>Data through <DateText :value="data.dataThrough" /></span>
         </span>
         <span
           v-if="data.run"
           class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1"
-          :title="`Published ${formatDateTime(data.run.publishedAt)}`"
+          :title="`Published ${formatDateTimeBoth(data.run.publishedAt)}`"
         >
           <span
             class="size-1.5 rounded-full"
             :class="data.run.stale ? 'bg-[var(--c-warning)]' : 'bg-[var(--c-success)]'"
             aria-hidden="true"
           />
-          Risk as of {{ formatDate(data.run.asOf) }}
+          <span>Risk as of <DateText :value="data.run.asOf" /></span>
         </span>
         <span class="tabular inline-flex items-center rounded-full border px-2.5 py-1" title="The rule set's version, quoted in every reason">
           Rules {{ data.ruleSetVersion }}
@@ -136,7 +137,7 @@ function drill(identifier: string) {
           class="rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] px-4 py-3 text-sm text-[var(--c-text)]"
           role="status"
         >
-          {{ data.run.stale }} Until then, everything here is as of {{ formatDate(data.run.asOf) }}.
+          {{ data.run.stale }} Until then, everything here is as of <DateText :value="data.run.asOf" />.
         </p>
 
         <SegmentedControl
@@ -228,7 +229,7 @@ function drill(identifier: string) {
                       </td>
                       <td class="tabular px-3 py-2 whitespace-nowrap">
                         <template v-if="r.windowFrom">
-                          {{ r.windowDays }} days, {{ formatDate(r.windowFrom) }} – {{ formatDate(r.windowTo) }}<br />
+                          {{ r.windowDays }} days, <DateText :value="r.windowFrom" :to="r.windowTo" /><br />
                           <span class="text-2xs text-[var(--c-text-muted)]">{{ r.daysWithData }} of {{ r.windowDays }} days have data</span>
                         </template>
                         <template v-else>All time</template>

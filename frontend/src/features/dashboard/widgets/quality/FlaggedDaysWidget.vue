@@ -3,12 +3,13 @@ import { computed, inject } from 'vue'
 import { RouterLink } from 'vue-router'
 import { CHECK_LABELS, useFeedQuality } from '@/api/quality'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import { resolveRange } from '@/features/dashboard/composables/lens'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import { DASHBOARD_CONTEXT, type WidgetViewProps } from '@/features/dashboard/types/widget'
 import { useFreshness } from '@/features/imports/useImportQueries'
-import { formatDate, formatFull, formatPercent } from '@/lib/format'
+import { formatFull, formatPercent } from '@/lib/format'
 import type { FlaggedDaysConfig } from './config'
 import { datesInWindow, lastDate } from '../overview/shared/series'
 import { useKept } from '../overview/shared/useKept'
@@ -91,7 +92,7 @@ const failed = computed(() => (wantFlagged.value && feed.isError.value ? feed : 
     >
       <ul class="min-h-0 flex-1 divide-y overflow-auto text-xs">
         <li v-for="e in shown" :key="`${e.kind}:${e.date}`" class="flex gap-3 py-1.5">
-          <span class="tabular w-24 shrink-0 whitespace-nowrap">{{ formatDate(e.date) }}</span>
+          <span class="tabular w-28 shrink-0"><DateText :value="e.date" /></span>
           <span class="min-w-0 flex-1">
             <span
               class="mr-1.5 inline-flex rounded-full px-1.5 text-2xs font-medium"

@@ -3,6 +3,8 @@ import { computed, inject } from 'vue'
 import { useDailyChanges } from '@/api/dashboard'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import ChangeTimeSeries from '@/design-system/ChangeTimeSeries.vue'
+import DateText from '@/design-system/DateText.vue'
+import DayRuns from '@/design-system/DayRuns.vue'
 import { resolveRange } from '@/features/dashboard/composables/lens'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
@@ -59,26 +61,24 @@ const flaggedShown = computed(() => shown.value.filter((r) => feed.flagged.value
 const drawsTotal = computed(() => config.value.series.includes('cumulative'))
 const drawsFlow = computed(() => config.value.series.some((s) => s !== 'cumulative'))
 
-/**
- * One string, not template fragments: the template compiler drops the space that opened each
- * fragment, which printed "2026-10-06.Bars are the day's flow".
- */
-const caption = computed(() => {
-  const c = coverage.value
-  const span = c ? `${formatFull(c.days)} ${c.days === 1 ? 'day' : 'days'}, ${c.from} to ${c.to}.` : ''
-  const reading =
-    drawsFlow.value && drawsTotal.value
-      ? `${config.value.chart === 'bar' ? 'Bars are' : 'The thin lines are'} the day's flow; the line is the running total.`
-      : drawsTotal.value
-        ? 'The running total of active bindings.'
-        : "The day's flow of bindings."
-  return [span, reading].filter(Boolean).join(' ')
-})
+const reading = computed(() =>
+  drawsFlow.value && drawsTotal.value
+    ? `${config.value.chart === 'bar' ? 'Bars are' : 'The thin lines are'} the day's flow; the line is the running total.`
+    : drawsTotal.value
+      ? 'The running total of active bindings.'
+      : "The day's flow of bindings.",
+)
 </script>
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
-    <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">{{ caption }}</p>
+    <!--
+      The space after the dates' full stop is inside the first fragment: one that opens with a space loses it, which
+      printed "2026-10-06.Bars are the day's flow".
+    -->
+    <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
+      <template v-if="coverage">{{ formatFull(coverage.days) }} {{ coverage.days === 1 ? 'day' : 'days' }}, <DateText :value="coverage.from" :to="coverage.to" />. </template>{{ reading }}
+    </p>
 
     <AsyncBoundary
       class="min-h-0 flex-1"
@@ -107,7 +107,7 @@ const caption = computed(() => {
       <p v-if="missing !== null">
         <template v-if="missing.length">
           <strong>{{ formatFull(missing.length) }} {{ missing.length === 1 ? 'day is' : 'days are' }} missing</strong>
-          from the source and appear as gaps rather than interpolated points: {{ missing.join(', ') }}.
+          from the source and appear as gaps rather than interpolated points: <DayRuns :days="missing" />.
         </template>
         <template v-else>Every expected day in this range was delivered and imported.</template>
       </p>

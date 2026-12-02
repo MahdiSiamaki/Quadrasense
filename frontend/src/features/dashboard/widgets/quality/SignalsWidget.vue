@@ -3,10 +3,11 @@ import { computed } from 'vue'
 import { useQualitySignals, type QualityGroup, type QualitySignal } from '@/api/quality'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import BarChart from '@/design-system/BarChart.vue'
+import DateText from '@/design-system/DateText.vue'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
-import { formatDate, formatFull, formatPercent } from '@/lib/format'
+import { formatFull, formatPercent } from '@/lib/format'
 import type { SignalsConfig } from './config'
 import { useKept } from '../overview/shared/useKept'
 
@@ -52,7 +53,7 @@ const bars = computed(() =>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
     <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
       Facts about the feed and its identifiers, counted with each measures run<template v-if="data?.available && data.asOf">
-        - data through {{ formatDate(data.asOf) }}</template>. Nothing here is evidence about a subscriber.
+        - data through <DateText :value="data.asOf" /></template>. Nothing here is evidence about a subscriber.
     </p>
     <AsyncBoundary
       :class="config.display === 'bar' ? 'shrink-0' : 'min-h-0 flex-1'"

@@ -5,8 +5,8 @@
  * changes as a copy of their own, or go back to editing.
  */
 import Button from '@/design-system/Button.vue'
+import DateText from '@/design-system/DateText.vue'
 import Modal from '@/design-system/Modal.vue'
-import { formatDateTime } from '@/lib/format'
 
 defineProps<{
   open: boolean
@@ -24,7 +24,7 @@ const emit = defineEmits<{ close: []; reload: []; copy: [] }>()
       <p>
         <template v-if="updatedBy">{{ updatedBy }} saved it</template>
         <template v-else>It was saved</template>
-        <template v-if="updatedAt"> at {{ formatDateTime(updatedAt) }}</template>
+        <template v-if="updatedAt"> at <DateText :value="updatedAt" as="datetime" /></template>
         - after you started. Your changes have not been saved, and nothing was overwritten.
       </p>
       <ul class="list-disc space-y-1 pl-5 text-xs text-[var(--c-text-secondary)]">

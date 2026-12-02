@@ -2,11 +2,12 @@
 import { computed, inject } from 'vue'
 import { useDailyChanges, useDailyChurn } from '@/api/dashboard'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import { resolveRange } from '@/features/dashboard/composables/lens'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import { DASHBOARD_CONTEXT, type WidgetViewProps } from '@/features/dashboard/types/widget'
-import { formatDate, formatFull, formatSignedDecimal } from '@/lib/format'
+import { formatFull, formatSignedDecimal } from '@/lib/format'
 import type { ComparisonMetric, PeriodComparisonConfig } from './config'
 import { comparePeriods, usesChurn } from './periodComparison'
 import { lastDate } from '../overview/shared/series'
@@ -81,9 +82,8 @@ function figure(value: number | null): string {
   return average.value ? formatSignedDecimal(value, 1).replace(/^\+/, '') : formatFull(value)
 }
 
-function period(p: { from: string; to: string; deliveredDays: number; calendarDays: number }): string {
-  const days = p.deliveredDays === p.calendarDays ? `${p.calendarDays} days` : `${p.deliveredDays} of ${p.calendarDays} days delivered`
-  return `${formatDate(p.from)} – ${formatDate(p.to)} · ${days}`
+function days(p: { deliveredDays: number; calendarDays: number }): string {
+  return p.deliveredDays === p.calendarDays ? `${p.calendarDays} days` : `${p.deliveredDays} of ${p.calendarDays} days delivered`
 }
 
 const valueLabel = computed(() => {
@@ -112,7 +112,7 @@ const valueLabel = computed(() => {
     >
       <div v-if="result" class="flex min-h-0 flex-1 flex-col gap-3 overflow-auto">
         <div>
-          <p class="text-2xs text-[var(--c-text-muted)]">{{ period(result.current) }}</p>
+          <p class="text-2xs text-[var(--c-text-muted)]"><DateText :value="result.current.from" :to="result.current.to" /> · {{ days(result.current) }}</p>
           <p class="tabular text-2xl font-semibold tracking-tight">{{ figure(result.current.value) }}</p>
           <p class="text-2xs text-[var(--c-text-muted)]">{{ metric.unit }}</p>
         </div>
@@ -123,7 +123,7 @@ const valueLabel = computed(() => {
           <dt class="text-[var(--c-text-muted)]">Baseline</dt>
           <dd class="tabular">
             {{ figure(result.baseline.value) }}
-            <span class="block text-2xs text-[var(--c-text-muted)]">{{ period(result.baseline) }}</span>
+            <span class="block text-2xs text-[var(--c-text-muted)]"><DateText :value="result.baseline.from" :to="result.baseline.to" /> · {{ days(result.baseline) }}</span>
           </dd>
           <template v-if="config.change !== 'percent'">
             <dt class="text-[var(--c-text-muted)]">Change</dt>

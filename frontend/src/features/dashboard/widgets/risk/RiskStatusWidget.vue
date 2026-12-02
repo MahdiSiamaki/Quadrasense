@@ -2,9 +2,10 @@
 import { computed } from 'vue'
 import { CHECK_LABELS, RULE_TITLES } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import RiskLevelBadge from '@/features/risk/RiskLevelBadge.vue'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
-import { formatDate, formatDateTime, formatFull } from '@/lib/format'
+import { formatDateTimeBoth, formatFull } from '@/lib/format'
 import type { RiskStatusConfig } from './config'
 import RiskNotice from './RiskNotice.vue'
 import { useRiskSource } from './shared'
@@ -33,18 +34,18 @@ const data = computed(() => status.data.value)
     >
       <template v-if="data">
         <div class="flex flex-wrap gap-2 text-xs text-[var(--c-text-secondary)]">
-          <span v-if="data.dataThrough" class="tabular inline-flex items-center rounded-full border px-2.5 py-1">
-            Data through {{ formatDate(data.dataThrough) }}
+          <span v-if="data.dataThrough" class="tabular inline-flex items-center rounded-full border px-2.5 py-1 whitespace-nowrap">
+            <span>Data through <DateText :value="data.dataThrough" /></span>
           </span>
           <span
             v-if="data.run"
-            class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1"
-            :title="`Published ${formatDateTime(data.run.publishedAt)}`"
+            class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 whitespace-nowrap"
+            :title="`Published ${formatDateTimeBoth(data.run.publishedAt)}`"
           >
             <span class="size-1.5 shrink-0 rounded-full" :class="data.run.stale ? 'bg-[var(--c-warning)]' : 'bg-[var(--c-success)]'" aria-hidden="true" />
-            Risk as of {{ formatDate(data.run.asOf) }}<template v-if="data.run.stale"> (stale)</template>
+            <span>Risk as of <DateText :value="data.run.asOf" /><template v-if="data.run.stale"> (stale)</template></span>
           </span>
-          <span class="tabular inline-flex items-center rounded-full border px-2.5 py-1" title="The rule set's version, quoted in every reason">
+          <span class="tabular inline-flex items-center rounded-full border px-2.5 py-1 whitespace-nowrap" title="The rule set's version, quoted in every reason">
             Rules {{ data.ruleSetVersion }}
           </span>
           <span v-if="!data.calibrated" class="inline-flex items-center rounded-full border px-2.5 py-1">
@@ -73,7 +74,7 @@ const data = computed(() => status.data.value)
                 </td>
                 <td class="tabular px-2 py-1.5 whitespace-nowrap">
                   <template v-if="r.windowFrom">
-                    {{ r.windowDays }} days to {{ formatDate(r.windowTo) }}
+                    {{ r.windowDays }} days to <DateText :value="r.windowTo" />
                     <span class="block text-2xs text-[var(--c-text-muted)]">{{ r.daysWithData }} of {{ r.windowDays }} with data</span>
                   </template>
                   <template v-else>All time</template>

@@ -5,6 +5,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Card from '@/design-system/Card.vue'
 import Modal from '@/design-system/Modal.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import ImportProgressPanel from './ImportProgressPanel.vue'
 import EventTimeline from '@/design-system/EventTimeline.vue'
@@ -17,13 +18,7 @@ import {
 } from './useImportQueries'
 import { isTerminal, isRunning } from '@/api/imports'
 import { ApiError } from '@/api/client'
-import {
-  formatBytes,
-  formatDate,
-  formatDateTime,
-  formatDuration,
-  formatFull,
-} from '@/lib/format'
+import { formatBytes, formatDuration, formatFull } from '@/lib/format'
 
 /**
  * One import, in full.
@@ -53,14 +48,6 @@ const samples = useQuarantineSamples(jobId, openRule)
 const summary = computed(() => detail.data.value?.summary)
 const typicals = useStageDurations(() => summary.value?.sourceCode)
 
-/** "SQM · Oct 3, 2026 · 337.0 MB". A file with no business day leaves the day out, not a dash. */
-const facts = computed(() => {
-  const s = summary.value
-  if (!s) return ''
-  return [s.sourceCode, s.businessDate ? formatDate(s.businessDate) : null, formatBytes(s.fileBytes)]
-    .filter(Boolean)
-    .join(' · ')
-})
 const running = computed(() => (summary.value ? !isTerminal(summary.value.status) : false))
 
 /*
@@ -145,9 +132,12 @@ function toggleRule(summaryId: number) {
                 In effect
               </span>
             </div>
-            <!-- wrap-anywhere: a user name has no length limit and must not widen a phone's page. -->
+            <!--
+              "SQM · Oct 3, 2026 · 337.0 MB": a file with no business day leaves the day out, not a dash.
+              wrap-anywhere: a user name has no length limit and must not widen a phone's page.
+            -->
             <p class="mt-1 text-sm wrap-anywhere text-[var(--c-text-secondary)]">
-              {{ facts }} · uploaded by {{ summary.createdBy }}
+              {{ summary.sourceCode }}<template v-if="summary.businessDate"> · <DateText :value="summary.businessDate" /></template> · {{ formatBytes(summary.fileBytes) }} · uploaded by {{ summary.createdBy }}
             </p>
           </div>
 
@@ -389,15 +379,15 @@ function toggleRule(summaryId: number) {
 
               <div>
                 <dt class="text-[var(--c-text-muted)]">Queued</dt>
-                <dd class="mt-0.5">{{ formatDateTime(summary.createdAt) }}</dd>
+                <dd class="mt-0.5"><DateText :value="summary.createdAt" as="datetime" /></dd>
               </div>
               <div v-if="summary.startedAt">
                 <dt class="text-[var(--c-text-muted)]">Started</dt>
-                <dd class="mt-0.5">{{ formatDateTime(summary.startedAt) }}</dd>
+                <dd class="mt-0.5"><DateText :value="summary.startedAt" as="datetime" /></dd>
               </div>
               <div v-if="summary.finishedAt">
                 <dt class="text-[var(--c-text-muted)]">Finished</dt>
-                <dd class="mt-0.5">{{ formatDateTime(summary.finishedAt) }}</dd>
+                <dd class="mt-0.5"><DateText :value="summary.finishedAt" as="datetime" /></dd>
               </div>
 
               <div

@@ -1,7 +1,7 @@
 import { computed, reactive } from 'vue'
 import { uploadImportFile, type UploadPreflight, type UploadResult } from '@/api/imports'
 import { ApiError } from '@/api/client'
-import { formatDate } from '@/lib/format'
+import { formatDateBoth } from '@/lib/format'
 import { createRateMeter, timeLeftMs, type RateMeter } from '@/lib/transfer-rate'
 
 /**
@@ -200,7 +200,7 @@ function dateNote(preflight: UploadPreflight): string | undefined {
 /** "dated Nov 9, 2026", and where that came from when it was not the file's own name. */
 function dated(date: string | null | undefined, from: string | null | undefined): string {
   if (!date) return ''
-  return ` · dated ${formatDate(date)}${from === 'archive' ? ', from the archive\'s name' : ''}`
+  return ` · dated ${formatDateBoth(date)}${from === 'archive' ? ', from the archive\'s name' : ''}`
 }
 
 function apply(item: UploadItem, result: UploadResult): void {

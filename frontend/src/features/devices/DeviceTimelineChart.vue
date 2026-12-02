@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatDate, formatFull } from '@/lib/format'
+import DateText from '@/design-system/DateText.vue'
+import { formatDateBoth, formatFull } from '@/lib/format'
 import type { DeviceTimelinePoint } from '@/api/devices'
 
 /**
@@ -73,7 +74,7 @@ const totals = computed(() => ({
         v-for="bar in bars"
         :key="bar.date"
         class="group relative flex min-w-0 flex-1 flex-col"
-        :title="`${formatDate(bar.date)}\n+${formatFull(bar.added)} added\n−${formatFull(bar.removed)} removed\nnet ${bar.net >= 0 ? '+' : ''}${formatFull(bar.net)}`"
+        :title="`${formatDateBoth(bar.date)}\n+${formatFull(bar.added)} added\n−${formatFull(bar.removed)} removed\nnet ${bar.net >= 0 ? '+' : ''}${formatFull(bar.net)}`"
       >
         <div class="flex flex-1 items-end">
           <div
@@ -92,9 +93,9 @@ const totals = computed(() => ({
     </div>
 
     <div class="tabular flex justify-between text-2xs text-[var(--c-text-muted)]">
-      <span>{{ formatDate(bars[0]!.date) }}</span>
+      <span><DateText :value="bars[0]!.date" /></span>
       <span>{{ bars.length }} day{{ bars.length === 1 ? '' : 's' }} with movement</span>
-      <span>{{ formatDate(bars[bars.length - 1]!.date) }}</span>
+      <span><DateText :value="bars[bars.length - 1]!.date" /></span>
     </div>
   </div>
 </template>

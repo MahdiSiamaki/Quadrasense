@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { TimelineEvent, TimelinePeriod } from '@/api/timeline'
-import { formatDate } from '@/lib/format'
+import DateText from '@/design-system/DateText.vue'
+import { formatDate, formatDateBoth, monthStarts } from '@/lib/format'
 
 /**
  * Bindings or groups as bars on one shared time axis.
@@ -49,23 +50,7 @@ const xEnd = (iso: string) => Math.min(100, Math.max(0, ((day(iso) + 1 - start.v
 const dumpWidth = computed(() => xEnd(props.dumpEnd))
 
 /** Month boundaries inside the axis, for the scale. Every one gets a tick; labels are chosen below. */
-const months = computed(() => {
-  const out: Array<{ left: number; label: string; january: boolean }> = []
-  const d = new Date(`${props.from}T00:00:00Z`)
-  d.setUTCDate(1)
-  d.setUTCMonth(d.getUTCMonth() + 1)
-  while (d.toISOString().slice(0, 10) <= props.to) {
-    const iso = d.toISOString().slice(0, 10)
-    const january = d.getUTCMonth() === 0
-    out.push({
-      left: x(iso),
-      label: d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }) + (january ? ` ${d.getUTCFullYear()}` : ''),
-      january,
-    })
-    d.setUTCMonth(d.getUTCMonth() + 1)
-  }
-  return out
-})
+const months = computed(() => monthStarts(props.from, props.to).map((m) => ({ ...m, left: x(m.date) })))
 
 /**
  * The axis's width in pixels, so labels are placed by what fits rather than by percentages.
@@ -99,14 +84,15 @@ function labelWidth(text: string): number {
   return text.length * 7 + 4
 }
 
-/** Labels drawn after the axis's end date, which always shows: Januaries first, then in order. */
+/** Labels drawn after the axis's end date, which always shows: each year's first month, then in order. */
 const LABEL_GAP = 8
+/** The end date as DateText writes it, to measure the room it takes. */
 const endLabel = computed(() => formatDate(props.to))
 const labels = computed(() => {
   const width = axisWidth.value
   if (width <= 0) return []
   const taken: Array<{ left: number; right: number }> = [{ left: width - labelWidth(endLabel.value), right: width }]
-  const ordered = [...months.value].sort((a, b) => Number(b.january) - Number(a.january) || a.left - b.left)
+  const ordered = [...months.value].sort((a, b) => Number(b.yearStart) - Number(a.yearStart) || a.left - b.left)
   const kept: typeof ordered = []
   for (const m of ordered) {
     const left = (m.left / 100) * width
@@ -130,7 +116,7 @@ interface Segment {
 function segments(row: ChartRow): Segment[] {
   return row.periods.flatMap((p) => {
     const endPct = p.end ? xEnd(p.end) : 100
-    const title = `${p.startsInDump ? 'In the initial dump' : formatDate(p.start)} → ${p.end ? formatDate(p.end) : 'not yet removed'}`
+    const title = `${p.startsInDump ? 'In the initial dump' : formatDateBoth(p.start)} → ${p.end ? formatDateBoth(p.end) : 'not yet removed'}`
     const left = x(p.start)
 
     // The part inside the dump window is pale: seen at some point in it, not throughout.
@@ -148,27 +134,28 @@ function marker(e: TimelineEvent) {
   return {
     left: x(e.date) + (xEnd(e.date) - x(e.date)) / 2,
     odd: e.effect !== 'applied',
-    title: `${formatDate(e.date)}: ${e.change}${e.effect === 'redundant' ? ' (already held)' : e.effect === 'orphan' ? ' (not held)' : ''}`,
+    title: `${formatDateBoth(e.date)}: ${e.change}${e.effect === 'redundant' ? ' (already held)' : e.effect === 'orphan' ? ' (not held)' : ''}`,
   }
 }
 
 function describe(row: ChartRow): string {
   if (row.periods.length === 0) return 'Never held by the feed.'
   return row.periods
-    .map((p) => `${p.startsInDump ? 'in the initial dump' : formatDate(p.start)} to ${p.end ? formatDate(p.end) : 'not yet removed'}`)
+    .map((p) => `${p.startsInDump ? 'in the initial dump' : formatDateBoth(p.start)} to ${p.end ? formatDateBoth(p.end) : 'not yet removed'}`)
     .join('; ')
 }
 </script>
 
 <template>
-  <div class="flex flex-col text-xs">
+  <!-- Left to right in Persian too, as every chart's time is: the axis's first day belongs beside its origin. -->
+  <div class="flex flex-col text-xs" dir="ltr">
     <!--
       The scale. The axis's first day sits in the label column, against the axis's origin; its
       last day at the right end; month labels between, on one baseline, only where they fit.
     -->
     <div class="flex">
       <div class="w-52 shrink-0 self-end pr-2 text-right text-2xs leading-5 whitespace-nowrap text-[var(--c-text-muted)]">
-        {{ formatDate(from) }}
+        <DateText :value="from" />
       </div>
       <div ref="scale" class="relative h-5 flex-1 border-b text-2xs text-[var(--c-text-muted)]" aria-hidden="true">
         <span
@@ -183,7 +170,7 @@ function describe(row: ChartRow): string {
           class="absolute top-0 pl-1 leading-4 whitespace-nowrap"
           :style="{ left: `${m.left}%` }"
         >{{ m.label }}</span>
-        <span class="absolute top-0 right-0 leading-4 whitespace-nowrap">{{ endLabel }}</span>
+        <DateText :value="to" class="absolute top-0 right-0 leading-4 whitespace-nowrap" />
       </div>
     </div>
 

@@ -7,6 +7,7 @@ import Modal from '@/design-system/Modal.vue'
 import TextField from '@/design-system/TextField.vue'
 import Toggle from '@/design-system/Toggle.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import {
   useDeleteRole,
   usePermissionCatalogue,
@@ -19,7 +20,6 @@ import {
 import { useSignInOptions } from '@/api/auth'
 import { useAuth, Permission } from '@/features/auth/useAuth'
 import { ApiError } from '@/api/client'
-import { formatDateTime } from '@/lib/format'
 
 /**
  * One role: its permissions, and the people who hold it.
@@ -404,7 +404,7 @@ const deleteError = computed(() => message(remove.error.value))
                 <div>
                   <dt class="text-[var(--c-text-muted)]">Created</dt>
                   <dd class="tabular">
-                    {{ formatDateTime(role.data.value.createdAt) }}
+                    <DateText :value="role.data.value.createdAt" as="datetime" />
                     <template v-if="role.data.value.createdBy">
                       by {{ role.data.value.createdBy }}
                     </template>
@@ -413,7 +413,7 @@ const deleteError = computed(() => message(remove.error.value))
                 <div>
                   <dt class="text-[var(--c-text-muted)]">Last changed</dt>
                   <dd class="tabular">
-                    {{ formatDateTime(role.data.value.updatedAt) }}
+                    <DateText :value="role.data.value.updatedAt" as="datetime" />
                     <template v-if="role.data.value.updatedBy">
                       by {{ role.data.value.updatedBy }}
                     </template>

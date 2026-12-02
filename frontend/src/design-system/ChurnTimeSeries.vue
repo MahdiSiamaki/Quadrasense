@@ -10,7 +10,7 @@ import {
   MarkAreaComponent,
 } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
-import { formatCompact, formatFull } from '@/lib/format'
+import { axisDay, formatCompact, formatFull, plainDay } from '@/lib/format'
 import { useChartRevision } from '@/lib/appearance'
 import { reportInitOptions, useReportMode } from '@/lib/report-mode'
 import { setThemedOption } from '@/lib/chart-theme'
@@ -127,9 +127,9 @@ function render() {
         formatter: (params: Array<{ dataIndex: number }>) => {
           const row = days[params[0]?.dataIndex ?? 0]
           if (!row) return ''
-          if (isMissing(row)) return `<strong>${row.date}</strong><br/>not delivered - no data`
+          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>not delivered - no data`
           return [
-            `<strong>${row.date}</strong>`,
+            `<strong>${plainDay(row.date)}</strong>`,
             `SIM changes &nbsp; ${formatFull(row.simChanges)}`,
             `Handset changes &nbsp; ${formatFull(row.deviceChanges)}`,
           ].join('<br/>') + feedQualityTooltip(row.date, props.flagged)
@@ -139,7 +139,7 @@ function render() {
         type: 'category',
         data: days.map((d) => d.date),
         // The first and last dates align to the plot's edges: centred on the end ticks they ran off the canvas.
-        axisLabel: { color: muted, fontSize: 10, ...edgeDateLabels },
+        axisLabel: { color: muted, fontSize: 10, ...edgeDateLabels, formatter: (day: string) => axisDay(day, report !== null) },
         axisLine: { lineStyle: { color: border } },
       },
       yAxis: {

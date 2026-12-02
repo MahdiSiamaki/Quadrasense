@@ -6,19 +6,19 @@ import {
   RULE_TITLES,
   useRiskExport,
   useRiskList,
-  type RiskColumn,
-  type RiskRow,
   type RiskRule,
   type RiskView,
 } from '@/api/risk'
 import Button from '@/design-system/Button.vue'
+import DateText from '@/design-system/DateText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import { control, miniLabel } from '@/features/explorer/ui'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import ColumnHeading from './ColumnHeading.vue'
 import RiskLevelBadge from './RiskLevelBadge.vue'
 import RiskDistributionChart from './RiskDistributionChart.vue'
 import RiskDailyChart from './RiskDailyChart.vue'
+import RiskMeasure from './RiskMeasure.vue'
 import DimensionTable from '@/design-system/DimensionTable.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import { useRiskDaily, useRiskDeviceTypes, useRiskDistribution } from '@/api/risk'
@@ -138,15 +138,6 @@ const error = computed(() => {
 
 const belowFloor = computed(() => rule.value !== undefined && threshold.value !== null && threshold.value + 1 < rule.value.floor)
 
-function cell(row: RiskRow, column: RiskColumn): string {
-  const value = row.values[column.name]
-  if (value === null || value === undefined) return '—'
-  if (Array.isArray(value)) return value.join(' ')
-  if (column.type === 'Number' && typeof value === 'number') return formatFull(value)
-  if (column.type === 'Date' && typeof value === 'string') return formatDate(value)
-  return String(value)
-}
-
 const expanded = ref<Set<string>>(new Set())
 function toggle(key: string) {
   const next = new Set(expanded.value)
@@ -257,7 +248,7 @@ const kindLabel = computed(() =>
       <p>
         <span class="font-medium text-[var(--c-text)]">{{ RULE_TITLES[rule.rule] ?? rule.rule }}.</span>
         <template v-if="rule.windowFrom">
-          Window {{ formatDate(rule.windowFrom) }} – {{ formatDate(rule.windowTo) }}, {{ rule.daysWithData }} of
+          Window <DateText :value="rule.windowFrom" :to="rule.windowTo" />, {{ rule.daysWithData }} of
           {{ rule.windowDays }} days {{ rule.daysWithData === 1 ? 'has' : 'have' }} data.
         </template>
         <template v-else> All time, from current state. At most an anomaly: it accumulates ordinary churn.</template>
@@ -271,7 +262,7 @@ const kindLabel = computed(() =>
       >
         {{ rule.flaggedDays.length }} of this window's days {{ rule.flaggedDays.length === 1 ? 'is' : 'are' }} flagged by the feed-quality monitor for
         {{ rule.cappingChecks.map((c) => CHECK_LABELS[c] ?? c).join(' or ') }}
-        ({{ formatDate(rule.flaggedDays[0] ?? null) }} – {{ formatDate(rule.flaggedDays[rule.flaggedDays.length - 1] ?? null) }}).
+        (<DateText :value="rule.flaggedDays[0]" :to="rule.flaggedDays[rule.flaggedDays.length - 1]" />).
         Rows matching those defects are set aside, and what remains is shown as an anomaly at most, never a risk signal.
       </p>
       <p v-if="view === 'dataQuality'" class="font-medium text-[var(--c-text)]">
@@ -293,7 +284,7 @@ const kindLabel = computed(() =>
         <div class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4">
           <h3 class="text-xs font-semibold text-[var(--c-text)]">Where the threshold sits</h3>
           <p class="mb-2 text-2xs text-[var(--c-text-muted)]">
-            Every stored entity by its count, as of {{ distribution.data.value ? formatDate(distribution.data.value.asOf) : '…' }};
+            Every stored entity by its count, as of <DateText :value="distribution.data.value?.asOf" empty="…" />;
             values under {{ rule?.floor }} are not stored. The shaded range is what the list holds.
           </p>
           <RiskDistributionChart v-if="distribution.data.value" :data="distribution.data.value" />
@@ -388,7 +379,7 @@ const kindLabel = computed(() =>
                 class="px-3 py-2 whitespace-nowrap"
                 :class="c.type === 'Number' ? 'tabular text-right' : c.type === 'Tags' ? 'font-mono' : ''"
               >
-                {{ cell(row, c) }}
+                <RiskMeasure :value="row.values[c.name]" :type="c.type" />
               </td>
               <td class="px-3 py-2 text-[var(--c-text-secondary)]">
                 <p>{{ row.reasons[0]?.text }}</p>
@@ -418,7 +409,7 @@ const kindLabel = computed(() =>
         {{ formatFull(result.reachable) }} reachable</template>. Threshold: more than {{ formatFull(result.threshold)
         }}<template v-if="result.tacsThreshold !== null"> and {{ formatFull(result.tacsThreshold) }} TACs</template
         ><template v-if="result.overridden"> (for this view only)</template>. Rules {{ result.ruleSetVersion }}, as of
-        {{ formatDate(result.asOf) }}.<template v-if="result.masked"> Identifiers are masked.</template>
+        <DateText :value="result.asOf" />.<template v-if="result.masked"> Identifiers are masked.</template>
       </p>
     </div>
   </div>

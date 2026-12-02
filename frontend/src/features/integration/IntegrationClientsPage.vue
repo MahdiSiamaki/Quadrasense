@@ -4,6 +4,7 @@ import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
 import Modal from '@/design-system/Modal.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import IntegrationClientDialog from './IntegrationClientDialog.vue'
 import IssuedSecretDialog from './IssuedSecretDialog.vue'
 import { ApiError } from '@/api/client'
@@ -13,7 +14,7 @@ import {
   type IntegrationClient,
   type IssuedSecret,
 } from '@/api/integration'
-import { formatDateTime, formatRelative } from '@/lib/format'
+import { formatDateTimeBoth } from '@/lib/format'
 
 /**
  * The systems that call PI's integration API (ADR-024): who they are, what each may ask for, and
@@ -144,17 +145,17 @@ async function renew() {
                     />
                     {{ client.isActive ? 'Active' : 'Deactivated' }}
                   </span>
-                  <p class="mt-0.5 text-2xs text-[var(--c-text-muted)]" :title="formatDateTime(client.secretSetAt)">
-                    secret set {{ formatRelative(client.secretSetAt) }}
+                  <p class="mt-0.5 text-2xs text-[var(--c-text-muted)]" :title="formatDateTimeBoth(client.secretSetAt)">
+                    secret set <DateText :value="client.secretSetAt" as="relative" />
                   </p>
                   <p
                     v-if="client.secretExpiresAt"
                     class="mt-0.5 text-2xs"
                     :class="expiry(client) === 'ok' ? 'text-[var(--c-text-muted)]' : 'font-medium text-[var(--c-warning-text)]'"
-                    :title="formatDateTime(client.secretExpiresAt)"
+                    :title="formatDateTimeBoth(client.secretExpiresAt)"
                     :data-testid="`expiry-${client.clientId}`"
                   >
-                    {{ expiry(client) === 'expired' ? 'secret expired' : 'secret expires' }} {{ formatRelative(client.secretExpiresAt) }}
+                    {{ expiry(client) === 'expired' ? 'secret expired' : 'secret expires' }} <DateText :value="client.secretExpiresAt" as="relative" />
                   </p>
                   <p v-if="client.allowedNetworks.length" class="mt-0.5 font-mono text-2xs text-[var(--c-text-muted)]">
                     from {{ client.allowedNetworks.join(', ') }}
@@ -162,9 +163,7 @@ async function renew() {
                 </td>
 
                 <td class="tabular px-4 py-2.5 text-xs text-[var(--c-text-secondary)]">
-                  <span v-if="client.lastTokenAt" :title="formatDateTime(client.lastTokenAt)">
-                    {{ formatRelative(client.lastTokenAt) }}
-                  </span>
+                  <DateText v-if="client.lastTokenAt" :value="client.lastTokenAt" as="relative" />
                   <span v-else class="text-[var(--c-text-muted)]">never</span>
                 </td>
 

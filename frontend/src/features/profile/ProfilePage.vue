@@ -4,6 +4,7 @@ import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
 import TextField from '@/design-system/TextField.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import ChangePasswordForm from '@/features/auth/ChangePasswordForm.vue'
 import ContactVerifyDialog from './ContactVerifyDialog.vue'
 import SessionList from './SessionList.vue'
@@ -18,7 +19,7 @@ import {
   type ContactRouteName,
 } from '@/api/auth'
 import { ApiError } from '@/api/client'
-import { formatDateTime, formatRelative } from '@/lib/format'
+import { formatDateTimeBoth } from '@/lib/format'
 
 /**
  * A user's own account.
@@ -237,9 +238,7 @@ function submit() {
                 </dt>
                 <dd class="tabular mt-0.5 text-sm">
                   <template v-if="user?.previousLoginAt">
-                    <span :title="formatDateTime(user.previousLoginAt)">
-                      {{ formatRelative(user.previousLoginAt) }}
-                    </span>
+                    <DateText :value="user.previousLoginAt" as="relative" />
                   </template>
                   <span v-else class="text-[var(--c-text-muted)]">
                     this is your first sign-in
@@ -250,27 +249,24 @@ function submit() {
               <div>
                 <dt class="text-xs text-[var(--c-text-muted)]">This sign-in</dt>
                 <dd class="tabular mt-0.5 text-sm">
-                  {{ user?.lastLoginAt ? formatDateTime(user.lastLoginAt) : '—' }}
-                  <span v-if="user?.lastLoginIp" class="text-[var(--c-text-muted)]">
-                    from {{ user.lastLoginIp }}
-                  </span>
+                  <!-- The space is inside the span: between two elements on two lines it would be dropped. -->
+                  <DateText :value="user?.lastLoginAt" as="datetime" /><span v-if="user?.lastLoginIp" class="text-[var(--c-text-muted)]"> from {{ user.lastLoginIp }}</span>
                 </dd>
               </div>
 
               <div>
                 <dt class="text-xs text-[var(--c-text-muted)]">Password set</dt>
                 <dd class="tabular mt-0.5 text-sm">
-                  <span v-if="user?.passwordUpdatedAt" :title="formatDateTime(user.passwordUpdatedAt)">
-                    {{ formatRelative(user.passwordUpdatedAt) }}
-                  </span>
+                  <DateText v-if="user?.passwordUpdatedAt" :value="user.passwordUpdatedAt" as="relative" />
                   <span v-else class="text-[var(--c-text-muted)]">—</span>
                 </dd>
               </div>
 
               <div>
-                <dt class="text-xs text-[var(--c-text-muted)]">Session expires</dt>                <dd class="tabular mt-0.5 text-sm">
-                  <span v-if="user" :title="formatDateTime(user.sessionIdleExpiresAt)">
-                    {{ formatRelative(user.sessionIdleExpiresAt) }} if idle
+                <dt class="text-xs text-[var(--c-text-muted)]">Session expires</dt>
+                <dd class="tabular mt-0.5 text-sm">
+                  <span v-if="user" :title="formatDateTimeBoth(user.sessionIdleExpiresAt)">
+                    <DateText :value="user.sessionIdleExpiresAt" as="relative" /> if idle
                   </span>
                 </dd>
               </div>

@@ -3,11 +3,12 @@ import { computed, ref } from 'vue'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import AuditIntegrityBanner from '@/features/admin/audit/AuditIntegrityBanner.vue'
 import SignInPolicyCard from './SignInPolicyCard.vue'
 import { useAuditExport, useBackups, useResendAuditTrail, useSecurityNotices } from '@/api/admin'
 import { useAuth, Permission } from '@/features/auth/useAuth'
-import { formatBytes, formatDateTime, formatFull, formatRelative } from '@/lib/format'
+import { formatBytes, formatFull } from '@/lib/format'
 
 /**
  * How the system watches itself (ADR-028, ADR-029).
@@ -98,7 +99,7 @@ const inputClass =
                   class="font-medium text-[var(--c-danger-text)]"
                   role="alert"
                 >
-                  Failing since {{ formatDateTime(exporting.data.value.failingSince) }}
+                  Failing since <DateText :value="exporting.data.value.failingSince" as="datetime" />
                 </span>
                 <span v-else>Delivering</span>
               </dd>
@@ -118,7 +119,7 @@ const inputClass =
               </dd>
 
               <dt class="text-[var(--c-text-muted)]">Last delivery</dt>
-              <dd>{{ exporting.data.value.lastSuccessAt ? formatRelative(exporting.data.value.lastSuccessAt) : 'none yet' }}</dd>
+              <dd><DateText :value="exporting.data.value.lastSuccessAt" as="relative" empty="none yet" /></dd>
             </dl>
 
             <form
@@ -169,7 +170,7 @@ const inputClass =
             </p>
 
             <p v-if="lastBackup" class="text-sm">
-              Last good backup {{ formatRelative(lastBackup.finishedAt) }}:
+              Last good backup <DateText :value="lastBackup.finishedAt" as="relative" />:
               <span class="font-mono text-xs">{{ lastBackup.file }}</span>,
               {{ lastBackup.sizeBytes !== null ? formatBytes(lastBackup.sizeBytes) : '' }}.
             </p>
@@ -181,7 +182,7 @@ const inputClass =
                 :key="run.id"
                 class="flex flex-wrap items-baseline justify-between gap-2 py-1.5"
               >
-                <span>{{ formatDateTime(run.startedAt) }}</span>
+                <span><DateText :value="run.startedAt" as="datetime" /></span>
                 <span
                   :class="run.status === 'failed' ? 'font-medium text-[var(--c-danger-text)]' : 'text-[var(--c-text-secondary)]'"
                 >
@@ -214,15 +215,13 @@ const inputClass =
           <li v-for="notice in notices.data.value ?? []" :key="notice.id" class="px-4 py-2.5 text-sm">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
               <span class="font-medium">{{ kindLabel[notice.kind] ?? notice.subject }}</span>
-              <time class="text-xs text-[var(--c-text-muted)]" :datetime="notice.raisedAt">
-                {{ formatDateTime(notice.raisedAt) }}
-              </time>
+              <DateText :value="notice.raisedAt" as="datetime" class="text-xs text-[var(--c-text-muted)]" />
             </div>
             <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ notice.body }}</p>
             <p class="mt-0.5 text-xs" :class="notice.sentAt ? 'text-[var(--c-text-muted)]' : 'text-[var(--c-warning-text)]'">
               <template v-if="notice.sentAt">
                 Sent to {{ notice.recipients }} {{ notice.recipients === 1 ? 'administrator' : 'administrators' }}
-                {{ formatRelative(notice.sentAt) }}.
+                <DateText :value="notice.sentAt" as="relative" />.
               </template>
               <template v-else>{{ notice.lastError ?? 'Waiting to be sent.' }}</template>
             </p>

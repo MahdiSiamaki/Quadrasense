@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
 import { useFreshness, useWorkerHealth } from '@/features/imports/useImportQueries'
-import { formatDateTime, formatFull, formatRelative } from '@/lib/format'
+import { formatDateTimeBoth, formatFull } from '@/lib/format'
 import type { ImportStatusConfig } from './config'
 
 /**
@@ -51,8 +52,8 @@ const headline = computed(() => {
         {{ formatFull(h.queued) }} queued · {{ formatFull(h.retrying) }} retrying ·
         <span :class="h.failedLast24Hours > 0 ? 'text-[var(--c-danger-text)]' : ''">{{ formatFull(h.failedLast24Hours) }} failed in 24 hours</span>
       </p>
-      <p v-if="sqm?.latestImportedAt" class="text-2xs text-[var(--c-text-muted)]" :title="formatDateTime(sqm.latestImportedAt)">
-        Last daily file landed {{ formatRelative(sqm.latestImportedAt) }}.
+      <p v-if="sqm?.latestImportedAt" class="text-2xs text-[var(--c-text-muted)]" :title="formatDateTimeBoth(sqm.latestImportedAt)">
+        Last daily file landed <DateText :value="sqm.latestImportedAt" as="relative" />.
       </p>
     </div>
   </AsyncBoundary>

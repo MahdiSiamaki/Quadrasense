@@ -2,8 +2,9 @@
 import { computed } from 'vue'
 import type { ExplorerColumn, ExplorerResult, ExplorerValue } from '@/api/explorer'
 import Button from '@/design-system/Button.vue'
+import DateText from '@/design-system/DateText.vue'
 import Pagination from '@/design-system/Pagination.vue'
-import { formatDate, formatFull, formatImei, formatMsisdn } from '@/lib/format'
+import { formatFull, formatImei, formatMsisdn } from '@/lib/format'
 import type { SortDraft } from './model'
 import DerivedIccid from '@/features/lookup/DerivedIccid.vue'
 
@@ -48,8 +49,6 @@ function display(value: ExplorerValue, column: ExplorerColumn): string {
       return column.masked ? String(value) : formatMsisdn(String(value))
     case 'Imei':
       return column.masked ? String(value) : formatImei(String(value))
-    case 'Date':
-      return formatDate(String(value))
     case 'Boolean':
       return column.name === 'active' ? (value ? 'Active' : 'Ended') : value ? 'Yes' : 'No'
     case 'Number':
@@ -195,6 +194,7 @@ function toggleSort(column: ExplorerColumn) {
                 />
                 {{ display(row[c] ?? null, column) }}
               </span>
+              <DateText v-else-if="column.type === 'Date'" :value="row[c] === null || row[c] === undefined ? null : String(row[c])" />
               <template v-else>{{ display(row[c] ?? null, column) }}</template>
               <DerivedIccid v-if="column.type === 'Imsi'" :imsi="typeof row[c] === 'string' ? (row[c] as string) : null" />
             </td>

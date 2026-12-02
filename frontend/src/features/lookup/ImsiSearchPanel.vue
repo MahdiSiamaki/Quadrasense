@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
+import DateText from '@/design-system/DateText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import ImsiSummaryCard from './ImsiSummaryCard.vue'
 import ImsiHistoryPanel from './ImsiHistoryPanel.vue'
@@ -16,7 +17,7 @@ import {
 } from '@/api/imsi'
 import { useTopDimension, useDistribution } from '@/api/dashboard'
 import { ApiError } from '@/api/client'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 
 /**
  * Search by IMSI.
@@ -371,7 +372,7 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
 
                 <td class="tabular px-4 py-2 text-xs text-[var(--c-text-secondary)]">
                   <template v-if="match.lastChangeDate">
-                    {{ formatDate(match.lastChangeDate) }}
+                    <DateText :value="match.lastChangeDate" />
                   </template>
                   <span
                     v-else

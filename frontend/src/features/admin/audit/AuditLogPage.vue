@@ -3,10 +3,11 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import { useAuditActions, useAuditLog, type AuditRecord, type AuditFilters } from '@/api/admin'
 import AuditIntegrityBanner from './AuditIntegrityBanner.vue'
-import { formatDateTime, formatFull, formatRelative } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 
 /**
  * The audit log.
@@ -156,9 +157,7 @@ const selectClass =
                   @click="expanded = expanded === entry.entryId ? null : entry.entryId"
                 >
                   <td class="tabular px-4 py-2 whitespace-nowrap">
-                    <span :title="formatDateTime(entry.occurredAt)">
-                      {{ formatRelative(entry.occurredAt) }}
-                    </span>
+                    <DateText :value="entry.occurredAt" as="relative" />
                   </td>
 
                   <td class="px-4 py-2">
@@ -216,7 +215,7 @@ const selectClass =
                     <dl class="mb-2 flex flex-wrap gap-x-6 gap-y-1 text-xs">
                       <div>
                         <dt class="inline text-[var(--c-text-muted)]">Exact time:</dt>
-                        <dd class="tabular inline"> {{ formatDateTime(entry.occurredAt) }}</dd>
+                        <dd class="tabular inline"> <DateText :value="entry.occurredAt" as="datetime" /></dd>
                       </div>
                       <div v-if="entry.correlationId">
                         <dt class="inline text-[var(--c-text-muted)]">Correlation:</dt>

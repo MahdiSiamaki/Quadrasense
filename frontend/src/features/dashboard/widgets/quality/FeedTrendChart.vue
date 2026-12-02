@@ -11,7 +11,7 @@ import { chartColor } from '@/lib/chart-colors'
 import { tooltipBounds } from '@/lib/chart-tooltip'
 import { leaveWheelToPage } from '@/lib/chart-zoom'
 import { feedQualityMarkArea } from '@/lib/feed-quality-bands'
-import { formatCompact, formatFull, formatPercent } from '@/lib/format'
+import { axisDay, formatCompact, formatFull, formatPercent, plainDay } from '@/lib/format'
 import { useChartRevision } from '@/lib/appearance'
 import { reportInitOptions, useReportMode } from '@/lib/report-mode'
 import { setThemedOption } from '@/lib/chart-theme'
@@ -90,19 +90,19 @@ function render() {
         formatter: (params: Array<{ dataIndex: number }>) => {
           const row = days[params[0]?.dataIndex ?? 0]
           if (!row) return ''
-          if (isMissing(row)) return `<strong>${row.date}</strong><br/>not delivered - no data`
+          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>not delivered - no data`
           const lines = props.checks.map((c) => {
             const finding = row.findings.find((f) => f.check === c)
             const value = rate ? (finding ? formatPercent(finding.rate * 100, 2) : '—') : `${formatFull(checkCount(row, c))} rows`
             return `${CHECK_LABELS[c]} &nbsp; ${value}${finding?.flagged ? ' <em>flagged</em>' : ''}`
           })
-          return [`<strong>${row.date}</strong>`, `${formatFull(row.rows)} rows in the file`, ...lines].join('<br/>')
+          return [`<strong>${plainDay(row.date)}</strong>`, `${formatFull(row.rows)} rows in the file`, ...lines].join('<br/>')
         },
       },
       xAxis: {
         type: 'category',
         data: dates,
-        axisLabel: { color: muted, fontSize: 10, ...edgeDateLabels },
+        axisLabel: { color: muted, fontSize: 10, ...edgeDateLabels, formatter: (day: string) => axisDay(day, report !== null) },
         axisLine: { lineStyle: { color: border } },
       },
       yAxis: {

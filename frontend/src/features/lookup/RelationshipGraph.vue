@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
+import DateText from '@/design-system/DateText.vue'
 import { useRelationshipExplorer, type RelatedNode } from '@/api/relationships'
 import { ApiError } from '@/api/client'
-import { formatDate, formatFull, formatImei, formatMsisdn } from '@/lib/format'
+import { formatFull, formatImei, formatMsisdn } from '@/lib/format'
 import DerivedIccid from './DerivedIccid.vue'
 
 /**
@@ -167,7 +168,7 @@ function isWithheld(key: string): boolean {
                   </span>
                   ·
                   <template v-if="node.lastConfirmed">
-                    last confirmed {{ formatDate(node.lastConfirmed) }}
+                    last confirmed <DateText :value="node.lastConfirmed" />
                   </template>
                   <template v-else>never in a daily file</template>
                 </span>

@@ -11,7 +11,7 @@ import {
   MarkAreaComponent,
 } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
-import { formatCompact, formatFull, formatSigned } from '@/lib/format'
+import { axisDay, formatCompact, formatFull, formatSigned, plainDay } from '@/lib/format'
 import { useChartRevision } from '@/lib/appearance'
 import { reportInitOptions, useReportMode } from '@/lib/report-mode'
 import { setThemedOption } from '@/lib/chart-theme'
@@ -185,9 +185,9 @@ function render() {
         formatter: (params: Array<{ dataIndex: number }>) => {
           const row = days[params[0]?.dataIndex ?? 0]
           if (!row) return ''
-          if (isMissing(row)) return `<strong>${row.date}</strong><br/>not delivered - no data`
+          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>not delivered - no data`
           return [
-            `<strong>${row.date}</strong>`,
+            `<strong>${plainDay(row.date)}</strong>`,
             `added &nbsp; ${formatFull(row.added)}`,
             `removed &nbsp; ${formatFull(row.removed)}`,
             `net &nbsp; <strong>${formatSigned(row.net)}</strong>`,
@@ -199,7 +199,7 @@ function render() {
         type: 'category',
         data: dates,
         // The first and last dates align to the plot's edges: centred on the end ticks they ran off the canvas.
-        axisLabel: { color: muted, fontSize: 10, ...edgeDateLabels },
+        axisLabel: { color: muted, fontSize: 10, ...edgeDateLabels, formatter: (day: string) => axisDay(day, report !== null) },
         axisLine: { lineStyle: { color: border } },
       },
       yAxis,
@@ -217,6 +217,7 @@ function render() {
           fillerColor: withAlpha(cssVar('--c-accent'), 0.13),
           handleStyle: { color: cssVar('--c-accent') },
           textStyle: { color: muted, fontSize: 9 },
+          labelFormatter: (_: number, day: string) => axisDay(day),
         },
       ],
       series,

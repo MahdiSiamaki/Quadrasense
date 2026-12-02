@@ -5,10 +5,11 @@ import { useDeviceFacets } from '@/api/devices'
 import { networkAgeText, useModelArrivals, useModelArrivalStatus, useNewModels } from '@/api/modelArrivals'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Card from '@/design-system/Card.vue'
+import DateText from '@/design-system/DateText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import { control, miniLabel } from '@/features/explorer/ui'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import ModelArrivalsChart from './ModelArrivalsChart.vue'
 
 /**
@@ -85,7 +86,7 @@ const result = computed(() => list.data.value ?? null)
         v-if="through"
         class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-[var(--c-text-secondary)]"
       >
-        Data through {{ formatDate(through) }}
+        <span>Data through <DateText :value="through" /></span>
       </p>
     </header>
 
@@ -105,7 +106,8 @@ const result = computed(() => list.data.value ?? null)
       </p>
 
       <template v-else>
-        <Card title="Models first seen" :subtitle="`Since the first daily file, ${formatDate(status.data.value?.dataStart ?? null)}`">
+        <Card title="Models first seen">
+          <template #subtitle>Since the first daily file, <DateText :value="status.data.value?.dataStart" /></template>
           <template #actions>
             <SegmentedControl
               v-model="grain"
@@ -119,7 +121,7 @@ const result = computed(() => list.data.value ?? null)
           <ModelArrivalsChart v-if="arrivals.data.value" :data="arrivals.data.value" />
           <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">Loading…</p>
           <p class="mt-2 text-2xs text-[var(--c-text-muted)]">
-            The first weeks after {{ formatDate(status.data.value?.dataStart ?? null) }} are mostly models the initial dump's month
+            The first weeks after <DateText :value="status.data.value?.dataStart" /> are mostly models the initial dump's month
             happened to miss, not new arrivals. From September, TACs not in GSMA include no shifted IMEIs: only countable IMEIs are
             counted.
           </p>
@@ -192,7 +194,7 @@ const result = computed(() => list.data.value ?? null)
                   </td>
                   <td class="px-3 py-2 text-[var(--c-text-secondary)]">{{ m.deviceType ?? '—' }}</td>
                   <td class="tabular px-3 py-2 font-mono">{{ m.tac }}</td>
-                  <td class="tabular px-3 py-2 whitespace-nowrap">{{ formatDate(m.firstSeen) }}</td>
+                  <td class="tabular px-3 py-2 whitespace-nowrap"><DateText :value="m.firstSeen" /></td>
                   <td class="tabular px-3 py-2 text-right whitespace-nowrap">{{ networkAgeText(m.networkAgeDays, false) }}</td>
                   <td class="tabular px-3 py-2 text-right">{{ formatFull(m.daysSeen) }}</td>
                   <td class="tabular px-3 py-2 text-right">{{ formatFull(m.firstDayImeis) }}</td>
@@ -211,7 +213,7 @@ const result = computed(() => list.data.value ?? null)
             @update:page="(p: number) => (page = p)"
           />
           <p v-if="result" class="border-t px-4 py-2 text-2xs text-[var(--c-text-muted)]">
-            {{ formatFull(result.total) }} {{ result.total === 1 ? 'model' : 'models' }} first seen between {{ formatDate(result.from) }} and {{ formatDate(result.to) }}.
+            {{ formatFull(result.total) }} {{ result.total === 1 ? 'model' : 'models' }} first seen between <DateText :value="result.from" /> and <DateText :value="result.to" />.
             Handsets and SIMs now come from the latest delivery's device figures and are estimates; a model with none yet has
             not reached a delivery's figures.
           </p>

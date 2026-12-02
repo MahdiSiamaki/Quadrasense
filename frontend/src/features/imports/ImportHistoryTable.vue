@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import DateText from '@/design-system/DateText.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import {
   formatBytes,
-  formatDate,
+  formatDateTimeBoth,
   formatDuration,
   formatFull,
-  formatRelative,
-  formatDateTime,
   formatTimeLeft,
 } from '@/lib/format'
 import { isRunning, isTerminal, type ImportJobSummary, type StageDuration } from '@/api/imports'
@@ -84,7 +83,7 @@ function timeLeft(row: ImportJobSummary): string | null {
             </span>
           </td>
 
-          <td class="tabular px-3 py-2 whitespace-nowrap">{{ formatDate(row.businessDate) }}</td>
+          <td class="tabular px-3 py-2 whitespace-nowrap"><DateText :value="row.businessDate" /></td>
 
           <td class="px-3 py-2">
             <StatusBadge :status="row.status" />
@@ -113,9 +112,9 @@ function timeLeft(row: ImportJobSummary): string | null {
           <td
             v-if="row.finishedAt"
             class="px-3 py-2 text-right whitespace-nowrap"
-            :title="formatDateTime(row.finishedAt)"
+            :title="formatDateTimeBoth(row.finishedAt)"
           >
-            {{ formatRelative(row.finishedAt) }}
+            <DateText :value="row.finishedAt" as="relative" />
           </td>
           <!-- Finished, with no time kept: the dump and the files loaded before the platform. They
                read "Not finished" beside a Completed badge until 2026-10-25. -->
@@ -129,7 +128,7 @@ function timeLeft(row: ImportJobSummary): string | null {
           <td
             v-else
             class="px-3 py-2 text-right whitespace-nowrap text-[var(--c-text-muted)]"
-            :title="`Uploaded ${formatDateTime(row.createdAt)}`"
+            :title="`Uploaded ${formatDateTimeBoth(row.createdAt)}`"
           >
             {{ timeLeft(row) ?? 'Not finished' }}
           </td>

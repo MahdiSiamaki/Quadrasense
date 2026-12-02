@@ -2,6 +2,8 @@
 import { computed, inject } from 'vue'
 import { useDailyChanges } from '@/api/dashboard'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
+import DayRuns from '@/design-system/DayRuns.vue'
 import { resolveRange } from '@/features/dashboard/composables/lens'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
@@ -76,8 +78,8 @@ const flaggedBuckets = computed(() => buckets.value.filter((b) => b.flaggedDays.
       total anchored to the population measured at the latest refreshed delivery and walked back by each
       day's net, so its last day matches the network-wide Active bindings figure.
       <template v-if="coverage">
-        {{ formatFull(coverage.days) }} {{ coverage.days === 1 ? 'day' : 'days' }}, {{ coverage.from }} to
-        {{ coverage.to }}, {{ GRAIN_WORDS[grain] }}.
+        {{ formatFull(coverage.days) }} {{ coverage.days === 1 ? 'day' : 'days' }},
+        <DateText :value="coverage.from" :to="coverage.to" />, {{ GRAIN_WORDS[grain] }}.
       </template>
     </p>
 
@@ -110,11 +112,11 @@ const flaggedBuckets = computed(() => buckets.value.filter((b) => b.flaggedDays.
       <p v-if="missing !== null">
         <template v-if="missing.length && grain === 'day'">
           <strong>{{ formatFull(missing.length) }} {{ missing.length === 1 ? 'day is' : 'days are' }} missing</strong>
-          from the source and appear as gaps rather than interpolated points: {{ missing.join(', ') }}.
+          from the source and appear as gaps rather than interpolated points: <DayRuns :days="missing" />.
         </template>
         <template v-else-if="missing.length">
           <strong>{{ formatFull(missing.length) }} {{ missing.length === 1 ? 'day is' : 'days are' }} missing</strong>
-          from the source: {{ missing.join(', ') }}. A {{ grain }} with no delivered day is a gap; any other
+          from the source: <DayRuns :days="missing" />. A {{ grain }} with no delivered day is a gap; any other
           {{ grain }} shows its last delivered day.
         </template>
         <template v-else>Every expected day in this range was delivered and imported.</template>

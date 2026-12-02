@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { formatDateTime, formatTime } from '@/lib/format'
+import DateText from './DateText.vue'
 import type { ImportEvent } from '@/api/imports'
 
 /**
@@ -74,13 +74,7 @@ const tone: Record<string, { dot: string; text: string }> = {
 
       <div class="min-w-0 flex-1">
         <div class="flex items-baseline gap-2">
-          <time
-            class="tabular shrink-0 text-2xs text-[var(--c-text-muted)]"
-            :datetime="row.occurredAt"
-            :title="formatDateTime(row.occurredAt)"
-          >
-            {{ formatTime(row.occurredAt) }}
-          </time>
+          <DateText :value="row.occurredAt" as="time" class="tabular shrink-0 text-2xs text-[var(--c-text-muted)]" />
           <span
             v-if="row.stage"
             class="shrink-0 rounded-[var(--radius-sm)] bg-[var(--c-surface-sunken)] px-1.5 text-2xs font-medium tracking-wide text-[var(--c-text-secondary)] uppercase"
