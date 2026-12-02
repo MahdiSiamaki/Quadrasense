@@ -76,9 +76,13 @@ function onDrawerClick(event: MouseEvent) {
       Docked from the large breakpoint up: full width at 1440 px and over, where it costs the page
       nothing because the page stops at 1600 px anyway, and the 72 px rail below, so the dense tables
       and wide charts keep their width. z-40: above any in-page sticky layer.
+
+      Not overflow-hidden: the account menu opens beside the sidebar, past this edge. What could spill
+      while the width changes clips itself instead - the brand row and the account button, and every
+      label truncates.
     -->
     <aside
-      class="sticky top-0 z-40 hidden h-dvh shrink-0 overflow-hidden border-e lg:block motion-safe:transition-[width] motion-safe:duration-(--duration-dialog) motion-safe:ease-out"
+      class="sticky top-0 z-40 hidden h-dvh shrink-0 border-e lg:block motion-safe:transition-[width] motion-safe:duration-(--duration-dialog) motion-safe:ease-out"
       :class="rail ? 'w-18' : 'w-66'"
     >
       <AppSidebar mode="docked" />

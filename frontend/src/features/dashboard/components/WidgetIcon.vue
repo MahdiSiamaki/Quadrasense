@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The catalogue's and card headers' icons, drawn inline the way the rest of the app draws its few
- * icons (App.vue's gear, ThemeToggle): stroke in currentColor, 24-unit box, round caps. Decorative -
+ * icons (NavIcon, ThemeIcon): stroke in currentColor, 24-unit box, round caps. Decorative -
  * every icon sits beside the words it stands for, so it is hidden from assistive technology.
  */
 import type { WidgetIconName } from '../types/widget'

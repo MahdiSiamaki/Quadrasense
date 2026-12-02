@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import type { Component } from 'vue'
 import { CURRENT_USER_KEY } from '@/api/auth'
 import { i18n } from '@/i18n'
+import { useAppearance } from '@/lib/appearance'
 import AppSidebar from '@/features/shell/AppSidebar.vue'
 import AppTopBar from '@/features/shell/AppTopBar.vue'
 import { groupsFor, isCurrent } from '@/features/shell/navigation'
@@ -31,6 +32,7 @@ let wrapper: VueWrapper | undefined
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
+  useAppearance().reset()
   i18n.global.locale.value = 'en'
   vi.unstubAllGlobals()
 })
@@ -121,6 +123,84 @@ describe('the sidebar', () => {
     const w = await mountShell(AppSidebar, '/', EVERYTHING, { mode: 'docked' })
 
     expect(linkTexts(w)).toEqual(expect.arrayContaining(['داشبورد', 'دستگاه‌ها', 'ورود داده', 'راهنما', 'تنظیمات']))
+  })
+})
+
+describe('the account menu', () => {
+  // The account button is the foot's one disclosure that names a panel.
+  const account = (w: VueWrapper) => w.find('button[aria-controls]')
+  const panel = (w: VueWrapper) => w.find(`[id="${account(w).attributes('aria-controls')}"]`)
+
+  it('leaves the sidebar\'s foot to rows of one kind: no theme button, no language pill', async () => {
+    const w = await mountShell(AppSidebar, '/', EVERYTHING, { mode: 'docked' })
+
+    expect(w.findAll('[role="radiogroup"]')).toHaveLength(0)
+    expect(w.text()).not.toContain('English')
+  })
+
+  it('holds the theme and the language, as the Appearance page offers them', async () => {
+    const w = await mountShell(AppSidebar, '/', EVERYTHING, { mode: 'docked' })
+    await account(w).trigger('click')
+
+    const groups = panel(w).findAll('[role="radiogroup"]')
+    expect(groups.map((g) => g.attributes('aria-label'))).toEqual(['Theme', 'Language'])
+    expect(groups[0]!.findAll('[role="radio"]').map((b) => b.text())).toEqual(['System', 'Light', 'Dark'])
+
+    await groups[0]!.findAll('[role="radio"]')[2]!.trigger('click')
+    expect(useAppearance().appearance.theme).toBe('dark')
+
+    // Each language by its own name, marked as that language for a screen reader.
+    const persian = groups[1]!.find('[role="radio"][lang="fa"]')
+    expect(persian.text()).toBe('فارسی')
+    await persian.trigger('click')
+    await flushPromises()
+    expect(useAppearance().appearance.language).toBe('fa')
+    expect(i18n.global.locale.value).toBe('fa')
+    expect(panel(w).findAll('[role="radiogroup"]').map((g) => g.attributes('aria-label'))).toEqual(['پوسته', 'زبان'])
+  })
+
+  it('shows the theme in force beside its label: with System chosen, what the system gives', async () => {
+    // happy-dom answers prefers-color-scheme from its device settings, read each time it is asked.
+    const device = (window as unknown as { happyDOM: { settings: { device: { prefersColorScheme: string } } } })
+      .happyDOM.settings.device
+    const w = await mountShell(AppSidebar, '/', EVERYTHING, { mode: 'docked' })
+    await account(w).trigger('click')
+    const moon = () => panel(w).find('.theme-icon').classes().includes('is-dark')
+
+    expect(moon()).toBe(false)
+    device.prefersColorScheme = 'dark'
+    try {
+      useAppearance().set('theme', 'light')
+      await flushPromises()
+      expect(moon()).toBe(false)
+
+      useAppearance().set('theme', 'system')
+      await flushPromises()
+      expect(moon()).toBe(true)
+    } finally {
+      device.prefersColorScheme = 'light'
+    }
+  })
+
+  it('opens beside the docked sidebar, and upward inside the drawer', async () => {
+    const docked = await mountShell(AppSidebar, '/', EVERYTHING, { mode: 'docked' })
+    await account(docked).trigger('click')
+    expect(panel(docked).classes()).toEqual(expect.arrayContaining(['start-full', 'bottom-0']))
+    docked.unmount()
+
+    const drawer = await mountShell(AppSidebar, '/', EVERYTHING, { mode: 'drawer' })
+    await account(drawer).trigger('click')
+    expect(panel(drawer).classes()).toEqual(expect.arrayContaining(['bottom-full', 'inset-x-0']))
+  })
+
+  it('counts the permissions in Persian digits, a quantity', async () => {
+    i18n.global.locale.value = 'fa'
+    const w = await mountShell(AppSidebar, '/', EVERYTHING, { mode: 'docked' })
+    await account(w).trigger('click')
+
+    expect(panel(w).text()).toContain('Analyst · ۶ مجوز')
+    // The username and the role names isolated, so neither takes those digits into its own direction.
+    expect(panel(w).findAll('bdi').map((b) => b.text())).toEqual(['a.person', 'Analyst'])
   })
 })
 

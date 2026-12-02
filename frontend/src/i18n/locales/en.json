@@ -1,11 +1,7 @@
 {
   "language": {
     "en": "English",
-    "fa": "فارسی",
-    "short": {
-      "en": "EN",
-      "fa": "فا"
-    }
+    "fa": "فارسی"
   },
   "common": {
     "on": "On",
@@ -67,18 +63,14 @@
     "closeNav": "Close navigation",
     "breadcrumb": "Breadcrumb",
     "skip": "Skip to content",
-    "switchLanguage": "Switch to {language}",
     "uploading": "Uploading {n} file · {percent} | Uploading {n} files · {percent}",
     "uploadingTitle": "Uploading {n} file - open the Import Center to follow or cancel it | Uploading {n} files - open the Import Center to follow or cancel them",
     "dataThrough": "data through {date}",
     "dataThroughTitle": "Latest successfully imported day. No expected day is missing. | Latest successfully imported day. {n} expected day missing. | Latest successfully imported day. {n} expected days missing."
   },
-  "theme": {
-    "toLight": "Switch to light theme",
-    "toDark": "Switch to dark theme"
-  },
   "userMenu": {
     "noRole": "no role assigned",
+    "preferences": "Preferences",
     "permissions": "no permissions | {n} permission | {n} permissions",
     "profile": "Your profile",
     "signOut": "Sign out",

@@ -7,8 +7,6 @@ import { useLogout } from '@/api/auth'
 import UserMenu from '@/features/auth/UserMenu.vue'
 import BrandMark from '@/design-system/BrandMark.vue'
 import NavIcon from '@/design-system/NavIcon.vue'
-import ThemeToggle from '@/design-system/ThemeToggle.vue'
-import LanguageSwitch from './LanguageSwitch.vue'
 import { FOOTER_ITEMS, groupsFor, isCurrent } from './navigation'
 import { useSidebar } from './useSidebar'
 
@@ -21,6 +19,10 @@ import { useSidebar } from './useSidebar'
  * instead of beside the icon. The page the person is on is marked three ways, by more than a colour: the
  * row's ground, the accent icon, and a bar on the sidebar's inline-start edge, which is the right edge in
  * Persian.
+ *
+ * The foot holds rows of that one kind only - Help, Settings, the account, Collapse - every icon on the
+ * same column. Theme and language, which had a row of their own there, are in the account menu
+ * (the owner's comment on the proposal, 2026-12-02).
  */
 const props = defineProps<{ mode: 'docked' | 'drawer' }>()
 const emit = defineEmits<{ close: [] }>()
@@ -46,8 +48,10 @@ async function signOut() {
 
 <template>
   <nav :aria-label="t('nav.main')" class="flex h-full flex-col bg-[var(--c-surface)]">
+    <!-- overflow-hidden: the aside no longer clips (the account menu opens past its edge), and while
+         it widens from the rail the name would otherwise be drawn over the page. -->
     <div
-      class="flex h-14 shrink-0 items-center gap-2.5 border-b"
+      class="flex h-14 shrink-0 items-center gap-2.5 overflow-hidden border-b"
       :class="compact ? 'justify-center px-0' : 'ps-4 pe-2'"
     >
       <RouterLink
@@ -145,16 +149,12 @@ async function signOut() {
         <span :class="compact ? 'sr-only' : 'min-w-0 flex-1 truncate'">{{ t(`nav.${item.key}`) }}</span>
       </RouterLink>
 
-      <div class="flex items-center gap-2 py-1.5" :class="compact ? 'flex-col' : ''">
-        <ThemeToggle />
-        <LanguageSwitch :compact="compact" />
-      </div>
-
       <UserMenu
         v-if="isAuthenticated && user"
         :user="user"
         :open="menuOpen"
         :compact="compact"
+        :placement="mode === 'drawer' ? 'above' : 'beside'"
         :signing-out="logout.isPending.value"
         @toggle="menuOpen = !menuOpen"
         @close="menuOpen = false"

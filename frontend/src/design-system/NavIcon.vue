@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * The navigation's icons: line drawings on a 24-unit grid, in the stroke the rest of the interface uses.
+ * The shell's icons - the navigation and the account menu: line drawings on a 24-unit grid, in the stroke
+ * the rest of the interface uses.
  *
  * Most are Lucide's (ISC licence); the gear is the one the settings link has always had, so its 45° turn
  * still reads as the same control. Inline rather than an icon library: a dozen drawings do not justify a
@@ -22,6 +23,9 @@ export type NavIconName =
   | 'menu'
   | 'close'
   | 'chevrons'
+  | 'languages'
+  | 'profile'
+  | 'signOut'
 
 withDefaults(defineProps<{ name: NavIconName; size?: number }>(), { size: 20 })
 
@@ -52,6 +56,9 @@ const PATHS: Record<NavIconName, readonly string[]> = {
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   close: ['M18 6 6 18', 'm6 6 12 12'],
   chevrons: ['m7 15 5 5 5-5', 'm7 9 5-5 5 5'],
+  languages: ['m5 8 6 6', 'm4 14 6-6 2-3', 'M2 5h12', 'M7 2h1', 'm22 22-5-10-5 10', 'M14 18h6'],
+  profile: ['M17 8a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z', 'M20 21a8 8 0 0 0-16 0'],
+  signOut: ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'm16 17 5-5-5-5', 'M21 12H9'],
 }
 </script>
 
