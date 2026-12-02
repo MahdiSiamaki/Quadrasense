@@ -76,10 +76,14 @@ Do not re-open these without asking:
   IMSI and IMEI are returned in full. The flag exists so it can be flipped without a code change.
 - **Retention is full history, no deletion.** Uploaded originals are kept indefinitely (~144 GB/
   year) because every table is rebuildable from them plus the pipeline.
-- **English only, LTR, Gregorian dates.** No Persian in the product UI, no Jalali calendar - except
-  where MCI's red lines require it, which so far is the captcha below.
+- **Persian and English, right to left and left to right** (the owner, 2026-12-02, reversing "English
+  only"). Persian localization with full RTL is an active, high-priority workstream
+  (`docs/architecture/22-internationalization.md`): every visible change works in both languages and both
+  directions. Each person's language follows their account. **Waiting for the owner:** the calendar and the
+  digits in Persian, and the default language - until he answers, dates stay Gregorian, figures Latin, and
+  English the default.
 - **The Persian captcha is required, and built** (2026-11-09; built now at the owner's request of
-  2026-11-26, ADR-026). The red lines (§2-3 row 3) outrank English-only, and **the red lines document
+  2026-11-26, ADR-026). The red lines (§2-3 row 3) made it the product's first Persian, and **the red lines document
   always takes precedence**: where another system - Ganjineh, whose security mechanisms the owner asked
   for in full - does a thing otherwise, the red line is followed. It is asked for after three failed
   sign-ins and five failed recovery codes, on top of the lockout and rate limits (ADR-006, ADR-022).
@@ -118,6 +122,26 @@ are open questions for the owner, not decisions.
 The landscape's security internals are kept out of this public repository: key custody, where the
 HSMs sit, and the routes key material takes. They live in `.private/` on the owner's machine. Do not
 add them here.
+
+## Design direction and approvals
+
+The owner's standing brief of 2026-12-02, in full in `docs/architecture/21-design-governance.md`:
+
+- **Order of authority:** the product's own strengths first (that page's inventory), then the **Nili Design
+  System** (the primary reference for layout, navigation, components, Persian and RTL), then the Stageshow
+  skill, then Magic UI. All three are React and this app is Vue: they are patterns, rebuilt in Vue on our
+  tokens. Never add React.
+- **Ask first**, with the problem, the recommendation, the trade-offs, what might be lost and a preview,
+  before: navigation or global layout changes; identity, typography or palette changes; replacing core
+  components or a redesign; changes to workflows or frontend architecture; removing functionality; anything
+  in the inventory. Minor refinements and routine translation choices need no approval. When unsure, ask,
+  and carry on meanwhile with work that does not depend on the answer.
+- **Persian and RTL are first-class:** logical properties only, identifiers isolated left to right, one
+  glossary (`docs/architecture/23-persian-glossary.md`).
+- **Waiting for the owner:** the sidebar that would replace the top bar (a preview was given on 2026-12-02;
+  nothing is built until he approves), and the calendar, digits and default language in Persian.
+- **Tools:** Stageshow is a project skill (`.claude/skills/stageshow`, restored by `npx skills install` from
+  `skills-lock.json`); Magic UI is an MCP server in Claude Code's user configuration (`magicui`, pinned).
 
 ## UI
 

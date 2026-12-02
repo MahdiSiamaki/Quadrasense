@@ -128,6 +128,17 @@ restored is not a backup.
 
 ---
 
+## Active UI workstreams (the owner, 2026-12-02)
+
+In the owner's order of priority:
+
+1. **Sidebar navigation** in place of the top bar, after the Nili Design System. Proposed with a preview on
+   2026-12-02; **waiting for the owner's approval** (`21-design-governance.md`, decisions log).
+2. **Persian localization and right-to-left support**, high priority and active: foundations first, then
+   the shell, shared components and each area of pages (`22-internationalization.md`, Plan).
+3. **General UI/UX improvements** within `21-design-governance.md`: minor refinements continuously, anything
+   significant proposed first.
+
 ## Beyond these phases - PI's role in the estate
 
 The operator's estate landscape gives Quadrasense, as its Primary Inventory, more than the phases

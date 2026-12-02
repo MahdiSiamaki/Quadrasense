@@ -22,6 +22,10 @@ them rather than rediscovering them.
 
 - **Stack.** Vue 3 + TypeScript, Tailwind CSS v4, ECharts 6, TanStack Query. `reka-ui` is installed
   and unused.
+- **Direction, references, approvals.** `21-design-governance.md` sets the design direction (the product's
+  strengths first, then the Nili Design System), the inventory that is never changed without the owner, and
+  what needs his approval. `22-internationalization.md` sets the rules for Persian and right to left: logical
+  properties, identifiers isolated left to right, every visible change checked in both directions.
 - **Tokens.** `frontend/src/design-system/tokens.css` holds colours, radii, shadows and motion (two
   curves, five durations, the indeterminate sweep), light and
   dark. Use them; never literal colours.
