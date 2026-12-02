@@ -155,7 +155,7 @@ A person can change the theme, typeface, text size, density, accent, corners and
 (ADR-023). A new page follows if it uses the tokens; a new chart must set its option through
 `setThemedOption` and redraw on `useChartRevision`, and a test fails otherwise.
 
-Thirteen traps that have already cost time, all still live:
+Fifteen traps that have already cost time, all still live:
 
 - **zrender cannot parse `oklch()`.** Passing a token straight to ECharts yields `undefined` and
   the series disappears on hover. Resolve through `frontend/src/lib/chart-colors.ts`.
@@ -204,6 +204,13 @@ Thirteen traps that have already cost time, all still live:
   `rounded-l-`, `border-r` and their CSS twins stay put when the page turns right to left; the logical ones
   (`ms-`, `pe-`, `start-`, `text-end`, `rounded-s-`, `border-e`) follow it. `tests/unit/lib/logicalDirection.spec.ts`
   fails on a new one; the 357 written before Persian are a baseline that only shrinks (ADR-033).
+- **A browser draws an identifier back to front on a Persian page.** Groups of digits run from the right there:
+  "0912 000 0001" showed as "0001 000 0912", and a masked SIM with its ends swapped, until 2026-12-02. Write it
+  with `IdentifierText`, and a date with `DateText` (ADR-033, Decision 6); `tests/unit/lib/identifierText.spec.ts`
+  and `dateText.spec.ts` fail otherwise.
+- **A flex or grid box drops the space between words and a component.** Each becomes an item of its own:
+  "Data throughOct 6, 2026". Words and the date or identifier among them share one inline `<span>`;
+  `tests/unit/lib/flexSentences.spec.ts` fails otherwise. `Button` is such a box.
 
 The UI conventions these and the layout review settled are in
 `docs/architecture/16-ui-design-system.md`.

@@ -76,3 +76,5 @@ Where one needs explaining, a Persian tooltip carries it.
 | Uploading | در حال بارگذاری | |
 | Primary Inventory | موجودی مرجع | |
 | Preview | پیش‌نمایش | A feature not finished |
+| Gregorian (date) | میلادی | Beside a Jalali date where there is no hover |
+| Jalali (date) | شمسی | The calendar readers use; خورشیدی in formal prose |

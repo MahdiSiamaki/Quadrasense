@@ -67,6 +67,26 @@ The calendar and the digits in Persian are the owner's to choose (`22-internatio
 Persian page writes dates as numbers in the Gregorian calendar (`2026-02-28`, `2026-06-14 08:31`) rather than
 an English month name inside a Persian sentence; figures are unchanged. English is unchanged.
 
+## Decision 6: one component writes dates, and one writes identifiers (2026-12-02)
+
+The owner's answers hold only if every page follows them. 71 components called the date formatters themselves,
+216 times, and only the bar above the page had the hover. So `DateText` writes every date and
+`IdentifierText` every identifier, and tests that read the sources fail on a page that does it another way.
+
+The pages were then measured in a real browser in Persian. That found what no unit test could:
+
+| Found | Now |
+|---|---|
+| **Phone numbers and IMEIs were drawn back to front**: "0912 000 0001" as "0001 000 0912", and a masked SIM with its ends swapped. On 23 of 30 Explorer, device and risk views (a build of main, clear and masked identifiers), live since PR #104 | `IdentifierText`: none of the 30 |
+| A Gregorian month's count was labelled with a Jalali month, so the label stood over days it did not count. Live since PR #105 | The Gregorian month by its Persian name |
+| A moment's Gregorian title named the UTC day, which is the day before for anything after 20:30 UTC in Tehran | The reader's own time zone, as the moment itself is |
+| "Data throughOct 6, 2026": the space lost in five places, in English too | Words and date in one inline box |
+| In exports, a Persian date without its Gregorian one, which nobody can hover there | Both, in text and on axes |
+
+Rejected: **invisible marks in the text** (U+2066 … U+2069, or no-break spaces) to keep an identifier in order.
+They would be copied with it, and an identifier goes into other systems. **A Jalali month for monthly counts**
+needs the marts to count by Jalali month (`docs/backlog.md`).
+
 ## Rejected
 
 | Option | Why not |
@@ -83,7 +103,8 @@ an English month name inside a Persian sentence; figures are unchanged. English 
   installs the same i18n as `main.ts`.
 - The first Persian surfaces are the top bar, the user menu, the Settings menu and the Appearance page. The rest
   of the application follows area by area (`22-internationalization.md`, Plan).
-- **Not proved yet:** Persian on the VM. It deploys like any change; nothing there depends on it.
+- **On the VM** since 2026-12-02 (PR #104, then #105 in pipeline 553). Checked there without signing in; the
+  signed-in pages were checked on the laptop only.
 
 ## How it was proved
 
@@ -97,6 +118,12 @@ API's `AppearanceTests`): each fault below was put back and its test failed; res
 | A physical `ml-2` in the top bar | `adds no physical side to any file` |
 | A Persian key English lacks | `have no Persian key that English lacks` |
 | A Persian placeholder that differs | `take the same values in both languages` |
+
+**Decision 6** was proved the same way: 26 faults put back, each caught - a Gregorian month under a Jalali name, a
+title that names the UTC day, an export without its Gregorian date, a page that formats a date itself, an
+identifier that follows the page, marks inside it, words beside a date in a flex box, and the rest. In a real
+browser, with the API stubbed: the dashboard with 21 cards, 17 pages in both languages at 1440 and 390 px, PNG and
+PDF exports, and the 30 identifier views. English was compared with main on 13 views, word for word: the same.
 
 In a real browser, against the dev server with the API stubbed, switching to Persian measured: `lang="fa"`,
 `dir="rtl"`; the brand at the right edge and the controls at the left; Vazirmatn loaded and rendering;

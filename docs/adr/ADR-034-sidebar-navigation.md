@@ -103,7 +103,8 @@ icons share. The comment asked whether the controls should be redesigned, groupe
   consistent, and System and both languages are always visible.
 - **The sidebar no longer clips.** Anything added to it must clip or truncate itself (`16-ui-design-system.md`,
   Stacking).
-- **Not proved yet: the VM.** It deploys like any change, and nothing on the server depends on it.
+- **On the VM** since 2026-12-02 (pipeline 553). Checked there without signing in; the signed-in pages were
+  checked on the laptop only.
 
 ## How it was proved
 
