@@ -10,7 +10,7 @@ import SecondStepForm from './SecondStepForm.vue'
 import { isSecondStep, useCaptcha, useLogin, useSignInOptions, type LoginFailure } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { formatRelative } from '@/lib/format'
-import { useTheme } from '@/lib/theme'
+import { useAppearance } from '@/lib/appearance'
 
 /**
  * Sign in.
@@ -74,7 +74,7 @@ const lockedUntil = computed(() =>
 */
 const captchaAsked = ref(false)
 const answer = ref('')
-const { isDark } = useTheme()
+const { isDark } = useAppearance()
 const captcha = useCaptcha(captchaAsked, () => (isDark.value ? 'dark' : 'light'))
 
 watch(

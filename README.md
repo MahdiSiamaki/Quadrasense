@@ -2,7 +2,7 @@
 
 <img src="docs/assets/readme/hero.svg" width="100%" alt="Quadrasense, the Primary Inventory of a mobile operator's SIM and eSIM estate. A number, a SIM and a handset meet in one binding.">
 
-<img src="docs/assets/readme/stack.svg" width="86%" alt=".NET 10, Vue 3, ClickHouse 25.8, PostgreSQL 17, OpenShift-ready containers, 21 architecture decision records">
+<img src="docs/assets/readme/stack.svg" width="86%" alt=".NET 10, Vue 3, ClickHouse 25.8, PostgreSQL 17, OpenShift-ready containers, 34 architecture decision records">
 
 [What it does](#what-it-does) &nbsp;·&nbsp; [The numbers](#the-numbers) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Five things first](#five-things-to-understand-first) &nbsp;·&nbsp; [Run it](#run-it) &nbsp;·&nbsp; [Deploying](#deploying) &nbsp;·&nbsp; [The documents](#the-documents)
 
@@ -141,10 +141,11 @@ Security page.
 
 Theme, typeface, text size and weight, line spacing, density, accent, corners and animation, saved to
 the account and applied to every page and chart at once. Every accent is held to WCAG AA by a test
-that computes it from the stylesheet. And the language: Persian, right to left, set in Vazirmatn, a
-preview that grows page by page.
+that computes it from the stylesheet. And the language: Persian, right to left, set in Vazirmatn, with
+Jalali dates and Persian digits - a preview that grows page by page. Theme and language are one menu
+away on every page, at the foot of the sidebar.
 
-[UI design system](docs/architecture/16-ui-design-system.md) · [ADR-023](docs/adr/ADR-023-appearance-settings.md) · [Persian](docs/architecture/22-internationalization.md)
+[UI design system](docs/architecture/16-ui-design-system.md) · [ADR-023](docs/adr/ADR-023-appearance-settings.md) · [ADR-034](docs/adr/ADR-034-sidebar-navigation.md) · [Persian](docs/architecture/22-internationalization.md)
 
 </td>
 </tr>
@@ -370,7 +371,7 @@ chosen because of that is [listed](docs/operations/dedicated-hardware.md), to re
 | [Backlog](docs/backlog.md) | suggestions not built yet, with their evidence and cost |
 
 <details>
-<summary><b>Architecture decisions</b>: twenty-four ADRs, each with the evidence in it</summary>
+<summary><b>Architecture decisions</b>: thirty-four ADRs, each with the evidence in it</summary>
 
 <br>
 
@@ -409,6 +410,7 @@ chosen because of that is [listed](docs/operations/dedicated-hardware.md), to re
 | [ADR-031](docs/adr/ADR-031-red-line-platform-gaps.md) | A ClickHouse grant list per user, a scan of every image before it deploys (off until Trivy is in Nexus), synthetic data for test beds | Accepted |
 | [ADR-032](docs/adr/ADR-032-sms-through-mci-bulk-sender.md) | SMS through MCI's Bulk Sender, which carries PI's short code: one shared OAuth2 sign-in, and a refusal read from inside a 200 | Accepted |
 | [ADR-033](docs/adr/ADR-033-internationalization.md) | Persian and English: vue-i18n, the language as an appearance setting that follows the account, Vazirmatn first in every stack, right to left by logical properties | Accepted |
+| [ADR-034](docs/adr/ADR-034-sidebar-navigation.md) | A sidebar in place of the top bar: a rail below 1440 px, a drawer on phones; theme and language in the account menu | Accepted |
 
 Every one of these was decided against measurement on the real dataset, not on reputation. Where a claim
 appears in these documents, the number behind it is there too.

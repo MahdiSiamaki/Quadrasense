@@ -375,14 +375,14 @@ skeleton, a running import's dot, the busy-worker dot, an image loading - they s
 the product owner chose to keep them. The pending spinner pulses instead of turning, because a
 still ring with a gap reads as stalled.
 
-**Theme switching changes everything in one frame.** `lib/theme.ts` sets `data-theme-switching`,
+**Theme switching changes everything in one frame.** `lib/appearance.ts` sets `data-theme-switching`,
 applies the theme, forces a style pass, removes the attribute and forces another, all
 synchronously; `tokens.css` disables every transition under the attribute. Measured on the Users
 page: switching with the attribute left out started 57 transitions, mostly colours on controls;
 with it, 5 - all the theme icon's own (its colour, three transforms, the rays' fade). **The first paint
 is already in the reader's theme**: `public/theme-init.js` runs from `<head>` before the bundle,
 a file rather than inline script because the security model allows no `unsafe-inline`; it must
-follow `lib/theme.ts`'s key and rule.
+follow `lib/appearance.ts`'s key and rule.
 
 **The indeterminate sweep** (`ProgressBar`, an import stage that cannot be counted) is the
 `--animate-indeterminate` token: translate −100% → 300% of a bar a third of the track, 1.4s.
