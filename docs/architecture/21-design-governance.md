@@ -99,6 +99,6 @@ not from a screenshot.
 | Date | Decision | State |
 |---|---|---|
 | 2026-12-02 | These guidelines, the order of authority, and the inventory | Adopted (the owner's brief) |
-| 2026-12-02 | **Replace the top bar with a sidebar** after Nili's: expanded 264 px and a 72 px rail, a drawer on phones, status and breadcrumbs in a slim bar above the page. A preview canvas (today against proposed, English and Persian, expanded and rail, light and dark, phone) was given to the owner | **Awaiting the owner's approval**: not built |
+| 2026-12-02 | **Replace the top bar with a sidebar** after Nili's: expanded 264 px and a 72 px rail, a drawer on phones, status and breadcrumbs in a slim bar above the page. A preview canvas (today against proposed, English and Persian, expanded and rail, light and dark, phone) was given to the owner | **Approved as proposed** (the owner, 2026-12-02), the rail below 1440 px |
 | 2026-12-02 | Persian localization and RTL are an active, high-priority workstream | Approved (the owner); see `22-internationalization.md` |
-| 2026-12-02 | The calendar and the digits in Persian, and the default language | **Awaiting the owner's answer** |
+| 2026-12-02 | The calendar and the digits in Persian, and the default language | **Decided** (the owner): Jalali with the Gregorian date on hover; Persian digits for quantities, Latin for identifiers; English the default |

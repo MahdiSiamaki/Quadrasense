@@ -35,13 +35,13 @@ holds the design rules this works within; `23-persian-glossary.md` the terms.
 - **Persian needs more leading** than Latin at the same size; the Persian line height is set where the
   language is, not per component.
 
-## Waiting for the owner
+## The owner's answers (2026-12-02)
 
-| Question | Recommendation | Why |
+| Question | Decided | Why |
 |---|---|---|
-| **The calendar in Persian** | Jalali dates in Persian, with the Gregorian date beside or on hover; English stays Gregorian | Persian readers read Jalali natively, but the data's business days, file names and every neighbouring system are Gregorian: the Gregorian date must stay one glance away |
-| **The digits in Persian** | Persian digits for quantities, dates and percentages; Latin digits for identifiers and codes | Identifiers are copied into other systems and must not change form; quantities read naturally in Persian digits. Vazirmatn carries both at their own code points, so it is a formatting choice per value, as Nili does it |
-| **The default language** | English until the owner says otherwise; each person chooses, and the choice follows their account | Today's users read English; no one should wake up to a changed interface |
+| **The calendar in Persian** | **Jalali, with the Gregorian date on hover**; English stays Gregorian | Persian readers read Jalali natively, but the data's business days, file names and every neighbouring system are Gregorian: the Gregorian date stays one hover away |
+| **The digits in Persian** | **Persian digits for quantities, dates and percentages; Latin digits for identifiers and codes** | Identifiers are copied into other systems and must not change form; quantities read naturally in Persian digits. Vazirmatn carries both at their own code points, so it is a formatting choice per value, as Nili does it |
+| **The default language** | **English**; each person chooses, and the choice follows their account | Today's users read English; no one wakes up to a changed interface |
 
 ## Translation
 
