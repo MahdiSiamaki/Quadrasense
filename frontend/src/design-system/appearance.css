@@ -11,19 +11,36 @@
 
 /* ------------------------------------------------------------------ text */
 
+/* Vazirmatn first in each, for Arabic script only (fonts.css): the typeface chosen sets the Latin. */
 :root[data-font='inter'] {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-sans:
+    'Vazirmatn', 'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
 }
 
 :root[data-font='plex'] {
   --font-sans:
-    'IBM Plex Sans Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+    'Vazirmatn', 'IBM Plex Sans Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, Arial,
+    sans-serif;
 }
 
 :root[data-font='atkinson'] {
   --font-sans:
-    'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, Arial,
-    sans-serif;
+    'Vazirmatn', 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto,
+    Arial, sans-serif;
+}
+
+/*
+  Persian (docs/architecture/22-internationalization.md). Its letters join, and spacing them out breaks
+  the joins, so no Persian text takes a tracking utility, whatever its class says - this rule is
+  unlayered for exactly that reason. And Persian sets taller than Latin: ten per cent more leading, on
+  top of the person's own line spacing.
+*/
+:root[lang='fa'] {
+  --script-leading: 1.1;
+}
+
+:root[lang='fa'] :lang(fa) {
+  letter-spacing: normal;
 }
 
 /*

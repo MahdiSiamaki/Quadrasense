@@ -11,15 +11,23 @@
 @import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
 
 /*
-  Vazirmatn, for the one place Persian appears: the sign-in captcha's answer and its on-screen keyboard
-  (ADR-026; MCI's red line 2-3 row 3). One of the faces the captcha is drawn in, OFL 1.1, its licence
-  beside it. The unicode-range keeps it to Arabic script, so a page with no Persian on it downloads none.
+  Vazirmatn, the face of every Persian word: the interface in Persian, and the sign-in captcha's answer
+  and keyboard (ADR-026). OFL 1.1, its licence beside it; the variable cut of its Arabic-script glyphs
+  only (Vazirmatn 33.003, as Fontsource 5.3.0 subsets it), every weight from 100 to 900 in 45 KB.
+
+  Arabic script only, on purpose. Every stack puts this face first (tokens.css, appearance.css), so
+  Persian always renders in Vazirmatn - even with the system typeface, whose Segoe UI has Arabic glyphs
+  of its own - while Latin falls through to the typeface the person chose, and a page with no Persian
+  on it downloads nothing. The range is Fontsource's for the subset, which includes the zero-width
+  non-joiner Persian writes half-spaces with.
 */
 @font-face {
   font-family: 'Vazirmatn';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('../assets/fonts/vazirmatn/Vazirmatn-Regular.woff2') format('woff2');
-  unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+  src: url('../assets/fonts/vazirmatn/Vazirmatn-Arabic-Variable.woff2') format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
 }
