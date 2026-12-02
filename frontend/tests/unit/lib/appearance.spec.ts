@@ -315,3 +315,45 @@ describe('saving', () => {
     expect(put).not.toHaveBeenCalled()
   })
 })
+
+describe('the language', () => {
+  beforeEach(() => {
+    root.removeAttribute('lang')
+    root.removeAttribute('dir')
+  })
+
+  it('sets lang, dir and the words together', async () => {
+    const { useAppearance } = await fresh()
+    const { i18n } = await import('@/i18n')
+
+    useAppearance().set('language', 'fa')
+    expect([root.lang, root.dir, i18n.global.locale.value]).toEqual(['fa', 'rtl', 'fa'])
+
+    useAppearance().set('language', 'en')
+    expect([root.lang, root.dir, i18n.global.locale.value]).toEqual(['en', 'ltr', 'en'])
+  })
+
+  it('starts in the language this browser last used', async () => {
+    localStorage.setItem('sqm.appearance', JSON.stringify({ language: 'fa' }))
+    await fresh()
+
+    expect([root.lang, root.dir]).toEqual(['fa', 'rtl'])
+  })
+
+  it('leaves a language the contract does not know at the default', async () => {
+    localStorage.setItem('sqm.appearance', JSON.stringify({ language: 'de' }))
+    const { useAppearance } = await fresh()
+
+    expect(useAppearance().appearance.language).toBe(contract.language.default)
+    expect(root.dir).toBe('ltr')
+  })
+
+  it('redraws the charts, whose words are drawn into a canvas', async () => {
+    const { useAppearance, useChartRevision } = await fresh()
+    const before = useChartRevision().value
+
+    useAppearance().set('language', 'fa')
+
+    expect(useChartRevision().value).toBeGreaterThan(before)
+  })
+})

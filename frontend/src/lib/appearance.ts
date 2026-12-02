@@ -1,14 +1,16 @@
 import { computed, reactive, readonly, ref, watch } from 'vue'
 import contract from './appearance-contract.json'
 import { api, ApiError } from '@/api/client'
+import { directionOf, i18n, setLanguage, type Language } from '@/i18n'
 
 /**
  * How the application looks, for this person.
  *
- * One model, nine settings, each a value from `appearance-contract.json`: the same file the API
+ * One model, ten settings, each a value from `appearance-contract.json`: the same file the API
  * validates against, so a value cannot exist on one side only. Each setting becomes one attribute
  * on `<html>`, and `design-system/appearance.css` does the rest by changing tokens, so no component
- * knows about any of this. ADR-023.
+ * knows about any of this. ADR-023. The language is the tenth: it sets `lang` and `dir` and the words
+ * (docs/architecture/22-internationalization.md).
  *
  * It lives in two places on purpose. A copy in this browser is what `public/theme-init.js` reads
  * before the first paint, because the server cannot answer in time; the server's copy is what
@@ -108,10 +110,32 @@ function resolvedMotion(): 'full' | 'reduced' | 'none' {
   return prefersLessMotion?.matches ? 'reduced' : 'full'
 }
 
+/**
+ * The words, and which way the page reads. Returns whether anything changed.
+ *
+ * `lang` and `dir` rather than a data attribute: the browser and assistive technology read them, and
+ * CSS's logical properties and `:lang()` follow them without a rule of ours.
+ */
+function applyLanguage(): boolean {
+  const root = document.documentElement
+  const language: Language = state.language === 'fa' ? 'fa' : 'en'
+  const dir = directionOf(language)
+  const changed = root.lang !== language || root.dir !== dir || i18n.global.locale.value !== language
+
+  root.lang = language
+  root.dir = dir
+  setLanguage(language)
+
+  return changed
+}
+
 function apply() {
   const dark = state.theme === 'dark' || (state.theme === 'system' && (prefersDark?.matches ?? false))
   const root = document.documentElement
   const theme = dark ? 'dark' : 'light'
+
+  // A chart's words are drawn into its canvas, so a new language redraws it like a new theme.
+  const languageChanged = applyLanguage()
 
   isDark.value = dark
 
@@ -128,7 +152,10 @@ function apply() {
   }
 
   // public/theme-init.js has usually set them before the first paint already.
-  if (Object.entries(attributes).every(([name, value]) => root.dataset[name] === value)) return
+  if (Object.entries(attributes).every(([name, value]) => root.dataset[name] === value)) {
+    if (languageChanged) chartRevision.value += 1
+    return
+  }
 
   // The new colours apply with every transition off (tokens.css), in one style pass; a second
   // pass turns transitions back on, and since nothing changes in it, none starts. Both passes are
@@ -154,12 +181,21 @@ const FONT_FACES: Record<string, string> = {
  * in the old one; this redraws them when the new one has arrived.
  */
 function redrawChartsWhenFontLoads() {
-  const face = FONT_FACES[state.fontFamily]
-  if (!face || typeof document === 'undefined' || !document.fonts) return
+  if (typeof document === 'undefined' || !document.fonts) return
 
-  void document.fonts.load(`13px "${face}"`).then(() => {
-    chartRevision.value += 1
-  })
+  const face = FONT_FACES[state.fontFamily]
+  if (face) {
+    void document.fonts.load(`13px "${face}"`).then(() => {
+      chartRevision.value += 1
+    })
+  }
+
+  // Persian words reach Vazirmatn, which is fetched only once Persian is on the page (fonts.css).
+  if (state.language === 'fa') {
+    void document.fonts.load('13px "Vazirmatn"', 'فارسی').then(() => {
+      chartRevision.value += 1
+    })
+  }
 }
 
 // ------------------------------------------------------------------ saving
