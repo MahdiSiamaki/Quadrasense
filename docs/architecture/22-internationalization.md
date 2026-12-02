@@ -58,7 +58,7 @@ data people entered.
 
 | Step | What | State |
 |---|---|---|
-| 1 | Foundations: the library, the language setting, `lang`/`dir`, Vazirmatn in every stack, the switch in Appearance (marked *preview* until coverage is real), message-file checks, the guard against physical direction classes | In progress (2026-12-02) |
+| 1 | Foundations: the library, the language setting, `lang`/`dir`, Vazirmatn in every stack, the switch in Appearance (marked *preview* until coverage is real), message-file checks, the guard against physical direction classes | **Done** 2026-12-02 (ADR-033) |
 | 2 | The shell and navigation (after the sidebar decision), the sign-in pages | Waiting for the sidebar decision |
 | 3 | Shared components and formats (after the calendar and digits decisions) | Not started |
 | 4 | Pages, one area at a time: Dashboard and its widgets, Explorer, Devices, Risk, Planning, Imports, Data quality, Settings, Help, Profile | Not started |
@@ -71,5 +71,25 @@ Updated with each step.
 
 | Area | Persian | RTL-correct |
 |---|---|---|
-| Appearance settings (the switch) | - | - |
-| Everything else | - | - |
+| The top bar: navigation, freshness, theme, settings | Yes | Yes |
+| The user menu | Yes | Yes |
+| Settings: its menu and groups | Yes | Yes |
+| Appearance, with its preview | Yes | Yes |
+| The switch (`Toggle`) | Yes | Yes |
+| Everything else | No: English, inside a right-to-left page | 84 files hold 357 physical sides (the guard's baseline) |
+
+![The Appearance page in Persian, right to left](../assets/persian-preview-appearance.png)
+
+## Working on it
+
+- **A page that shows words** takes them from `t()` (`useI18n()`), with the key in both message files when the
+  Persian is known and in English alone until then. `tests/unit/i18n/messages.spec.ts` fails on a Persian key
+  English lacks, a placeholder or plural form that differs, an empty message, or an Arabic ي or ك.
+- **A date inside a Persian sentence is isolated** with U+2068 and U+2069, written as the escapes `⁨` and
+  `⁩` in `fa.json` so the next editor can see them. Edit the file as text: a JSON tool that rewrites it
+  turns them back into invisible characters.
+- **Until the owner decides the calendar and digits**, `lib/format.ts` writes Persian dates as numbers in the
+  Gregorian calendar (`2026-02-28`, `2026-06-14 08:31`); figures are unchanged.
+- **Converting a file to logical properties** lowers its line in `tests/unit/lib/logicalDirection.baseline.json`
+  (`UPDATE_DIRECTION_BASELINE=1 npx vitest run tests/unit/lib/logicalDirection.spec.ts`).
+- **Check it in a browser in both directions** before calling it done (`21-design-governance.md`, Quality bar).

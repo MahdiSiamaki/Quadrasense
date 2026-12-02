@@ -141,9 +141,10 @@ Security page.
 
 Theme, typeface, text size and weight, line spacing, density, accent, corners and animation, saved to
 the account and applied to every page and chart at once. Every accent is held to WCAG AA by a test
-that computes it from the stylesheet.
+that computes it from the stylesheet. And the language: Persian, right to left, set in Vazirmatn, a
+preview that grows page by page.
 
-[UI design system](docs/architecture/16-ui-design-system.md) · [ADR-023](docs/adr/ADR-023-appearance-settings.md)
+[UI design system](docs/architecture/16-ui-design-system.md) · [ADR-023](docs/adr/ADR-023-appearance-settings.md) · [Persian](docs/architecture/22-internationalization.md)
 
 </td>
 </tr>
@@ -407,6 +408,7 @@ chosen because of that is [listed](docs/operations/dedicated-hardware.md), to re
 | [ADR-030](docs/adr/ADR-030-sign-in-policy-and-client-limits.md) | A sign-in policy the administrators set; API clients held to their own addresses and a secret that expires | Accepted |
 | [ADR-031](docs/adr/ADR-031-red-line-platform-gaps.md) | A ClickHouse grant list per user, a scan of every image before it deploys (off until Trivy is in Nexus), synthetic data for test beds | Accepted |
 | [ADR-032](docs/adr/ADR-032-sms-through-mci-bulk-sender.md) | SMS through MCI's Bulk Sender, which carries PI's short code: one shared OAuth2 sign-in, and a refusal read from inside a 200 | Accepted |
+| [ADR-033](docs/adr/ADR-033-internationalization.md) | Persian and English: vue-i18n, the language as an appearance setting that follows the account, Vazirmatn first in every stack, right to left by logical properties | Accepted |
 
 Every one of these was decided against measurement on the real dataset, not on reputation. Where a claim
 appears in these documents, the number behind it is there too.
@@ -444,6 +446,9 @@ docs/
     18-explorer-modes.md           the Explorer's Simple and Advanced modes, and the derived ICCID
     19-network-planning.md         network and product planning: sunset, eSIM, bands, lifecycle, campaign lists
     20-estate-landscape.md         the systems around Quadrasense, what each owns, and PI's role among them
+    21-design-governance.md        the design direction, what is kept, what needs the owner's approval
+    22-internationalization.md     Persian and right to left: architecture, rules, plan, coverage
+    23-persian-glossary.md         one Persian name for each thing, and what stays in English
   operations/
     running-the-system.md          the development setup, every batch command, the tests
     dedicated-hardware.md          every setting chosen because of the laptop, to revisit on real hardware

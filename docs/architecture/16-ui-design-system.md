@@ -273,8 +273,8 @@ its ticket must not outlive the page. Recovery is a route, `/recover`, and its w
 the server answers the same whether or not the account exists, so the page says what is true for
 everyone and shows no masked address.
 
-**The captcha** (`CaptchaField.vue`, ADR-026) is the one Persian element of the product, and the one set
-right to left: the picture with a "New picture" button, the answer box (`dir="rtl"`, `lang="fa"`), and an
+**The captcha** (`CaptchaField.vue`, ADR-026) was the first Persian element of the product, set right to
+left whatever the page's language: the picture with a "New picture" button, the answer box (`dir="rtl"`, `lang="fa"`), and an
 on-screen keyboard of exactly the characters the server says a captcha may hold. Its face is the
 `--font-persian` token, Vazirmatn, the only web font the page loads for it - restricted by `unicode-range`
 to Arabic script, so no other page downloads it. It appears only once the server asks, and stays for the
@@ -303,7 +303,8 @@ linear sRGB → WCAG luminance, against every ground the text is placed on. Neve
 ## Figures and words
 
 - **Every number goes through `lib/format.ts`**, fixed `en-US`. Never `toLocaleString()`: it uses
-  the browser's locale, and a fa-IR browser printed Persian digits in the pager.
+  the browser's locale, and a fa-IR browser printed Persian digits in the pager. In Persian, dates are
+  written as numbers until the owner decides its calendar and digits (`22-internationalization.md`).
 - **Signed decimals** use `formatSignedDecimal` (grouped, never "-0.00"); their colour is chosen
   from the value as shown, not the raw one.
 - **A share above zero never reads 0.** `formatPercent` prints "<0.1%" (or "<0.01%") when a

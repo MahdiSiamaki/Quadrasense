@@ -32,15 +32,31 @@ Where one needs explaining, a Persian tooltip carries it.
 | Devices | دستگاه‌ها | The device catalogue: models by TAC |
 | Handset | گوشی | A physical device in the field |
 | Explorer | کاوشگر | |
-| Planning, Network planning | برنامه‌ریزی شبکه | |
+| Planning (navigation) | برنامه‌ریزی | The short form where space is tight |
+| Network planning (page) | برنامه‌ریزی شبکه | |
 | Risk signals | نشانه‌های ریسک | "سیگنال" would read as radio signal |
 | Imports | ورود داده | Import Center: مرکز ورود داده |
 | Data quality | کیفیت داده | |
 | Help | راهنما | |
 | Settings | تنظیمات | |
 | Appearance | ظاهر | |
-| Language | زبان | |
+| Language | زبان | Each language is offered by its own name: English, فارسی |
 | Theme | پوسته | Light: روشن · Dark: تیره · System: هماهنگ با سیستم |
+| Typeface | قلم | Typefaces keep their names (Inter, IBM Plex Sans) |
+| Text size · weight | اندازه متن · وزن متن | Light نازک · Regular معمولی · Medium نیمه‌پررنگ |
+| Line spacing | فاصله خطوط | Tight فشرده · Relaxed باز |
+| Density | تراکم | Compact فشرده · Comfortable راحت |
+| Corners | گوشه‌ها | Square تیز · Round گرد |
+| Accent colour | رنگ تأکید | |
+| Animation | پویانمایی | Full کامل · Reduced کم · None هیچ |
+| Users · Roles · Permission | کاربران · نقش‌ها · مجوز | |
+| Audit log | گزارش ممیزی | |
+| Security | امنیت | |
+| Campaign lists | فهرست‌های کمپین | |
+| API clients | کلاینت‌های API | |
+| Device images | تصاویر دستگاه | |
+| Settings groups | شخصی · دسترسی · نظارت · یکپارچه‌سازی · کاتالوگ | Personal, Access, Oversight, Integration, Catalogue |
+| Reset to defaults | بازگشت به پیش‌فرض‌ها | |
 | Insights (navigation group) | تحلیل | |
 | Data (navigation group) | داده | |
 | Collapse · Expand | جمع کردن · باز کردن | |

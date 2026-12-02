@@ -152,7 +152,7 @@ A person can change the theme, typeface, text size, density, accent, corners and
 (ADR-023). A new page follows if it uses the tokens; a new chart must set its option through
 `setThemedOption` and redraw on `useChartRevision`, and a test fails otherwise.
 
-Twelve traps that have already cost time, all still live:
+Thirteen traps that have already cost time, all still live:
 
 - **zrender cannot parse `oklch()`.** Passing a token straight to ECharts yields `undefined` and
   the series disappears on hover. Resolve through `frontend/src/lib/chart-colors.ts`.
@@ -197,6 +197,10 @@ Twelve traps that have already cost time, all still live:
   past the table's end and widened the page at phone width - by 108px on Campaign lists, and on
   saved queries only once a query had a long unbroken name (2026-11-12). The box is `relative`;
   `tests/unit/lib/scrollBoxes.spec.ts` fails otherwise.
+- **A side named in the markup is the wrong side in Persian.** `ml-`, `pr-`, `left-`, `text-right`,
+  `rounded-l-`, `border-r` and their CSS twins stay put when the page turns right to left; the logical ones
+  (`ms-`, `pe-`, `start-`, `text-end`, `rounded-s-`, `border-e`) follow it. `tests/unit/lib/logicalDirection.spec.ts`
+  fails on a new one; the 357 written before Persian are a baseline that only shrinks (ADR-033).
 
 The UI conventions these and the layout review settled are in
 `docs/architecture/16-ui-design-system.md`.
