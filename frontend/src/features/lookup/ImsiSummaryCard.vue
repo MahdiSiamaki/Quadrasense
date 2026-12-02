@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import type { ImsiSummary } from '@/api/imsi'
 import { formatDateBoth } from '@/lib/format'
 import { INITIAL_DUMP } from '@/lib/initial-dump'
@@ -32,7 +33,7 @@ const renumbered = computed(() => props.summary.distinctSubscribers > 1)
       <div>
         <p class="text-2xs text-[var(--c-text-muted)]">SIM</p>
         <p class="tabular font-mono text-lg font-semibold tracking-tight">
-          {{ imsi }}
+          <IdentifierText :value="imsi" />
         </p>
         <DerivedIccid :imsi="imsi" />
       </div>

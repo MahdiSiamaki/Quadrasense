@@ -296,6 +296,11 @@
   ::backdrop {
     border-color: var(--c-border);
   }
+
+  /* Code, commands and raw records: right to left, a brace or a leading "--" is drawn at the wrong end. */
+  pre {
+    direction: ltr;
+  }
 }
 
 html {

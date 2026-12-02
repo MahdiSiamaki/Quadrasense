@@ -61,6 +61,7 @@ function open() {
       <input
         :id="id"
         v-model="value"
+        dir="ltr"
         type="text"
         inputmode="numeric"
         autocomplete="off"

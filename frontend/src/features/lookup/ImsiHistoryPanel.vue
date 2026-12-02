@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import { useImsiHistory } from '@/api/imsi'
 import { formatFull } from '@/lib/format'
 
@@ -129,7 +130,7 @@ function clearRange() {
               </span>
 
               <span class="tabular font-mono text-[var(--c-text-secondary)]">
-                {{ event.imei }}
+                <IdentifierText :value="event.imei" />
               </span>
 
               <span v-if="event.marketingName || event.manufacturer" class="text-[var(--c-text-muted)]">
@@ -137,7 +138,7 @@ function clearRange() {
               </span>
 
               <span class="tabular text-[var(--c-text-muted)]">
-                on {{ event.msisdn }}
+                on <IdentifierText :value="event.msisdn" />
               </span>
             </li>
           </ul>

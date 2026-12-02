@@ -102,6 +102,7 @@ const digits = computed(() => DIGIT_TYPES.has(field.value?.type ?? ''))
           v-if="isList(node.operator)"
           v-model="node.values[0]"
           rows="1"
+          :dir="digits ? 'ltr' : undefined"
           :class="digits ? mono : control"
           class="min-w-56 flex-1 resize-y"
           aria-label="Values, separated by commas or new lines"
@@ -135,6 +136,7 @@ const digits = computed(() => DIGIT_TYPES.has(field.value?.type ?? ''))
             <input
               v-else
               v-model="node.values[i]"
+              :dir="digits ? 'ltr' : undefined"
               :type="inputType"
               :inputmode="digits || field.type === 'Number' ? 'numeric' : undefined"
               :min="field.type === 'Number' ? 0 : undefined"

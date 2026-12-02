@@ -11,6 +11,7 @@ import {
 } from '@/api/risk'
 import Button from '@/design-system/Button.vue'
 import DateText from '@/design-system/DateText.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import { control, miniLabel } from '@/features/explorer/ui'
 import { formatFull } from '@/lib/format'
@@ -369,9 +370,9 @@ const kindLabel = computed(() =>
                   class="font-mono tabular text-[var(--c-accent)] hover:underline"
                   @click="emit('drill', row.key)"
                 >
-                  {{ row.key }}
+                  <IdentifierText :value="row.key" />
                 </button>
-                <span v-else class="font-mono tabular" title="Masked: opening it needs identifier.reveal">{{ row.key }}</span>
+                <span v-else class="font-mono tabular" title="Masked: opening it needs identifier.reveal"><IdentifierText :value="row.key" /></span>
               </td>
               <td
                 v-for="c in result?.columns ?? []"

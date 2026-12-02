@@ -73,9 +73,9 @@ const caption = computed(() => {
                   class="block truncate font-medium hover:text-[var(--c-accent)] hover:underline"
                   :title="row.originalFileName"
                 >
-                  {{ row.originalFileName }}
+                  <bdi>{{ row.originalFileName }}</bdi>
                 </RouterLink>
-                <span v-else class="block truncate font-medium" :title="row.originalFileName">{{ row.originalFileName }}</span>
+                <span v-else class="block truncate font-medium" :title="row.originalFileName"><bdi>{{ row.originalFileName }}</bdi></span>
                 <span class="text-2xs text-[var(--c-text-muted)]">{{ row.sourceCode }}<template v-if="!row.isEffective && row.status === 'Completed'"> · superseded</template></span>
               </td>
               <td class="tabular px-2 py-1.5 whitespace-nowrap"><DateText :value="row.businessDate" /></td>

@@ -35,6 +35,7 @@ function download() {
 <template>
   <div class="flex flex-col gap-3">
     <ul
+      dir="ltr"
       class="tabular grid gap-x-6 gap-y-1 rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-3 py-2.5 font-mono text-xs sm:grid-cols-2"
       aria-label="Recovery codes"
     >

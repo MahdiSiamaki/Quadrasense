@@ -278,8 +278,8 @@ function refreshAfterUpload() {
         >
           <div class="min-w-0">
             <p class="text-sm wrap-anywhere">
-              {{ file.originalFileName }}
-              <span v-if="file.archiveName" class="text-[var(--c-text-muted)]">· from {{ file.archiveName }}</span>
+              <bdi>{{ file.originalFileName }}</bdi>
+              <span v-if="file.archiveName" class="text-[var(--c-text-muted)]">· from <bdi>{{ file.archiveName }}</bdi></span>
             </p>
             <p class="text-xs text-[var(--c-text-muted)]">
               {{ file.sourceCode }} · {{ formatBytes(file.sizeBytes) }} · uploaded by {{ file.uploadedBy }},
@@ -355,7 +355,7 @@ function refreshAfterUpload() {
           class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1.5"
         >
           <div class="min-w-0">
-            <p class="text-sm wrap-anywhere">{{ file.originalFileName }}</p>
+            <p class="text-sm wrap-anywhere"><bdi>{{ file.originalFileName }}</bdi></p>
             <p class="text-xs text-[var(--c-text-muted)]">
               {{ file.sourceCode }} · {{ formatBytes(file.sizeBytes) }} · uploaded by {{ file.uploadedBy }},
               <DateText :value="file.uploadedAt" as="relative" />

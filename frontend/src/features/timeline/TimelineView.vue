@@ -7,6 +7,7 @@ import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import { formatFull, formatImei, formatMsisdn } from '@/lib/format'
 import FirstSeen from './FirstSeen.vue'
@@ -126,16 +127,15 @@ const problem = computed(() => {
   return { title: error.problem?.title ?? 'Request failed', detail: error.problem?.detail ?? null, status: error.status }
 })
 
-const centreText = computed(() => {
-  const t = data.value
-  if (!t) return props.identifier
-  const iccid = t.kind === 'imsi' ? iccidFromImsi(t.identifier) : null
-  return iccid ? `${shown(t.kind, t.identifier)} · ICCID ${iccid} (derived)` : shown(t.kind, t.identifier)
-})
+const centreText = computed(() => (data.value ? shown(data.value.kind, data.value.identifier) : props.identifier))
+const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(data.value.identifier) : null))
 </script>
 
 <template>
-  <Card :title="data ? `${KIND_LABEL[data.kind].one} timeline` : 'Timeline'" :subtitle="centreText">
+  <Card :title="data ? `${KIND_LABEL[data.kind].one} timeline` : 'Timeline'">
+    <template #subtitle>
+      <IdentifierText :value="centreText" /><template v-if="centreIccid"> · ICCID <IdentifierText :value="centreIccid" /> (derived)</template>
+    </template>
     <template #actions>
       <div class="flex flex-wrap items-center gap-2">
         <SegmentedControl
@@ -287,7 +287,7 @@ const centreText = computed(() => {
               <tbody class="divide-y">
                 <template v-if="view === 'bindings'">
                   <tr v-for="(b, i) in showAll ? data.bindings : data.bindings.slice(0, LIMIT)" :key="i">
-                    <td class="tabular px-2 py-1 font-mono">{{ allRows[i]?.label }} <span class="font-sans text-[var(--c-text-muted)]">{{ allRows[i]?.sublabel }}</span></td>
+                    <td class="tabular px-2 py-1 font-mono"><IdentifierText :value="allRows[i]?.label ?? ''" /> <span dir="ltr" class="font-sans text-[var(--c-text-muted)]">{{ allRows[i]?.sublabel }}</span></td>
                     <td class="tabular px-2 py-1"><FirstSeen :date="b.firstSeen" :in-dump="b.firstSeenIsDumpWindow" :dump-from="data.dumpWindowStart" :dump-to="data.dumpWindowEnd" /></td>
                     <td class="tabular px-2 py-1"><DateText :value="b.lastChange" empty="dump only" /></td>
                     <td class="px-2 py-1">{{ b.active ? 'Active' : 'Ended' }}</td>
@@ -296,7 +296,7 @@ const centreText = computed(() => {
                 </template>
                 <template v-else>
                   <tr v-for="g in data.groups.filter((x) => x.kind === view).slice(0, showAll ? undefined : LIMIT)" :key="g.key">
-                    <td class="tabular px-2 py-1 font-mono">{{ shown(g.kind, g.key) }}</td>
+                    <td class="tabular px-2 py-1 font-mono"><IdentifierText :value="shown(g.kind, g.key)" /></td>
                     <td class="tabular px-2 py-1"><FirstSeen :date="g.firstSeen" :in-dump="g.firstSeenIsDumpWindow" :dump-from="data.dumpWindowStart" :dump-to="data.dumpWindowEnd" /></td>
                     <td class="tabular px-2 py-1"><DateText :value="g.lastChange" empty="dump only" /></td>
                     <td class="px-2 py-1">{{ g.active ? 'Active' : 'Ended' }}</td>

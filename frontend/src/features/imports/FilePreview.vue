@@ -57,7 +57,8 @@ const preview = useQuery({
       </p>
 
       <div class="overflow-x-auto rounded-[var(--radius-md)] border">
-        <table class="w-full border-collapse font-mono text-2xs">
+        <!-- The file's own columns, in the file's own order. -->
+        <table dir="ltr" class="w-full border-collapse font-mono text-2xs">
           <thead class="bg-[var(--c-surface-sunken)]">
             <tr>
               <th scope="col" class="px-2 py-1 text-right font-medium text-[var(--c-text-muted)]">

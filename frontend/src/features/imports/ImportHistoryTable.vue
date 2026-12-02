@@ -74,7 +74,7 @@ function timeLeft(row: ImportJobSummary): string | null {
               class="block truncate font-medium text-[var(--c-text)] hover:text-[var(--c-accent)] hover:underline"
               :title="row.originalFileName"
             >
-              {{ row.originalFileName }}
+              <bdi>{{ row.originalFileName }}</bdi>
             </RouterLink>
             <span class="text-2xs text-[var(--c-text-muted)]">
               {{ row.sourceCode }} · {{ formatBytes(row.fileBytes) }}

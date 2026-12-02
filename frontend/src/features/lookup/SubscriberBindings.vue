@@ -4,7 +4,7 @@ import { lookupMsisdn, type LookupResult } from '@/api/dashboard'
 import { ApiError } from '@/api/client'
 import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
-import { formatImei, formatMsisdn } from '@/lib/format'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import DerivedIccid from './DerivedIccid.vue'
 
 /**
@@ -75,9 +75,12 @@ function correlationId(e: unknown): string | null {
     <Card
       v-if="result"
       :title="`${result.count} binding${result.count === 1 ? '' : 's'}`"
-      :subtitle="result.wellFormed ? formatMsisdn(result.msisdn) : `${result.msisdn} — unusual length, shown for review`"
       flush
     >
+      <template #subtitle>
+        <IdentifierText :value="result.msisdn" :kind="result.wellFormed ? 'msisdn' : null" /><template v-if="!result.wellFormed"> — unusual length, shown for review</template>
+      </template>
+
       <!-- Masking is a server decision; the page reports it rather than performing it. -->
       <p
         v-if="result.identifiers === 'Masked'"
@@ -141,7 +144,7 @@ function correlationId(e: unknown): string | null {
                 </span>
               </td>
               <td class="px-4 py-2.5 font-mono text-xs tabular">
-                {{ formatImei(b.imei) }}
+                <IdentifierText :value="b.imei" kind="imei" />
               </td>
               <td class="px-4 py-2.5">
                 <span v-if="b.marketingName">{{ b.marketingName }}</span>
@@ -152,7 +155,7 @@ function correlationId(e: unknown): string | null {
               </td>
               <td class="px-4 py-2.5 text-[var(--c-text-secondary)]">{{ b.deviceType ?? '—' }}</td>
               <td class="px-4 py-2.5 font-mono text-xs tabular text-[var(--c-text-secondary)]">
-                {{ b.imsi }}
+                <IdentifierText :value="b.imsi" />
                 <DerivedIccid :imsi="b.imsi" />
               </td>
             </tr>

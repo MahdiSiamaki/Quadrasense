@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { usePlanningNumbers, type PlanningFilter, type PlanningNumberPage } from '@/api/planning'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import { formatFull } from '@/lib/format'
 
@@ -67,7 +68,7 @@ watch(() => [props.view, props.planningClass, props.reason, props.run, props.fil
           </thead>
           <tbody>
             <tr v-for="r in result.rows" :key="r.msisdn" class="border-t align-top">
-              <td class="tabular px-3 py-1.5 whitespace-nowrap">{{ r.msisdn }}</td>
+              <td class="tabular px-3 py-1.5 whitespace-nowrap"><IdentifierText :value="r.msisdn" /></td>
               <td v-if="planningClass === 'not-assessable'" class="px-3 py-1.5 text-[var(--c-text-secondary)]">{{ r.reason ?? '—' }}</td>
               <td class="tabular px-3 py-1.5 text-right">{{ r.handsets }}</td>
               <td class="tabular px-3 py-1.5 text-right">{{ r.bindings }}</td>

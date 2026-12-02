@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import SegmentedControl, { tabId, type SegmentOption } from '@/design-system/SegmentedControl.vue'
 import { ICCID_NOTE } from '@/api/iccid'
 import { Permission, useAuth } from '@/features/auth/useAuth'
@@ -10,7 +11,6 @@ import ImsiSearchPanel from '@/features/lookup/ImsiSearchPanel.vue'
 import RelationshipGraph from '@/features/lookup/RelationshipGraph.vue'
 import SubscriberBindings from '@/features/lookup/SubscriberBindings.vue'
 import TimelineView from '@/features/timeline/TimelineView.vue'
-import { formatImei, formatMsisdn } from '@/lib/format'
 import { takePrefill } from '@/lib/prefill'
 import EntityPanel from './EntityPanel.vue'
 import { KIND_NAME, KIND_PERMISSION, readIdentifier, type KindChoice, type Resolved } from './identifier'
@@ -136,9 +136,8 @@ function show(resolved: Resolved) {
   choice.value = permitted(resolved.kind) ? resolved.kind : 'auto'
 }
 
+/** A prefix goes on: "43211…". */
 function label(resolved: Resolved): string {
-  if (resolved.kind === 'msisdn') return formatMsisdn(resolved.value)
-  if (resolved.kind === 'imei') return formatImei(resolved.value)
   return resolved.prefix ? `${resolved.value}…` : resolved.value
 }
 
@@ -185,6 +184,7 @@ onMounted(() => {
             <input
               id="simple-identifier"
               v-model="input"
+              dir="ltr"
               inputmode="tel"
               autocomplete="off"
               spellcheck="false"
@@ -221,9 +221,13 @@ onMounted(() => {
           <p class="text-xs text-[var(--c-text-muted)]">
             {{ current.prefix ? 'SIMs whose IMSI begins' : TITLE[current.kind] }}
           </p>
-          <p class="tabular mt-0.5 font-mono text-lg font-semibold break-all">{{ label(current) }}</p>
+          <p class="tabular mt-0.5 font-mono text-lg font-semibold break-all">
+            <IdentifierText :value="label(current)" :kind="current.kind" />
+          </p>
         </div>
-        <Button v-if="previous" size="sm" variant="ghost" @click="back">← Back to {{ label(previous) }}</Button>
+        <Button v-if="previous" size="sm" variant="ghost" @click="back">
+          <span>← Back to <IdentifierText :value="label(previous)" :kind="previous.kind" /></span>
+        </Button>
       </div>
 
       <!-- A prefix is many SIMs: its list is the whole answer, and choosing a SIM opens it. -->

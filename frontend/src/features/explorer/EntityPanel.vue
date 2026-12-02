@@ -6,10 +6,11 @@ import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import RiskEntityCard from '@/features/risk/RiskEntityCard.vue'
 import { networkAgeText } from '@/api/modelArrivals'
-import { formatDateBoth, formatFull, formatImei, formatMsisdn } from '@/lib/format'
+import { formatDateBoth, formatFull } from '@/lib/format'
 import { INITIAL_DUMP } from '@/lib/initial-dump'
 import { daysBefore } from './model'
 import PlanSummary from './PlanSummary.vue'
@@ -69,11 +70,6 @@ const title = computed(() => KIND[data.value?.kind ?? ''] ?? 'Identifier')
  */
 const NOUN: Record<string, string> = { msisdn: 'number', imsi: 'SIM', imei: 'handset (IMEI)', tac: 'model (TAC)' }
 const noun = computed(() => NOUN[data.value?.kind ?? ''] ?? 'identifier')
-const shown = computed(() => {
-  const d = data.value
-  if (!d) return props.identifier
-  return d.kind === 'msisdn' ? formatMsisdn(d.identifier) : d.kind === 'imei' ? formatImei(d.identifier) : d.identifier
-})
 
 const rows = computed(() => {
   const d = data.value
@@ -126,7 +122,8 @@ function history() {
 </script>
 
 <template>
-  <Card :title="title" :subtitle="shown">
+  <Card :title="title">
+    <template #subtitle><IdentifierText :value="data?.identifier ?? identifier" :kind="data?.kind" /></template>
     <template #actions>
       <div class="flex items-center gap-1">
         <Button v-if="depth > 1" size="sm" variant="ghost" @click="emit('back')">← Back</Button>

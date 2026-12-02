@@ -121,7 +121,7 @@ function toggleRule(summaryId: number) {
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               <h1 class="text-lg font-semibold tracking-tight wrap-anywhere">
-                {{ summary.originalFileName }}
+                <bdi>{{ summary.originalFileName }}</bdi>
               </h1>
               <StatusBadge :status="summary.status" />
               <span
@@ -329,8 +329,8 @@ function toggleRule(summaryId: number) {
                       <tbody class="font-mono">
                         <tr v-for="sample in samples.data.value" :key="sample.rowNumber" class="border-t">
                           <td class="tabular py-1 pr-3 align-top">{{ formatFull(sample.rowNumber) }}</td>
-                          <td class="py-1 pr-3 align-top wrap-anywhere">{{ sample.rawLine }}</td>
-                          <td class="py-1 align-top wrap-anywhere">{{ sample.offendingValue ?? '—' }}</td>
+                          <td class="py-1 pr-3 align-top wrap-anywhere"><bdi dir="ltr">{{ sample.rawLine }}</bdi></td>
+                          <td class="py-1 align-top wrap-anywhere"><bdi dir="ltr">{{ sample.offendingValue ?? '—' }}</bdi></td>
                         </tr>
                       </tbody>
                     </table>
@@ -360,7 +360,7 @@ function toggleRule(summaryId: number) {
               <!-- The archive is not kept: the file inside is what was stored, and hashed above. -->
               <div v-if="detail.data.value.archiveName">
                 <dt class="text-[var(--c-text-muted)]">Unpacked from</dt>
-                <dd class="mt-0.5 wrap-anywhere">{{ detail.data.value.archiveName }}</dd>
+                <dd class="mt-0.5 wrap-anywhere"><bdi>{{ detail.data.value.archiveName }}</bdi></dd>
                 <dd class="mt-0.5 text-2xs text-[var(--c-text-muted)]">
                   The archive it arrived in. Only the file inside is kept, so the same file sent
                   bare is recognised as this one.
@@ -370,7 +370,7 @@ function toggleRule(summaryId: number) {
               <div>
                 <dt class="text-[var(--c-text-muted)]">Stored at</dt>
                 <dd class="mt-0.5 font-mono wrap-anywhere">
-                  {{ detail.data.value.storedPath }}
+                  <bdi dir="ltr">{{ detail.data.value.storedPath }}</bdi>
                   <span v-if="!detail.data.value.isBlobPresent" class="text-[var(--c-danger-text)]">
                     (deleted)
                   </span>

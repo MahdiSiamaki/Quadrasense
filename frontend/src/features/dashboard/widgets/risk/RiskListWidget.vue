@@ -5,6 +5,7 @@ import { RULE_TITLES, useRiskExport, useRiskList, type RiskColumn, type RiskList
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
 import DateText from '@/design-system/DateText.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import RiskLevelBadge from '@/features/risk/RiskLevelBadge.vue'
@@ -177,9 +178,9 @@ const settingsLine = computed(() => {
                     class="font-mono tabular text-[var(--c-accent)] hover:underline"
                     @click="opened = row.key"
                   >
-                    {{ row.key }}
+                    <IdentifierText :value="row.key" />
                   </button>
-                  <span v-else class="font-mono tabular" :title="row.drillable ? undefined : 'Masked: opening it needs identifier.reveal'">{{ row.key }}</span>
+                  <span v-else class="font-mono tabular" :title="row.drillable ? undefined : 'Masked: opening it needs identifier.reveal'"><IdentifierText :value="row.key" /></span>
                 </td>
                 <td v-for="c in columns" :key="c.name" class="px-2 py-1.5 whitespace-nowrap" :class="c.type === 'Number' ? 'tabular text-right' : ''">
                   <RiskMeasure :value="row.values[c.name]" :type="c.type" />
