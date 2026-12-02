@@ -12,6 +12,8 @@ import { Permission, type PermissionCode } from '@/features/auth/useAuth'
  */
 export interface SettingsSection {
   to: string
+  /** Its name in the messages, `settings.sections.<key>` (src/i18n/locales). */
+  key: string
   label: string
   description: string
   group: 'Personal' | 'Access' | 'Oversight' | 'Integration' | 'Catalogue'
@@ -22,6 +24,7 @@ export interface SettingsSection {
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   {
     to: '/settings/appearance',
+    key: 'appearance',
     label: 'Appearance',
     description: 'Light, dark, or follow the system.',
     group: 'Personal',
@@ -29,6 +32,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   {
     to: '/settings/users',
+    key: 'users',
     label: 'Users',
     description: 'Who can sign in, and the roles they hold.',
     group: 'Access',
@@ -36,6 +40,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   {
     to: '/settings/roles',
+    key: 'roles',
     label: 'Roles',
     description: 'Named sets of permissions, and the matrix of all of them.',
     group: 'Access',
@@ -43,6 +48,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   {
     to: '/settings/audit',
+    key: 'audit',
     label: 'Audit log',
     description: 'Sign-ins, changes, imports and every refused request.',
     group: 'Oversight',
@@ -50,6 +56,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   {
     to: '/settings/security',
+    key: 'security',
     label: 'Security',
     description: 'The audit trail sealed and sent to the SIEM, backups, and what administrators were told.',
     group: 'Oversight',
@@ -57,6 +64,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   {
     to: '/settings/campaign-lists',
+    key: 'campaignLists',
     label: 'Campaign lists',
     description: 'Lists of numbers for a campaign: why, who approved, who downloaded.',
     group: 'Oversight',
@@ -64,6 +72,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   {
     to: '/settings/api-clients',
+    key: 'apiClients',
     label: 'API clients',
     description: 'The systems that call the integration API, their scopes and their secrets.',
     group: 'Integration',
@@ -71,6 +80,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   {
     to: '/settings/device-images',
+    key: 'deviceImages',
     label: 'Device images',
     description: 'Proposed product images, live only once approved.',
     group: 'Catalogue',

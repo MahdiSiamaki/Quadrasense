@@ -108,6 +108,7 @@ public sealed class AppearanceTests
         {
             ["theme"] = "dark",
             ["accent"] = "teal",
+            ["language"] = "fa",
         }));
 
     [Theory]
@@ -115,6 +116,8 @@ public sealed class AppearanceTests
     [InlineData("theme", "Dark")]
     [InlineData("fontSize", "")]
     [InlineData("sparkle", "on")]
+    [InlineData("language", "de")]
+    [InlineData("language", "FA")]
     public void Anything_else_is_refused(string setting, string value) =>
         Assert.NotNull(AppearanceContract.Problem(new Dictionary<string, string> { [setting] = value }));
 
@@ -126,7 +129,9 @@ public sealed class AppearanceTests
 
         Assert.Equal("teal", complete["accent"]);
         Assert.Equal("system", complete["theme"]);
-        Assert.Equal(9, complete.Count);
+        // English until a person chooses otherwise (docs/architecture/22-internationalization.md).
+        Assert.Equal("en", complete["language"]);
+        Assert.Equal(10, complete.Count);
     }
 
     [Fact]

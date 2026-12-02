@@ -24,14 +24,15 @@
 
 @theme {
   /* ---------------------------------------------------------------- type */
-  /* A system stack tuned for data. No web font: it would add a network
-     dependency and a flash of unstyled text to every page load, and for dense
-     numeric UI the system faces are genuinely excellent. */
+  /* A system stack tuned for data: for dense numeric UI the system faces are genuinely excellent.
+     Vazirmatn comes first and covers Arabic script only (fonts.css), so Persian is always set in it
+     and Latin never reaches it - an English page downloads no font at all. */
   --font-sans:
-    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    'Vazirmatn', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
     Arial, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, monospace;
-  /* The captcha's answer and its keyboard, the only Persian in the product (ADR-026). */
+  /* Persian by itself: the captcha's answer and its keyboard (ADR-026). The interface's Persian reaches
+     Vazirmatn through --font-sans. */
   --font-persian: 'Vazirmatn', Tahoma, 'Segoe UI', sans-serif;
 
   /*
@@ -102,6 +103,9 @@
   */
   --text-scale: 1;
   --leading-scale: 1;
+  /* Persian sets taller than Latin at the same size; appearance.css raises this where the page is
+     Persian, on top of the person's own line spacing. */
+  --script-leading: 1;
   --font-weight-body: 400;
 
   /*
@@ -117,13 +121,13 @@
   --viz-7: var(--viz-base-7);
   --viz-8: var(--viz-base-8);
 
-  --text-xs--line-height: calc(1 / 0.75 * var(--leading-scale));
-  --text-sm--line-height: calc(1.25 / 0.875 * var(--leading-scale));
-  --text-base--line-height: calc(1.5 / 1 * var(--leading-scale));
-  --text-lg--line-height: calc(1.75 / 1.125 * var(--leading-scale));
-  --text-xl--line-height: calc(1.75 / 1.25 * var(--leading-scale));
-  --text-2xl--line-height: calc(2 / 1.5 * var(--leading-scale));
-  --text-3xl--line-height: calc(2.25 / 1.875 * var(--leading-scale));
+  --text-xs--line-height: calc(1 / 0.75 * var(--leading-scale) * var(--script-leading));
+  --text-sm--line-height: calc(1.25 / 0.875 * var(--leading-scale) * var(--script-leading));
+  --text-base--line-height: calc(1.5 / 1 * var(--leading-scale) * var(--script-leading));
+  --text-lg--line-height: calc(1.75 / 1.125 * var(--leading-scale) * var(--script-leading));
+  --text-xl--line-height: calc(1.75 / 1.25 * var(--leading-scale) * var(--script-leading));
+  --text-2xl--line-height: calc(2 / 1.5 * var(--leading-scale) * var(--script-leading));
+  --text-3xl--line-height: calc(2.25 / 1.875 * var(--leading-scale) * var(--script-leading));
 
   /* Surfaces, from furthest back to nearest front. */
   --c-canvas: oklch(98.4% 0.002 250);
@@ -305,7 +309,7 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-body);
-  line-height: calc(1.5 * var(--leading-scale));
+  line-height: calc(1.5 * var(--leading-scale) * var(--script-leading));
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }

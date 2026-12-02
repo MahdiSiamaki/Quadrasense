@@ -41,4 +41,10 @@
   root.setAttribute('data-density', settings.density || 'normal')
   root.setAttribute('data-accent', settings.accent || 'blue')
   root.setAttribute('data-corners', settings.corners || 'normal')
+
+  // The language decides which way the page reads, so it must be right before the first paint too: a
+  // Persian reader would otherwise see every page laid out left to right for a moment.
+  var persian = settings.language === 'fa'
+  root.setAttribute('lang', persian ? 'fa' : 'en')
+  root.setAttribute('dir', persian ? 'rtl' : 'ltr')
 })()

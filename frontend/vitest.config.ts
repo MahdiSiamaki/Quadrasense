@@ -13,6 +13,13 @@ import vue from '@vitejs/plugin-vue'
 */
 export default defineConfig({
   plugins: [vue()],
+  // The same vue-i18n switches as vite.config.ts, so components are tested as they are built.
+  define: {
+    __VUE_I18N_LEGACY_API__: false,
+    __VUE_I18N_FULL_INSTALL__: false,
+    __INTLIFY_PROD_DEVTOOLS__: false,
+    __INTLIFY_DROP_MESSAGE_COMPILER__: false,
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -21,6 +28,7 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     include: ['tests/unit/**/*.spec.ts'],
+    setupFiles: ['tests/unit/setup.ts'],
     restoreMocks: true,
   },
 })

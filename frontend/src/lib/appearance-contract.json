@@ -10,5 +10,6 @@
     "values": ["blue", "sky", "teal", "violet", "magenta", "slate"]
   },
   "corners": { "default": "normal", "values": ["square", "normal", "round"] },
-  "motion": { "default": "system", "values": ["system", "full", "reduced", "none"] }
+  "motion": { "default": "system", "values": ["system", "full", "reduced", "none"] },
+  "language": { "default": "en", "values": ["en", "fa"] }
 }

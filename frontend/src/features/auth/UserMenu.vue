@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { RouterLink } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import type { CurrentUser } from '@/api/auth'
 
 /**
@@ -31,6 +32,7 @@ const emit = defineEmits<{ toggle: []; close: []; signOut: [] }>()
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
 const panelId = useId()
+const { t } = useI18n()
 
 const initials = computed(() =>
   props.user.displayName
@@ -76,7 +78,7 @@ onBeforeUnmount(() => {
     <button
       ref="trigger"
       type="button"
-      class="flex items-center gap-2 rounded-[var(--radius-md)] py-1 pr-1.5 pl-1 hover:bg-[var(--c-surface-hover)]"
+      class="flex items-center gap-2 rounded-[var(--radius-md)] py-1 ps-1 pe-1.5 hover:bg-[var(--c-surface-hover)]"
       :aria-expanded="open"
       :aria-controls="panelId"
       @click="emit('toggle')"
@@ -95,7 +97,7 @@ onBeforeUnmount(() => {
     <div
       v-if="open"
       :id="panelId"
-      class="absolute right-0 z-20 mt-1.5 w-60 overflow-hidden rounded-[var(--radius-lg)] border bg-[var(--c-surface)] shadow-[var(--shadow-md)] origin-top-right transition-[opacity,scale] duration-(--duration-popover) ease-out starting:opacity-0 motion-safe:starting:scale-[0.97]"
+      class="absolute end-0 z-20 mt-1.5 w-60 overflow-hidden rounded-[var(--radius-lg)] border bg-[var(--c-surface)] shadow-[var(--shadow-md)] ltr:origin-top-right rtl:origin-top-left transition-[opacity,scale] duration-(--duration-popover) ease-out starting:opacity-0 motion-safe:starting:scale-[0.97]"
     >
       <div class="border-b px-3 py-2.5">
         <p class="truncate text-sm font-medium">{{ user.displayName }}</p>
@@ -103,9 +105,9 @@ onBeforeUnmount(() => {
           {{ user.username }}
         </p>
         <p class="mt-1 text-2xs text-[var(--c-text-secondary)]">
-          {{ user.roles.length ? user.roles.join(', ') : 'no role assigned' }}
+          {{ user.roles.length ? user.roles.join(', ') : t('userMenu.noRole') }}
           <span class="text-[var(--c-text-muted)]">
-            · {{ user.permissions.length }} {{ user.permissions.length === 1 ? 'permission' : 'permissions' }}
+            · {{ t('userMenu.permissions', user.permissions.length) }}
           </span>
         </p>
       </div>
@@ -115,16 +117,16 @@ onBeforeUnmount(() => {
         class="block rounded-none px-3 py-2 text-sm hover:bg-[var(--c-surface-hover)] focus-visible:-outline-offset-2"
         @click="emit('close')"
       >
-        Your profile
+        {{ t('userMenu.profile') }}
       </RouterLink>
 
       <button
         type="button"
-        class="w-full rounded-none px-3 py-2 text-left text-sm text-[var(--c-danger-text)] enabled:hover:bg-[var(--c-surface-hover)] focus-visible:-outline-offset-2 disabled:opacity-50"
+        class="w-full rounded-none px-3 py-2 text-start text-sm text-[var(--c-danger-text)] enabled:hover:bg-[var(--c-surface-hover)] focus-visible:-outline-offset-2 disabled:opacity-50"
         :disabled="signingOut"
         @click="emit('signOut')"
       >
-        {{ signingOut ? 'Signing out…' : 'Sign out' }}
+        {{ signingOut ? t('userMenu.signingOut') : t('userMenu.signOut') }}
       </button>
     </div>
   </div>

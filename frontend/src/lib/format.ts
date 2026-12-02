@@ -1,10 +1,12 @@
+import { i18n } from '@/i18n'
+
 /**
  * Number and identifier formatting.
  *
- * Locale is fixed to en-US rather than the browser's: this is an English-only,
- * Gregorian-only product by decision, and a user whose OS is set to a locale
- * with different grouping separators should still see the same figure as the
- * colleague they are discussing it with.
+ * Locale is fixed to en-US rather than the browser's: a user whose OS is set to a locale with
+ * different grouping separators should still see the same figure as the colleague they are
+ * discussing it with. In Persian, dates are written in numbers until the owner decides its calendar
+ * and digits (docs/architecture/22-internationalization.md); figures stay as they are.
  */
 
 const LOCALE = 'en-US'
@@ -183,9 +185,21 @@ const timeOnly = new Intl.DateTimeFormat(LOCALE, {
   hour12: false,
 })
 
-/** "14 Jun 2026, 08:31" — absolute, for anything that will be quoted or compared. */
+const numericDateTime = new Intl.DateTimeFormat(LOCALE, {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+/** "14 Jun 2026, 08:31" — absolute, for anything that will be quoted or compared. "2026-06-14 08:31" in Persian. */
 export function formatDateTime(iso: string | null): string {
-  return iso ? dateTime.format(new Date(iso)) : '—'
+  if (!iso) return '—'
+  if (!persian()) return dateTime.format(new Date(iso))
+  const part = Object.fromEntries(numericDateTime.formatToParts(new Date(iso)).map((p) => [p.type, p.value]))
+  return `${part['year']}-${part['month']}-${part['day']} ${part['hour']}:${part['minute']}`
 }
 
 /** "08:31:07" — for a timeline where the date is already established by context. */
@@ -193,9 +207,19 @@ export function formatTime(iso: string): string {
   return timeOnly.format(new Date(iso))
 }
 
-/** "Feb 3, 2026" — a business date, which has no time of day to show. */
+/**
+ * In Persian, until the owner decides its calendar and digits (docs/architecture/22-internationalization.md),
+ * a date is Gregorian in Latin digits written as numbers: an English month name has no place in a Persian
+ * sentence.
+ */
+function persian(): boolean {
+  return i18n.global.locale.value === 'fa'
+}
+
+/** "Feb 3, 2026" — a business date, which has no time of day to show. "2026-02-03" in Persian. */
 export function formatDate(iso: string | null): string {
   if (!iso) return '—'
+  if (persian()) return iso.slice(0, 10)
   return new Intl.DateTimeFormat(LOCALE, {
     year: 'numeric',
     month: 'short',
@@ -204,9 +228,10 @@ export function formatDate(iso: string | null): string {
   }).format(new Date(`${iso}T00:00:00Z`))
 }
 
-/** "Feb 2026" — a calendar month, given its first day. */
+/** "Feb 2026" — a calendar month, given its first day. "2026-02" in Persian. */
 export function formatMonth(iso: string | null): string {
   if (!iso) return '—'
+  if (persian()) return iso.slice(0, 7)
   return new Intl.DateTimeFormat(LOCALE, { year: 'numeric', month: 'short', timeZone: UTC }).format(
     new Date(`${iso}T00:00:00Z`),
   )

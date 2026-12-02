@@ -60,3 +60,7 @@ deploy/compose/tls
 # The department's real hostnames, addresses and runner layout (docs/operations/deployment/05-...
 # uses placeholders for them). This repository is public; this directory is not.
 .private/
+
+# Agent skills installed with `npx skills` (third-party files): skills-lock.json is the record,
+# and `npx skills install` restores them on a fresh clone.
+.claude/skills/stageshow/

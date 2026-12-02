@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 /**
  * A switch.
@@ -11,8 +12,10 @@ import { useId } from 'vue'
  * The state is always spelled out next to it as well. A toggle whose only signal is its position
  * is ambiguous at a glance - people genuinely disagree about which side means on - and this one
  * controls whether a person can sign in.
+ *
+ * In Persian the knob starts on the right and moves left, as the page reads.
  */
-withDefaults(
+const props = withDefaults(
   defineProps<{
     modelValue: boolean
     label: string
@@ -23,8 +26,12 @@ withDefaults(
     /** Paints the "on" state in the success colour, for switches that grant something. */
     tone?: 'accent' | 'success'
   }>(),
-  { onLabel: 'On', offLabel: 'Off', disabled: false, tone: 'accent' },
+  { onLabel: undefined, offLabel: undefined, disabled: false, tone: 'accent' },
 )
+
+const { t } = useI18n()
+const shownOn = computed(() => props.onLabel ?? t('common.on'))
+const shownOff = computed(() => props.offLabel ?? t('common.off'))
 
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 
@@ -59,7 +66,7 @@ const id = useId()
             : 'var(--c-text-muted)',
         }"
       >
-        {{ modelValue ? onLabel : offLabel }}
+        {{ modelValue ? shownOn : shownOff }}
       </span>
 
       <button
@@ -81,8 +88,8 @@ const id = useId()
         @click="emit('update:modelValue', !modelValue)"
       >
         <span
-          class="absolute top-0.5 left-0.5 size-3.5 rounded-full bg-white shadow-[var(--shadow-xs)] transition-transform duration-150 ease-in-out motion-reduce:transition-none"
-          :class="modelValue ? 'translate-x-4' : 'translate-x-0'"
+          class="absolute top-0.5 start-0.5 size-3.5 rounded-full bg-white shadow-[var(--shadow-xs)] transition-transform duration-150 ease-in-out motion-reduce:transition-none"
+          :class="modelValue ? 'translate-x-4 rtl:-translate-x-4' : 'translate-x-0'"
           aria-hidden="true"
         />
       </button>

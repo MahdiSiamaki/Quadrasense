@@ -95,3 +95,25 @@ describe('the script before the first paint', () => {
     getItem.mockRestore()
   })
 })
+
+describe('the direction before the first paint', () => {
+  function direction() {
+    return { lang: root.getAttribute('lang'), dir: root.getAttribute('dir') }
+  }
+
+  it.each(['en', 'fa'])('is the one the module sets, for %s', async (language) => {
+    localStorage.setItem('sqm.appearance', JSON.stringify({ language }))
+
+    root.removeAttribute('lang')
+    root.removeAttribute('dir')
+    runInit()
+    const before = direction()
+
+    root.removeAttribute('lang')
+    root.removeAttribute('dir')
+    await runModule()
+
+    expect(direction()).toEqual(before)
+    expect(before.dir).toBe(language === 'fa' ? 'rtl' : 'ltr')
+  })
+})

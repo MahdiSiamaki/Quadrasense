@@ -1,0 +1,157 @@
+{
+  "language": {
+    "en": "English",
+    "fa": "فارسی"
+  },
+  "common": {
+    "on": "On",
+    "off": "Off"
+  },
+  "nav": {
+    "main": "Main",
+    "home": "Quadrasense home",
+    "dashboard": "Dashboard",
+    "devices": "Devices",
+    "explorer": "Explorer",
+    "planning": "Planning",
+    "risk": "Risk signals",
+    "imports": "Imports",
+    "quality": "Data quality",
+    "help": "Help",
+    "settings": "Settings"
+  },
+  "shell": {
+    "dataThrough": "data through {date}",
+    "dataThroughTitle": "Latest successfully imported day. No expected day is missing. | Latest successfully imported day. {n} expected day missing. | Latest successfully imported day. {n} expected days missing."
+  },
+  "theme": {
+    "toLight": "Switch to light theme",
+    "toDark": "Switch to dark theme"
+  },
+  "userMenu": {
+    "noRole": "no role assigned",
+    "permissions": "no permissions | {n} permission | {n} permissions",
+    "profile": "Your profile",
+    "signOut": "Sign out",
+    "signingOut": "Signing out…"
+  },
+  "settings": {
+    "title": "Settings",
+    "groups": {
+      "Personal": "Personal",
+      "Access": "Access",
+      "Oversight": "Oversight",
+      "Integration": "Integration",
+      "Catalogue": "Catalogue"
+    },
+    "sections": {
+      "appearance": "Appearance",
+      "users": "Users",
+      "roles": "Roles",
+      "audit": "Audit log",
+      "security": "Security",
+      "campaignLists": "Campaign lists",
+      "apiClients": "API clients",
+      "deviceImages": "Device images"
+    }
+  },
+  "appearance": {
+    "title": "Appearance",
+    "intro": "Saved to your account, so it follows you to any browser. It changes nothing for anyone else.",
+    "reset": "Reset to defaults",
+    "saving": "Saving…",
+    "saved": "Saved to your account.",
+    "failed": "Kept in this browser, but it could not be saved to your account.",
+    "language": {
+      "label": "Language",
+      "preview": "Persian is a preview: much of the application is still in English while it is translated."
+    },
+    "theme": {
+      "label": "Theme",
+      "system": "System",
+      "systemHint": "Follows your operating system, and changes with it.",
+      "light": "Light",
+      "lightHint": "Always light.",
+      "dark": "Dark",
+      "darkHint": "Always dark."
+    },
+    "typeface": {
+      "label": "Typeface",
+      "system": "System",
+      "systemHint": "What your computer uses. Nothing to download.",
+      "interHint": "Drawn for screens and small sizes.",
+      "plexHint": "Plainer, with a little more character.",
+      "atkinsonHint": "Drawn so that letters are hard to confuse, for low vision.",
+      "persianNote": "Persian is always set in Vazirmatn; this choice is for Latin text."
+    },
+    "fontSize": {
+      "label": "Text size",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large",
+      "larger": "Larger"
+    },
+    "fontWeight": {
+      "label": "Text weight",
+      "light": "Light",
+      "regular": "Regular",
+      "medium": "Medium"
+    },
+    "lineSpacing": {
+      "label": "Line spacing",
+      "tight": "Tight",
+      "normal": "Normal",
+      "relaxed": "Relaxed"
+    },
+    "density": {
+      "label": "Tables and forms",
+      "aria": "Density of tables and forms",
+      "compact": "Compact",
+      "normal": "Normal",
+      "comfortable": "Comfortable"
+    },
+    "corners": {
+      "label": "Corners",
+      "square": "Square",
+      "normal": "Normal",
+      "round": "Round"
+    },
+    "accent": {
+      "label": "Accent colour",
+      "note": "None of them is red, amber or green: those mean danger, warning and success here.",
+      "blue": "Blue",
+      "sky": "Sky",
+      "teal": "Teal",
+      "violet": "Violet",
+      "magenta": "Magenta",
+      "slate": "Slate"
+    },
+    "motion": {
+      "label": "Animation",
+      "system": "System",
+      "full": "Full",
+      "reduced": "Reduced",
+      "none": "None",
+      "systemHint": "Follows your operating system, and changes with it.",
+      "fullHint": "Everything the interface does, even if your system asks for less.",
+      "reducedHint": "Nothing moves or turns. Fades stay, because they explain a change.",
+      "noneHint": "Everything happens at once. Spinners stand still too."
+    },
+    "preview": {
+      "title": "Preview",
+      "subtitle": "The real components, as they look now. The figures are made up.",
+      "heading": "Device population",
+      "description": "Bindings on the network, by vendor. Text at this size is what most pages are made of.",
+      "vendor": "Vendor",
+      "bindings": "Bindings",
+      "share": "Share",
+      "unit": "bindings",
+      "model": "Model",
+      "modelHint": "A field, with its hint.",
+      "switch": "A switch",
+      "switchHint": "With what it does, beneath it.",
+      "primary": "Primary",
+      "secondary": "Secondary"
+    }
+  }
+}

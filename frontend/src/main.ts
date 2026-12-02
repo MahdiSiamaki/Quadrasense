@@ -5,6 +5,7 @@ import App from './App.vue'
 import { router } from './router'
 import { queryClient } from './lib/queryClient'
 import { watchActivity } from './api/activity'
+import { i18n } from './i18n'
 import './design-system/tokens.css'
 import './design-system/fonts.css'
 import './design-system/appearance.css'
@@ -12,6 +13,8 @@ import './design-system/appearance.css'
 const app = createApp(App)
 
 app.use(createPinia())
+// The words, in the person's language (docs/architecture/22-internationalization.md).
+app.use(i18n)
 app.use(router)
 // The client is created in lib/queryClient so the navigation guard and the components share one
 // cache: the guard resolves the signed-in user before any component mounts, and every component
