@@ -36,8 +36,9 @@ withDefaults(
         <h2 v-if="title" class="truncate text-sm font-semibold text-[var(--c-text)]">
           {{ title }}
         </h2>
-        <p v-if="subtitle" class="mt-0.5 text-pretty break-words text-xs text-[var(--c-text-muted)]">
-          {{ subtitle }}
+        <!-- The slot is for a subtitle that holds more than words, such as a date with its hover. -->
+        <p v-if="subtitle || $slots.subtitle" class="mt-0.5 text-pretty break-words text-xs text-[var(--c-text-muted)]">
+          <slot name="subtitle">{{ subtitle }}</slot>
         </p>
       </div>
       <div v-if="$slots.actions" class="ml-auto max-w-full min-w-0"><slot name="actions" /></div>

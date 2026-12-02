@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Button from '@/design-system/Button.vue'
+import DateText from '@/design-system/DateText.vue'
 import { useAuditIntegrity, useVerifyAuditIntegrity } from '@/api/admin'
-import { formatDateTime, formatFull, formatRelative } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 
 /**
  * Whether the audit trail is still what was written (ADR-028).
@@ -38,7 +39,7 @@ const checked = computed(() => state.value?.checkedAt ?? null)
             The chain first fails at seal {{ state.firstBrokenSeq }}: {{ state.problem }}
           </p>
           <p class="mt-0.5 text-xs">
-            Checked {{ formatDateTime(checked) }}. Compare with the copy in the SIEM, which has every
+            Checked <DateText :value="checked" as="datetime" />. Compare with the copy in the SIEM, which has every
             entry with its seal.
           </p>
         </div>
@@ -55,7 +56,7 @@ const checked = computed(() => state.value?.checkedAt ?? null)
         <template v-if="state.status === 'intact'">
           <span class="font-medium text-[var(--c-text)]">Sealed and intact.</span>
           Every one of {{ formatFull(state.sealed) }} entries still matches its seal, checked
-          <time :datetime="checked ?? undefined" :title="formatDateTime(checked)">{{ formatRelative(checked) }}</time>.
+          <DateText :value="checked" as="relative" />.
           <template v-if="state.unsealed > 0">
             {{ formatFull(state.unsealed) }} waiting to be sealed.
           </template>

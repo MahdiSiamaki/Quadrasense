@@ -310,6 +310,9 @@ linear sRGB → WCAG luminance, against every ground the text is placed on. Neve
   the browser's locale, and a fa-IR browser printed Persian digits in the pager. On a Persian page the same
   functions write Jalali dates and Persian digits, and keep identifiers in Latin digits
   (`22-internationalization.md`).
+- **A date on a page is `DateText`, an identifier `IdentifierText`** (ADR-033, Decision 6): the first carries the
+  Gregorian date or the exact moment on hover, the second keeps a number from being drawn back to front in Persian.
+  Tests fail on a page that writes either another way.
 - **Signed decimals** use `formatSignedDecimal` (grouped, never "-0.00"); their colour is chosen
   from the value as shown, not the raw one.
 - **A share above zero never reads 0.** `formatPercent` prints "<0.1%" (or "<0.01%") when a

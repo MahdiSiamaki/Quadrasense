@@ -15,6 +15,7 @@
  */
 import type { DailyChange, DailyChurn } from '@/api/dashboard'
 import { addDays } from '@/features/dashboard/composables/lens'
+import { plainDay, plainRange } from '@/lib/format'
 import { daysInclusive } from '../overview/shared/series'
 import type { ComparisonMetric, PeriodComparisonConfig } from './config'
 
@@ -130,12 +131,12 @@ export function comparePeriods(input: {
   }
 
   if (input.dataStart !== null && window.to < input.dataStart) {
-    return none(`The baseline (${window.from} to ${window.to}) is before the first daily file, ${input.dataStart}.`)
+    return none(`The baseline (${plainRange(window.from, window.to)}) is before the first daily file, ${plainDay(input.dataStart)}.`)
   }
 
   const baseline = periodFigure(rows, window, config.metric, config.aggregate)
   if (baseline.value === null) {
-    return { ...none(`No day from ${window.from} to ${window.to} was delivered.`), baseline }
+    return { ...none(`No day from ${plainRange(window.from, window.to)} was delivered.`), baseline }
   }
   if (current.value === null) {
     return { ...none('No day in the dashboard’s range was delivered.'), baseline }

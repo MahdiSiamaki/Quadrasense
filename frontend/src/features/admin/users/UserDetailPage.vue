@@ -6,6 +6,7 @@ import Button from '@/design-system/Button.vue'
 import Modal from '@/design-system/Modal.vue'
 import TextField from '@/design-system/TextField.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import SessionList from '@/features/profile/SessionList.vue'
 import UserPermissionsPanel from './UserPermissionsPanel.vue'
 import {
@@ -21,7 +22,6 @@ import {
 } from '@/api/admin'
 import { useAuth, Permission } from '@/features/auth/useAuth'
 import { ApiError } from '@/api/client'
-import { formatDateTime, formatRelative } from '@/lib/format'
 
 /**
  * One user: who they are, what they can do, and what has been done to their account.
@@ -308,12 +308,7 @@ const resetError = computed(() => message(resetPassword.error.value))
                 <div class="flex justify-between gap-3">
                   <dt class="text-[var(--c-text-muted)]">Last sign-in</dt>
                   <dd class="tabular text-right">
-                    <span
-                      v-if="user.data.value.lastLoginAt"
-                      :title="formatDateTime(user.data.value.lastLoginAt)"
-                    >
-                      {{ formatRelative(user.data.value.lastLoginAt) }}
-                    </span>
+                    <DateText v-if="user.data.value.lastLoginAt" :value="user.data.value.lastLoginAt" as="relative" />
                     <span v-else class="text-[var(--c-text-muted)]">never</span>
                   </dd>
                 </div>
@@ -326,30 +321,22 @@ const resetError = computed(() => message(resetPassword.error.value))
                   <dd class="tabular text-right">
                     {{ user.data.value.failedLoginCount }}
                     <span v-if="locked" class="text-[var(--c-warning-text)]">
-                      · until {{ formatRelative(user.data.value.lockedUntil) }}
+                      · until <DateText :value="user.data.value.lockedUntil" as="relative" />
                     </span>
                   </dd>
                 </div>
                 <div class="flex justify-between gap-3">
                   <dt class="text-[var(--c-text-muted)]">Password set</dt>
                   <dd class="tabular text-right">
-                    <span
-                      v-if="user.data.value.passwordUpdatedAt"
-                      :title="formatDateTime(user.data.value.passwordUpdatedAt)"
-                    >
-                      {{ formatRelative(user.data.value.passwordUpdatedAt) }}
-                    </span>
+                    <DateText v-if="user.data.value.passwordUpdatedAt" :value="user.data.value.passwordUpdatedAt" as="relative" />
                     <span v-else class="text-[var(--c-text-muted)]">—</span>
                   </dd>
                 </div>
                 <div class="flex justify-between gap-3">
                   <dt class="text-[var(--c-text-muted)]">Two-step sign-in</dt>
                   <dd class="tabular text-right">
-                    <span
-                      v-if="user.data.value.twoStepEnabledAt"
-                      :title="formatDateTime(user.data.value.twoStepEnabledAt)"
-                    >
-                      on, {{ formatRelative(user.data.value.twoStepEnabledAt) }}
+                    <span v-if="user.data.value.twoStepEnabledAt">
+                      on, <DateText :value="user.data.value.twoStepEnabledAt" as="relative" />
                     </span>
                     <span v-else class="text-[var(--c-text-muted)]">off</span>
                   </dd>
@@ -377,13 +364,13 @@ const resetError = computed(() => message(resetPassword.error.value))
 
                 <div class="mt-1 border-t pt-2.5 text-xs text-[var(--c-text-muted)]">
                   <p>
-                    Created {{ formatDateTime(user.data.value.createdAt) }}
+                    Created <DateText :value="user.data.value.createdAt" as="datetime" />
                     <template v-if="user.data.value.createdBy">
                       by {{ user.data.value.createdBy }}
                     </template>
                   </p>
                   <p class="mt-0.5">
-                    Updated {{ formatDateTime(user.data.value.updatedAt) }}
+                    Updated <DateText :value="user.data.value.updatedAt" as="datetime" />
                     <template v-if="user.data.value.updatedBy">
                       by {{ user.data.value.updatedBy }}
                     </template>
@@ -393,7 +380,7 @@ const resetError = computed(() => message(resetPassword.error.value))
                     is asked far more often than anyone opens the log to find out.
                   -->
                   <p v-if="user.data.value.deactivatedAt" class="mt-1.5 text-[var(--c-text-secondary)]">
-                    Deactivated {{ formatDateTime(user.data.value.deactivatedAt) }}
+                    Deactivated <DateText :value="user.data.value.deactivatedAt" as="datetime" />
                     <template v-if="user.data.value.deactivatedBy">
                       by {{ user.data.value.deactivatedBy }}
                     </template>

@@ -2,11 +2,12 @@
 import { computed, inject } from 'vue'
 import { CHECK_LABELS, useFeedQuality } from '@/api/quality'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import { resolveRange } from '@/features/dashboard/composables/lens'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import { DASHBOARD_CONTEXT, type WidgetViewProps } from '@/features/dashboard/types/widget'
-import { formatDate, formatFull, formatPercent } from '@/lib/format'
+import { formatFull, formatPercent } from '@/lib/format'
 import type { FeedTrendConfig } from './config'
 import FeedTrendChart from './FeedTrendChart.vue'
 import { checkCount, checkRate } from './feedTrend'
@@ -38,7 +39,7 @@ const flaggedShown = computed(() => shown.value.filter((d) => d.flagged).length)
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
     <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
       Each daily file judged against the ordinary days<template v-if="data">
-        ({{ formatDate(data.reference.from) }} – {{ formatDate(data.reference.to) }}): a day is flagged when a rate is
+        (<DateText :value="data.reference.from" :to="data.reference.to" />): a day is flagged when a rate is
         above {{ data.reference.multiplier }}× their median</template>.
       <template v-if="config.measure === 'count'"> Counted in rows, including SIMs with several numbers.</template>
     </p>
@@ -74,7 +75,7 @@ const flaggedShown = computed(() => shown.value.filter((d) => d.flagged).length)
           </thead>
           <tbody>
             <tr v-for="d in [...shown].reverse()" :key="d.date" class="border-t" :class="d.flagged ? 'bg-[var(--c-warning-subtle)]' : ''">
-              <td class="tabular px-2 py-1.5 whitespace-nowrap">{{ formatDate(d.date) }}<span v-if="d.flagged" class="sr-only"> (flagged)</span></td>
+              <td class="tabular px-2 py-1.5 whitespace-nowrap"><DateText :value="d.date" /><span v-if="d.flagged" class="sr-only"> (flagged)</span></td>
               <td v-for="c in config.checks" :key="c" class="tabular px-2 py-1.5 text-right">
                 <template v-if="config.measure === 'rate'">{{ checkRate(d, c) === null ? '—' : formatPercent(checkRate(d, c)! * 100, 2) }}</template>
                 <template v-else>{{ formatFull(checkCount(d, c)) }}</template>

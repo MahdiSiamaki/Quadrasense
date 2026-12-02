@@ -11,6 +11,7 @@ import { edgeDateLabels } from '@/lib/chart-axis'
 import { chartColor } from '@/lib/chart-colors'
 import { tooltipBounds } from '@/lib/chart-tooltip'
 import { reportInitOptions, useReportMode } from '@/lib/report-mode'
+import type { TrendPoint } from './trend'
 
 echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer])
 
@@ -23,8 +24,8 @@ echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent, Canvas
  */
 const props = withDefaults(
   defineProps<{
-    /** One per delivery: its label and each class's value. */
-    points: Array<{ label: string; values: Record<string, number> }>
+    /** One per delivery: its name on the axis and in the tooltip, and each class's value. */
+    points: TrendPoint[]
     /** The classes, in drawing order, with the token each is drawn in. */
     series: Array<{ key: string; label: string; color: string }>
     /** What the values count, said in the tooltip. */
@@ -63,7 +64,7 @@ function render() {
           const point = props.points[params[0]?.dataIndex ?? 0]
           if (!point) return ''
           return [
-            `<strong>${point.label}</strong>`,
+            `<strong>${point.heading}</strong>`,
             ...props.series.map((s) => `${s.label} &nbsp; ${formatFull(point.values[s.key] ?? 0)} ${props.unit}`),
           ].join('<br/>')
         },

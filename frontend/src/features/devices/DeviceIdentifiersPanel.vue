@@ -2,10 +2,12 @@
 import { computed, ref, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
+import DateText from '@/design-system/DateText.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import { useDeviceIdentifiers } from '@/api/devices'
 import { ApiError } from '@/api/client'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import DerivedIccid from '@/features/lookup/DerivedIccid.vue'
 
 /**
@@ -164,12 +166,12 @@ const problem = computed(() => {
               :key="`${row.imei}-${row.imsi}-${row.msisdn}-${i}`"
               class="border-b last:border-0"
             >
-              <td class="tabular px-2 py-1.5">{{ row.imei }}</td>
+              <td class="tabular px-2 py-1.5"><IdentifierText :value="row.imei" /></td>
               <td class="tabular px-2 py-1.5">
-                {{ row.imsi }}
+                <IdentifierText :value="row.imsi" />
                 <DerivedIccid :imsi="row.imsi" />
               </td>
-              <td class="tabular px-2 py-1.5">{{ row.msisdn }}</td>
+              <td class="tabular px-2 py-1.5"><IdentifierText :value="row.msisdn" /></td>
               <td class="px-2 py-1.5">
                 <span
                   class="rounded-[var(--radius-sm)] px-1.5 py-0.5 text-2xs font-medium"
@@ -182,7 +184,7 @@ const problem = computed(() => {
                 class="tabular px-2 py-1.5 text-right text-xs text-[var(--c-text-muted)]"
                 :title="row.lastChangeDate ? undefined : 'No daily file has ever named this binding.'"
               >
-                {{ row.lastChangeDate ? formatDate(row.lastChangeDate) : 'dump only' }}
+                <DateText :value="row.lastChangeDate" empty="dump only" />
               </td>
             </tr>
           </tbody>

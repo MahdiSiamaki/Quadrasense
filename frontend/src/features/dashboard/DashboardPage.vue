@@ -31,7 +31,7 @@ import {
 import { useDailyChanges } from '@/api/dashboard'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import Button from '@/design-system/Button.vue'
-import { formatDate, formatTime } from '@/lib/format'
+import DateText from '@/design-system/DateText.vue'
 import DashboardGrid from './components/DashboardGrid.vue'
 import WidgetHost from './components/WidgetHost.vue'
 import LensBar from './components/LensBar.vue'
@@ -634,8 +634,8 @@ const problems = computed(() => migrated.value?.problems ?? [])
         <p class="mt-1 text-2xs text-[var(--c-text-muted)]">
           A <strong>binding</strong> is one number + SIM + handset combination
           (<code class="font-mono">MSISDN</code> + <code class="font-mono">IMSI</code> + <code class="font-mono">IMEI</code>). One subscriber can hold several.
-          <template v-if="dataThrough"> Data through {{ formatDate(dataThrough) }}.</template>
-          Refreshed {{ formatTime(refreshedAt.toISOString()) }}.
+          <template v-if="dataThrough"> Data through <DateText :value="dataThrough" />.</template>
+          Refreshed <DateText :value="refreshedAt.toISOString()" as="time" />.
         </p>
       </div>
 

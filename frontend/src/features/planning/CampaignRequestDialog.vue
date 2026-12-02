@@ -4,8 +4,10 @@ import { RouterLink } from 'vue-router'
 import { useCampaignExports, useRequestCampaignExport, type CampaignExport } from '@/api/campaigns'
 import type { PlanningFilter } from '@/api/planning'
 import Button from '@/design-system/Button.vue'
+import DateText from '@/design-system/DateText.vue'
 import Modal from '@/design-system/Modal.vue'
-import { formatFull, formatSequence } from '@/lib/format'
+import { formatFull } from '@/lib/format'
+import DeliveryText from './DeliveryText.vue'
 
 /**
  * Asks for a campaign list: the numbers of one class, for a reason that is recorded, shown to the
@@ -84,7 +86,7 @@ async function submit() {
         <dt class="text-[var(--c-text-muted)]">Narrowed to</dt>
         <dd>{{ filters || 'every model' }}</dd>
         <dt class="text-[var(--c-text-muted)]">Delivery</dt>
-        <dd class="tabular">{{ formatSequence(run.asOfSequence, run.asOfDate) }}</dd>
+        <dd class="tabular"><DeliveryText :sequence="run.asOfSequence" :date="run.asOfDate" /></dd>
       </dl>
 
       <label class="flex flex-col gap-1 text-xs text-[var(--c-text-secondary)]">
@@ -119,7 +121,7 @@ async function submit() {
         {{ formatFull(done.rowCount) }} numbers.
       </p>
       <p class="text-xs text-[var(--c-text-secondary)]">
-        <template v-if="done.status === 'approved'">It can be downloaded until {{ done.expiresAt }}.</template>
+        <template v-if="done.status === 'approved'">It can be downloaded until <DateText :value="done.expiresAt" as="datetime" />.</template>
         <template v-else>Someone holding the approval permission decides; you will find it under Campaign lists.</template>
       </p>
       <RouterLink to="/settings/campaign-lists" class="w-fit text-xs text-[var(--c-accent)] hover:underline">

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
+import DateText from '@/design-system/DateText.vue'
 import { api } from '@/api/client'
 import { ApiError } from '@/api/client'
-import { formatBytes, formatDateTime } from '@/lib/format'
+import { formatBytes } from '@/lib/format'
 
 /**
  * Curating one device model's photograph.
@@ -148,7 +149,7 @@ async function remove() {
         v-if="hasImage && updatedAt"
         class="mt-2 border-t pt-2 text-2xs text-[var(--c-text-muted)]"
       >
-        Current image saved {{ formatDateTime(updatedAt) }}<template v-if="sourceNote">
+        Current image saved <DateText :value="updatedAt" as="datetime" /><template v-if="sourceNote">
           · {{ sourceNote }}</template>.
       </p>
     </div>

@@ -2,11 +2,11 @@
 import { computed } from 'vue'
 import { RULE_TITLES, useRiskDistribution } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import RiskDistributionChart from '@/features/risk/RiskDistributionChart.vue'
 import { useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
-import { formatDate } from '@/lib/format'
 import type { RiskDistributionConfig } from './config'
 import RiskNotice from './RiskNotice.vue'
 import { useRiskSource } from './shared'
@@ -32,7 +32,7 @@ const hasRaw = computed(() => data.value?.buckets.some((b) => b.raw !== null) ??
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
     <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
       {{ RULE_TITLES[instance.config.rule] ?? instance.config.rule }}: every stored entity by its count<template v-if="data">,
-      as of {{ formatDate(data.asOf) }}</template>; values under {{ data?.floor ?? rule?.floor ?? '…' }} are not stored.
+      as of <DateText :value="data.asOf" /></template>; values under {{ data?.floor ?? rule?.floor ?? '…' }} are not stored.
     </p>
     <RiskNotice :status="status.data.value" />
     <AsyncBoundary

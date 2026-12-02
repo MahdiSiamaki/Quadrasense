@@ -18,11 +18,11 @@ import {
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
+import DateText from '@/design-system/DateText.vue'
 import SplitView from '@/design-system/SplitView.vue'
 import Modal from '@/design-system/Modal.vue'
 import SegmentedControl, { tabId } from '@/design-system/SegmentedControl.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
-import { formatDate } from '@/lib/format'
 import ConditionTree from './ConditionTree.vue'
 import EntityPanel from './EntityPanel.vue'
 import {
@@ -418,7 +418,7 @@ const eventsNote = computed(() =>
         title="The latest day in the event log. Every answer here is as of this day."
       >
         <span class="size-1.5 rounded-full bg-[var(--c-success)]" aria-hidden="true" />
-        Data through {{ formatDate(dataThrough) }}
+        <span>Data through <DateText :value="dataThrough" /></span>
       </p>
     </div>
 

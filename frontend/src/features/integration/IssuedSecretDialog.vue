@@ -54,6 +54,7 @@ function select(event: FocusEvent) {
           <input
             id="issued-client-id"
             :value="issued.client.clientId"
+            dir="ltr"
             readonly
             class="min-w-0 flex-1 rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-2.5 py-1.5 font-mono text-xs"
             @focus="select"
@@ -70,6 +71,7 @@ function select(event: FocusEvent) {
           <input
             id="issued-secret"
             :value="issued.clientSecret"
+            dir="ltr"
             readonly
             autocomplete="off"
             spellcheck="false"

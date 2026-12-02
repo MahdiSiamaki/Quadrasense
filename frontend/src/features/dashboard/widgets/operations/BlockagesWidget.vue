@@ -2,11 +2,12 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
 import { useBlockages } from '@/features/imports/useImportQueries'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import type { BlockagesConfig } from './config'
 
 /**
@@ -38,7 +39,7 @@ const total = computed(() => blockages.data.value?.length ?? 0)
     >
       <ul class="min-h-0 flex-1 divide-y overflow-auto text-xs">
         <li v-for="b in rows" :key="`${b.sourceCode}:${b.businessDate}`" class="flex items-baseline gap-3 py-1.5">
-          <span class="tabular w-24 shrink-0 font-medium">{{ formatDate(b.businessDate) }}</span>
+          <span class="tabular w-28 shrink-0 font-medium"><DateText :value="b.businessDate" /></span>
           <span class="min-w-0 flex-1 text-[var(--c-text-secondary)]">
             {{ b.sourceCode }} · {{ b.status === 'FAILED' ? 'failed' : 'cancelled' }} ·
             <span class="text-[var(--c-warning-text)]">{{ formatFull(b.waiting) }} later {{ b.waiting === 1 ? 'day waits' : 'days wait' }}</span>

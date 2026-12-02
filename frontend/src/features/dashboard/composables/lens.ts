@@ -9,6 +9,7 @@
  * Relative ranges count back from the latest day in the data, not from today: files arrive weeks
  * late, and "the last 30 days" of a feed that ends a month ago would otherwise be empty.
  */
+import { plainRange } from '@/lib/format'
 import { CONTRACT, type WidgetTypeSpec } from '../registry/contract'
 import type { CountBy, DashboardLens, LensFilter } from '../types/definition'
 
@@ -123,7 +124,7 @@ export function isValidRange(range: string | undefined): boolean {
 
 /**
  * The URL lens with every value the contract would refuse dropped: a hand-edited link degrades to
- * "no filter" instead of failing - the rule `useFilterState` has always followed.
+ * "no filter" instead of failing - the rule the page has followed since it had a single fixed layout.
  */
 export function sanitizeLens(lens: DashboardLens): DashboardLens {
   const result: DashboardLens = {}
@@ -156,7 +157,7 @@ export function rangeLabel(range: string | undefined): string {
       return 'Last 365 days of data'
     default: {
       const explicit = explicitRange(range)
-      return explicit ? `${explicit.from} to ${explicit.to}` : 'All available days'
+      return explicit ? plainRange(explicit.from, explicit.to) : 'All available days'
     }
   }
 }

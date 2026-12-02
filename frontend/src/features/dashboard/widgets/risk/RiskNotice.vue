@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { RiskStatus } from '@/api/risk'
-import { formatDate } from '@/lib/format'
+import DateText from '@/design-system/DateText.vue'
 
 /**
  * The two states that change how a risk figure may be read: not built yet, and built but stale.
@@ -22,6 +22,6 @@ defineProps<{ status: RiskStatus | undefined }>()
     class="rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] px-3 py-2 text-xs text-[var(--c-text)]"
     role="status"
   >
-    {{ status.run.stale }} Until then, this is as of {{ formatDate(status.run.asOf) }}.
+    {{ status.run.stale }} Until then, this is as of <DateText :value="status.run.asOf" />.
   </p>
 </template>

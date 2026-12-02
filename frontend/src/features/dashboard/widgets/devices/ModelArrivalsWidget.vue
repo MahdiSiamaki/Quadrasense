@@ -2,11 +2,12 @@
 import { computed } from 'vue'
 import { useModelArrivals, useModelArrivalStatus } from '@/api/modelArrivals'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import ModelArrivalsChart from '@/features/devices/ModelArrivalsChart.vue'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatFull, formatMonth } from '@/lib/format'
 import type { ModelArrivalsConfig } from './config'
 import { useKept } from '../overview/shared/useKept'
 
@@ -29,17 +30,13 @@ const arrivals = useWidgetData(props, arrivalsQuery, (raw) => (raw as Snapshot).
 const { value: data, loading: dataLoading, updating } = useKept(arrivals)
 
 const loading = computed(() => status.isPending.value || (ready.value && dataLoading.value))
-const dataStart = computed(() => formatDate(status.data.value?.dataStart ?? null))
-
-function periodLabel(iso: string): string {
-  return data.value?.grain === 'week' ? `Week of ${formatDate(iso)}` : iso.slice(0, 7)
-}
+const dataStart = computed(() => status.data.value?.dataStart ?? null)
 </script>
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
     <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
-      Models first seen per {{ config.grain }}, since the first daily file ({{ dataStart }}).
+      Models first seen per {{ config.grain }}, since the first daily file (<DateText :value="dataStart" />).
     </p>
     <AsyncBoundary
       class="min-h-0 flex-1"
@@ -73,7 +70,10 @@ function periodLabel(iso: string): string {
             </thead>
             <tbody>
               <tr v-for="p in [...data.periods].reverse()" :key="p.periodStart" class="border-t">
-                <td class="tabular px-2 py-1.5 whitespace-nowrap">{{ periodLabel(p.periodStart) }}</td>
+                <td class="tabular px-2 py-1.5 whitespace-nowrap">
+                  <template v-if="data.grain === 'week'">Week of <DateText :value="p.periodStart" /></template>
+                  <template v-else>{{ formatMonth(p.periodStart) }}</template>
+                </td>
                 <td class="tabular px-2 py-1.5 text-right">{{ formatFull(p.models) }}</td>
                 <td class="tabular px-2 py-1.5 text-right">{{ formatFull(p.knownModels) }}</td>
               </tr>
@@ -83,7 +83,7 @@ function periodLabel(iso: string): string {
       </template>
     </AsyncBoundary>
     <p class="shrink-0 text-2xs text-[var(--c-text-muted)]">
-      The first weeks after {{ dataStart }} are mostly models the initial dump's month happened to miss, not new arrivals.
+      The first weeks after <DateText :value="dataStart" /> are mostly models the initial dump's month happened to miss, not new arrivals.
     </p>
   </div>
 </template>

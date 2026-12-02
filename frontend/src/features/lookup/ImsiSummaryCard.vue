@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Card from '@/design-system/Card.vue'
+import DateText from '@/design-system/DateText.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import type { ImsiSummary } from '@/api/imsi'
-import { formatDate } from '@/lib/format'
+import { formatDateBoth } from '@/lib/format'
 import { INITIAL_DUMP } from '@/lib/initial-dump'
 import DerivedIccid from './DerivedIccid.vue'
 
@@ -31,7 +33,7 @@ const renumbered = computed(() => props.summary.distinctSubscribers > 1)
       <div>
         <p class="text-2xs text-[var(--c-text-muted)]">SIM</p>
         <p class="tabular font-mono text-lg font-semibold tracking-tight">
-          {{ imsi }}
+          <IdentifierText :value="imsi" />
         </p>
         <DerivedIccid :imsi="imsi" />
       </div>
@@ -68,15 +70,15 @@ const renumbered = computed(() => props.summary.distinctSubscribers > 1)
             <template v-if="summary.firstSeen">
               <span
                 v-if="summary.firstSeenIsDumpWindow"
-                :title="`Seen at some point between ${formatDate(INITIAL_DUMP.start)} and ${formatDate(INITIAL_DUMP.end)}: the initial dump is a month, not a moment`"
+                :title="`Seen at some point between ${formatDateBoth(INITIAL_DUMP.start)} and ${formatDateBoth(INITIAL_DUMP.end)}: the initial dump is a month, not a moment`"
               >
                 initial dump
               </span>
-              <template v-else>{{ formatDate(summary.firstSeen) }}</template>
+              <template v-else><DateText :value="summary.firstSeen" /></template>
               <!-- A SIM still bound has no end: its last change is not when it was last seen. -->
               <template v-if="summary.activeBindings > 0"> – still active</template>
               <template v-else-if="summary.lastSeen && summary.lastSeen !== summary.firstSeen">
-                – {{ formatDate(summary.lastSeen) }}
+                – <DateText :value="summary.lastSeen" />
               </template>
             </template>
             <span v-else class="text-[var(--c-text-muted)]">no dated event</span>

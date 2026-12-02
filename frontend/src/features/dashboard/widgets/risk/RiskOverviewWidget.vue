@@ -4,11 +4,12 @@ import { RouterLink } from 'vue-router'
 import { RULE_TITLES, useRiskOverview } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import BarChart from '@/design-system/BarChart.vue'
+import DateText from '@/design-system/DateText.vue'
 import RiskLevelBadge from '@/features/risk/RiskLevelBadge.vue'
 import { useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import type { RiskOverviewConfig } from './config'
 import RiskNotice from './RiskNotice.vue'
 import { useRiskSource } from './shared'
@@ -43,7 +44,7 @@ const bars = computed(() => {
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
     <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
-      Entities listed by each rule at its configured threshold<template v-if="data">, as of {{ formatDate(data.asOf) }}</template>.
+      Entities listed by each rule at its configured threshold<template v-if="data">, as of <DateText :value="data.asOf" /></template>.
     </p>
     <RiskNotice :status="status.data.value" />
     <AsyncBoundary

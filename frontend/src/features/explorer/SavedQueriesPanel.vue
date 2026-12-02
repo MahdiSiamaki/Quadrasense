@@ -2,7 +2,7 @@
 import type { SavedQuery } from '@/api/explorer'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
-import { formatDateTime } from '@/lib/format'
+import DateText from '@/design-system/DateText.vue'
 
 /**
  * My Queries: the signed-in person's saved queries, and nobody else's.
@@ -65,7 +65,7 @@ const emit = defineEmits<{
               <template v-if="(q.query.groupBy?.length ?? 0) > 0 || (q.query.measures?.length ?? 0) > 0"> · grouped</template>
             </td>
             <td class="tabular px-4 py-2 text-xs whitespace-nowrap text-[var(--c-text-secondary)]">
-              {{ formatDateTime(q.updatedAt) }}
+              <DateText :value="q.updatedAt" as="datetime" />
             </td>
             <td class="px-4 py-2">
               <div class="flex flex-wrap justify-end gap-1">

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
+import DateText from '@/design-system/DateText.vue'
 import Modal from '@/design-system/Modal.vue'
 import TextField from '@/design-system/TextField.vue'
 import FormMessage from '@/features/auth/FormMessage.vue'
@@ -9,7 +10,6 @@ import RecoveryCodesList from '@/features/auth/RecoveryCodesList.vue'
 import TwoStepSetup from '@/features/auth/TwoStepSetup.vue'
 import { useDisableTwoStep, useNewRecoveryCodes, useSignInOptions, useTwoStepStatus } from '@/api/auth'
 import { ApiError } from '@/api/client'
-import { formatDateTime, formatRelative } from '@/lib/format'
 
 /**
  * Two-step sign-in, on the person's own profile.
@@ -97,8 +97,7 @@ async function turnOff() {
       <p class="text-xs text-[var(--c-text-secondary)]">
         <template v-if="status.data.value?.enabledAt">
           On since
-          <span :title="formatDateTime(status.data.value.enabledAt)">
-            {{ formatRelative(status.data.value.enabledAt) }}</span>.
+          <DateText :value="status.data.value.enabledAt" as="relative" />.
         </template>
         {{ left }} recovery {{ left === 1 ? 'code' : 'codes' }} left.
       </p>

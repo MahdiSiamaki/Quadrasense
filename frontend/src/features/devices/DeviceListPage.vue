@@ -5,6 +5,7 @@ import { RouterLink, useRoute, useRouter, type LocationQuery } from 'vue-router'
 import Card from '@/design-system/Card.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import DeviceImage from './DeviceImage.vue'
 import {
   classifyTerm,
@@ -13,7 +14,7 @@ import {
   type DeviceSort,
   type DeviceSummary,
 } from '@/api/devices'
-import { formatCompact, formatDate, formatFull } from '@/lib/format'
+import { formatCompact, formatFull } from '@/lib/format'
 import { recall, remember } from '@/lib/session-memory'
 
 /**
@@ -459,7 +460,7 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
                         : 'No daily file has ever named a binding of this model. It is here because the initial dump listed it.'
                     "
                   >
-                    {{ d.lastSeen ? formatDate(d.lastSeen) : 'dump only' }}
+                    <DateText :value="d.lastSeen" empty="dump only" />
                   </td>
                 </tr>
               </tbody>

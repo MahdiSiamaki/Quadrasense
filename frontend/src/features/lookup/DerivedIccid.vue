@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ICCID_NOTE, iccidFromImsi } from '@/api/iccid'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 
 /**
  * A SIM's ICCID, under its IMSI. Derived, and titled so: the feed carries no ICCID.
@@ -18,6 +19,6 @@ const iccid = computed(() => iccidFromImsi(props.imsi))
     class="tabular block font-mono text-2xs font-normal text-[var(--c-text-muted)]"
     :title="ICCID_NOTE"
   >
-    ICCID {{ iccid }}
+    ICCID <IdentifierText :value="iccid" />
   </span>
 </template>

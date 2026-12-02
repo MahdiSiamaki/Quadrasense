@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import type { SessionInfo } from '@/api/auth'
-import { formatDateTime, formatRelative } from '@/lib/format'
+import { formatDateTimeBoth } from '@/lib/format'
 
 /**
  * The devices an account has signed in from.
@@ -115,7 +116,7 @@ function describe(agent: string | null): string {
             <span
               v-if="session.remembered && isLive(session)"
               class="shrink-0 rounded-full border px-1.5 py-0.5 text-2xs text-[var(--c-text-muted)]"
-              :title="`Stays signed in until ${formatDateTime(session.absoluteExpiresAt)}`"
+              :title="`Stays signed in until ${formatDateTimeBoth(session.absoluteExpiresAt)}`"
             >
               remembered
             </span>
@@ -123,12 +124,11 @@ function describe(agent: string | null): string {
 
           <p class="tabular mt-0.5 text-2xs text-[var(--c-text-muted)]">
             <span v-if="session.ip">{{ session.ip }} · </span>
-            <span :title="formatDateTime(session.lastSeenAt)">
-              last used {{ formatRelative(session.lastSeenAt) }}
+            <span :title="formatDateTimeBoth(session.lastSeenAt)">
+              last used <DateText :value="session.lastSeenAt" as="relative" />
             </span>
             <template v-if="session.revokedAt">
-              · ended {{ formatRelative(session.revokedAt) }}
-              <template v-if="session.revokedReason">({{ session.revokedReason }})</template>
+              · ended <DateText :value="session.revokedAt" as="relative" /><template v-if="session.revokedReason"> ({{ session.revokedReason }})</template>
             </template>
             <template v-else-if="!isLive(session)"> · expired</template>
           </p>

@@ -5,8 +5,9 @@ import { CHECK_LABELS, type QualitySignal, useFeedQuality, useQualitySignals } f
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import BarChart from '@/design-system/BarChart.vue'
 import Card from '@/design-system/Card.vue'
+import DateText from '@/design-system/DateText.vue'
 import KpiCard from '@/design-system/KpiCard.vue'
-import { formatDate, formatFull, formatPercent, formatRelative } from '@/lib/format'
+import { formatDateTimeBoth, formatFull, formatPercent } from '@/lib/format'
 
 /**
  * Data quality: facts about the feed and its identifiers, over all of the data.
@@ -77,9 +78,9 @@ function share(c: QualitySignal): string {
       <p
         v-if="data?.available"
         class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-[var(--c-text-secondary)]"
-        :title="`Measures run ${data.runId}, published ${formatRelative(data.publishedAt)}`"
+        :title="`Measures run ${data.runId}, published ${formatDateTimeBoth(data.publishedAt)}`"
       >
-        Data through {{ formatDate(data.asOf) }} · counted {{ formatRelative(data.publishedAt) }}
+        <span>Data through <DateText :value="data.asOf" /> · counted <DateText :value="data.publishedAt" as="relative" /></span>
       </p>
     </header>
 
@@ -223,7 +224,7 @@ function share(c: QualitySignal): string {
         <p class="text-xs text-[var(--c-text-secondary)]">
           {{ formatFull(flagged.length) }} of {{ formatFull(measured) }} measured days were out of line. A day is flagged when a
           rate is above {{ days.data.value?.reference.multiplier }}× the median of the reference days
-          ({{ formatDate(days.data.value?.reference.from ?? null) }} – {{ formatDate(days.data.value?.reference.to ?? null) }}).
+          (<DateText :value="days.data.value?.reference.from" :to="days.data.value?.reference.to" />).
         </p>
         <div v-if="flagged.length" class="max-h-96 overflow-auto">
           <table class="w-full text-xs">
@@ -236,7 +237,7 @@ function share(c: QualitySignal): string {
             </thead>
             <tbody>
               <tr v-for="d in flagged" :key="d.date" class="border-t align-top">
-                <td class="tabular py-2 pr-3 whitespace-nowrap">{{ formatDate(d.date) }}</td>
+                <td class="tabular py-2 pr-3 whitespace-nowrap"><DateText :value="d.date" /></td>
                 <td class="tabular px-3 py-2 text-right">{{ formatFull(d.rows) }}</td>
                 <td class="py-2 pl-3">
                   <span v-for="f in d.findings.filter((x) => x.flagged)" :key="f.check" class="block">

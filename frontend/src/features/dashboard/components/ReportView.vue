@@ -11,7 +11,8 @@
  */
 import { computed } from 'vue'
 import type { DashboardSnapshot } from '@/api/dashboards'
-import { formatDateTime } from '@/lib/format'
+import DateText from '@/design-system/DateText.vue'
+import { plainDay } from '@/lib/format'
 import { EXPORT_PIXEL_RATIO, provideReportMode } from '@/lib/report-mode'
 import { getWidget } from '../registry'
 import { effectiveLens, rangeLabel } from '../composables/lens'
@@ -65,6 +66,11 @@ const lensWords = computed(() => {
   return parts.join(' · ')
 })
 
+/** What a card's data is as of, in the source's own terms: a day is written in the person's calendars, words as they are. */
+function asOf(text: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? plainDay(text) : text
+}
+
 const STATUS_WORDS: Record<WidgetSnapshotData['status'], string> = {
   ok: '',
   forbidden: 'Not included: you do not have the permission this widget needs.',
@@ -92,7 +98,7 @@ function height(widget: WidgetInstance) {
     <header class="flex flex-col gap-1 border-b pb-3">
       <h1 class="text-xl font-semibold tracking-tight">{{ name }}</h1>
       <p class="text-xs text-[var(--c-text-secondary)]">
-        Prepared {{ formatDateTime(snapshot.preparedAt) }} by Quadrasense<template v-if="page && page.count > 1"> · page {{ page.index }} of {{ page.count }}</template>.
+        Prepared <DateText :value="snapshot.preparedAt" as="datetime" /> by Quadrasense<template v-if="page && page.count > 1"> · page {{ page.index }} of {{ page.count }}</template>.
         Each card says what its own data is as of: the sources are refreshed at different times.
       </p>
       <p class="text-xs text-[var(--c-text-secondary)]">{{ lensWords }}</p>
@@ -113,7 +119,7 @@ function height(widget: WidgetInstance) {
           <h2 class="text-sm font-semibold">{{ widget.title ?? getWidget(widget.type)?.name ?? widget.type }}</h2>
           <p v-if="widget.subtitle" class="text-xs text-[var(--c-text-muted)]">{{ widget.subtitle }}</p>
           <p v-if="data!.asOf || data!.notes.length" class="mt-0.5 text-2xs text-[var(--c-text-muted)]">
-            <template v-if="data!.asOf">As of {{ data!.asOf }}.</template>
+            <template v-if="data!.asOf">As of {{ asOf(data!.asOf) }}.</template>
             {{ data!.notes.join(' ') }}
           </p>
         </header>

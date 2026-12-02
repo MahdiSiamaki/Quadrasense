@@ -36,6 +36,9 @@
   "dates": {
     "gregorian": "Gregorian: {date}"
   },
+  "lists": {
+    "separator": ", "
+  },
   "duration": {
     "ms": "{n} ms",
     "seconds": "{s}s",

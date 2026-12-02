@@ -1,7 +1,7 @@
 /**
  * The view a dashboard is looked at through, held in the URL (ADR-016 §8).
  *
- * The same keys and the same validation `useFilterState` has always used - vendor, deviceType,
+ * The same keys and the same validation the page has always used - vendor, deviceType,
  * operatingSystem, tac, countBy, hideUnknown=1 - so every old link to `/` still means what it meant,
  * plus `range`. The URL is the transient view: reload and Back reproduce it. A dashboard's saved
  * defaults are a separate thing, stored in its definition and changed only in edit mode.

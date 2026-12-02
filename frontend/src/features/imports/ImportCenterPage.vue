@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import UploadDropzone from './UploadDropzone.vue'
 import ImportHistoryTable from './ImportHistoryTable.vue'
@@ -17,7 +18,7 @@ import {
   useFreshness,
   useStageDurations,
 } from './useImportQueries'
-import { formatBytes, formatDate, formatRelative, formatDateTime } from '@/lib/format'
+import { formatBytes, plainDay } from '@/lib/format'
 import { ApiError } from '@/api/client'
 import type { ImportHistoryQuery, UnqueuedFile } from '@/api/imports'
 
@@ -199,7 +200,7 @@ function refreshAfterUpload() {
         v-if="health.data.value.oldestQueuedAt"
         class="mt-2 text-2xs text-[var(--c-text-muted)]"
       >
-        The oldest has been waiting since {{ formatDateTime(health.data.value.oldestQueuedAt) }}.
+        The oldest has been waiting since <DateText :value="health.data.value.oldestQueuedAt" as="datetime" />.
       </p>
     </div>
 
@@ -237,14 +238,14 @@ function refreshAfterUpload() {
     >
       <p class="text-sm font-semibold">
         {{ b.waiting }} {{ b.sourceCode }} file{{ b.waiting === 1 ? ' is' : 's are' }} waiting behind
-        {{ formatDate(b.businessDate) }}, whose import {{ b.status === 'CANCELLED' ? 'was cancelled' : 'failed' }}.
+        <DateText :value="b.businessDate" />, whose import {{ b.status === 'CANCELLED' ? 'was cancelled' : 'failed' }}.
       </p>
       <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
         Days of a source are imported in order, so that no day is applied over a gap. Open that day and
         choose <span class="font-medium">Import again</span>; the waiting files follow on their own.
       </p>
       <RouterLink :to="`/imports/${b.jobId}`" class="mt-2 inline-block text-sm font-medium text-[var(--c-accent)] hover:underline">
-        Open {{ formatDate(b.businessDate) }}
+        Open <DateText :value="b.businessDate" />
       </RouterLink>
     </div>
 
@@ -277,12 +278,12 @@ function refreshAfterUpload() {
         >
           <div class="min-w-0">
             <p class="text-sm wrap-anywhere">
-              {{ file.originalFileName }}
-              <span v-if="file.archiveName" class="text-[var(--c-text-muted)]">· from {{ file.archiveName }}</span>
+              <bdi>{{ file.originalFileName }}</bdi>
+              <span v-if="file.archiveName" class="text-[var(--c-text-muted)]">· from <bdi>{{ file.archiveName }}</bdi></span>
             </p>
             <p class="text-xs text-[var(--c-text-muted)]">
               {{ file.sourceCode }} · {{ formatBytes(file.sizeBytes) }} · uploaded by {{ file.uploadedBy }},
-              <span :title="formatDateTime(file.uploadedAt)">{{ formatRelative(file.uploadedAt) }}</span>
+              <DateText :value="file.uploadedAt" as="relative" />
             </p>
             <p class="mt-0.5 text-xs text-[var(--c-text-secondary)]">{{ question(file) }}</p>
           </div>
@@ -297,7 +298,7 @@ function refreshAfterUpload() {
               :disabled="queueFile.isPending.value"
               @click="queueStored(file, candidate)"
             >
-              {{ formatDate(candidate) }}
+              <DateText :value="candidate" />
             </Button>
           </div>
 
@@ -354,11 +355,11 @@ function refreshAfterUpload() {
           class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1.5"
         >
           <div class="min-w-0">
-            <p class="text-sm wrap-anywhere">{{ file.originalFileName }}</p>
+            <p class="text-sm wrap-anywhere"><bdi>{{ file.originalFileName }}</bdi></p>
             <p class="text-xs text-[var(--c-text-muted)]">
               {{ file.sourceCode }} · {{ formatBytes(file.sizeBytes) }} · uploaded by {{ file.uploadedBy }},
-              <span :title="formatDateTime(file.uploadedAt)">{{ formatRelative(file.uploadedAt) }}</span>
-              <template v-if="file.date"> · dated {{ formatDate(file.date) }}</template>
+              <DateText :value="file.uploadedAt" as="relative" />
+              <template v-if="file.date"> · dated <DateText :value="file.date" /></template>
             </p>
           </div>
           <Button size="sm" :pending="queueing(file)" :disabled="queueFile.isPending.value" @click="queueStored(file)">
@@ -385,15 +386,13 @@ function refreshAfterUpload() {
               {{ row.sourceCode }}
             </p>
             <p class="mt-0.5 text-lg font-semibold tracking-tight">
-              {{ formatDate(row.latestBusinessDate) }}
+              <DateText :value="row.latestBusinessDate" />
             </p>
             <!-- A snapshot's date is its dataset's, from the file name: not a day of data. -->
             <p class="text-xs text-[var(--c-text-secondary)]">
               {{ row.isSnapshot ? 'dataset date of the newest snapshot' : 'latest day imported' }}<template v-if="row.latestImportedAt">
                 · loaded
-                <span :title="formatDateTime(row.latestImportedAt)">
-                  {{ formatRelative(row.latestImportedAt) }}
-                </span>
+                <DateText :value="row.latestImportedAt" as="relative" />
               </template>
             </p>
           </div>
@@ -416,7 +415,7 @@ function refreshAfterUpload() {
             <p
               v-if="row.missingBusinessDates.length"
               class="text-xs text-[var(--c-warning-text)]"
-              :title="row.missingBusinessDates.slice(0, 20).join(', ')"
+              :title="row.missingBusinessDates.slice(0, 20).map(plainDay).join(', ')"
             >
               {{ row.missingBusinessDates.length }} day(s) missing
             </p>

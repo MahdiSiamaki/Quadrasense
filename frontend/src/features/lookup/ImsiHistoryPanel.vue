@@ -2,8 +2,10 @@
 import { computed, ref } from 'vue'
 import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import { useImsiHistory } from '@/api/imsi'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 
 /**
  * One SIM's dated add and remove events.
@@ -98,7 +100,7 @@ function clearRange() {
       <ol class="flex flex-col gap-4">
         <li v-for="[date, events] in days" :key="date">
           <p class="tabular mb-1.5 text-xs font-semibold">
-            {{ formatDate(date) }}
+            <DateText :value="date" />
           </p>
 
           <ul class="flex flex-col gap-1.5 border-l pl-3">
@@ -128,7 +130,7 @@ function clearRange() {
               </span>
 
               <span class="tabular font-mono text-[var(--c-text-secondary)]">
-                {{ event.imei }}
+                <IdentifierText :value="event.imei" />
               </span>
 
               <span v-if="event.marketingName || event.manufacturer" class="text-[var(--c-text-muted)]">
@@ -136,7 +138,7 @@ function clearRange() {
               </span>
 
               <span class="tabular text-[var(--c-text-muted)]">
-                on {{ event.msisdn }}
+                on <IdentifierText :value="event.msisdn" />
               </span>
             </li>
           </ul>

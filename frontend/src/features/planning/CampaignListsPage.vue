@@ -11,8 +11,10 @@ import {
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
+import DateText from '@/design-system/DateText.vue'
 import Modal from '@/design-system/Modal.vue'
-import { formatDateTime, formatFull, formatSequence } from '@/lib/format'
+import { formatFull } from '@/lib/format'
+import DeliveryText from './DeliveryText.vue'
 
 /**
  * Campaign lists: one's own requests to download, and - for an approver - everybody's to decide.
@@ -100,13 +102,13 @@ function what(r: CampaignExport) {
                 <tr v-for="r in list.data.value.requests" :key="r.id" class="border-t align-top">
                   <td class="px-3 py-2">
                     <p>{{ what(r) }}</p>
-                    <p class="tabular text-2xs text-[var(--c-text-muted)]">Delivery {{ formatSequence(r.asOfSequence, r.asOfDate) }}</p>
+                    <p class="tabular text-2xs text-[var(--c-text-muted)]">Delivery <DeliveryText :sequence="r.asOfSequence" :date="r.asOfDate" /></p>
                   </td>
                   <td class="tabular px-3 py-2 text-right">{{ formatFull(r.rowCount) }}</td>
                   <td class="max-w-72 px-3 py-2 text-[var(--c-text-secondary)]">{{ r.purpose }}</td>
                   <td class="px-3 py-2 whitespace-nowrap">
                     {{ r.requestedBy }}
-                    <p class="text-2xs text-[var(--c-text-muted)]">{{ formatDateTime(r.requestedAt) }}</p>
+                    <p class="text-2xs text-[var(--c-text-muted)]"><DateText :value="r.requestedAt" as="datetime" /></p>
                   </td>
                   <td class="px-3 py-2">
                     <p>{{ STATUS[r.status] }}</p>
@@ -115,7 +117,7 @@ function what(r: CampaignExport) {
                     </p>
                     <p v-else-if="r.status === 'approved' && !r.needsApproval" class="text-2xs text-[var(--c-text-muted)]">within the threshold</p>
                     <p v-if="r.status === 'approved' && r.expiresAt" class="text-2xs text-[var(--c-text-muted)]">
-                      until {{ formatDateTime(r.expiresAt) }} · {{ r.downloads }} download{{ r.downloads === 1 ? '' : 's' }}
+                      until <DateText :value="r.expiresAt" as="datetime" /> · {{ r.downloads }} download{{ r.downloads === 1 ? '' : 's' }}
                     </p>
                   </td>
                   <td class="px-3 py-2">

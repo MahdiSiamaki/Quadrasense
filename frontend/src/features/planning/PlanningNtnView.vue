@@ -2,9 +2,10 @@
 import { computed, ref } from 'vue'
 import { useNtn, type PlanningFilter, type PlanningModelTrendPoint } from '@/api/planning'
 import Card from '@/design-system/Card.vue'
-import { formatFull, formatPercent, formatSequence } from '@/lib/format'
+import { formatFull, formatPercent } from '@/lib/format'
 import PlanningBreakdown from './PlanningBreakdown.vue'
 import PlanningTrendChart from './PlanningTrendChart.vue'
+import { trendPoint, type TrendPoint } from './trend'
 
 /**
  * N6 - satellite capability, from the GSMA record's ntnConnectivity and its band list
@@ -39,9 +40,9 @@ const series = computed(() => [
 ])
 
 function modelPoints(points: PlanningModelTrendPoint[]) {
-  const bySeq = new Map<number, { label: string; values: Record<string, number> }>()
+  const bySeq = new Map<number, TrendPoint>()
   for (const p of points) {
-    const entry = bySeq.get(p.sequence) ?? { label: formatSequence(p.sequence, p.date), values: {} }
+    const entry = bySeq.get(p.sequence) ?? trendPoint(p.sequence, p.date)
     entry.values[p.class] = (entry.values[p.class] ?? 0) + p.bindings
     bySeq.set(p.sequence, entry)
   }

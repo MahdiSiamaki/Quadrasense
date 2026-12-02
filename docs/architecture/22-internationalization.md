@@ -60,7 +60,7 @@ data people entered.
 |---|---|---|
 | 1 | Foundations: the library, the language setting, `lang`/`dir`, Vazirmatn in every stack, the switch in Appearance (marked *preview* until coverage is real), message-file checks, the guard against physical direction classes | **Done** 2026-12-02 (ADR-033) |
 | 2 | The shell and navigation (after the sidebar decision), the sign-in pages | The shell **done** 2026-12-02 (the sidebar, the bar above the page, the account menu with theme and language - ADR-034); the sign-in pages not started |
-| 3 | Shared components and formats (after the calendar and digits decisions) | The formats **done** 2026-12-02 (`lib/format.ts`); shared components next, first one that shows a date with its Gregorian title |
+| 3 | Shared components and formats (after the calendar and digits decisions) | The formats **done** 2026-12-02 (`lib/format.ts`); **dates and identifiers done** 2026-12-02, on every page, chart and export (ADR-033, Decision 6). Next: the shared components' own words, their sides, and a date field that offers a Jalali calendar |
 | 4 | Pages, one area at a time: Dashboard and its widgets, Explorer, Devices, Risk, Planning, Imports, Data quality, Settings, Help, Profile | Not started |
 | 5 | Text the API produces for people: messages shown on pages, e-mail and SMS, exports | Not started |
 | 6 | Both languages checked end to end: layout, overflow, keyboard, contrast, charts, both themes, phone to desktop | Not started |
@@ -73,11 +73,14 @@ Updated with each step.
 |---|---|---|
 | The sidebar and the bar above the page: navigation, breadcrumbs, uploads, freshness | Yes | Yes |
 | The account menu, with the theme and the language | Yes | Yes |
-| Dates and figures (`lib/format.ts`): Jalali, Persian digits for quantities, Latin identifiers; the Gregorian on hover in the bar only, so far | Yes | Yes |
+| Dates, on every page, chart and export: Jalali, with the Gregorian one on hover; in an export, beside it | Yes; typed dates and dates inside prose not yet (below) | Yes |
+| Figures (`lib/format.ts`): Persian digits for quantities and percentages | Yes; a few counts a page writes itself wait for its translation | Yes |
+| Identifiers, clear or masked: numbers, SIMs, ICCIDs, handsets | Latin digits, as decided | Yes |
+| Raw text: rejected lines, file previews, stored paths, code blocks, file names | As it is | Yes |
 | Settings: its menu and groups | Yes | Yes |
 | Appearance, with its preview | Yes | Yes |
 | The switch (`Toggle`) | Yes | Yes |
-| Everything else | No: English, inside a right-to-left page | 84 files hold 357 physical sides (the guard's baseline) |
+| Everything else | No: English, inside a right-to-left page | 83 files hold 356 physical sides (the guard's baseline) |
 
 ![The Appearance page in Persian, right to left](../assets/persian-preview-appearance.png)
 
@@ -89,12 +92,32 @@ Updated with each step.
 - **A date inside a Persian sentence is isolated** with U+2068 and U+2069, written as the escapes `⁨` and
   `⁩` in `fa.json` so the next editor can see them. Edit the file as text: a JSON tool that rewrites it
   turns them back into invisible characters.
-- **Dates and figures in Persian follow the owner's answers**, all in `lib/format.ts`: `formatDate` and
-  `formatDateTime` write Jalali with Persian digits, and a date shown in Persian carries `gregorianTitle` as its
-  title, the Gregorian one hover away - so far only the bar's "data through"; the other 158 places a page writes
-  a date gain it with step 3's date component; quantities and percentages take Persian digits; `formatImei`,
-  `formatMsisdn` and `formatSequence` keep Latin digits. A new kind of identifier gets a formatter of its own
-  rather than `formatFull`.
+- **A date on a page is `DateText`**, and a list of days `DayRuns` (`frontend/src/design-system/`). In Persian
+  they write the Jalali date and carry the Gregorian one as the hover; "2 hours ago" carries the moment it stands
+  for, in both languages. `tests/unit/lib/dateText.spec.ts` fails on a page that formats a date itself, prints one
+  as the API sent it, or asks the browser to format it. Where there is no hover - a `title`, a chart's tooltip, a
+  sentence made in code - the formatters whose names end in `Both` write the two calendars together.
+- **In an export nothing can be hovered**, so there `DateText` writes both dates, never broken at a hyphen, and
+  "2 hours ago" becomes the moment. A chart's axis carries the Gregorian date on a second line (`axisDay`).
+- **What is counted by Gregorian month keeps that month's name**, in Persian too: "فوریهٔ ۲۰۲۶", not
+  "بهمن ۱۴۰۴". February 2026 is 19 days of Bahman and 9 of Esfand, so a Jalali name would stand over days it does
+  not count. The month marks under an axis of days are Jalali, because they only help a person find a day.
+- **An identifier on a page is `IdentifierText`**: a number, a SIM, an ICCID or a handset, clear or masked. It is
+  isolated and left to right, and nothing is added to the text, because the text gets copied.
+  `tests/unit/lib/identifierText.spec.ts` fails on a page that writes one another way. Digits alone, such as a
+  TAC, cannot turn round and need nothing. A field that takes only identifiers is `dir="ltr"`.
+- **Other text that must keep its order**: a raw line, a path or a secret is `<bdi dir="ltr">` (a field,
+  `dir="ltr"`); a file name is `<bdi>`, whose first letter decides; `<pre>` is left to right everywhere
+  (`tokens.css`).
+- **Words and the date or identifier among them share one inline box.** In a flex or grid box each is an item of
+  its own, and the space between is dropped: "Data throughOct 6, 2026". `Button` is such a box.
+  `tests/unit/lib/flexSentences.spec.ts` fails on it.
+- **Figures** go through `lib/format.ts`: quantities and percentages take Persian digits; `formatSequence`, like
+  the identifiers, keeps Latin ones. A new kind of identifier is a kind of `IdentifierText`, never `formatFull`.
+- **Still to come, each with its page's translation:** the twelve browser date fields, dates inside prose (the help
+  pages, and titles such as "the initial dump (2025-12-27 to 2026-01-25)"), counts a page writes itself, inline
+  `<code>` inside Persian sentences, search boxes that take names and identifiers both, and arrows in text (`→`
+  does not turn round with the page).
 - **Converting a file to logical properties** lowers its line in `tests/unit/lib/logicalDirection.baseline.json`
   (`UPDATE_DIRECTION_BASELINE=1 npx vitest run tests/unit/lib/logicalDirection.spec.ts`).
 - **Check it in a browser in both directions** before calling it done (`21-design-governance.md`, Quality bar).

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
+import DateText from '@/design-system/DateText.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import ImsiSummaryCard from './ImsiSummaryCard.vue'
 import ImsiHistoryPanel from './ImsiHistoryPanel.vue'
@@ -16,7 +18,7 @@ import {
 } from '@/api/imsi'
 import { useTopDimension, useDistribution } from '@/api/dashboard'
 import { ApiError } from '@/api/client'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 
 /**
  * Search by IMSI.
@@ -279,8 +281,7 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
         <div v-if="result.items.length === 0" class="px-4 py-10 text-center">
           <p class="text-sm text-[var(--c-text-secondary)]">
             No binding matches
-            <code class="font-mono">{{ result.term }}</code
-            ><template v-if="!result.isExact">…</template>.
+            <code class="font-mono"><IdentifierText :value="result.isExact ? result.term : `${result.term}…`" /></code>.
           </p>
           <p class="mt-1 text-xs text-[var(--c-text-muted)]">
             {{ result.leftOut ? 'This SIM holds no handset.' : 'The SIM may not be on this network, or the filters may exclude it.' }}
@@ -316,18 +317,18 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
                     class="hover:text-[var(--c-accent)] hover:underline"
                     @click="openHistory(match)"
                   >
-                    {{ match.imsi }}
+                    <IdentifierText :value="match.imsi" />
                   </button>
-                  <span v-else>{{ match.imsi }}</span>
+                  <IdentifierText v-else :value="match.imsi" />
                   <DerivedIccid :imsi="match.imsi" />
                 </td>
 
                 <td class="tabular px-4 py-2 font-mono text-xs">
-                  {{ match.msisdn }}
+                  <IdentifierText :value="match.msisdn" />
                 </td>
 
                 <td class="tabular px-4 py-2 font-mono text-xs">
-                  {{ match.imei }}
+                  <IdentifierText :value="match.imei" />
                 </td>
 
                 <td class="px-4 py-2">
@@ -371,7 +372,7 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
 
                 <td class="tabular px-4 py-2 text-xs text-[var(--c-text-secondary)]">
                   <template v-if="match.lastChangeDate">
-                    {{ formatDate(match.lastChangeDate) }}
+                    <DateText :value="match.lastChangeDate" />
                   </template>
                   <span
                     v-else

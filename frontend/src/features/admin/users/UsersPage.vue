@@ -4,11 +4,12 @@ import { RouterLink } from 'vue-router'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import CreateUserDialog from './CreateUserDialog.vue'
 import { useAdministratorCount, useRoles, useUsers, type UserFilters } from '@/api/admin'
 import { useAuth, Permission } from '@/features/auth/useAuth'
-import { formatDateTime, formatFull, formatRelative } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 
 /**
  * The user list.
@@ -239,9 +240,7 @@ const selectClass =
                 </td>
 
                 <td class="tabular px-4 py-2.5 text-xs text-[var(--c-text-secondary)]">
-                  <span v-if="user.lastLoginAt" :title="formatDateTime(user.lastLoginAt)">
-                    {{ formatRelative(user.lastLoginAt) }}
-                  </span>
+                  <DateText v-if="user.lastLoginAt" :value="user.lastLoginAt" as="relative" />
                   <span v-else class="text-[var(--c-text-muted)]">never</span>
                 </td>
               </tr>

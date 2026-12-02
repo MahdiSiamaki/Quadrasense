@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
-import { useRelationshipExplorer, type RelatedNode } from '@/api/relationships'
+import DateText from '@/design-system/DateText.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
+import { useRelationshipExplorer } from '@/api/relationships'
 import { ApiError } from '@/api/client'
-import { formatDate, formatFull, formatImei, formatMsisdn } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import DerivedIccid from './DerivedIccid.vue'
 
 /**
@@ -34,20 +36,6 @@ watch(() => props.identifier, (identifier) => explorer.mutate(identifier), { imm
 function explore(value: string) {
   emit('explore', value)
 }
-
-function labelFor(node: RelatedNode): string {
-  if (node.kind === 'Msisdn') return formatMsisdn(node.value)
-  if (node.kind === 'Imei') return formatImei(node.value)
-  return node.value
-}
-
-const centreLabel = computed(() => {
-  const g = graph.value
-  if (!g) return ''
-  if (g.kind === 'Msisdn') return formatMsisdn(g.centre)
-  if (g.kind === 'Imei') return formatImei(g.centre)
-  return g.centre
-})
 
 const centreKindLabel = computed(() => {
   const g = graph.value
@@ -96,7 +84,7 @@ function isWithheld(key: string): boolean {
           <div>
             <p class="text-xs text-[var(--c-text-muted)]">{{ centreKindLabel }}</p>
             <p class="tabular mt-1 font-mono text-lg font-semibold">
-              {{ centreLabel }}
+              <IdentifierText :value="graph.centre" :kind="graph.kind" />
             </p>
           </div>
           <p class="text-2xs text-[var(--c-text-muted)]">
@@ -154,7 +142,7 @@ function isWithheld(key: string): boolean {
                 @click="explore(node.value)"
               >
                 <span class="tabular block font-mono text-sm">
-                  {{ labelFor(node) }}
+                  <IdentifierText :value="node.value" :kind="node.kind" />
                 </span>
                 <DerivedIccid v-if="node.kind === 'Imsi'" :imsi="node.value" />
 
@@ -167,7 +155,7 @@ function isWithheld(key: string): boolean {
                   </span>
                   ·
                   <template v-if="node.lastConfirmed">
-                    last confirmed {{ formatDate(node.lastConfirmed) }}
+                    last confirmed <DateText :value="node.lastConfirmed" />
                   </template>
                   <template v-else>never in a daily file</template>
                 </span>
@@ -193,7 +181,7 @@ function isWithheld(key: string): boolean {
               @click="explore(pair.imei)"
             >
               <span class="tabular block font-mono text-sm">
-                {{ formatImei(pair.imei) }}
+                <IdentifierText :value="pair.imei" kind="imei" />
               </span>
               <span class="mt-0.5 block text-2xs text-[var(--c-text-muted)]">
                 <template v-if="pair.marketingName">{{ pair.marketingName }} · </template>

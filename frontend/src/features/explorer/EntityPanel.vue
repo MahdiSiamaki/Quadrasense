@@ -5,10 +5,12 @@ import { useEntitySummary, type ExplorerQueryRequest } from '@/api/explorer'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
+import DateText from '@/design-system/DateText.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import RiskEntityCard from '@/features/risk/RiskEntityCard.vue'
 import { networkAgeText } from '@/api/modelArrivals'
-import { formatDate, formatFull, formatImei, formatMsisdn } from '@/lib/format'
+import { formatDateBoth, formatFull } from '@/lib/format'
 import { INITIAL_DUMP } from '@/lib/initial-dump'
 import { daysBefore } from './model'
 import PlanSummary from './PlanSummary.vue'
@@ -68,11 +70,6 @@ const title = computed(() => KIND[data.value?.kind ?? ''] ?? 'Identifier')
  */
 const NOUN: Record<string, string> = { msisdn: 'number', imsi: 'SIM', imei: 'handset (IMEI)', tac: 'model (TAC)' }
 const noun = computed(() => NOUN[data.value?.kind ?? ''] ?? 'identifier')
-const shown = computed(() => {
-  const d = data.value
-  if (!d) return props.identifier
-  return d.kind === 'msisdn' ? formatMsisdn(d.identifier) : d.kind === 'imei' ? formatImei(d.identifier) : d.identifier
-})
 
 const rows = computed(() => {
   const d = data.value
@@ -125,7 +122,8 @@ function history() {
 </script>
 
 <template>
-  <Card :title="title" :subtitle="shown">
+  <Card :title="title">
+    <template #subtitle><IdentifierText :value="data?.identifier ?? identifier" :kind="data?.kind" /></template>
     <template #actions>
       <div class="flex items-center gap-1">
         <Button v-if="depth > 1" size="sm" variant="ghost" @click="emit('back')">← Back</Button>
@@ -165,11 +163,11 @@ function history() {
             <dt class="text-2xs text-[var(--c-text-muted)]">First seen</dt>
             <dd class="tabular text-sm font-medium">
               <template v-if="data.firstSeenIsDumpWindow">
-                <span :title="`Seen at some point between ${formatDate(INITIAL_DUMP.start)} and ${formatDate(INITIAL_DUMP.end)}`">
+                <span :title="`Seen at some point between ${formatDateBoth(INITIAL_DUMP.start)} and ${formatDateBoth(INITIAL_DUMP.end)}`">
                   Initial dump
                 </span>
               </template>
-              <template v-else>{{ formatDate(data.firstSeen) }}</template>
+              <template v-else><DateText :value="data.firstSeen" /></template>
               <span
                 v-if="data.networkAgeDays !== null"
                 class="block text-2xs font-normal text-[var(--c-text-muted)]"
@@ -182,7 +180,7 @@ function history() {
           <div>
             <dt class="text-2xs text-[var(--c-text-muted)]">Last change</dt>
             <dd class="tabular text-sm font-medium">
-              <template v-if="data.lastChange">{{ formatDate(data.lastChange) }}</template>
+              <template v-if="data.lastChange"><DateText :value="data.lastChange" /></template>
               <span
                 v-else
                 class="text-[var(--c-text-muted)]"

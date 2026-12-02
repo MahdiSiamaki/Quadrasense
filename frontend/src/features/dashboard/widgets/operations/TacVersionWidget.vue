@@ -2,11 +2,12 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
 import { useTacVersions } from '@/features/imports/useTacVersions'
-import { formatDate, formatDateTime, formatFull, formatRelative } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import type { TacVersionConfig } from './config'
 
 /**
@@ -37,9 +38,9 @@ const pending = computed(() => versions.data.value?.filter((v) => v.status === '
       <p class="text-lg font-semibold tracking-tight">{{ current?.versionLabel ?? 'None active' }}</p>
       <p v-if="current" class="tabular text-[var(--c-text-secondary)]">
         <template v-if="current.rowCount !== null">{{ formatFull(current.rowCount) }} TACs</template>
-        <template v-if="current.datasetDate"> · dataset of {{ formatDate(current.datasetDate) }}</template>
+        <template v-if="current.datasetDate"> · dataset of <DateText :value="current.datasetDate" /></template>
         <template v-if="current.activatedAt">
-          · activated <span :title="formatDateTime(current.activatedAt)">{{ formatRelative(current.activatedAt) }}</span></template>
+          · activated <DateText :value="current.activatedAt" as="relative" /></template>
       </p>
       <p v-else class="text-[var(--c-text-secondary)]">Without an active version, manufacturer and model are unknown everywhere.</p>
       <p v-if="instance.config.showPending && pending.length" class="text-[var(--c-warning-text)]">

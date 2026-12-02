@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
 import { useFreshness, useWorkerHealth } from '@/features/imports/useImportQueries'
-import { formatDateTime, formatFull, formatRelative } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import type { WorkerHealthConfig } from './config'
 
 /**
@@ -48,14 +49,14 @@ const pendingSince = computed(() => freshness.data.value?.find((f) => f.sourceCo
       <p v-if="h.storeReachable === false" class="text-[var(--c-warning-text)]" role="status">Paused: the file store cannot be reached.</p>
       <p class="tabular text-[var(--c-text-secondary)]">
         {{ formatFull(h.running) }} running · {{ formatFull(h.queued) }} queued<template v-if="h.oldestQueuedAt">
-          (oldest <span :title="formatDateTime(h.oldestQueuedAt)">{{ formatRelative(h.oldestQueuedAt) }}</span>)</template>
+          (oldest <DateText :value="h.oldestQueuedAt" as="relative" />)</template>
       </p>
       <p v-if="h.staleLeases > 0" class="text-[var(--c-warning-text)]">
         {{ formatFull(h.staleLeases) }} stale {{ h.staleLeases === 1 ? 'lease' : 'leases' }}: a job a worker stopped renewing.
       </p>
       <p v-if="h.workerHostedInApi" class="text-2xs text-[var(--c-text-muted)]">A worker runs inside the API process: restarting the API stops its import.</p>
       <p v-if="instance.config.showPendingRebuild && pendingSince" class="text-[var(--c-warning-text)]">
-        Dashboard figures wait for the queued files (since {{ formatDateTime(pendingSince) }}).
+        Dashboard figures wait for the queued files (since <DateText :value="pendingSince" as="datetime" />).
       </p>
     </div>
   </AsyncBoundary>

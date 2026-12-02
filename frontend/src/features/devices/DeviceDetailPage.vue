@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import DeviceImage from './DeviceImage.vue'
 import DeviceTimelineChart from './DeviceTimelineChart.vue'
 import DeviceIdentifiersPanel from './DeviceIdentifiersPanel.vue'
@@ -10,7 +11,7 @@ import DeviceImageUpload from './DeviceImageUpload.vue'
 import { useDevice, useDeviceTimeline } from '@/api/devices'
 import { networkAgeText, useModelNetworkAge } from '@/api/modelArrivals'
 import { useAuth, Permission } from '@/features/auth/useAuth'
-import { formatDate, formatFull, formatSignedDecimal } from '@/lib/format'
+import { formatFull, formatSignedDecimal } from '@/lib/format'
 
 /**
  * One device model.
@@ -453,17 +454,17 @@ const bandsOpen = ref(false)
                     {{ networkAgeText(age.data.value.networkAgeDays, true) }}.
                   </template>
                   <template v-else>
-                    First seen in the daily file of {{ formatDate(age.data.value.firstSeen) }}: network age
+                    First seen in the daily file of <DateText :value="age.data.value.firstSeen" />: network age
                     {{ networkAgeText(age.data.value.networkAgeDays, false) }}.
                   </template>
                   Network age is time in this data, not the age of any handset.
-                  <template v-if="detail.population.lastSeen"> Last named {{ formatDate(detail.population.lastSeen) }}.</template>
+                  <template v-if="detail.population.lastSeen"> Last named <DateText :value="detail.population.lastSeen" />.</template>
                 </p>
                 <p
                   v-else-if="detail.population.firstSeen || detail.population.lastSeen"
                   class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]"
                 >
-                  Daily files last named this model on {{ formatDate(detail.population.lastSeen) }}.
+                  Daily files last named this model on <DateText :value="detail.population.lastSeen" />.
                 </p>
                 <p v-else class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]">
                   No daily file has ever named a binding of this model. It is present because the

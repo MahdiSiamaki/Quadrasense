@@ -2,12 +2,13 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateText from '@/design-system/DateText.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
 import { useImportHistory } from '@/features/imports/useImportQueries'
-import { formatDate, formatFull, formatRelative, formatDateTime } from '@/lib/format'
+import { formatDateTimeBoth, formatFull } from '@/lib/format'
 import type { RecentImportsConfig } from './config'
 import { useKept } from '../overview/shared/useKept'
 
@@ -72,16 +73,16 @@ const caption = computed(() => {
                   class="block truncate font-medium hover:text-[var(--c-accent)] hover:underline"
                   :title="row.originalFileName"
                 >
-                  {{ row.originalFileName }}
+                  <bdi>{{ row.originalFileName }}</bdi>
                 </RouterLink>
-                <span v-else class="block truncate font-medium" :title="row.originalFileName">{{ row.originalFileName }}</span>
+                <span v-else class="block truncate font-medium" :title="row.originalFileName"><bdi>{{ row.originalFileName }}</bdi></span>
                 <span class="text-2xs text-[var(--c-text-muted)]">{{ row.sourceCode }}<template v-if="!row.isEffective && row.status === 'Completed'"> · superseded</template></span>
               </td>
-              <td class="tabular px-2 py-1.5 whitespace-nowrap">{{ formatDate(row.businessDate) }}</td>
+              <td class="tabular px-2 py-1.5 whitespace-nowrap"><DateText :value="row.businessDate" /></td>
               <td class="px-2 py-1.5 whitespace-nowrap"><StatusBadge :status="row.status" /></td>
               <td class="tabular px-2 py-1.5 text-right">{{ formatFull(row.rowsInput) }}</td>
-              <td class="tabular px-2 py-1.5 text-right whitespace-nowrap" :title="row.finishedAt ? formatDateTime(row.finishedAt) : undefined">
-                {{ row.finishedAt ? formatRelative(row.finishedAt) : '—' }}
+              <td class="tabular px-2 py-1.5 text-right whitespace-nowrap" :title="row.finishedAt ? formatDateTimeBoth(row.finishedAt) : undefined">
+                <DateText :value="row.finishedAt" as="relative" empty="—" />
               </td>
             </tr>
           </tbody>
