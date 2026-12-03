@@ -1,3 +1,4 @@
+import { watch } from 'vue'
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { queryClient } from '@/lib/queryClient'
 import { CURRENT_USER_KEY, forgetSession, type CurrentUser } from '@/api/auth'
@@ -5,6 +6,7 @@ import { api, ApiError, setUnauthenticatedHandler } from '@/api/client'
 import { Permission } from '@/features/auth/useAuth'
 import { i18n } from '@/i18n'
 import { sectionsFor } from '@/features/settings/sections'
+import { pageTitle } from './pageTitle'
 
 /*
   Route-level code splitting. The dashboard pulls in ECharts; the lookup page
@@ -21,13 +23,13 @@ const routes: RouteRecordRaw[] = [
     path: '/login',
     name: 'login',
     component: () => import('@/features/auth/LoginPage.vue'),
-    meta: { title: 'Sign in', public: true, chrome: false },
+    meta: { titleKey: 'pages.signIn', public: true, chrome: false },
   },
   {
     path: '/recover',
     name: 'recover',
     component: () => import('@/features/auth/RecoverPage.vue'),
-    meta: { title: 'Forgot password', public: true, chrome: false },
+    meta: { titleKey: 'pages.recover', public: true, chrome: false },
   },
   {
     path: '/change-password',
@@ -35,13 +37,13 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/features/auth/ForcedPasswordChangePage.vue'),
     // Reachable while a password change is pending, which is the one state where every other
     // route is refused by the API.
-    meta: { title: 'Change password', chrome: false, allowDuringPasswordChange: true },
+    meta: { titleKey: 'pages.changePassword', chrome: false, allowDuringPasswordChange: true },
   },
   {
     path: '/set-up-two-step',
     name: 'set-up-two-step',
     component: () => import('@/features/auth/ForcedTwoStepPage.vue'),
-    meta: { title: 'Set up two-step sign-in', chrome: false, allowDuringTwoStepSetup: true },
+    meta: { titleKey: 'pages.setUpTwoStep', chrome: false, allowDuringTwoStepSetup: true },
   },
   {
     // The person's default dashboard - or Device Population, the page this used to be. It never
@@ -49,43 +51,43 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     name: 'dashboard',
     component: () => import('@/features/dashboard/DashboardPage.vue'),
-    meta: { title: 'Dashboard', permission: Permission.DashboardView },
+    meta: { titleKey: 'nav.dashboard', permission: Permission.DashboardView },
   },
   {
     path: '/dashboards/:id(\\d+)',
     name: 'dashboard-view',
     component: () => import('@/features/dashboard/DashboardPage.vue'),
-    meta: { titleKey: 'nav.dashboard', title: 'Dashboard', permission: Permission.DashboardView },
+    meta: { titleKey: 'nav.dashboard', permission: Permission.DashboardView },
   },
   {
     path: '/dashboards/templates/:key([a-z][a-z0-9-]{1,47})',
     name: 'dashboard-template',
     component: () => import('@/features/dashboard/DashboardPage.vue'),
-    meta: { titleKey: 'pages.dashboardTemplate', title: 'Dashboard template', permission: Permission.DashboardView },
+    meta: { titleKey: 'pages.dashboardTemplate', permission: Permission.DashboardView },
   },
   {
     path: '/imports',
     name: 'imports',
     component: () => import('@/features/imports/ImportCenterPage.vue'),
-    meta: { title: 'Import Center', permission: Permission.ImportView },
+    meta: { titleKey: 'pages.importCenter', permission: Permission.ImportView },
   },
   {
     path: '/imports/:jobId(\\d+)',
     name: 'import-detail',
     component: () => import('@/features/imports/ImportDetailPage.vue'),
-    meta: { titleKey: 'pages.import', title: 'Import', permission: Permission.ImportView },
+    meta: { titleKey: 'pages.import', permission: Permission.ImportView },
   },
   {
     path: '/devices',
     name: 'devices',
     component: () => import('@/features/devices/DeviceListPage.vue'),
-    meta: { title: 'Devices', permission: Permission.DeviceView },
+    meta: { titleKey: 'nav.devices', permission: Permission.DeviceView },
   },
   {
     path: '/devices/new-models',
     name: 'new-models',
     component: () => import('@/features/devices/NewModelsPage.vue'),
-    meta: { titleKey: 'pages.newModels', title: 'New models', permission: Permission.DeviceView },
+    meta: { titleKey: 'pages.newModels', permission: Permission.DeviceView },
   },
   {
     // Eight digits, matching every TAC in the GSMA export. The constraint is real validation as
@@ -93,7 +95,7 @@ const routes: RouteRecordRaw[] = [
     path: '/devices/:tac(\\d{8})',
     name: 'device-detail',
     component: () => import('@/features/devices/DeviceDetailPage.vue'),
-    meta: { titleKey: 'pages.device', title: 'Device', permission: Permission.DeviceView },
+    meta: { titleKey: 'pages.device', permission: Permission.DeviceView },
   },
   {
     // No identifiers in this route, by design: lookups and queries are POSTed, and drill-down is
@@ -103,7 +105,7 @@ const routes: RouteRecordRaw[] = [
     name: 'explorer',
     component: () => import('@/features/explorer/ExplorerPage.vue'),
     meta: {
-      title: 'Explorer',
+      titleKey: 'nav.explorer',
       anyPermission: [Permission.ExplorerQuery, Permission.LookupSubscriber, Permission.LookupImsi, Permission.LookupImei],
     },
   },
@@ -112,21 +114,21 @@ const routes: RouteRecordRaw[] = [
     path: '/risk',
     name: 'risk',
     component: () => import('@/features/risk/RiskPage.vue'),
-    meta: { title: 'Risk signals', permission: Permission.RiskView },
+    meta: { titleKey: 'nav.risk', permission: Permission.RiskView },
   },
   {
     // The tab and the vendor/model/type filter are in the query; numbers never are - pages of them are POSTed.
     path: '/planning',
     name: 'planning',
     component: () => import('@/features/planning/PlanningPage.vue'),
-    meta: { title: 'Network planning', permission: Permission.PlanningView },
+    meta: { titleKey: 'pages.planning', permission: Permission.PlanningView },
   },
   {
     // Counts and rates only: behind import.view, as the feed-quality figures it sits beside.
     path: '/quality',
     name: 'data-quality',
     component: () => import('@/features/quality/DataQualityPage.vue'),
-    meta: { title: 'Data quality', permission: Permission.ImportView },
+    meta: { titleKey: 'nav.quality', permission: Permission.ImportView },
   },
   /*
     The three lookup pages the Explorer's Simple mode replaced. Their addresses and route names stay,
@@ -139,7 +141,7 @@ const routes: RouteRecordRaw[] = [
     path: '/profile',
     name: 'profile',
     component: () => import('@/features/profile/ProfilePage.vue'),
-    meta: { titleKey: 'userMenu.profile', title: 'Your profile' },
+    meta: { titleKey: 'userMenu.profile' },
   },
   /*
     Settings: everything that configures the system rather than uses it, under one frame whose
@@ -149,7 +151,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/settings',
     component: () => import('@/features/settings/SettingsLayout.vue'),
-    meta: { title: 'Settings' },
+    meta: { titleKey: 'nav.settings' },
     children: [
       {
         // Lands on the first section this user can open, not on one that would refuse them.
@@ -167,67 +169,67 @@ const routes: RouteRecordRaw[] = [
         path: 'appearance',
         name: 'settings-appearance',
         component: () => import('@/features/settings/AppearanceSettings.vue'),
-        meta: { title: 'Appearance' },
+        meta: { titleKey: 'settings.sections.appearance' },
       },
       {
         path: 'users',
         name: 'users',
         component: () => import('@/features/admin/users/UsersPage.vue'),
-        meta: { title: 'Users', permission: Permission.UserView },
+        meta: { titleKey: 'settings.sections.users', permission: Permission.UserView },
       },
       {
         path: 'users/:id(\\d+)',
         name: 'user-detail',
         component: () => import('@/features/admin/users/UserDetailPage.vue'),
-        meta: { titleKey: 'pages.user', title: 'User', permission: Permission.UserView },
+        meta: { titleKey: 'pages.user', permission: Permission.UserView },
       },
       {
         path: 'roles',
         name: 'roles',
         component: () => import('@/features/admin/roles/RolesPage.vue'),
-        meta: { title: 'Roles', permission: Permission.RoleView },
+        meta: { titleKey: 'settings.sections.roles', permission: Permission.RoleView },
       },
       {
         path: 'roles/matrix',
         name: 'permission-matrix',
         component: () => import('@/features/admin/roles/PermissionMatrixPage.vue'),
-        meta: { titleKey: 'pages.permissionMatrix', title: 'Permission matrix', permission: Permission.RoleView },
+        meta: { titleKey: 'pages.permissionMatrix', permission: Permission.RoleView },
       },
       {
         path: 'roles/:id(\\d+)',
         name: 'role-detail',
         component: () => import('@/features/admin/roles/RoleDetailPage.vue'),
-        meta: { titleKey: 'pages.role', title: 'Role', permission: Permission.RoleView },
+        meta: { titleKey: 'pages.role', permission: Permission.RoleView },
       },
       {
         path: 'audit',
         name: 'audit',
         component: () => import('@/features/admin/audit/AuditLogPage.vue'),
-        meta: { title: 'Audit log', permission: Permission.AuditView },
+        meta: { titleKey: 'settings.sections.audit', permission: Permission.AuditView },
       },
       {
         path: 'security',
         name: 'security',
         component: () => import('@/features/admin/security/SecurityPage.vue'),
-        meta: { title: 'Security', permission: Permission.AuditView },
+        meta: { titleKey: 'settings.sections.security', permission: Permission.AuditView },
       },
       {
         path: 'campaign-lists',
         name: 'campaign-lists',
         component: () => import('@/features/planning/CampaignListsPage.vue'),
-        meta: { title: 'Campaign lists', anyPermission: [Permission.CampaignExport, Permission.CampaignApprove] },
+        meta: { titleKey: 'settings.sections.campaignLists', anyPermission: [Permission.CampaignExport, Permission.CampaignApprove] },
       },
       {
         path: 'api-clients',
         name: 'api-clients',
         component: () => import('@/features/integration/IntegrationClientsPage.vue'),
-        meta: { title: 'API clients', permission: Permission.IntegrationManage },
+        meta: { titleKey: 'settings.sections.apiClients', permission: Permission.IntegrationManage },
       },
       {
         path: 'device-images',
         name: 'device-image-review',
         component: () => import('@/features/devices/DeviceImageReviewPage.vue'),
-        meta: { title: 'Device images', permission: Permission.DeviceImageManage },
+        meta: { titleKey: 'settings.sections.deviceImages', permission: Permission.DeviceImageManage },
       },
     ],
   },
@@ -238,32 +240,32 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/help',
     component: () => import('@/features/help/HelpLayout.vue'),
-    meta: { title: 'Help' },
+    meta: { titleKey: 'nav.help' },
     children: [
       { path: '', name: 'help', redirect: '/help/importing-files' },
       {
         path: 'importing-files',
         name: 'help-importing-files',
         component: () => import('@/features/help/ImportingFilesGuide.vue'),
-        meta: { titleKey: 'pages.helpImporting', title: 'Importing files' },
+        meta: { titleKey: 'pages.helpImporting' },
       },
       {
         path: 'reading-the-numbers',
         name: 'help-reading-the-numbers',
         component: () => import('@/features/help/ReadingNumbersGuide.vue'),
-        meta: { titleKey: 'pages.helpNumbers', title: 'Reading the numbers' },
+        meta: { titleKey: 'pages.helpNumbers' },
       },
       {
         path: 'connecting-a-system',
         name: 'help-connecting-a-system',
         component: () => import('@/features/help/ConnectingSystemGuide.vue'),
-        meta: { titleKey: 'pages.helpConnecting', title: 'Connecting a system' },
+        meta: { titleKey: 'pages.helpConnecting' },
       },
       {
         path: 'api-reference',
         name: 'help-api-reference',
         component: () => import('@/features/help/ApiReference.vue'),
-        meta: { titleKey: 'pages.helpApi', title: 'API reference' },
+        meta: { titleKey: 'pages.helpApi' },
       },
     ],
   },
@@ -279,7 +281,7 @@ const routes: RouteRecordRaw[] = [
     path: '/no-access',
     name: 'no-access',
     component: () => import('@/features/auth/NoAccessPage.vue'),
-    meta: { title: 'No access' },
+    meta: { titleKey: 'pages.noAccess' },
   },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
@@ -389,8 +391,12 @@ setUnauthenticatedHandler(() => {
   void router.replace({ name: 'login', query: here.fullPath === '/' ? {} : { next: here.fullPath } })
 })
 
-router.afterEach((to) => {
-  const key = to.meta['titleKey'] as string | undefined
-  const title = key ? i18n.global.t(key) : (to.meta['title'] as string | undefined)
+function nameTheTab() {
+  const title = pageTitle(router.currentRoute.value)
   document.title = title ? `${title} · Quadrasense` : 'Quadrasense'
-})
+}
+
+router.afterEach(nameTheTab)
+
+// A person who changes the language stays on the page, and its tab is renamed with it.
+watch(i18n.global.locale, nameTheTab)
