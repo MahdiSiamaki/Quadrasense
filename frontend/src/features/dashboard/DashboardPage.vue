@@ -13,6 +13,7 @@
  * depended on it.
  */
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter, type RouteLocationNormalized } from 'vue-router'
 import { useQueryClient } from '@tanstack/vue-query'
 import { api, ApiError } from '@/api/client'
@@ -60,6 +61,7 @@ const route = useRoute()
 const router = useRouter()
 const queryClient = useQueryClient()
 const { can } = useAuth()
+const { locale } = useI18n()
 const draft = useDashboardDraft()
 const { urlLens, setFilter, clearFilters, setCountBy, setIncludeUnknown, setRange } = useDashboardLens()
 
@@ -114,11 +116,11 @@ const notFound = computed(() => detail.isError.value && detail.error.value insta
 const unknownTemplate = computed(() => target.value?.kind === 'template' && !template.value)
 
 /**
- * What the switcher and the browser tab call this - set on mount and after every navigation too: the
- * router's afterEach resets the title to the route's on each one, a lens change included.
+ * What the switcher and the browser tab call this - set on mount, after every navigation and when the
+ * language changes: the router names the tab after the route on each, a lens change included.
  */
 watch(
-  [name, () => route.fullPath],
+  [name, () => route.fullPath, locale],
   ([value]) => {
     if (value) document.title = `${value} · Quadrasense`
   },
