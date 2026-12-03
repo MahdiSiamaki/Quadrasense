@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
 import TextField from '@/design-system/TextField.vue'
+import { refocus } from './refocus'
 import { useChangePassword } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { formatFull } from '@/lib/format'
@@ -27,6 +28,8 @@ const { t } = useI18n()
 const current = ref('')
 const next = ref('')
 const confirm = ref('')
+
+const form = ref<HTMLFormElement | null>(null)
 
 const change = useChangePassword()
 
@@ -71,12 +74,13 @@ async function submit() {
     emit('changed')
   } catch {
     // Shown from change.error.
+    await refocus(form.value)
   }
 }
 </script>
 
 <template>
-  <form class="flex flex-col gap-3.5" @submit.prevent="submit">
+  <form ref="form" class="flex flex-col gap-3.5" @submit.prevent="submit">
     <TextField
       v-model="current"
       :label="t('auth.changePassword.current')"

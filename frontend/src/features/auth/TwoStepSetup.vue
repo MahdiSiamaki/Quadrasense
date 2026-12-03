@@ -6,6 +6,7 @@ import TextField from '@/design-system/TextField.vue'
 import FormMessage from './FormMessage.vue'
 import QrCode from './QrCode.vue'
 import RecoveryCodesList from './RecoveryCodesList.vue'
+import { refocus } from './refocus'
 import { useBeginTwoStep, useConfirmTwoStep, type TwoStepSetupResponse } from '@/api/auth'
 import { ApiError } from '@/api/client'
 
@@ -27,6 +28,9 @@ const code = ref('')
 const setup = ref<TwoStepSetupResponse | null>(null)
 const recoveryCodes = ref<string[]>([])
 const saved = ref(false)
+
+/** The form of the stage that is open. */
+const form = ref<HTMLFormElement | null>(null)
 
 const begin = useBeginTwoStep()
 const confirm = useConfirmTwoStep()
@@ -60,6 +64,7 @@ async function submitPassword() {
     stage.value = 'scan'
   } catch {
     password.value = ''
+    await refocus(form.value)
   }
 }
 
@@ -72,12 +77,13 @@ async function submitCode() {
     stage.value = 'codes'
   } catch {
     code.value = ''
+    await refocus(form.value)
   }
 }
 </script>
 
 <template>
-  <form v-if="stage === 'password'" class="flex flex-col gap-3.5" @submit.prevent="submitPassword">
+  <form v-if="stage === 'password'" ref="form" class="flex flex-col gap-3.5" @submit.prevent="submitPassword">
     <p class="text-sm text-[var(--c-text-secondary)]">
       {{ t('auth.twoStep.intro') }}
     </p>
@@ -99,7 +105,7 @@ async function submitCode() {
     </div>
   </form>
 
-  <form v-else-if="stage === 'scan'" class="flex flex-col gap-3.5" @submit.prevent="submitCode">
+  <form v-else-if="stage === 'scan'" ref="form" class="flex flex-col gap-3.5" @submit.prevent="submitCode">
     <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
       <QrCode v-if="setup" :value="setup.uri" />
       <div class="flex min-w-0 flex-col gap-2 text-sm text-[var(--c-text-secondary)]">

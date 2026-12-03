@@ -8,6 +8,7 @@ import TextField from '@/design-system/TextField.vue'
 import AuthShell from './AuthShell.vue'
 import CaptchaField from './CaptchaField.vue'
 import FormMessage from './FormMessage.vue'
+import { refocus } from './refocus'
 import {
   useCaptcha,
   useCompleteRecovery,
@@ -40,6 +41,9 @@ const start = useStartRecovery()
 const complete = useCompleteRecovery()
 
 const stage = ref<'identify' | 'code' | 'done'>('identify')
+
+/** The form of the stage that is open. */
+const form = ref<HTMLFormElement | null>(null)
 
 /** From the sign-in page, through history state: a username does not belong in the address. */
 const remembered = (history.state as { identifier?: unknown } | null)?.identifier
@@ -179,6 +183,7 @@ async function send() {
     await start.mutateAsync({ identifier: identifier.value.trim(), channel: channel.value, ...picture })
   } catch {
     if (picture.captchaId) newPicture()
+    await refocus(form.value)
     return
   }
 
@@ -186,10 +191,15 @@ async function send() {
   startWaiting()
 
   if (stage.value === 'identify') stage.value = 'code'
+  // Another code for the form already open: the button that asked for it is off until the next may be.
+  else await refocus(form.value)
 }
 
 async function submit() {
   if (!canComplete.value) return
+
+  // From here on the page speaks of this code, not of another that could not be sent.
+  start.reset()
 
   const picture = withCaptcha()
 
@@ -202,6 +212,7 @@ async function submit() {
     })
   } catch {
     if (picture.captchaId) newPicture()
+    await refocus(form.value)
     return
   }
 
@@ -239,7 +250,7 @@ async function submit() {
         </p>
       </header>
 
-      <form class="flex flex-col gap-3.5" @submit.prevent="send">
+      <form ref="form" class="flex flex-col gap-3.5" @submit.prevent="send">
         <TextField
           v-model="identifier"
           :label="t('auth.recover.identifier')"
@@ -306,7 +317,7 @@ async function submit() {
         </p>
       </header>
 
-      <form class="flex flex-col gap-3.5" @submit.prevent="submit">
+      <form ref="form" class="flex flex-col gap-3.5" @submit.prevent="submit">
         <TextField
           v-model="code"
           :label="t('auth.recover.code')"
@@ -356,6 +367,8 @@ async function submit() {
 
         <FormMessage v-if="completeCaptcha" tone="warning">{{ completeCaptcha }}</FormMessage>
         <FormMessage v-else-if="completeFailure" tone="warning"><bdi>{{ completeFailure }}</bdi></FormMessage>
+        <!-- "Send the code again", refused. -->
+        <FormMessage v-else-if="sendFailure" tone="warning"><bdi>{{ sendFailure }}</bdi></FormMessage>
 
         <Button
           type="submit"
