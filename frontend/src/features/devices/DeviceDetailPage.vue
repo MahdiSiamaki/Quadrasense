@@ -210,7 +210,7 @@ const bandsOpen = ref(false)
             </Card>
           </div>
 
-          <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
             <div class="flex flex-col gap-5">
               <!-- Movement. -->
               <Card title="Daily movement" subtitle="Add and remove events, not devices.">
