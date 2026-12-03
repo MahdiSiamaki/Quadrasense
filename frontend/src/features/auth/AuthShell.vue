@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import BrandMark from '@/design-system/BrandMark.vue'
 
 /**
@@ -15,7 +16,12 @@ import BrandMark from '@/design-system/BrandMark.vue'
  * The page is `main` and the heading inside the slot is its h1; the name in the panel is not a
  * heading, or a screen reader would meet the product's name as the title of every step.
  */
-withDefaults(defineProps<{ subtitle?: string }>(), { subtitle: 'Primary Inventory' })
+defineProps<{
+  /** Under the product's name. What the product is, where a page has nothing of its own to say. */
+  subtitle?: string
+}>()
+
+const { t } = useI18n()
 </script>
 
 <template>
@@ -28,7 +34,7 @@ withDefaults(defineProps<{ subtitle?: string }>(), { subtitle: 'Primary Inventor
           <span class="auth-mark"><BrandMark :size="64" /></span>
           <div>
             <p class="text-2xl font-semibold tracking-tight">Quadrasense</p>
-            <p class="auth-panel-note mt-0.5 text-sm">{{ subtitle }}</p>
+            <p class="auth-panel-note mt-0.5 text-sm">{{ subtitle ?? t('shell.subtitle') }}</p>
           </div>
         </div>
 

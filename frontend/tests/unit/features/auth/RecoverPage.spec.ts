@@ -240,9 +240,9 @@ describe('setting the new password', () => {
     expect(wrapper.find('input').exists()).toBe(false)
   })
 
-  it('puts the server\'s word about the code on the code', async () => {
+  it('says on the code itself that it is not right', async () => {
     const { wrapper } = await atCodeStage({
-      [COMPLETE]: { status: 400, body: { errors: { code: ['That code is not right.'] } } },
+      [COMPLETE]: { status: 400, body: { errors: { code: ['as the server says it'] } } },
     })
 
     await fillIn(wrapper)
@@ -250,7 +250,9 @@ describe('setting the new password', () => {
     await settle()
 
     expect(wrapper.find('h1').text()).toBe('Enter your code')
-    expect(wrapper.find('[role="alert"]').text()).toBe('That code is not right.')
+    expect(wrapper.find('[role="alert"]').text()).toBe(
+      'That code is not right, or it has expired. Ask for a new one.',
+    )
   })
 
   it('puts the server\'s word about the password on the password', async () => {

@@ -63,8 +63,9 @@ describe('the direction of what is typed', () => {
     return { box: w.find('input').element.parentElement!, input: w.find('input') }
   }
 
-  it('is left to right for a password, an address, a number and a code, box and button with it', () => {
-    for (const props of [{ type: 'password' }, { type: 'email' }, { type: 'tel' }, { type: 'url' }, { code: true }]) {
+  it('is left to right for a password, an address, a number, a code and a Latin field, box and button with it', () => {
+    const always = [{ type: 'password' }, { type: 'email' }, { type: 'tel' }, { type: 'url' }, { code: true }, { latin: true }]
+    for (const props of always) {
       const { box, input } = field({ ...props, modelValue: 'x' })
       expect(box.getAttribute('dir'), JSON.stringify(props)).toBe('ltr')
       expect(input.attributes('dir')).toBeUndefined()
@@ -76,6 +77,16 @@ describe('the direction of what is typed', () => {
     expect(field({ modelValue: 'hello' }).input.attributes('dir')).toBe('auto')
     expect(field({ placeholder: 'همه' }).input.attributes('dir')).toBeUndefined()
     expect(field({ modelValue: 'hello' }).box.getAttribute('dir')).toBeNull()
+  })
+
+  it('is left to right in a Latin field before anything is typed', () => {
+    expect(field({ latin: true }).box.getAttribute('dir')).toBe('ltr')
+  })
+
+  it('is its own for the hint and the error, either of which may be the server speaking English', () => {
+    const line = (props: object) => mount(TextField, { props: { label: 'x', modelValue: '', ...props } }).find('p > bdi')
+    expect(line({ hint: 'At least 12 characters.' }).text()).toBe('At least 12 characters.')
+    expect(line({ hint: 'x', error: 'Too short.' }).text()).toBe('Too short.')
   })
 
   it('puts the reveal button where the text ends, whichever way the page reads', () => {

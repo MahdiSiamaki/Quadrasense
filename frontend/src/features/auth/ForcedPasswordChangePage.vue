@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ChangePasswordForm from './ChangePasswordForm.vue'
 import Button from '@/design-system/Button.vue'
@@ -13,6 +14,7 @@ import { useLogout } from '@/api/auth'
  * only way out other than changing the password is signing out, and that is offered plainly
  * rather than left to be discovered.
  */
+const { t } = useI18n()
 const router = useRouter()
 const { user } = useAuth()
 const logout = useLogout()
@@ -31,10 +33,10 @@ async function signOut() {
   <div class="flex min-h-screen flex-col items-center justify-center px-5 py-12">
     <div class="w-full max-w-sm">
       <div class="mb-7">
-        <h1 class="text-lg font-semibold tracking-tight">Choose a new password</h1>
+        <h1 class="text-lg font-semibold tracking-tight">{{ t('auth.changePassword.heading') }}</h1>
         <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
-          <template v-if="user">Signed in as {{ user.displayName }}.</template>
-          Your account was set up with a temporary password, or an administrator has reset it.
+          <template v-if="user">{{ t('auth.signedInAs', { name: user.displayName }) }}</template>
+          {{ t('auth.changePassword.why') }}
         </p>
       </div>
 
@@ -46,7 +48,7 @@ async function signOut() {
 
       <div class="mt-4 text-center">
         <Button variant="ghost" size="sm" :pending="logout.isPending.value" @click="signOut">
-          Sign out instead
+          {{ t('auth.signOutInstead') }}
         </Button>
       </div>
     </div>

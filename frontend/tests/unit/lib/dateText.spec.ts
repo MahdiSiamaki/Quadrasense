@@ -24,8 +24,7 @@ const ALLOWED: Record<string, string> = {
   '/src/features/shell/AppTopBar.vue': 'a translated sentence with the date inside; the Gregorian one is in its own title',
   '/src/features/timeline/TimelineChart.vue': 'measures the width the end label will take; DateText draws it',
   '/src/features/devices/ModelArrivalsChart.vue': 'an axis label; the tooltip has both calendars',
-  '/src/features/auth/LoginPage.vue': '"in 14 minutes" inside a sentence, with no date in it',
-  '/src/features/auth/SecondStepForm.vue': '"in 14 minutes" inside a sentence, with no date in it',
+  '/src/features/auth/failureWords.ts': '"in 14 minutes" inside a sentence, with no date in it',
 }
 
 /** Who may ask the browser for a calendar: the formatters, and the Jalali calendar a date is typed and picked in. */

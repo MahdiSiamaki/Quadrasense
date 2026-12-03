@@ -142,7 +142,14 @@
     "helpImporting": "Importing files",
     "helpNumbers": "Reading the numbers",
     "helpConnecting": "Connecting a system",
-    "helpApi": "API reference"
+    "helpApi": "API reference",
+    "signIn": "Sign in",
+    "recover": "Forgot password",
+    "changePassword": "Change password",
+    "setUpTwoStep": "Set up two-step sign-in",
+    "noAccess": "No access",
+    "importCenter": "Import Center",
+    "planning": "Network planning"
   },
   "dates": {
     "gregorian": "Gregorian: {date}"
@@ -195,6 +202,144 @@
     "uploadingTitle": "Uploading {n} file - open the Import Center to follow or cancel it | Uploading {n} files - open the Import Center to follow or cancel them",
     "dataThrough": "data through {date}",
     "dataThroughTitle": "Latest successfully imported day. No expected day is missing. | Latest successfully imported day. {n} expected day missing. | Latest successfully imported day. {n} expected days missing."
+  },
+  "auth": {
+    "recovery": "Account recovery",
+    "backToSignIn": "Back to sign in",
+    "signOutInstead": "Sign out instead",
+    "signedInAs": "Signed in as {name}.",
+    "unlocks": "Unlocks {when}.",
+    "currentWrong": "That is not your current password.",
+    "errors": {
+      "tooMany": "Too many attempts from this address. Wait a minute and try again.",
+      "tooManyHere": "Too many attempts. Wait a minute and try again.",
+      "unreachable": "Could not reach the server. Check your connection and try again.",
+      "responded": "The server responded with {status}.",
+      "somethingWrong": "Something went wrong."
+    },
+    "failures": {
+      "InvalidCredentials": "Incorrect username or password.",
+      "AccountLocked": "Too many failed attempts. Try again shortly, or ask an administrator to unlock the account.",
+      "AccountDisabled": "This account has been deactivated. Contact an administrator.",
+      "InvalidCode": "That code is not right. Use the code showing now, or a recovery code.",
+      "ChallengeExpired": "That sign-in has run out of time or attempts. Enter your password again."
+    },
+    "signIn": {
+      "heading": "Welcome back",
+      "intro": "Sign in to Quadrasense Primary Inventory.",
+      "username": "Username",
+      "password": "Password",
+      "remember": "Remember me for {n} day | Remember me for {n} days",
+      "rememberTitle": "Stay signed in on this browser for {n} day | Stay signed in on this browser for {n} days",
+      "forgot": "Forgot password?",
+      "submit": "Sign in",
+      "needAccount": "Need an account? Contact your administrator.",
+      "needAccess": "Contact your administrator for access, or to reset a password."
+    },
+    "captcha": {
+      "legend": "Security check",
+      "picture": "Persian letters and digits to type into the box below",
+      "drawing": "Drawing a picture…",
+      "none": "No picture",
+      "another": "New picture",
+      "label": "Type the characters in the picture, right to left",
+      "keyboard": "Persian keyboard",
+      "backspace": "Delete the last character",
+      "toSignIn": "Type the characters in the picture, then sign in.",
+      "missing": "Type the characters in the picture.",
+      "missingToo": "Type the characters in the picture as well.",
+      "wrong": "Those characters did not match the picture. Try the new one."
+    },
+    "recover": {
+      "heading": "Forgot your password?",
+      "cannot": "This system cannot send recovery codes. An administrator can reset your password from the Users page.",
+      "intro": "We will send a code to the email address or phone number you verified on your profile.",
+      "identifier": "Username, email or phone",
+      "sendBy": "Send the code by",
+      "channels": {
+        "Email": "Email",
+        "Sms": "Text message"
+      },
+      "send": "Send code",
+      "codeHeading": "Enter your code",
+      "sentEmail": "If that account has a verified email address, a code is on its way. It works for {n} minute. | If that account has a verified email address, a code is on its way. It works for {n} minutes.",
+      "sentSms": "If that account has a verified phone number, a code is on its way. It works for {n} minute. | If that account has a verified phone number, a code is on its way. It works for {n} minutes.",
+      "code": "Code",
+      "codeWrong": "That code is not right, or it has expired. Ask for a new one.",
+      "newPassword": "New password",
+      "hint": "At least {n} characters. A few unrelated words work well.",
+      "tooShort": "At least {n} characters.",
+      "repeat": "Repeat the new password",
+      "differ": "The two passwords differ.",
+      "set": "Set new password",
+      "sendAgain": "Send another code",
+      "sendAgainIn": "Send another code in {n}s",
+      "doneHeading": "Password changed",
+      "done": "Every device has been signed out. Sign in with your new password.",
+      "goToSignIn": "Go to sign in"
+    },
+    "secondStep": {
+      "heading": "Two-step sign-in",
+      "introApp": "Enter the six-digit code from your authenticator app.",
+      "introRecovery": "Enter one of the recovery codes you saved. Each works once.",
+      "appCode": "Authentication code",
+      "recoveryCode": "Recovery code",
+      "verify": "Verify",
+      "useApp": "Use my authenticator app",
+      "useRecovery": "Use a recovery code",
+      "startOver": "Start over"
+    },
+    "twoStep": {
+      "heading": "Set up two-step sign-in",
+      "everyone": "Every account needs it before it can be used.",
+      "byRole": "A role you hold requires it before you can continue.",
+      "intro": "Two-step sign-in asks for a code from an app on your phone or computer each time you sign in, so a stolen password is not enough. Any authenticator app works.",
+      "password": "Your password",
+      "continue": "Continue",
+      "qr": "QR code for your authenticator app",
+      "scan": "Scan this with your authenticator app.",
+      "byHand": "Cannot scan it? Add an account by hand with this key:",
+      "code": "Then enter the code it shows",
+      "codeWrong": "That code is not right, or it has expired.",
+      "turnOn": "Turn on",
+      "on": "Two-step sign-in is on. Every other device has been signed out.",
+      "save": "Save these recovery codes somewhere safe. If you lose your phone, each one signs you in once. They will not be shown again.",
+      "saved": "I have saved my recovery codes",
+      "done": "Done"
+    },
+    "recoveryCodes": {
+      "label": "Recovery codes",
+      "copy": "Copy",
+      "copied": "Copied.",
+      "download": "Download",
+      "fileTitle": "Quadrasense recovery codes",
+      "fileNote": "Each works once."
+    },
+    "changePassword": {
+      "heading": "Choose a new password",
+      "why": "Your account was set up with a temporary password, or an administrator has reset it.",
+      "current": "Current password",
+      "new": "New password",
+      "hint": "At least {n} characters. A passphrase of a few words is ideal.",
+      "tooShort": "Use at least {n} characters.",
+      "confirm": "Confirm new password",
+      "differ": "The two passwords do not match.",
+      "signsOut": "Changing your password signs you out everywhere except this browser.",
+      "changed": "Password changed.",
+      "submit": "Change password"
+    },
+    "noAccess": {
+      "heading": "You do not have access",
+      "cannot": "Your account cannot open that page.",
+      "cannotNamed": "Your account ({username}) cannot open that page.",
+      "requires": "It requires the {permission} permission.",
+      "or": " or ",
+      "ask": "Ask an administrator to grant it. Quoting the permission name above will save them guessing which one you need.",
+      "hold": "You currently hold",
+      "noRole": "no role",
+      "dashboard": "Go to the dashboard",
+      "back": "Back"
+    }
   },
   "userMenu": {
     "noRole": "no role assigned",
