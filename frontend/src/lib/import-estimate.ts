@@ -1,4 +1,5 @@
 import type { ImportJobSummary, ImportProgress, StageDuration } from '@/api/imports'
+import { i18n } from '@/i18n'
 
 /**
  * How long an import has left, from how long its stages usually take.
@@ -106,7 +107,8 @@ export function estimateImport(
   }
 }
 
-/** "AGGREGATING" -> "Aggregating", as the status badge says it. */
+/** "AGGREGATING" -> "Aggregating", as the status badge says it; in Persian the stage's name, "تجمیع". */
 export function stageLabel(stage: string): string {
-  return stage.charAt(0) + stage.slice(1).toLowerCase()
+  const key = `imports.stages.${stage}`
+  return i18n.global.te(key, 'en') ? i18n.global.t(key) : stage.charAt(0) + stage.slice(1).toLowerCase()
 }

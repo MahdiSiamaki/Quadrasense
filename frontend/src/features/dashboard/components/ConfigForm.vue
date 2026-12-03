@@ -10,6 +10,7 @@
  * a type has such fields.
  */
 import { computed, reactive, useId } from 'vue'
+import DateField from '@/design-system/DateField.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import TextField from '@/design-system/TextField.vue'
 import Toggle from '@/design-system/Toggle.vue'
@@ -192,7 +193,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
       <fieldset v-if="rows[section].length || (section === 'data' && (hasView || definition.settings))" class="flex flex-col gap-3">
         <legend class="mb-2 text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ SECTION_TITLES[section] }}</legend>
 
-        <div v-for="row in rows[section]" :key="row.name" class="flex flex-col gap-1.5">
+        <div v-for="row in rows[section]" :key="row.name" class="group/row flex flex-col gap-1.5">
           <!-- enum: a segmented control for up to five choices, otherwise a list -->
           <template v-if="row.field.kind === 'enum'">
             <span :id="`${formId}-${row.name}`" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ row.presentation.label }}</span>
@@ -280,12 +281,11 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
           <!-- date -->
           <template v-else-if="row.field.kind === 'date'">
             <label :for="`${formId}-${row.name}`" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ row.presentation.label }}</label>
-            <input
+            <DateField
               :id="`${formId}-${row.name}`"
-              type="date"
               class="h-8 w-44 max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
-              :value="config[row.name] ?? ''"
-              @input="set(row.name, ($event.target as HTMLInputElement).value || null)"
+              :model-value="String(config[row.name] ?? '')"
+              @update:model-value="set(row.name, $event || null)"
             />
           </template>
 
@@ -303,7 +303,8 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
           </template>
 
           <p v-if="row.presentation.help" class="text-2xs text-[var(--c-text-muted)]">{{ row.presentation.help }}</p>
-          <p v-if="errorFor(row.name) && row.field.kind !== 'string' && row.field.kind !== 'stringList'" class="text-xs text-[var(--c-danger-text)]" role="alert">
+          <!-- Quiet while a date field says what is wrong with the date itself: its line stands here. -->
+          <p v-if="errorFor(row.name) && row.field.kind !== 'string' && row.field.kind !== 'stringList'" class="text-xs text-[var(--c-danger-text)] group-has-[[data-problem]]/row:invisible" role="alert">
             {{ errorFor(row.name) }}
           </p>
         </div>

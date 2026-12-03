@@ -87,6 +87,72 @@ Rejected: **invisible marks in the text** (U+2066 … U+2069, or no-break spaces
 They would be copied with it, and an identifier goes into other systems. **A Jalali month for monthly counts**
 needs the marts to count by Jalali month (`docs/backlog.md`).
 
+## Decision 7: what turns round, and what keeps its direction (2026-12-03)
+
+The shared components carry their own words and their own sides, so they were translated and turned before the
+pages that use them. What turns follows one question: **is it read along, or measured along?**
+
+| Turns round in Persian | Keeps left to right |
+|---|---|
+| A bar that grows from zero: ranked bars in a chart, a table or a list, capability bars, progress and its sweep | Time; x-y charts; a scale with a sign, whose lesser side stays on the left |
+| A legend: the left corner, marks on the right of their words, entries from the right | Figures and identifiers inside any of them |
+| The arrow keys in a row of choices: the left arrow goes to the next one | Password, e-mail, telephone, web address and code fields, box and button together |
+
+- **A key is data, a name is what is shown.** The API's groups with no value - "(unknown device)", "(not stated)",
+  "Other" - are named in Persian only where they are drawn; the filter, the click and the export keep the key.
+- **Text the API or the worker wrote stays as written** until step 5, and isolated.
+- **Persian is never slanted**: Vazirmatn has no italic. Where English slants, Persian stays upright; emphasis is
+  a heavier weight.
+
+Measured in a real browser on every shared component, in both languages, both themes, at 1440 and 390 px, with a PNG
+export. That found three faults no unit test could, two of them older than Persian:
+
+| Found | Now |
+|---|---|
+| Table headings in the middle of their columns, in English too: a browser centres a heading whose row says `start`, which is what `text-left` became. Live on Settings - Appearance since PR #104 | A heading follows its row (`tokens.css`) |
+| On a phone, a chart's scale printed over itself: "10M20M30M" in English, a smear in Persian, whose «۱۰ میلیون» is three times as wide. 6 charts of 6 in Persian, 3 in English | `setThemedOption` leaves out a figure that does not fit, in every chart: none |
+| On a phone, a long name cut off in Persian and the figure beside it in English: ECharts keeps a quarter of the width for the bars | The bars give way down to 24 px: nothing cut |
+
+Rejected: **marks to keep ٪ on one side of its number.** Unicode places it after Persian words on the left and alone
+on the right, as in other Persian software; CLDR adds none.
+
+## Decision 8: a date is typed and picked in Jalali (2026-12-03)
+
+The browser's date field is Gregorian whatever the page's language, and nothing on the page can change that. A Persian
+reader saw «۱۴ مهر ۱۴۰۵» and had to type 10/06/2026 beside it. So `DateField` is the browser's own field in English, as
+it was, and ours in Persian: a Jalali date typed as «۱۴۰۵/۰۷/۱۴» in either kind of digit, or picked from a Jalali
+calendar, with the Gregorian date on hover. All 14 date inputs use it. Both give a page the same thing: `2026-10-06`,
+or nothing.
+
+| Question | Answer | Why |
+|---|---|---|
+| Where the calendar's rules come from | `Intl`, as the dates shown do | Published formulas disagree: 1403 is a leap year by the official calendar, 1404 by the 2820-year rule. A typed date and the same date shown would differ by a day |
+| A Gregorian date pasted in | Read as Gregorian, shown as Jalali | Files are named by theirs. The years are six centuries apart, so the two cannot be mixed up |
+| A date half typed | The page hears of a whole date only, and of the rest when the field is left | Some pages ask the server at every change |
+| What is not a date | Counts as no date. The reason stands under the field, and the form cannot be sent | As the browser's own field, which tells the reason only when the form is sent |
+| A day that is not allowed | The page is given it. The reason stands under the field, and the form cannot be sent | The same |
+| The keyboard | The standard grid (WAI-ARIA), by the eye: the left arrow is the next day | |
+| Where the calendar stands | Against the window, under its field or above it, always wholly inside | A card or a dialog would cut it off |
+
+Its look follows Nili's date picker, without its switch between calendars and its days of the next month.
+
+Every one of the 14 was then used in a real browser, in both themes, at 1440 and 390 px and in a low window. 72
+calendars were opened: all inside the window and on top, the right day in focus, and Escape closing only the calendar.
+36 dates were typed, and every page sent the day that was meant, the same as its English twin. That found:
+
+| Found | Now |
+|---|---|
+| A calendar above its field stood 10 px to the side: its width was measured with a scrollbar | Drawn hidden, measured, then placed |
+| The empty field read "day/month/year" to a Persian reader, who reads from the right | «سال/ماه/روز» in reading order |
+| The line that says what is wrong ran off the window beside a field at its edge - 34 px at 1440, 28 px at 390 - and widened the page | As wide as its field |
+| On a phone, the device page scrolled 140 px sideways once its identifiers were open. In English too, older than Persian | A one-column grid that cannot grow: none |
+| **A headline figure past its card**: «۱۱۸٫۹ میلیون» by 59 px at 390 px, 29 at 640 and 43 at 1024. Live since PR #105 | The unit is a smaller word: none at nine widths, and English as it was |
+
+Rejected: **a calendar library** - `Intl` already knows the calendar, and a library brings its own formula and its own
+look. **Direction marks in the empty field's words**, to keep them in the order of typing: it is what made them read
+backwards. **A switch to Gregorian in the field**: the owner chose Jalali, a pasted Gregorian date is understood, and
+the Gregorian date is one hover away.
+
 ## Rejected
 
 | Option | Why not |
@@ -124,6 +190,17 @@ title that names the UTC day, an export without its Gregorian date, a page that 
 identifier that follows the page, marks inside it, words beside a date in a flex box, and the rest. In a real
 browser, with the API stubbed: the dashboard with 21 cards, 17 pages in both languages at 1440 and 390 px, PNG and
 PDF exports, and the 30 identifier views. English was compared with main on 13 views, word for word: the same.
+
+**Decision 7**: 38 faults put back, each caught - a word typed back into a template, a name not isolated, a row
+drilled by what it is called, a bar that never turns, a sweep that starts at the left, arrow keys that ignore the
+page, a heading over the middle of its column, and the rest.
+
+**Decision 8**: 72 faults put back, each caught - a leap year that never comes, 31 Mehr taken for 1 Aban, a Gregorian
+date read as Jalali, half a date told to the page, a form sent with a date that is none, arrow keys that go the other
+way, a calendar cut off by its card, the browser's own field on a page, and the rest. One was missed at first (a year
+with no day allowed) and has its own test now. The calendar is checked against dates known from outside the program
+and the official leap years, never against itself. How a figure fits its card, the device page's grid and the quiet
+line in a widget's settings can be seen only in a browser, and were measured there.
 
 In a real browser, against the dev server with the API stubbed, switching to Persian measured: `lang="fa"`,
 `dir="rtl"`; the brand at the right edge and the controls at the left; Vazirmatn loaded and rendering;

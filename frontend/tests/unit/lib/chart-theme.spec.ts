@@ -91,6 +91,20 @@ describe('a chart option', () => {
     expect(option.series[0]!.data).toBe(data)
   })
 
+  it('keeps the figures of a scale apart, on either axis, one or several', () => {
+    const option = themed({
+      xAxis: { type: 'category', axisLabel: { fontSize: 11 } },
+      yAxis: [{ type: 'value', axisLabel: { color: 'red' } }, { type: 'value' }],
+    }) as unknown as { xAxis: { axisLabel: object }; yAxis: { axisLabel: object }[] }
+
+    expect(option.yAxis.map((axis) => axis.axisLabel)).toEqual([{ hideOverlap: true, color: 'red' }, { hideOverlap: true }])
+    // A list of names is not a scale: which of them to leave out is the chart's own choice.
+    expect(option.xAxis.axisLabel).toEqual({ fontSize: 11 })
+
+    expect(themed({ xAxis: { type: 'value', axisLabel: { hideOverlap: false } } }).xAxis.axisLabel.hideOverlap).toBe(false)
+    expect(themed({})).not.toHaveProperty('xAxis')
+  })
+
   it('leaves a formatter function alone', () => {
     const formatter = () => 'x'
 

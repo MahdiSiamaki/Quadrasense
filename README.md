@@ -142,7 +142,8 @@ Security page.
 Theme, typeface, text size and weight, line spacing, density, accent, corners and animation, saved to
 the account and applied to every page and chart at once. Every accent is held to WCAG AA by a test
 that computes it from the stylesheet. And the language: Persian, right to left, set in Vazirmatn, with
-Jalali dates (the Gregorian one on hover), Persian digits, and identifiers that always read left to right -
+Jalali dates to read, type and pick (the Gregorian one on hover), Persian digits, and identifiers that always read
+left to right -
 a preview that grows page by page. Theme and language are one menu away on every page, at the foot of the
 sidebar.
 

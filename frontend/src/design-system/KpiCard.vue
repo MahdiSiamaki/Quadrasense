@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
-import { formatCompact, formatFull, formatPercent } from '@/lib/format'
+import { useI18n } from 'vue-i18n'
+import { compactParts, formatFull, formatPercent, formatPercentPlain } from '@/lib/format'
 
 /**
  * A headline figure that says what it counts.
@@ -44,12 +45,19 @@ const props = withDefaults(
   { tone: 'default', percent: false, format: 'compact', precision: undefined },
 )
 
+const { t } = useI18n()
+
+/**
+ * The unit apart where it is a word, and drawn smaller: at the figure's own size, «۱۱۸٫۹ میلیون» ran 59px past its card on
+ * a phone and 43px at 1024. The narrowest cards take a smaller figure too; past that, the word goes to a second line.
+ */
 const display = computed(() => {
-  if (props.value === null || props.value === undefined) return '—'
+  const whole = (figure: string) => ({ figure, unit: '' })
+  if (props.value === null || props.value === undefined) return whole('—')
   if (props.percent) {
-    return props.precision === undefined ? `${props.value.toFixed(1)}%` : formatPercent(props.value, props.precision)
+    return whole(props.precision === undefined ? formatPercentPlain(props.value, 1) : formatPercent(props.value, props.precision))
   }
-  return props.format === 'full' ? formatFull(props.value) : formatCompact(props.value)
+  return props.format === 'full' ? whole(formatFull(props.value)) : compactParts(props.value)
 })
 
 const exact = computed(() =>
@@ -59,7 +67,7 @@ const exact = computed(() =>
 )
 
 const tooltip = computed(() =>
-  [props.definition, exact.value ? `Exact: ${exact.value}` : null].filter(Boolean).join('\n'),
+  [props.definition, exact.value ? t('kpi.exact', { value: exact.value }) : null].filter(Boolean).join('\n'),
 )
 
 const infoOpen = ref(false)
@@ -117,15 +125,15 @@ const toneClass = computed(
         v-if="tooltip"
         ref="infoButton"
         type="button"
-        class="-mt-0.5 -mr-1.5 grid size-5 shrink-0 place-items-center rounded-full text-2xs font-semibold text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
+        class="-mt-0.5 -me-1.5 grid size-5 shrink-0 place-items-center rounded-full text-2xs font-semibold text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
         :aria-expanded="infoOpen"
         :aria-controls="infoId"
-        :aria-label="`About ${label}`"
+        :aria-label="t('kpi.about', { label })"
         @click="infoOpen = !infoOpen"
       >
         i
       </button>
-      <!-- A host's own controls (a dashboard card's menu), top right like any card's. -->
+      <!-- A host's own controls (a dashboard card's menu), at the top of the far end like any card's. -->
       <slot name="actions" />
       </div>
     </div>
@@ -134,14 +142,16 @@ const toneClass = computed(
       v-if="infoOpen"
       :id="infoId"
       title=""
-      class="absolute inset-x-2 top-9 z-30 rounded-[var(--radius-md)] border bg-[var(--c-surface-raised)] px-3 py-2 text-xs whitespace-pre-line text-[var(--c-text-secondary)] shadow-[var(--shadow-md)] origin-top-right transition-[opacity,scale] duration-(--duration-popover) ease-out starting:opacity-0 motion-safe:starting:scale-[0.97]"
+      class="absolute inset-x-2 top-9 z-30 rounded-[var(--radius-md)] border bg-[var(--c-surface-raised)] px-3 py-2 text-xs whitespace-pre-line text-[var(--c-text-secondary)] shadow-[var(--shadow-md)] ltr:origin-top-right rtl:origin-top-left transition-[opacity,scale] duration-(--duration-popover) ease-out starting:opacity-0 motion-safe:starting:scale-[0.97]"
     >
       {{ tooltip }}
     </div>
 
-    <p class="kpi-value mt-1.5 text-2xl leading-none font-semibold" :class="toneClass">
-      {{ display }}
-    </p>
+    <div class="@container mt-1.5">
+      <p class="kpi-value text-2xl leading-none font-semibold rtl:@max-[8rem]:text-xl rtl:@max-[8rem]:leading-none" :class="toneClass">
+        {{ display.figure }}<span v-if="display.unit" class="text-sm leading-none font-medium">{{ ` ${display.unit}` }}</span>
+      </p>
+    </div>
 
     <p v-if="identifier || qualifier" class="mt-2 flex flex-wrap items-baseline gap-x-1.5">
       <code

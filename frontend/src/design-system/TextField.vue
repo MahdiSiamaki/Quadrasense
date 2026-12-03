@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 /**
  * A labelled input.
@@ -16,6 +17,10 @@ import { computed, onMounted, ref, useId, watch } from 'vue'
  * it will do rather than what is showing, and goes back to hidden once the field is cleared,
  * which is what a failed sign-in does: a password must not stay on screen after the moment it
  * was asked to be seen.
+ *
+ * What is typed keeps its own direction on either page. A password, an address, a number or a code is
+ * left to right, box and button with it. Anything else follows its own first letter once there is one; an
+ * empty field follows the page, or a Persian placeholder would sit at the wrong end.
  */
 const props = withDefaults(
   defineProps<{
@@ -28,7 +33,7 @@ const props = withDefaults(
     autocomplete?: string
     required?: boolean
     disabled?: boolean
-    /** Rendered small and muted to the right of the label. */
+    /** Rendered small and muted at the far end of the label. */
     optionalNote?: string
     /** Where a dialog's focus starts: the first field, not the close button. */
     autofocus?: boolean
@@ -55,6 +60,7 @@ const props = withDefaults(
 
 defineEmits<{ 'update:modelValue': [value: string] }>()
 
+const { t } = useI18n()
 const id = useId()
 
 const revealed = ref(false)
@@ -67,6 +73,9 @@ watch(
 )
 
 const inputType = computed(() => (props.revealable && revealed.value ? 'text' : props.type))
+
+/** Latin whatever the page's language: the box itself is left to right, so its button stays clear of the text. */
+const leftToRight = computed(() => props.code || ['password', 'email', 'tel', 'url'].includes(props.type))
 
 const input = ref<HTMLInputElement | null>(null)
 
@@ -97,12 +106,13 @@ const describedBy = computed(() =>
       </span>
     </div>
 
-    <div class="relative">
+    <div class="relative" :dir="leftToRight ? 'ltr' : undefined">
     <input
       :id="id"
       ref="input"
       :type="inputType"
       :value="modelValue"
+      :dir="!leftToRight && modelValue ? 'auto' : undefined"
       :placeholder="placeholder"
       :autocomplete="autocomplete"
       :required="required"
@@ -114,7 +124,7 @@ const describedBy = computed(() =>
       :aria-describedby="describedBy"
       :class="[
         size === 'lg' ? 'py-2' : 'py-1.5',
-        revealable ? 'pr-9' : '',
+        revealable ? 'pe-9' : '',
         code ? 'tabular text-center font-mono text-lg tracking-[0.3em]' : '',
       ]"
       class="w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 text-sm text-[var(--c-text)] transition-colors placeholder:text-[var(--c-text-muted)] disabled:opacity-60"
@@ -125,8 +135,8 @@ const describedBy = computed(() =>
     <button
       v-if="revealable"
       type="button"
-      class="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-[var(--radius-md)] text-[var(--c-text-muted)] hover:text-[var(--c-text)] disabled:cursor-not-allowed disabled:opacity-50"
-      :aria-label="revealed ? 'Hide password' : 'Show password'"
+      class="absolute inset-y-0 end-0 flex w-9 items-center justify-center rounded-e-[var(--radius-md)] text-[var(--c-text-muted)] hover:text-[var(--c-text)] disabled:cursor-not-allowed disabled:opacity-50"
+      :aria-label="revealed ? t('field.hidePassword') : t('field.showPassword')"
       :aria-pressed="revealed"
       :disabled="disabled"
       @click="revealed = !revealed"

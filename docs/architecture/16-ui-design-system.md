@@ -312,7 +312,10 @@ linear sRGB → WCAG luminance, against every ground the text is placed on. Neve
   (`22-internationalization.md`).
 - **A date on a page is `DateText`, an identifier `IdentifierText`** (ADR-033, Decision 6): the first carries the
   Gregorian date or the exact moment on hover, the second keeps a number from being drawn back to front in Persian.
-  Tests fail on a page that writes either another way.
+  **A date to type or pick is `DateField`** (Decision 8): the browser's own field in English, a Jalali one in Persian.
+  Tests fail on a page that does any of them another way.
+- **A grid that gets its columns at a breakpoint starts with `grid-cols-1`** where it holds a table. Without it the one
+  column of a phone grows to the table's width: the device page scrolled 140 px sideways until 2026-12-03.
 - **Signed decimals** use `formatSignedDecimal` (grouped, never "-0.00"); their colour is chosen
   from the value as shown, not the raw one.
 - **A share above zero never reads 0.** `formatPercent` prints "<0.1%" (or "<0.01%") when a

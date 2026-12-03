@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as echarts from 'echarts/core'
 import { BarChart, LineChart } from 'echarts/charts'
 import {
@@ -15,6 +16,7 @@ import { useChartRevision } from '@/lib/appearance'
 import { reportInitOptions, useReportMode } from '@/lib/report-mode'
 import { setThemedOption } from '@/lib/chart-theme'
 import { edgeDateLabels } from '@/lib/chart-axis'
+import { legendPlace } from '@/lib/chart-legend'
 import { chartColor } from '@/lib/chart-colors'
 import { fillCalendar, isMissing } from '@/lib/calendar'
 import { feedQualityMarkArea, feedQualityTooltip } from '@/lib/feed-quality-bands'
@@ -65,6 +67,8 @@ const props = withDefaults(
   },
 )
 
+const { t } = useI18n()
+
 const container = ref<HTMLElement | null>(null)
 const chart = shallowRef<echarts.ECharts | null>(null)
 const revision = useChartRevision()
@@ -99,10 +103,10 @@ function render() {
   // Handset changes first, in the order the chart has always drawn them.
   const series: Array<Record<string, unknown>> = []
   if (chosen.has('deviceChanges') || chosen.size === 0) {
-    series.push(one('Handset changes', value((d) => d.deviceChanges), cssVar('--viz-1')))
+    series.push(one(t('charts.handsetChanges'), value((d) => d.deviceChanges), cssVar('--viz-1')))
   }
   if (chosen.has('simChanges') || chosen.size === 0) {
-    series.push(one('SIM changes', value((d) => d.simChanges), cssVar('--viz-5')))
+    series.push(one(t('charts.simChanges'), value((d) => d.simChanges), cssVar('--viz-5')))
   }
   // The flagged-day bands ride on whichever series is drawn first.
   if (series[0]) {
@@ -116,7 +120,7 @@ function render() {
     chart.value,
     {
       animation: false,
-      legend: { top: 0, right: 0, textStyle: { color: text, fontSize: 11 }, itemWidth: 10, itemHeight: 10 },
+      legend: { ...legendPlace(series), textStyle: { color: text, fontSize: 11 }, itemWidth: 10, itemHeight: 10 },
       grid: { left: 8, right: 8, top: 30, bottom: 40 },
       tooltip: {
         ...tooltipBounds,
@@ -127,11 +131,11 @@ function render() {
         formatter: (params: Array<{ dataIndex: number }>) => {
           const row = days[params[0]?.dataIndex ?? 0]
           if (!row) return ''
-          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>not delivered - no data`
+          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>${t('charts.notDelivered')}`
           return [
             `<strong>${plainDay(row.date)}</strong>`,
-            `SIM changes &nbsp; ${formatFull(row.simChanges)}`,
-            `Handset changes &nbsp; ${formatFull(row.deviceChanges)}`,
+            `${t('charts.simChanges')} &nbsp; ${formatFull(row.simChanges)}`,
+            `${t('charts.handsetChanges')} &nbsp; ${formatFull(row.deviceChanges)}`,
           ].join('<br/>') + feedQualityTooltip(row.date, props.flagged)
         },
       },

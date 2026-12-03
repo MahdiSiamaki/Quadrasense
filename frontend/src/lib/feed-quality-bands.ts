@@ -9,6 +9,7 @@
  * Consecutive flagged days become one band, so a month-long defect is one shape and not thirty.
  */
 
+import { i18n } from '@/i18n'
 import { chartColor } from '@/lib/chart-colors'
 
 /** ECharts markArea for the flagged dates among `dates`, which must be ascending and contiguous. */
@@ -38,5 +39,6 @@ export function feedQualityMarkArea(dates: readonly string[], flagged: ReadonlyM
 /** The tooltip line for a flagged day, or nothing. */
 export function feedQualityTooltip(date: string, flagged: ReadonlyMap<string, string>): string {
   const reason = flagged.get(date)
-  return reason ? `<br/><em>Feed looked wrong this day: ${reason}. Figures may be distorted.</em>` : ''
+  // The reason is the API's own words, isolated so a Persian sentence cannot reorder them.
+  return reason ? `<br/><em>${i18n.global.t('charts.feedFlagged', { reason: `<bdi>${reason}</bdi>` })}</em>` : ''
 }

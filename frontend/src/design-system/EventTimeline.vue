@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import DateText from './DateText.vue'
 import type { ImportEvent } from '@/api/imports'
+import { stageLabel } from '@/lib/import-estimate'
 
 /**
  * The timeline of one import.
@@ -13,8 +15,12 @@ import type { ImportEvent } from '@/api/imports'
  *
  * Entries are shown oldest first. A timeline read top-to-bottom is a narrative; reversed, it is
  * a log, and the question being asked of this screen is "what happened", not "what is latest".
+ *
+ * The worker's words are kept as written, in English, and isolated so a Persian page cannot reorder them.
  */
 const props = defineProps<{ events: ImportEvent[] }>()
+
+const { t } = useI18n()
 
 const expanded = ref<Set<number>>(new Set())
 
@@ -62,7 +68,7 @@ const tone: Record<string, { dot: string; text: string }> = {
       <!-- The rail, drawn per item so the last one stops rather than trailing into nothing. -->
       <span
         v-if="row.index < rows.length - 1"
-        class="absolute top-4 bottom-0 left-[3.5px] w-px bg-[var(--c-border)]"
+        class="absolute top-4 bottom-0 start-[3.5px] w-px bg-[var(--c-border)]"
         aria-hidden="true"
       />
 
@@ -79,7 +85,7 @@ const tone: Record<string, { dot: string; text: string }> = {
             v-if="row.stage"
             class="shrink-0 rounded-[var(--radius-sm)] bg-[var(--c-surface-sunken)] px-1.5 text-2xs font-medium tracking-wide text-[var(--c-text-secondary)] uppercase"
           >
-            {{ row.stage.toLowerCase() }}
+            {{ stageLabel(row.stage) }}
           </span>
         </div>
 
@@ -87,7 +93,7 @@ const tone: Record<string, { dot: string; text: string }> = {
           class="mt-0.5 text-sm wrap-anywhere"
           :style="{ color: tone[row.severity]?.text }"
         >
-          {{ row.message }}
+          <bdi>{{ row.message }}</bdi>
         </p>
 
         <div v-if="row.detail" class="mt-1">
@@ -97,7 +103,7 @@ const tone: Record<string, { dot: string; text: string }> = {
             :aria-expanded="expanded.has(row.index)"
             @click="toggle(row.index)"
           >
-            {{ expanded.has(row.index) ? 'Hide detail' : 'Show detail' }}
+            {{ expanded.has(row.index) ? t('imports.events.hideDetail') : t('imports.events.showDetail') }}
           </button>
           <pre
             v-if="expanded.has(row.index)"
@@ -109,6 +115,6 @@ const tone: Record<string, { dot: string; text: string }> = {
   </ol>
 
   <p v-else class="text-sm text-[var(--c-text-muted)]">
-    No events recorded yet.
+    {{ t('imports.events.none') }}
   </p>
 </template>

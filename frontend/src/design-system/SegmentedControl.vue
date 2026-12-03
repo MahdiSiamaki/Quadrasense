@@ -11,7 +11,8 @@ import { ref } from 'vue'
  *
  * The keyboard contract (WAI-ARIA radio group and tabs patterns):
  * - the group is one Tab stop, on the chosen option;
- * - Arrow keys move between enabled options and wrap; Home and End go to the ends;
+ * - Arrow keys move between enabled options and wrap, the way the eye does: on a right-to-left page the left
+ *   arrow goes to the next one; Home and End go to the ends;
  * - in a radio group the option the arrows reach is chosen at once;
  * - in a tab row the arrows only move focus, and Enter or Space opens the tab - several of the
  *   panels behind these tabs run a query, which should not fire for every tab passed on the way.
@@ -79,6 +80,9 @@ function choose(option: SegmentOption<T>) {
   emit('update:modelValue', option.value)
 }
 
+/** Whether the options run from the right: what the page says, or a part of it that says otherwise. */
+const rightToLeft = (): boolean => group.value?.closest('[dir]')?.getAttribute('dir') === 'rtl'
+
 function onKeydown(event: KeyboardEvent, index: number) {
   // Alt+Arrow is the browser's Back and Forward; Ctrl and Meta combinations are not ours either.
   if (event.altKey || event.ctrlKey || event.metaKey) return
@@ -90,10 +94,14 @@ function onKeydown(event: KeyboardEvent, index: number) {
   let next: number | undefined
   switch (event.key) {
     case 'ArrowRight':
+      next = rightToLeft() ? before : after
+      break
+    case 'ArrowLeft':
+      next = rightToLeft() ? after : before
+      break
     case 'ArrowDown':
       next = after
       break
-    case 'ArrowLeft':
     case 'ArrowUp':
       next = before
       break

@@ -7,6 +7,7 @@
  */
 
 import type { DetailedError } from 'tus-js-client'
+import { i18n } from '@/i18n'
 import { api, ApiError, csrfHeader, notifyUnauthenticated } from './client'
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? ''
@@ -70,10 +71,13 @@ export function statusTone(status: ImportStatus): StatusTone {
   return 'neutral'
 }
 
-/** Human label. The API's PascalCase is a wire format, not a thing to show people. */
+/**
+ * Human label, in the person's language. The API's PascalCase is a wire format, not a thing to show people. A status
+ * this build does not know, from a newer server, shows as it came.
+ */
 export function statusLabel(status: ImportStatus): string {
-  if (status === 'PartiallyCompleted') return 'Partially completed'
-  return status
+  const key = `imports.status.${status}`
+  return i18n.global.te(key, 'en') ? i18n.global.t(key) : status
 }
 
 export interface ImportJobSummary {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import Button from './Button.vue'
 import { ApiError } from '@/api/client'
 
@@ -14,6 +15,9 @@ import { ApiError } from '@/api/client'
  * The skeleton deliberately occupies the same height as the loaded content, so
  * the page does not jump when data arrives - measured aggregates take seconds,
  * which is long enough for a layout shift to be genuinely disorienting.
+ *
+ * What the API says of an error is isolated (`<bdi>`): it is English until step 5 of
+ * docs/architecture/22-internationalization.md, and on a Persian page its full stop would jump to the front.
  */
 const props = withDefaults(
   defineProps<{
@@ -22,6 +26,7 @@ const props = withDefaults(
     error?: unknown
     /** True when the request succeeded but returned nothing. */
     isEmpty?: boolean
+    /** Left out, it says there is no data for the current filters. */
     emptyMessage?: string
     /** Height reserved for the skeleton, matching the loaded content. */
     minHeight?: string
@@ -37,7 +42,7 @@ const props = withDefaults(
   }>(),
   {
     isEmpty: false,
-    emptyMessage: 'No data for the current filters.',
+    emptyMessage: undefined,
     minHeight: '8rem',
     gap: 'lg',
   },
@@ -55,9 +60,11 @@ const loaded = computed(() => !props.isLoading && !props.isError && !props.isEmp
 
 defineEmits<{ retry: [] }>()
 
+const { t } = useI18n()
+
 function errorTitle(error: unknown): string {
-  if (error instanceof ApiError) return error.problem?.title ?? 'Request failed'
-  return 'Something went wrong'
+  if (error instanceof ApiError) return error.problem?.title ?? t('states.requestFailed')
+  return t('states.somethingWrong')
 }
 
 function errorDetail(error: unknown): string | null {
@@ -87,7 +94,7 @@ function correlationId(error: unknown): string | null {
         <div class="h-3 w-2/3 rounded bg-[var(--c-surface-sunken)]" />
         <div class="h-3 w-1/2 rounded bg-[var(--c-surface-sunken)]" />
       </slot>
-      <span class="sr-only">Loading</span>
+      <span class="sr-only">{{ t('states.loading') }}</span>
     </div>
 
     <!-- Error -->
@@ -97,16 +104,16 @@ function correlationId(error: unknown): string | null {
       role="alert"
     >
       <p class="text-sm font-semibold text-[var(--c-text)]">
-        {{ errorTitle(error) }}
+        <bdi>{{ errorTitle(error) }}</bdi>
       </p>
       <p v-if="errorDetail(error)" class="text-xs text-[var(--c-text-secondary)]">
-        {{ errorDetail(error) }}
+        <bdi>{{ errorDetail(error) }}</bdi>
       </p>
       <p v-if="correlationId(error)" class="font-mono text-2xs text-[var(--c-text-muted)]">
-        Reference: {{ correlationId(error) }}
+        <I18nT keypath="states.reference" scope="global"><template #id><bdi dir="ltr">{{ correlationId(error) }}</bdi></template></I18nT>
       </p>
       <!-- The design-system button: same radius, height and states as every other one. -->
-      <Button size="sm" class="mt-1" @click="$emit('retry')">Try again</Button>
+      <Button size="sm" class="mt-1" @click="$emit('retry')">{{ t('states.tryAgain') }}</Button>
     </div>
 
     <!-- Empty -->
@@ -114,7 +121,7 @@ function correlationId(error: unknown): string | null {
       v-else-if="isEmpty"
       class="flex h-full flex-col items-center justify-center gap-1 py-8 text-center"
     >
-      <p class="text-sm text-[var(--c-text-secondary)]">{{ emptyMessage }}</p>
+      <p class="text-sm text-[var(--c-text-secondary)]"><bdi>{{ emptyMessage ?? t('states.empty') }}</bdi></p>
       <slot name="empty-action" />
     </div>
 

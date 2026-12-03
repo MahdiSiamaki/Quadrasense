@@ -54,6 +54,15 @@ export function formatCompact(value: number): string {
   return numbers({ notation: 'compact', maximumFractionDigits: 1 }).format(value)
 }
 
+/**
+ * The same with its unit apart, where the language writes the unit as a word: «۱۲۵٫۹» and «میلیون», so that a large figure
+ * can have a smaller word. An English unit is a letter, and stays with its figure.
+ */
+export function compactParts(value: number): { figure: string; unit: string } {
+  const [figure = '', unit = ''] = formatCompact(value).split(/\s/)
+  return { figure, unit }
+}
+
 /** 125939523 -> "125,939,523". For tooltips, tables and exports. */
 export function formatFull(value: number): string {
   return numbers().format(value)
@@ -65,13 +74,19 @@ export function formatFull(value: number): string {
  */
 export function formatPercent(value: number, digits = 1): string {
   const smallest = 10 ** -digits
-  if (!persian()) {
-    if (value > 0 && value < smallest / 2) return `<${smallest.toFixed(digits)}%`
-    return `${value.toFixed(digits)}%`
-  }
-  const decimals = numbers({ minimumFractionDigits: digits, maximumFractionDigits: digits })
-  if (value > 0 && value < smallest / 2) return `<${decimals.format(smallest)}٪`
-  return `${decimals.format(value)}٪`
+  if (value > 0 && value < smallest / 2) return `<${formatPercentPlain(smallest, digits)}`
+  return formatPercentPlain(value, digits)
+}
+
+/** "12.3%", rounded and nothing more: for progress, a change, a figure whose zero is a zero. */
+export function formatPercentPlain(value: number, digits = 1): string {
+  if (!persian()) return `${value.toFixed(digits)}%`
+  return `${numbers({ minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)}٪`
+}
+
+/** "+12.34%", "-9.30%", "0.00%": `formatSignedDecimal` as a percentage. */
+export function formatSignedPercent(value: number, digits: number): string {
+  return `${formatSignedDecimal(value, digits)}${persian() ? '٪' : '%'}`
 }
 
 /**
@@ -349,9 +364,17 @@ export function gregorianTitle(iso: string | null, options: GregorianOptions = {
   return date && i18n.global.t('dates.gregorian', { date })
 }
 
+/**
+ * Text that keeps its own order inside Persian words, for a place that takes no elements - a chart's canvas, a title.
+ * On a page it is `<bdi>`. Nothing is added in English.
+ */
+export function isolated(text: string): string {
+  return persian() ? `\u2068${text}\u2069` : text
+}
+
 /** A Jalali date with its Gregorian one in brackets, in this order whichever way the words around them read. */
 function withGregorian(shown: string, gregorian: string): string {
-  return gregorian ? `\u2068${shown} (\u2068${gregorian}\u2069)\u2069` : shown
+  return gregorian ? isolated(`${shown} (${isolated(gregorian)})`) : shown
 }
 
 /**

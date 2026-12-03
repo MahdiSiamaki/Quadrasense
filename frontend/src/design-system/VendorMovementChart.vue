@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatCompact, formatFull, formatSigned, formatSignedDecimal } from '@/lib/format'
+import { useI18n } from 'vue-i18n'
+import { bucketLabel } from '@/lib/buckets'
+import {
+  formatCompact,
+  formatFull,
+  formatPercent,
+  formatPercentPlain,
+  formatSigned,
+  formatSignedDecimal,
+  formatSignedPercent,
+  isolated,
+} from '@/lib/format'
 import type { VendorMovementRow, VendorRanking } from '@/api/dashboard'
 
 /**
@@ -13,6 +24,9 @@ import type { VendorMovementRow, VendorRanking } from '@/api/dashboard'
  *
  * Built from divs rather than ECharts: it is a sorted list of labelled bars around a line, and
  * that is easier to control in CSS than to configure in a chart library.
+ *
+ * In Persian the names are on the right and a ranked bar starts beside its name. A diverging bar does not turn:
+ * it is a scale with a sign, and less than zero is on the left in both languages, as on every other chart.
  */
 const props = defineProps<{
   rows: VendorMovementRow[]
@@ -22,14 +36,16 @@ const props = defineProps<{
   networkChangePercent: number
 }>()
 
+const { t } = useI18n()
+
 /** What each mode puts on the bar, and how to say it in words. */
 const measure = computed(() => {
   if (props.ranking === 'share') {
     return {
       value: (r: VendorMovementRow) => r.population,
-      label: (r: VendorMovementRow) => `${r.sharePercent.toFixed(2)}%`,
+      label: (r: VendorMovementRow) => formatPercent(r.sharePercent, 2),
       detail: (r: VendorMovementRow) =>
-        `${formatFull(r.population)} active bindings, ${r.sharePercent.toFixed(2)}% of the network`,
+        t('vendorMovement.share', { n: formatFull(r.population), share: formatPercent(r.sharePercent, 2) }),
       diverging: false,
     }
   }
@@ -41,14 +57,18 @@ const measure = computed(() => {
       value: (r: VendorMovementRow) => r.vsNetworkPoints ?? 0,
       label: (r: VendorMovementRow) =>
         r.vsNetworkPoints === null
-          ? 'new'
-          : `${formatSignedDecimal(r.vsNetworkPoints, 1)} pts`,
-      detail: (r: VendorMovementRow) =>
-        `${formatFull(r.populationAtStart)} → ${formatFull(r.population)} ` +
-        (r.populationChangePercent === null
-          ? '(none at the start, so no percentage change)'
-          : `(${r.populationChangePercent.toFixed(2)}%), against the network's ` +
-            `${props.networkChangePercent.toFixed(2)}%`),
+          ? t('vendorMovement.new')
+          : t('vendorMovement.points', { n: formatSignedDecimal(r.vsNetworkPoints, 1) }),
+      detail: (r: VendorMovementRow) => {
+        const counts = { start: formatFull(r.populationAtStart), end: formatFull(r.population) }
+        return r.populationChangePercent === null
+          ? t('vendorMovement.growthNew', counts)
+          : t('vendorMovement.growth', {
+              ...counts,
+              change: formatPercentPlain(r.populationChangePercent, 2),
+              network: formatPercentPlain(props.networkChangePercent, 2),
+            })
+      },
       diverging: true,
     }
   }
@@ -59,17 +79,21 @@ const measure = computed(() => {
         label: (r: VendorMovementRow) =>
           r.netPercentOfPopulation === null
             ? '—'
-            : `${formatSignedDecimal(r.netPercentOfPopulation, 2)}%`,
+            : formatSignedPercent(r.netPercentOfPopulation, 2),
         detail: (r: VendorMovementRow) =>
-          `net ${formatSigned(r.net)} events against ${formatFull(r.population)} bindings ` +
-          `(added ${formatCompact(r.added)}, removed ${formatCompact(r.removed)})`,
+          t('vendorMovement.normalised', {
+            net: formatSigned(r.net),
+            population: formatFull(r.population),
+            added: formatCompact(r.added),
+            removed: formatCompact(r.removed),
+          }),
         diverging: true,
       }
     : {
         value: (r: VendorMovementRow) => r.net,
         label: (r: VendorMovementRow) => formatSigned(r.net),
         detail: (r: VendorMovementRow) =>
-          `added ${formatFull(r.added)}, removed ${formatFull(r.removed)}`,
+          t('vendorMovement.movement', { added: formatFull(r.added), removed: formatFull(r.removed) }),
         diverging: true,
       }
 })
@@ -101,24 +125,26 @@ const diverging = computed(() => measure.value.diverging)
       v-for="bar in bars"
       :key="bar.row.vendor"
       class="flex items-center gap-2 py-0.5"
-      :title="`${bar.row.vendor}: ${bar.detail}`"
+      :title="`${isolated(bucketLabel(bar.row.vendor))}: ${bar.detail}`"
     >
       <!-- No title of its own: a nested title replaced the row's, and with it the detail. -->
-      <span class="w-28 shrink-0 truncate text-right text-xs">
-        {{ bar.row.vendor }}
+      <span class="w-28 shrink-0 truncate text-end text-xs">
+        <bdi>{{ bucketLabel(bar.row.vendor) }}</bdi>
       </span>
 
       <div class="relative h-5 flex-1">
         <span
           v-if="diverging"
           aria-hidden="true"
-          class="absolute inset-y-0 left-1/2 w-px bg-[var(--c-border-strong)]"
+          class="absolute inset-y-0 w-px bg-[var(--c-border-strong)]"
+          :style="{ left: '50%' }"
         />
         <span
           class="absolute inset-y-0.5 rounded-[2px]"
           :style="{
             width: `${bar.width}%`,
-            left: diverging ? (bar.positive ? '50%' : `${50 - bar.width}%`) : '0%',
+            // A scale with a sign keeps its sides; a ranked bar starts where the page does.
+            ...(diverging ? { left: bar.positive ? '50%' : `${50 - bar.width}%` } : { insetInlineStart: '0%' }),
             backgroundColor: diverging
               ? bar.positive
                 ? 'var(--viz-3)'
@@ -129,7 +155,7 @@ const diverging = computed(() => measure.value.diverging)
       </div>
 
       <span
-        class="tabular w-24 shrink-0 text-right text-xs font-medium"
+        class="tabular w-24 shrink-0 text-end text-xs font-medium"
         :style="{
           color: diverging
             ? bar.positive

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import { formatFull } from '@/lib/format'
 
 /**
@@ -23,6 +24,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{ 'update:page': [page: number] }>()
 
+const { t } = useI18n()
+
 const lastPage = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)))
 const first = computed(() => (props.total === 0 ? 0 : (props.page - 1) * props.pageSize + 1))
 const last = computed(() => Math.min(props.page * props.pageSize, props.total))
@@ -39,25 +42,25 @@ const buttonClass =
     :class="loading ? 'opacity-60' : ''"
   >
     <p class="tabular text-xs text-[var(--c-text-muted)]">
-      <template v-if="total === 0">No results</template>
-      <template v-else>
-        <!-- formatFull, not toLocaleString(): en-US grouping on every browser, not the reader's locale. -->
-        <span class="font-medium text-[var(--c-text-secondary)]">{{ formatFull(first) }}–{{ formatFull(last) }}</span>
-        of {{ formatFull(total) }}
-      </template>
+      <template v-if="total === 0">{{ t('pagination.none') }}</template>
+      <!-- formatFull, not toLocaleString(): the language's grouping on every browser, not the browser's own. -->
+      <I18nT v-else keypath="pagination.of" scope="global">
+        <template #range><span class="font-medium text-[var(--c-text-secondary)]">{{ t('pagination.range', { first: formatFull(first), last: formatFull(last) }) }}</span></template>
+        <template #total>{{ formatFull(total) }}</template>
+      </I18nT>
     </p>
 
-    <nav class="flex items-center gap-1.5" aria-label="Pagination">
+    <nav class="flex items-center gap-1.5" :aria-label="t('pagination.label')">
       <button
         type="button"
         :class="buttonClass"
         :disabled="page <= 1"
         @click="emit('update:page', page - 1)"
       >
-        Previous
+        {{ t('pagination.previous') }}
       </button>
       <span class="tabular px-1 text-xs text-[var(--c-text-muted)]">
-        {{ formatFull(page) }} / {{ formatFull(lastPage) }}
+        {{ t('pagination.page', { page: formatFull(page), last: formatFull(lastPage) }) }}
       </span>
       <button
         type="button"
@@ -65,7 +68,7 @@ const buttonClass =
         :disabled="page >= lastPage"
         @click="emit('update:page', page + 1)"
       >
-        Next
+        {{ t('pagination.next') }}
       </button>
     </nav>
   </div>

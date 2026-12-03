@@ -20,11 +20,19 @@ holds the design rules this works within; `23-persian-glossary.md` the terms.
 
 ## Rules for right to left
 
-- **Mirror what points**: chevrons, back and forward, the sidebar's collapse control, a progress bar's fill,
-  breadcrumb separators.
-- **Never mirror what does not**: the brand mark, check marks, numbers, charts, clocks, media.
-- **Time runs left to right in charts in both languages**, as Persian analytics tools do; titles, legends,
-  tooltips and axis names are translated.
+- **Mirror what points**: chevrons, back and forward, the sidebar's collapse control, breadcrumb separators.
+- **Never mirror what does not**: the brand mark, check marks, numbers, clocks, media.
+- **A bar that grows from zero starts where the page starts**: ranked bars (in a chart, a table or a list),
+  capability bars, a progress bar and its sweep. In Persian that is the right, with the names beside it.
+- **A scale keeps its direction**: time runs left to right in charts in both languages, as Persian analytics
+  tools do, and so do x-y charts and a scale with a sign, whose lesser side stays on the left.
+- **A chart's words are translated** - series, axes, tooltips. Its legend moves to the left corner in Persian, each
+  mark on the right of its word and the entries read from the right.
+- **Arrow keys follow the eye**: in a row of choices the left arrow goes to the next one in Persian, and in a
+  calendar to the next day.
+- **A Persian week starts on Saturday**, and a Persian calendar is read from the right.
+- **No slanted Persian.** Vazirmatn has no italic, and a browser's imitation is ugly: where English slants, Persian
+  stays upright, and emphasis is a heavier weight.
 - **Identifiers stay Latin and left to right**: MSISDN, IMSI, IMEI, TAC, ICCID, keyset references, versions,
   file names, URLs, e-mail addresses, code. They are isolated (`dir="ltr"`, or `<bdi>` inside a sentence) so a
   Persian sentence cannot reorder their digits.
@@ -60,7 +68,7 @@ data people entered.
 |---|---|---|
 | 1 | Foundations: the library, the language setting, `lang`/`dir`, Vazirmatn in every stack, the switch in Appearance (marked *preview* until coverage is real), message-file checks, the guard against physical direction classes | **Done** 2026-12-02 (ADR-033) |
 | 2 | The shell and navigation (after the sidebar decision), the sign-in pages | The shell **done** 2026-12-02 (the sidebar, the bar above the page, the account menu with theme and language - ADR-034); the sign-in pages not started |
-| 3 | Shared components and formats (after the calendar and digits decisions) | The formats **done** 2026-12-02 (`lib/format.ts`); **dates and identifiers done** 2026-12-02, on every page, chart and export (ADR-033, Decision 6). Next: the shared components' own words, their sides, and a date field that offers a Jalali calendar |
+| 3 | Shared components and formats (after the calendar and digits decisions) | The formats **done** 2026-12-02 (`lib/format.ts`); **dates and identifiers done** 2026-12-02, on every page, chart and export (ADR-033, Decision 6). The shared components' own words and sides **done** 2026-12-03 (ADR-033, Decision 7). The date field **done** 2026-12-03: a Jalali date, typed or picked (ADR-033, Decision 8) |
 | 4 | Pages, one area at a time: Dashboard and its widgets, Explorer, Devices, Risk, Planning, Imports, Data quality, Settings, Help, Profile | Not started |
 | 5 | Text the API produces for people: messages shown on pages, e-mail and SMS, exports | Not started |
 | 6 | Both languages checked end to end: layout, overflow, keyboard, contrast, charts, both themes, phone to desktop | Not started |
@@ -73,14 +81,15 @@ Updated with each step.
 |---|---|---|
 | The sidebar and the bar above the page: navigation, breadcrumbs, uploads, freshness | Yes | Yes |
 | The account menu, with the theme and the language | Yes | Yes |
-| Dates, on every page, chart and export: Jalali, with the Gregorian one on hover; in an export, beside it | Yes; typed dates and dates inside prose not yet (below) | Yes |
+| Dates, on every page, chart and export: Jalali, with the Gregorian one on hover; in an export, beside it | Yes; dates inside prose not yet (below) | Yes |
+| Dates to type or pick, all 14 of them: a Jalali field and calendar, with the Gregorian date on hover | Yes | Yes |
 | Figures (`lib/format.ts`): Persian digits for quantities and percentages | Yes; a few counts a page writes itself wait for its translation | Yes |
 | Identifiers, clear or masked: numbers, SIMs, ICCIDs, handsets | Latin digits, as decided | Yes |
 | Raw text: rejected lines, file previews, stored paths, code blocks, file names | As it is | Yes |
 | Settings: its menu and groups | Yes | Yes |
 | Appearance, with its preview | Yes | Yes |
-| The switch (`Toggle`) | Yes | Yes |
-| Everything else | No: English, inside a right-to-left page | 83 files hold 356 physical sides (the guard's baseline) |
+| Shared components (`src/design-system/`): the four states, paging, dialogs, text fields, switches, choices, progress, an import's timeline and statuses, figures, ranked tables, the shared charts | Yes | Yes |
+| Everything else | No: English, inside a right-to-left page | 75 files hold 337 physical sides (the guard's baseline) |
 
 ![The Appearance page in Persian, right to left](../assets/persian-preview-appearance.png)
 
@@ -89,14 +98,36 @@ Updated with each step.
 - **A page that shows words** takes them from `t()` (`useI18n()`), with the key in both message files when the
   Persian is known and in English alone until then. `tests/unit/i18n/messages.spec.ts` fails on a Persian key
   English lacks, a placeholder or plural form that differs, an empty message, or an Arabic ي or ك.
-- **A date inside a Persian sentence is isolated** with U+2068 and U+2069, written as the escapes `⁨` and
-  `⁩` in `fa.json` so the next editor can see them. Edit the file as text: a JSON tool that rewrites it
+- **What is translated stays translated**: `tests/unit/i18n/translated.spec.ts` lists the folders and files whose
+  templates may hold no word of their own, and fails on one. A finished page is added to its list.
+- **A group with no value is named by `bucketLabel`** (`lib/buckets.ts`): the API's "(unknown device)", "(not
+  stated)", "Other". The name is only what is shown; the key stays data, because a filter is made from it. Every
+  other key is stored - a vendor, a model - and is shown as stored.
+- **A stored name, or a sentence the API or the worker wrote, is isolated**: `<bdi>` on a page, `isolated()` in a
+  chart or a `title`. Otherwise "Galaxy S24+" loses its plus to the other end and an English full stop jumps to the
+  front. An isolate takes its direction from its first letter, so **a Persian label that may be isolated starts with
+  a Persian word**: «کد TAC ناشناس», not «TAC ناشناس», whose two words would swap.
+- **A slide follows the page through `--flow`** (1, or -1 right to left): `translate: calc(-40% * var(--flow)) 0`.
+  There is no logical property for a translation.
+- **A chart's legend is placed by `legendPlace(series)`** (`lib/chart-legend.ts`). Its scale needs nothing:
+  `setThemedOption` leaves out the figures that would be printed over each other. «۱۰۰ میلیون» is three times as wide
+  as "100M".
+- **A table's heading follows its row** (`th { text-align: inherit }` in `tokens.css`). A browser centres a heading
+  whose row says `start`, so `text-left` turned into `text-start` moved every heading to the middle.
+- **A date inside a Persian sentence is isolated** with U+2068 and U+2069, written as the escapes `\u2068` and
+  `\u2069` in `fa.json` so the next editor can see them. Edit the file as text: a JSON tool that rewrites it
   turns them back into invisible characters.
 - **A date on a page is `DateText`**, and a list of days `DayRuns` (`frontend/src/design-system/`). In Persian
   they write the Jalali date and carry the Gregorian one as the hover; "2 hours ago" carries the moment it stands
   for, in both languages. `tests/unit/lib/dateText.spec.ts` fails on a page that formats a date itself, prints one
   as the API sent it, or asks the browser to format it. Where there is no hover - a `title`, a chart's tooltip, a
   sentence made in code - the formatters whose names end in `Both` write the two calendars together.
+- **A date a person types or picks is `DateField`**. In English it is the browser's own field; in Persian a Jalali
+  one, with its calendar. It takes and gives `2026-10-06` or nothing in both, so the page does not know which one it
+  has. `tests/unit/design-system/DateField.spec.ts` fails on a `type="date"` anywhere else. The calendar's rules are in
+  `lib/jalali.ts` and come from `Intl`, as the dates shown do: never from a formula.
+- **A short figure's unit is a word in Persian**: "118.9M" is «۱۱۸٫۹ میلیون». Where the figure is large, take
+  `compactParts` and draw the word smaller, as `KpiCard` does.
 - **In an export nothing can be hovered**, so there `DateText` writes both dates, never broken at a hyphen, and
   "2 hours ago" becomes the moment. A chart's axis carries the Gregorian date on a second line (`axisDay`).
 - **What is counted by Gregorian month keeps that month's name**, in Persian too: "فوریهٔ ۲۰۲۶", not
@@ -114,10 +145,9 @@ Updated with each step.
   `tests/unit/lib/flexSentences.spec.ts` fails on it.
 - **Figures** go through `lib/format.ts`: quantities and percentages take Persian digits; `formatSequence`, like
   the identifiers, keeps Latin ones. A new kind of identifier is a kind of `IdentifierText`, never `formatFull`.
-- **Still to come, each with its page's translation:** the twelve browser date fields, dates inside prose (the help
-  pages, and titles such as "the initial dump (2025-12-27 to 2026-01-25)"), counts a page writes itself, inline
-  `<code>` inside Persian sentences, search boxes that take names and identifiers both, and arrows in text (`→`
-  does not turn round with the page).
+- **Still to come, each with its page's translation:** dates inside prose (the help pages, and titles such as "the
+  initial dump (2025-12-27 to 2026-01-25)"), counts a page writes itself, inline `<code>` inside Persian sentences,
+  search boxes that take names and identifiers both, and arrows in text (`→` does not turn round with the page).
 - **Converting a file to logical properties** lowers its line in `tests/unit/lib/logicalDirection.baseline.json`
   (`UPDATE_DIRECTION_BASELINE=1 npx vitest run tests/unit/lib/logicalDirection.spec.ts`).
 - **Check it in a browser in both directions** before calling it done (`21-design-governance.md`, Quality bar).

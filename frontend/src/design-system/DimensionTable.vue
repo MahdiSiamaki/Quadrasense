@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { bucketLabel } from '@/lib/buckets'
 import { formatFull, formatPercent } from '@/lib/format'
 
 /**
@@ -12,6 +14,8 @@ import { formatFull, formatPercent } from '@/lib/format'
  * Widths are relative to the largest row, not to the total, because the question
  * these tables answer is "how do these compare to each other", not "what share of
  * everything is this".
+ *
+ * A stored name is isolated: "Galaxy S24+" keeps its plus at the end on a Persian page.
  */
 const props = withDefaults(
   defineProps<{
@@ -31,6 +35,8 @@ const props = withDefaults(
 
 defineEmits<{ select: [key: string] }>()
 
+const { t } = useI18n()
+
 const max = computed(() => Math.max(...props.rows.map((r) => r.count), 1))
 
 function isUnknown(key: string): boolean {
@@ -41,10 +47,10 @@ function isUnknown(key: string): boolean {
 <template>
   <table class="w-full text-sm">
     <thead>
-      <tr class="border-b text-left text-xs text-[var(--c-text-muted)]">
+      <tr class="border-b text-start text-xs text-[var(--c-text-muted)]">
         <th scope="col" class="px-4 py-2 font-medium">{{ header }}</th>
-        <th v-if="showCount" scope="col" class="px-4 py-2 text-right font-medium capitalize">{{ unit ?? 'bindings' }}</th>
-        <th v-if="showShare" scope="col" class="px-4 py-2 text-right font-medium">Share</th>
+        <th v-if="showCount" scope="col" class="px-4 py-2 text-end font-medium capitalize">{{ unit ?? t('units.bindingsHeading') }}</th>
+        <th v-if="showShare" scope="col" class="px-4 py-2 text-end font-medium">{{ t('common.share') }}</th>
       </tr>
     </thead>
     <tbody>
@@ -60,29 +66,29 @@ function isUnknown(key: string): boolean {
                carry the same information to a screen reader. -->
           <span
             aria-hidden="true"
-            class="absolute inset-y-1 left-0 rounded-r-[2px] opacity-30"
+            class="absolute inset-y-1 start-0 rounded-e-[2px] opacity-30"
             :style="{
               width: `${(row.count / max) * 100}%`,
               backgroundColor: isUnknown(row.key) ? 'var(--viz-null)' : 'var(--viz-1)',
             }"
           />
           <span v-if="isUnknown(row.key)" class="relative text-[var(--c-text-muted)] italic">
-            {{ row.key }}
+            <bdi>{{ bucketLabel(row.key) }}</bdi>
           </span>
-          <span v-else-if="!selectable" class="relative">{{ row.key }}</span>
+          <span v-else-if="!selectable" class="relative"><bdi>{{ bucketLabel(row.key) }}</bdi></span>
           <!-- The whole row stays clickable for the mouse; this is what a keyboard reaches. A
                click on a row cannot take focus, so the drill-down was mouse-only. -->
           <button
             v-else
             type="button"
-            class="relative cursor-pointer text-left"
+            class="relative cursor-pointer text-start"
             @click.stop="$emit('select', row.key)"
           >
-            {{ row.key }}
+            <bdi>{{ bucketLabel(row.key) }}</bdi>
           </button>
         </td>
-        <td v-if="showCount" class="relative px-4 py-2.5 text-right tabular">{{ formatFull(row.count) }}</td>
-        <td v-if="showShare" class="relative px-4 py-2.5 text-right tabular text-[var(--c-text-secondary)]">
+        <td v-if="showCount" class="relative px-4 py-2.5 text-end tabular">{{ formatFull(row.count) }}</td>
+        <td v-if="showShare" class="relative px-4 py-2.5 text-end tabular text-[var(--c-text-secondary)]">
           {{ formatPercent(row.percent, 2) }}
         </td>
       </tr>

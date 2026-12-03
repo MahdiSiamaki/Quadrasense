@@ -23,8 +23,15 @@ import WorkerHealthWidget from './WorkerHealthWidget.vue'
 const IMPORT_VIEW = 'Needs import.view.'
 const LIVE = 'Live: the state now, not a date range.'
 
-const STATUS_OPTIONS = Object.fromEntries(
-  ((CONTRACT.types['ops.recentImports']?.config['statuses']?.values ?? []) as ImportStatus[]).map((s) => [s, statusLabel(s)]),
+/** Named when they are read, not when this file loads: the names follow the language. */
+const STATUS_OPTIONS: Record<string, string> = Object.defineProperties(
+  {},
+  Object.fromEntries(
+    ((CONTRACT.types['ops.recentImports']?.config['statuses']?.values ?? []) as ImportStatus[]).map((s) => [
+      s,
+      { enumerable: true, get: () => statusLabel(s) },
+    ]),
+  ),
 )
 
 export const definitions = [

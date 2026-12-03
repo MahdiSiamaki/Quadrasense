@@ -32,8 +32,9 @@
 /*
   Persian (docs/architecture/22-internationalization.md). Its letters join, and spacing them out breaks
   the joins, so no Persian text takes a tracking utility, whatever its class says - this rule is
-  unlayered for exactly that reason. And Persian sets taller than Latin: ten per cent more leading, on
-  top of the person's own line spacing.
+  unlayered for exactly that reason. Nor does it slant: Vazirmatn has no italic, so the browser fakes one,
+  leaning against the way Persian is read. What is stressed is heavier instead. And Persian sets taller
+  than Latin: ten per cent more leading, on top of the person's own line spacing.
 */
 :root[lang='fa'] {
   --script-leading: 1.1;
@@ -41,6 +42,11 @@
 
 :root[lang='fa'] :lang(fa) {
   letter-spacing: normal;
+  font-style: normal;
+}
+
+:root[lang='fa'] em:lang(fa) {
+  font-weight: var(--font-weight-medium);
 }
 
 /*

@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { h } from 'vue'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { api } from '@/api/client'
+import KpiCard from '@/design-system/KpiCard.vue'
 import ConfigForm from '@/features/dashboard/components/ConfigForm.vue'
 import DashboardSwitcher from '@/features/dashboard/components/DashboardSwitcher.vue'
 import LensBar from '@/features/dashboard/components/LensBar.vue'
@@ -77,7 +78,7 @@ describe('the widget frame', () => {
     expect(menu.exists()).toBe(true)
     // Inside the card, top right like every card's menu - not beside it, narrowing it.
     expect(menu.element.closest('.kpi-value')).toBeNull()
-    expect(wrapper.get('.kpi-value').element.parentElement!.contains(menu.element)).toBe(true)
+    expect(wrapper.getComponent(KpiCard).element.contains(menu.element)).toBe(true)
   })
 })
 
