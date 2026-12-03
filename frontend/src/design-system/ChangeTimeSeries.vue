@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as echarts from 'echarts/core'
 import { BarChart, LineChart } from 'echarts/charts'
 import {
@@ -16,6 +17,7 @@ import { useChartRevision } from '@/lib/appearance'
 import { reportInitOptions, useReportMode } from '@/lib/report-mode'
 import { setThemedOption } from '@/lib/chart-theme'
 import { edgeDateLabels } from '@/lib/chart-axis'
+import { legendPlace } from '@/lib/chart-legend'
 import { chartColor, withAlpha } from '@/lib/chart-colors'
 import { fillCalendar, isMissing } from '@/lib/calendar'
 import { feedQualityMarkArea, feedQualityTooltip } from '@/lib/feed-quality-bands'
@@ -72,6 +74,8 @@ const props = withDefaults(
   },
 )
 
+const { t } = useI18n()
+
 const container = ref<HTMLElement | null>(null)
 const chart = shallowRef<echarts.ECharts | null>(null)
 const revision = useChartRevision()
@@ -116,14 +120,14 @@ function render() {
   }
 
   const series: Array<Record<string, unknown>> = []
-  if (chosen.has('added')) series.push(flowSeries('Added', value((d) => d.added), added, true))
+  if (chosen.has('added')) series.push(flowSeries(t('charts.added'), value((d) => d.added), added, true))
   // Negative so the two directions separate around zero and the net reads as the
   // visible imbalance.
-  if (chosen.has('removed')) series.push(flowSeries('Removed', value((d) => -d.removed), removed, true))
-  if (chosen.has('net')) series.push(flowSeries('Net', value((d) => d.net), cssVar('--viz-2'), false))
+  if (chosen.has('removed')) series.push(flowSeries(t('charts.removed'), value((d) => -d.removed), removed, true))
+  if (chosen.has('net')) series.push(flowSeries(t('charts.net'), value((d) => d.net), cssVar('--viz-2'), false))
   if (withTotal) {
     series.push({
-      name: 'Active bindings',
+      name: t('charts.activeBindings'),
       type: 'line',
       yAxisIndex: flow.length > 0 ? 1 : 0,
       data: value((d) => d.cumulative),
@@ -138,7 +142,7 @@ function render() {
 
   const flowAxis = {
     type: 'value',
-    name: 'daily change',
+    name: t('charts.axis.dailyChange'),
     nameTextStyle: { color: muted, fontSize: 10, align: 'left' },
     axisLabel: {
       color: muted,
@@ -151,7 +155,7 @@ function render() {
   }
   const totalAxis = {
     type: 'value',
-    name: 'active bindings',
+    name: t('charts.axis.activeBindings'),
     nameTextStyle: { color: muted, fontSize: 10, align: flow.length > 0 ? 'right' : 'left' },
     axisLabel: { color: muted, fontSize: 10, formatter: (v: number) => formatCompact(v) },
     splitLine: flow.length > 0 ? { show: false } : { lineStyle: { color: border, type: 'dashed' } },
@@ -166,14 +170,13 @@ function render() {
     {
       animation: false,
       legend: {
-        top: 0,
-        right: 0,
+        ...legendPlace(series),
         textStyle: { color: text, fontSize: 11 },
         itemWidth: 10,
         itemHeight: 10,
       },
       // The axis titles are drawn above the plot, in the same corners as the legend. At top 30 the
-      // right-hand title sat on top of the legend's last entry; 52 gives each its own row.
+      // title on the legend's side sat on top of its last entry; 52 gives each its own row.
       grid: { left: 8, right: 8, top: 52, bottom: report ? 24 : 46 },
       tooltip: {
         ...tooltipBounds,
@@ -185,13 +188,13 @@ function render() {
         formatter: (params: Array<{ dataIndex: number }>) => {
           const row = days[params[0]?.dataIndex ?? 0]
           if (!row) return ''
-          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>not delivered - no data`
+          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>${t('charts.notDelivered')}`
           return [
             `<strong>${plainDay(row.date)}</strong>`,
-            `added &nbsp; ${formatFull(row.added)}`,
-            `removed &nbsp; ${formatFull(row.removed)}`,
-            `net &nbsp; <strong>${formatSigned(row.net)}</strong>`,
-            `active &nbsp; ${formatFull(row.cumulative)}`,
+            `${t('charts.tooltip.added')} &nbsp; ${formatFull(row.added)}`,
+            `${t('charts.tooltip.removed')} &nbsp; ${formatFull(row.removed)}`,
+            `${t('charts.tooltip.net')} &nbsp; <strong>${formatSigned(row.net)}</strong>`,
+            `${t('charts.tooltip.active')} &nbsp; ${formatFull(row.cumulative)}`,
           ].join('<br/>') + feedQualityTooltip(row.date, props.flagged)
         },
       },

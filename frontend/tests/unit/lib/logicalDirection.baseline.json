@@ -1,12 +1,4 @@
 {
-  "/src/design-system/Card.vue": 1,
-  "/src/design-system/DimensionTable.vue": 8,
-  "/src/design-system/EventTimeline.vue": 1,
-  "/src/design-system/KpiCard.vue": 1,
-  "/src/design-system/Modal.vue": 1,
-  "/src/design-system/ProgressBar.vue": 1,
-  "/src/design-system/TextField.vue": 3,
-  "/src/design-system/VendorMovementChart.vue": 3,
   "/src/features/admin/audit/AuditLogPage.vue": 2,
   "/src/features/admin/roles/PermissionMatrixPage.vue": 6,
   "/src/features/admin/security/SignInPolicyCard.vue": 1,

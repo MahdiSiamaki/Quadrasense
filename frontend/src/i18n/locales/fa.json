@@ -5,7 +5,118 @@
   },
   "common": {
     "on": "روشن",
-    "off": "خاموش"
+    "off": "خاموش",
+    "close": "بستن",
+    "progress": "پیشرفت",
+    "share": "سهم"
+  },
+  "states": {
+    "loading": "در حال دریافت داده",
+    "empty": "با فیلترهای فعلی داده‌ای نیست.",
+    "requestFailed": "درخواست انجام نشد",
+    "somethingWrong": "مشکلی پیش آمد",
+    "reference": "شناسه پیگیری: {id}",
+    "tryAgain": "تلاش دوباره"
+  },
+  "pagination": {
+    "label": "صفحه‌بندی",
+    "none": "نتیجه‌ای نیست",
+    "range": "{first} تا {last}",
+    "of": "{range} از {total}",
+    "page": "صفحه {page} از {last}",
+    "previous": "قبلی",
+    "next": "بعدی"
+  },
+  "field": {
+    "showPassword": "نمایش رمز عبور",
+    "hidePassword": "پنهان کردن رمز عبور"
+  },
+  "kpi": {
+    "exact": "دقیق: {value}",
+    "about": "درباره {label}"
+  },
+  "units": {
+    "bindings": "پیوند",
+    "bindingsHeading": "پیوندها"
+  },
+  "buckets": {
+    "unknownDevice": "(دستگاه ناشناس)",
+    "unknownTac": "(کد TAC ناشناس)",
+    "notStated": "(ذکر نشده)",
+    "unknownDeviceClass": "دستگاه ناشناس",
+    "unregisteredTac": "کد TAC ثبت‌نشده",
+    "other": "سایر"
+  },
+  "imports": {
+    "status": {
+      "Uploaded": "بارگذاری‌شده",
+      "Queued": "در صف",
+      "Validating": "در حال اعتبارسنجی",
+      "Parsing": "در حال خواندن",
+      "Normalizing": "در حال یکدست‌سازی",
+      "Deduplicating": "در حال حذف تکراری‌ها",
+      "Enriching": "در حال غنی‌سازی",
+      "Importing": "در حال ورود داده",
+      "Aggregating": "در حال تجمیع",
+      "Finalizing": "در حال نهایی‌سازی",
+      "Completed": "کامل‌شده",
+      "PartiallyCompleted": "نیمه‌کامل",
+      "Duplicate": "تکراری",
+      "Failed": "ناموفق",
+      "Quarantined": "قرنطینه‌شده",
+      "Cancelled": "لغوشده",
+      "Retrying": "در حال تلاش دوباره"
+    },
+    "stages": {
+      "VALIDATING": "اعتبارسنجی",
+      "PARSING": "خواندن",
+      "NORMALIZING": "یکدست‌سازی",
+      "DEDUPLICATING": "حذف تکراری‌ها",
+      "ENRICHING": "غنی‌سازی",
+      "IMPORTING": "ورود داده",
+      "AGGREGATING": "تجمیع",
+      "FINALIZING": "نهایی‌سازی"
+    },
+    "events": {
+      "showDetail": "نمایش جزئیات",
+      "hideDetail": "پنهان کردن جزئیات",
+      "none": "هنوز رویدادی ثبت نشده است."
+    }
+  },
+  "charts": {
+    "added": "اضافه‌شده",
+    "removed": "حذف‌شده",
+    "net": "خالص",
+    "activeBindings": "پیوندهای فعال",
+    "simChanges": "تعویض سیم‌کارت",
+    "handsetChanges": "تعویض گوشی",
+    "axis": {
+      "dailyChange": "تغییر روزانه",
+      "activeBindings": "پیوندهای فعال"
+    },
+    "tooltip": {
+      "added": "اضافه‌شده",
+      "removed": "حذف‌شده",
+      "net": "خالص",
+      "active": "فعال"
+    },
+    "notDelivered": "تحویل نشده؛ داده‌ای نیست",
+    "feedFlagged": "داده این روز نادرست به نظر می‌رسید: {reason}. ممکن است ارقام مخدوش باشند."
+  },
+  "vendorMovement": {
+    "new": "جدید",
+    "points": "{n} واحد درصد",
+    "share": "{n} پیوند فعال، {share} از شبکه",
+    "growth": "از {start} به {end} ({change})، در برابر {network} در کل شبکه",
+    "growthNew": "از {start} به {end} (در آغاز هیچ پیوندی نداشت، پس درصد تغییر ندارد)",
+    "normalised": "خالص {net} رویداد در برابر {population} پیوند (اضافه‌شده {added}، حذف‌شده {removed})",
+    "movement": "اضافه‌شده {added}، حذف‌شده {removed}"
+  },
+  "capabilities": {
+    "devices": "{n} دستگاه",
+    "ofAssessable": "{capability}: {share} از دستگاه‌های قابل ارزیابی",
+    "lowCoverage": "فقط {share} از جمعیت برای این مورد قابل ارزیابی است؛ این درصد را نشانه‌ای تقریبی بدانید، نه نماینده کل.",
+    "overlap": "درصدها از دستگاه‌هایی است که قابلیت آن‌ها معلوم است. این دسته‌ها هم‌پوشانی دارند: یک گوشی می‌تواند در چند دسته باشد، پس جمع آن‌ها ۱۰۰٪ نمی‌شود."
   },
   "nav": {
     "main": "اصلی",
@@ -34,7 +145,7 @@
     "helpApi": "مرجع API"
   },
   "dates": {
-    "gregorian": "میلادی: ⁨{date}⁩"
+    "gregorian": "میلادی: \u2068{date}\u2069"
   },
   "lists": {
     "separator": "، "

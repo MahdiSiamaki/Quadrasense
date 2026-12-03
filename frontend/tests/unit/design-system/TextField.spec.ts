@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import TextField from '@/design-system/TextField.vue'
+import { i18n } from '@/i18n'
 
 /* A password's reveal button, and focus on a field that arrives with the next step of a form. */
 describe('a revealable password field', () => {
@@ -49,6 +50,46 @@ describe('a revealable password field', () => {
     const w = mount(TextField, { props: { label: 'Password', type: 'password', modelValue: '' } })
 
     expect(w.find('button').exists()).toBe(false)
+  })
+})
+
+describe('the direction of what is typed', () => {
+  afterEach(() => {
+    i18n.global.locale.value = 'en'
+  })
+
+  const field = (props: Partial<InstanceType<typeof TextField>['$props']>) => {
+    const w = mount(TextField, { props: { label: 'Field', modelValue: '', ...props } })
+    return { box: w.find('input').element.parentElement!, input: w.find('input') }
+  }
+
+  it('is left to right for a password, an address, a number and a code, box and button with it', () => {
+    for (const props of [{ type: 'password' }, { type: 'email' }, { type: 'tel' }, { type: 'url' }, { code: true }]) {
+      const { box, input } = field({ ...props, modelValue: 'x' })
+      expect(box.getAttribute('dir'), JSON.stringify(props)).toBe('ltr')
+      expect(input.attributes('dir')).toBeUndefined()
+    }
+  })
+
+  it('follows the first letter of anything else, and the page while there is none', () => {
+    expect(field({ modelValue: 'سلام' }).input.attributes('dir')).toBe('auto')
+    expect(field({ modelValue: 'hello' }).input.attributes('dir')).toBe('auto')
+    expect(field({ placeholder: 'همه' }).input.attributes('dir')).toBeUndefined()
+    expect(field({ modelValue: 'hello' }).box.getAttribute('dir')).toBeNull()
+  })
+
+  it('puts the reveal button where the text ends, whichever way the page reads', () => {
+    const w = mount(TextField, { props: { label: 'Password', type: 'password', revealable: true, modelValue: 'x' } })
+    expect(w.find('button').classes()).toEqual(expect.arrayContaining(['end-0', 'rounded-e-[var(--radius-md)]']))
+    expect(w.find('input').classes()).toContain('pe-9')
+  })
+
+  it('names the reveal button in Persian', async () => {
+    i18n.global.locale.value = 'fa'
+    const w = mount(TextField, { props: { label: 'x', type: 'password', revealable: true, modelValue: 'x' } })
+    expect(w.find('button').attributes('aria-label')).toBe('نمایش رمز عبور')
+    await w.find('button').trigger('click')
+    expect(w.find('button').attributes('aria-label')).toBe('پنهان کردن رمز عبور')
   })
 })
 

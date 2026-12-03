@@ -5,7 +5,118 @@
   },
   "common": {
     "on": "On",
-    "off": "Off"
+    "off": "Off",
+    "close": "Close",
+    "progress": "Progress",
+    "share": "Share"
+  },
+  "states": {
+    "loading": "Loading",
+    "empty": "No data for the current filters.",
+    "requestFailed": "Request failed",
+    "somethingWrong": "Something went wrong",
+    "reference": "Reference: {id}",
+    "tryAgain": "Try again"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "none": "No results",
+    "range": "{first}–{last}",
+    "of": "{range} of {total}",
+    "page": "{page} / {last}",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "field": {
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
+  },
+  "kpi": {
+    "exact": "Exact: {value}",
+    "about": "About {label}"
+  },
+  "units": {
+    "bindings": "bindings",
+    "bindingsHeading": "bindings"
+  },
+  "buckets": {
+    "unknownDevice": "(unknown device)",
+    "unknownTac": "(unknown TAC)",
+    "notStated": "(not stated)",
+    "unknownDeviceClass": "Unknown device",
+    "unregisteredTac": "Unregistered TAC",
+    "other": "Other"
+  },
+  "imports": {
+    "status": {
+      "Uploaded": "Uploaded",
+      "Queued": "Queued",
+      "Validating": "Validating",
+      "Parsing": "Parsing",
+      "Normalizing": "Normalizing",
+      "Deduplicating": "Deduplicating",
+      "Enriching": "Enriching",
+      "Importing": "Importing",
+      "Aggregating": "Aggregating",
+      "Finalizing": "Finalizing",
+      "Completed": "Completed",
+      "PartiallyCompleted": "Partially completed",
+      "Duplicate": "Duplicate",
+      "Failed": "Failed",
+      "Quarantined": "Quarantined",
+      "Cancelled": "Cancelled",
+      "Retrying": "Retrying"
+    },
+    "stages": {
+      "VALIDATING": "Validating",
+      "PARSING": "Parsing",
+      "NORMALIZING": "Normalizing",
+      "DEDUPLICATING": "Deduplicating",
+      "ENRICHING": "Enriching",
+      "IMPORTING": "Importing",
+      "AGGREGATING": "Aggregating",
+      "FINALIZING": "Finalizing"
+    },
+    "events": {
+      "showDetail": "Show detail",
+      "hideDetail": "Hide detail",
+      "none": "No events recorded yet."
+    }
+  },
+  "charts": {
+    "added": "Added",
+    "removed": "Removed",
+    "net": "Net",
+    "activeBindings": "Active bindings",
+    "simChanges": "SIM changes",
+    "handsetChanges": "Handset changes",
+    "axis": {
+      "dailyChange": "daily change",
+      "activeBindings": "active bindings"
+    },
+    "tooltip": {
+      "added": "added",
+      "removed": "removed",
+      "net": "net",
+      "active": "active"
+    },
+    "notDelivered": "not delivered - no data",
+    "feedFlagged": "Feed looked wrong this day: {reason}. Figures may be distorted."
+  },
+  "vendorMovement": {
+    "new": "new",
+    "points": "{n} pts",
+    "share": "{n} active bindings, {share} of the network",
+    "growth": "{start} → {end} ({change}), against the network's {network}",
+    "growthNew": "{start} → {end} (none at the start, so no percentage change)",
+    "normalised": "net {net} events against {population} bindings (added {added}, removed {removed})",
+    "movement": "added {added}, removed {removed}"
+  },
+  "capabilities": {
+    "devices": "{n} devices",
+    "ofAssessable": "{capability}: {share} of assessable devices",
+    "lowCoverage": "Only {share} of the base can be assessed for this — treat the percentage as indicative, not representative.",
+    "overlap": "Percentages are of devices whose capability is known. These categories overlap: one handset can appear in several, so they do not sum to 100%."
   },
   "nav": {
     "main": "Main",

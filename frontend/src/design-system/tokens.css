@@ -73,17 +73,17 @@
     The indeterminate sweep: "working, position unknown". Declared here rather than in a
     component's <style scoped>, because Vue renames scoped keyframes (indeterminate-<hash>) and a
     utility class names the plain one - the sweep sat still at 0-33% for that reason. Translate
-    percentages are of the bar itself: -100% is just off the left edge of the track, 300% just
-    past the right edge of a bar a third of its width.
+    percentages are of the bar itself: -100% is just off the track's starting edge, 300% just past
+    the far edge of a bar a third of its width. --flow turns it round in Persian.
   */
   --animate-indeterminate: indeterminate 1.4s ease-in-out infinite;
 
   @keyframes indeterminate {
     from {
-      translate: -100% 0;
+      translate: calc(-100% * var(--flow)) 0;
     }
     to {
-      translate: 300% 0;
+      translate: calc(300% * var(--flow)) 0;
     }
   }
 }
@@ -107,6 +107,11 @@
      Persian, on top of the person's own line spacing. */
   --script-leading: 1;
   --font-weight-body: 400;
+  /*
+    Which way the page runs, as a sign: a distance along it is multiplied by this where CSS has no logical
+    form, as `translate` has not. -1 under [dir='rtl'], below.
+  */
+  --flow: 1;
 
   /*
     The categorical colours in their order. Each theme sets the bases; an accent may swap two, so
@@ -193,6 +198,14 @@
   --shadow-xs: 0 1px 2px oklch(0% 0 0 / 0.04);
   --shadow-sm: 0 1px 3px oklch(0% 0 0 / 0.06), 0 1px 2px oklch(0% 0 0 / 0.04);
   --shadow-md: 0 4px 12px oklch(0% 0 0 / 0.07), 0 1px 3px oklch(0% 0 0 / 0.04);
+}
+
+[dir='rtl'] {
+  --flow: -1;
+}
+
+[dir='ltr'] {
+  --flow: 1;
 }
 
 :root[data-theme='dark'] {
@@ -300,6 +313,14 @@
   /* Code, commands and raw records: right to left, a brace or a leading "--" is drawn at the wrong end. */
   pre {
     direction: ltr;
+  }
+
+  /*
+    A heading follows its row. Left alone the browser centres one, unless the row says anything but `start` - which
+    is what a row says once it is written for both directions.
+  */
+  th {
+    text-align: inherit;
   }
 }
 

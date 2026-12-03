@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as echarts from 'echarts/core'
 import { BarChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
-import { formatCompact, formatFull, formatPercent } from '@/lib/format'
+import { directionOf } from '@/i18n'
+import { bucketLabel } from '@/lib/buckets'
+import { formatCompact, formatFull, formatPercent, isolated } from '@/lib/format'
 import { useChartRevision } from '@/lib/appearance'
 import { reportInitOptions, useReportMode } from '@/lib/report-mode'
 import { setThemedOption } from '@/lib/chart-theme'
@@ -31,7 +34,7 @@ const props = withDefaults(
      * between - so ten bars never crowd into whatever height a card had left over.
      */
     height?: string
-    /** What the numbers are, named in the tooltip so a bare figure is never ambiguous. */
+    /** What the numbers are, named in the tooltip so a bare figure is never ambiguous. Bindings when left out. */
     unit?: string
     /** The value at the end of each bar. On by default. */
     showValues?: boolean
@@ -43,10 +46,12 @@ const props = withDefaults(
      */
     selectable?: boolean
   }>(),
-  { horizontal: true, height: '18rem', unit: 'bindings', showValues: true, showPercent: false, selectable: true },
+  { horizontal: true, height: '18rem', unit: undefined, showValues: true, showPercent: false, selectable: true },
 )
 
 const emit = defineEmits<{ select: [key: string] }>()
+
+const { t, locale } = useI18n()
 
 /** One bar's row, and the room the value axis and the chart's own padding take. */
 const ROW = 30
@@ -81,7 +86,15 @@ function render() {
   const accent = cssVar('--viz-1')
   const nullColour = cssVar('--viz-null')
 
+  // Ranked bars start where the page does: from the right in Persian, with their names beside them. Only these turn
+  // round - time, and a scale with a sign, run left to right in both (docs/architecture/22-internationalization.md).
+  const mirrored = props.horizontal && directionOf(locale.value) === 'rtl'
+  // A wider margin past the bars' ends only when the label carries both figures; 56 fits one.
+  const room = props.showValues && props.showPercent ? 104 : 56
+
+  // The keys, as data: a click reports the key, whatever the axis calls it.
   const categories = props.data.map((d) => d.key)
+  const name = (key: string) => isolated(bucketLabel(key))
   const values = props.data.map((d) => ({
     value: d.count,
     // A bucket with no name, "(unknown TAC)" or, when asked for, "(unknown device)", is drawn in
@@ -103,8 +116,9 @@ function render() {
     chart.value,
     {
       animation: false,
-      // A wider right margin only when the label carries both figures; 56 fits one.
-      grid: { left: 8, right: props.showValues && props.showPercent ? 104 : 56, top: 8, bottom: 8 },
+      // The bars give way to long names down to 24px. ECharts' own limit, a quarter of the width, cut off the name
+      // or the figure on a phone, and the figures are printed at the bars' ends anyway.
+      grid: { left: mirrored ? room : 8, right: mirrored ? 8 : room, top: 8, bottom: 8, outerBoundsClampWidth: 24 },
       tooltip: {
         ...tooltipBounds,
         trigger: 'item',
@@ -114,22 +128,24 @@ function render() {
         // The unit is named explicitly. A bare number here reads as "handsets" to most
         // people, and bindings run ~34% higher than handsets for a big vendor.
         formatter: (p: { name: string; value: number; dataIndex: number }) =>
-          `${p.name}<br/><strong>${formatFull(p.value)}</strong> ${props.unit}`
-          + ` (${props.data[p.dataIndex]?.percent.toFixed(2)}%)`,
+          `<bdi>${bucketLabel(p.name)}</bdi><br/><strong>${formatFull(p.value)}</strong> ${props.unit ?? t('units.bindings')}`
+          + ` (${formatPercent(props.data[p.dataIndex]?.percent ?? 0, 2)})`,
       },
       xAxis: props.horizontal
         ? {
             type: 'value',
+            inverse: mirrored,
             axisLabel: { color: muted, fontSize: 11, formatter: (v: number) => formatCompact(v) },
             splitLine: { lineStyle: { color: border, type: 'dashed' } },
           }
-        : { type: 'category', data: categories, axisLabel: { color: text, fontSize: 11 } },
+        : { type: 'category', data: categories, axisLabel: { color: text, fontSize: 11, formatter: name } },
       yAxis: props.horizontal
         ? {
             type: 'category',
             data: categories,
             inverse: true,
-            axisLabel: { color: text, fontSize: 12 },
+            position: mirrored ? 'right' : 'left',
+            axisLabel: { color: text, fontSize: 12, formatter: name },
             axisLine: { show: false },
             axisTick: { show: false },
           }
@@ -143,11 +159,11 @@ function render() {
           type: 'bar',
           data: values,
           barMaxWidth: 18,
-          itemStyle: { borderRadius: props.horizontal ? [0, 3, 3, 0] : [3, 3, 0, 0] },
+          itemStyle: { borderRadius: mirrored ? [3, 0, 0, 3] : props.horizontal ? [0, 3, 3, 0] : [3, 3, 0, 0] },
           ...(props.selectable ? {} : { cursor: 'default' }),
           label: {
             show: labelled,
-            position: props.horizontal ? 'right' : 'top',
+            position: mirrored ? 'left' : props.horizontal ? 'right' : 'top',
             color: muted,
             fontSize: 11,
             formatter: labelText,
