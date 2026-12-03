@@ -153,6 +153,43 @@ look. **Direction marks in the empty field's words**, to keep them in the order 
 backwards. **A switch to Gregorian in the field**: the owner chose Jalali, a pasted Gregorian date is understood, and
 the Gregorian date is one hover away.
 
+## Decision 9: a refusal is told in the page's words (2026-12-03)
+
+The pages before sign-in are mostly refusals, and the API writes them in English: "Incorrect username or password."
+So the page takes the **reason** from the API and the **words** from its own messages. It does this only where the
+reason says everything; anywhere else the API's sentence is kept, isolated, until step 5 of the plan.
+
+| What the API sends | What the page shows | Why |
+|---|---|---|
+| A sign-in refused, with a code: `InvalidCredentials`, `AccountLocked` and four more | The page's words for the code (`failureWords.ts`), and when a locked account frees up | The code is the contract; the sentence beside it may be reworded |
+| A code the page does not know | The API's sentence | A newer API must not leave an older page silent |
+| A field that can be wrong in one way: the current password, a code | The page's words | Nothing is lost |
+| A new password | The API's sentence | It may break any of the policy's rules, and the page cannot tell which |
+| The captcha | "not answered", "wrong", or "this too" | The API says only that the captcha stands in the way. The page knows whether it sent an answer, and a wrong code beside it means the captcha was not what failed |
+| A fault: its title or detail | The API's sentence | As everywhere, until step 5 |
+
+- **The reason is kept, not the sentence.** A person who changes the language reads the same refusal in the other one.
+- **A field for Latin letters is left to right from the start**: username, e-mail, code, key (`TextField`'s `latin`),
+  as the password beside it is. A Persian page's empty field starts at the right, and the caret would jump to the
+  left at the first letter.
+- **The captcha stays Persian and right to left on either page**: its picture and its keys are Persian, whatever the
+  words around them.
+- **One function names a page** (`router/pageTitle.ts`), for its tab and its breadcrumb, in the page's language. The
+  English titles beside the addresses are gone.
+
+Checking every state of these pages also found, all older than Persian and in English too:
+
+| Found | Now |
+|---|---|
+| After a refusal, three forms left the keyboard nowhere: their fields are off while a request runs, and a browser takes the focus from a field that is turned off | Back in the field that is wrong, or an empty one, or the first (`refocus.ts`) |
+| "Send another code", when refused, said nothing | The reason stands in the form |
+| "Signed in as A Person.Every account needs it": no space between the two sentences | A space |
+| A tab took the name of a page that was not reached | It is named after the page that is open |
+
+Rejected: **matching the API's English sentences** to Persian ones - a reworded sentence would silently turn English
+again. **Asking the API for Persian now**: 198 answers in 29 files of the API, and the runtime is built without
+cultures, so it is a decision of its own (step 5).
+
 ## Rejected
 
 | Option | Why not |
@@ -201,6 +238,15 @@ way, a calendar cut off by its card, the browser's own field on a page, and the 
 with no day allowed) and has its own test now. The calendar is checked against dates known from outside the program
 and the official leap years, never against itself. How a figure fits its card, the device page's grid and the quiet
 line in a widget's settings can be seen only in a browser, and were measured there.
+
+**Decision 9**: 95 faults put back, each caught - the API's English shown, the captcha's words the wrong way round, a
+locked account that does not say when it frees up, a username that follows the page, a tab that keeps its old name,
+the keyboard left nowhere, and the rest. One was missed at first (the focus sent to a field before it was emptied) and
+has its own test now. English was compared with main word for word in 60 states: 6 differ, all on purpose. In a real
+browser, with the API stubbed, 25 states were looked at in both languages - light at 1920, 1440, 390 and 320 px, dark
+at 1440 and 390. In the 300 views nothing was past its box, cut off, covered, on the wrong side, left in English, or
+without a keyboard after a refusal; the version before fails 180 of them. On 13 pages Tab goes the same way in both
+languages.
 
 In a real browser, against the dev server with the API stubbed, switching to Persian measured: `lang="fa"`,
 `dir="rtl"`; the brand at the right edge and the controls at the left; Vazirmatn loaded and rendering;
