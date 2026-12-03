@@ -28,6 +28,9 @@ const ALLOWED: Record<string, string> = {
   '/src/features/auth/SecondStepForm.vue': '"in 14 minutes" inside a sentence, with no date in it',
 }
 
+/** Who may ask the browser for a calendar: the formatters, and the Jalali calendar a date is typed and picked in. */
+const CALENDARS = ['/src/lib/format.ts', '/src/lib/jalali.ts']
+
 /** A date formatted by the browser rather than by lib/format: the reader's own locale, and no calendar of ours. */
 const BROWSER_FORMAT = /\.toLocale(?:Date|Time)?String\(|\bIntl\.\w/
 
@@ -58,7 +61,7 @@ describe('every date is written by DateText', () => {
 
   it('leaves formatting to lib/format, never to the browser', () => {
     const offenders = files
-      .filter(([file]) => file !== '/src/lib/format.ts')
+      .filter(([file]) => !CALENDARS.includes(file))
       .filter(([, source]) => BROWSER_FORMAT.test(source))
       .map(([file]) => file)
     expect(offenders).toEqual([])
