@@ -96,5 +96,11 @@ Where one needs explaining, a Persian tooltip carries it.
 | Show detail · Hide detail | نمایش جزئیات · پنهان کردن جزئیات | |
 | An import's statuses | بارگذاری‌شده · در صف · کامل‌شده · نیمه‌کامل · تکراری · ناموفق · قرنطینه‌شده · لغوشده · در حال تلاش دوباره | Uploaded, Queued, Completed, Partially completed, Duplicate, Failed, Quarantined, Cancelled, Retrying |
 | An import's stages | اعتبارسنجی · خواندن · یکدست‌سازی · حذف تکراری‌ها · غنی‌سازی · ورود داده · تجمیع · نهایی‌سازی | Validating to Finalizing |
+| Calendar (to pick a day) | تقویم | |
+| Today · Clear | امروز · پاک کردن | Of a date |
+| Previous month · Next month | ماه قبل · ماه بعد | |
+| Year/month/day | سال/ماه/روز | In an empty date field, in the order a date is written |
+| First day allowed · Last day allowed | اولین روز مجاز · آخرین روز مجاز | |
+| Thousand · Million · Billion (short figures) | هزار · میلیون · میلیارد | Where English has K, M and B |
 | Gregorian (date) | میلادی | Beside a Jalali date where there is no hover |
 | Jalali (date) | شمسی | The calendar readers use; خورشیدی in formal prose |
