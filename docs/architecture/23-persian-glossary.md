@@ -76,5 +76,25 @@ Where one needs explaining, a Persian tooltip carries it.
 | Uploading | در حال بارگذاری | |
 | Primary Inventory | موجودی مرجع | |
 | Preview | پیش‌نمایش | A feature not finished |
+| Filter | فیلتر | Not پالایه: the word people use |
+| Password | رمز عبور | Show نمایش · Hide پنهان کردن |
+| Close · Try again | بستن · تلاش دوباره | |
+| Loading | در حال دریافت داده | Not بارگذاری, which is an upload here |
+| Reference (of an error) | شناسه پیگیری | What a person quotes when they report it |
+| Previous · Next · page 2 of 53 | قبلی · بعدی · صفحه ۲ از ۵۳ | |
+| Share | سهم | Of a total |
+| Points (of share) | واحد درصد | The difference of two percentages |
+| Added · Removed · Net | اضافه‌شده · حذف‌شده · خالص | |
+| SIM change · Handset change | تعویض سیم‌کارت · تعویض گوشی | |
+| New (no earlier figure) | جدید | |
+| Unknown device | دستگاه ناشناس | A row with no handset |
+| Unknown TAC · Unregistered TAC | کد TAC ناشناس · کد TAC ثبت‌نشده | «کد» first: an isolate takes its direction from the first letter |
+| Not stated | ذکر نشده | A blank in the GSMA record |
+| Other (a group) | سایر | |
+| Device (counted) | دستگاه | |
+| Assessable | قابل ارزیابی | Of a capability the records can answer for |
+| Show detail · Hide detail | نمایش جزئیات · پنهان کردن جزئیات | |
+| An import's statuses | بارگذاری‌شده · در صف · کامل‌شده · نیمه‌کامل · تکراری · ناموفق · قرنطینه‌شده · لغوشده · در حال تلاش دوباره | Uploaded, Queued, Completed, Partially completed, Duplicate, Failed, Quarantined, Cancelled, Retrying |
+| An import's stages | اعتبارسنجی · خواندن · یکدست‌سازی · حذف تکراری‌ها · غنی‌سازی · ورود داده · تجمیع · نهایی‌سازی | Validating to Finalizing |
 | Gregorian (date) | میلادی | Beside a Jalali date where there is no hover |
 | Jalali (date) | شمسی | The calendar readers use; خورشیدی in formal prose |

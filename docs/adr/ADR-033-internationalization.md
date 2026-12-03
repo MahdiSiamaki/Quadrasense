@@ -87,6 +87,35 @@ Rejected: **invisible marks in the text** (U+2066 … U+2069, or no-break spaces
 They would be copied with it, and an identifier goes into other systems. **A Jalali month for monthly counts**
 needs the marts to count by Jalali month (`docs/backlog.md`).
 
+## Decision 7: what turns round, and what keeps its direction (2026-12-03)
+
+The shared components carry their own words and their own sides, so they were translated and turned before the
+pages that use them. What turns follows one question: **is it read along, or measured along?**
+
+| Turns round in Persian | Keeps left to right |
+|---|---|
+| A bar that grows from zero: ranked bars in a chart, a table or a list, capability bars, progress and its sweep | Time; x-y charts; a scale with a sign, whose lesser side stays on the left |
+| A legend: the left corner, marks on the right of their words, entries from the right | Figures and identifiers inside any of them |
+| The arrow keys in a row of choices: the left arrow goes to the next one | Password, e-mail, telephone, web address and code fields, box and button together |
+
+- **A key is data, a name is what is shown.** The API's groups with no value - "(unknown device)", "(not stated)",
+  "Other" - are named in Persian only where they are drawn; the filter, the click and the export keep the key.
+- **Text the API or the worker wrote stays as written** until step 5, and isolated.
+- **Persian is never slanted**: Vazirmatn has no italic. Where English slants, Persian stays upright; emphasis is
+  a heavier weight.
+
+Measured in a real browser on every shared component, in both languages, both themes, at 1440 and 390 px, with a PNG
+export. That found three faults no unit test could, two of them older than Persian:
+
+| Found | Now |
+|---|---|
+| Table headings in the middle of their columns, in English too: a browser centres a heading whose row says `start`, which is what `text-left` became. Live on Settings - Appearance since PR #104 | A heading follows its row (`tokens.css`) |
+| On a phone, a chart's scale printed over itself: "10M20M30M" in English, a smear in Persian, whose «۱۰ میلیون» is three times as wide. 6 charts of 6 in Persian, 3 in English | `setThemedOption` leaves out a figure that does not fit, in every chart: none |
+| On a phone, a long name cut off in Persian and the figure beside it in English: ECharts keeps a quarter of the width for the bars | The bars give way down to 24 px: nothing cut |
+
+Rejected: **marks to keep ٪ on one side of its number.** Unicode places it after Persian words on the left and alone
+on the right, as in other Persian software; CLDR adds none.
+
 ## Rejected
 
 | Option | Why not |
@@ -124,6 +153,10 @@ title that names the UTC day, an export without its Gregorian date, a page that 
 identifier that follows the page, marks inside it, words beside a date in a flex box, and the rest. In a real
 browser, with the API stubbed: the dashboard with 21 cards, 17 pages in both languages at 1440 and 390 px, PNG and
 PDF exports, and the 30 identifier views. English was compared with main on 13 views, word for word: the same.
+
+**Decision 7**: 38 faults put back, each caught - a word typed back into a template, a name not isolated, a row
+drilled by what it is called, a bar that never turns, a sweep that starts at the left, arrow keys that ignore the
+page, a heading over the middle of its column, and the rest.
 
 In a real browser, against the dev server with the API stubbed, switching to Persian measured: `lang="fa"`,
 `dir="rtl"`; the brand at the right edge and the controls at the left; Vazirmatn loaded and rendering;
