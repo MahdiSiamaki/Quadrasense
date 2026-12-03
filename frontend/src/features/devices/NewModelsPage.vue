@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useDeviceFacets } from '@/api/devices'
 import { networkAgeText, useModelArrivals, useModelArrivalStatus, useNewModels } from '@/api/modelArrivals'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Card from '@/design-system/Card.vue'
+import DateField from '@/design-system/DateField.vue'
 import DateText from '@/design-system/DateText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
@@ -34,6 +35,7 @@ const PRESETS: Array<{ value: Preset; label: string }> = [
   { value: '90', label: 'Last 90 days' },
   { value: 'custom', label: 'Custom' },
 ]
+const formId = useId()
 const preset = ref<Preset>('30')
 const from = ref('')
 const to = ref('')
@@ -138,14 +140,14 @@ const result = computed(() => list.data.value ?? null)
             />
           </div>
           <template v-if="preset === 'custom'">
-            <label>
-              <span :class="miniLabel">From</span>
-              <input v-model="from" type="date" :class="[control, 'mt-1']" :max="through ?? undefined" />
-            </label>
-            <label>
-              <span :class="miniLabel">To</span>
-              <input v-model="to" type="date" :class="[control, 'mt-1']" :max="through ?? undefined" />
-            </label>
+            <div>
+              <label :for="`${formId}-from`" :class="miniLabel">From</label>
+              <DateField :id="`${formId}-from`" v-model="from" :class="[control, 'mt-1']" :max="through ?? undefined" />
+            </div>
+            <div>
+              <label :for="`${formId}-to`" :class="miniLabel">To</label>
+              <DateField :id="`${formId}-to`" v-model="to" :class="[control, 'mt-1']" :max="through ?? undefined" />
+            </div>
           </template>
           <label>
             <span :class="miniLabel">Brand</span>

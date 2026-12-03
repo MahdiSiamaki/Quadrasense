@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, useId } from 'vue'
 import type { ExplorerField, ExplorerQueryRequest } from '@/api/explorer'
 import Button from '@/design-system/Button.vue'
+import DateField from '@/design-system/DateField.vue'
 import { permissionsNeeded } from './model'
 import { TEMPLATES, type ExplorerTemplate, type TemplateCategory } from './templates'
 import { control, miniLabel, mono } from './ui'
@@ -26,6 +27,7 @@ const CATEGORIES: TemplateCategory[] = ['Look up', 'History', 'Observations', 'D
 
 const ctx = computed(() => ({ dataThrough: props.dataThrough ?? new Date().toISOString().slice(0, 10) }))
 
+const formId = useId()
 const open = ref<string | null>(null)
 
 /** The template whose parameters are showing, if any. */
@@ -53,7 +55,6 @@ function run(t: ExplorerTemplate) {
   emit('use', t.build(v, ctx.value), t)
 }
 
-const inputType = (kind: string) => (kind === 'date' ? 'date' : kind === 'count' ? 'number' : 'text')
 const numeric = (kind: string) => ['msisdn', 'imsi', 'imei', 'prefix', 'count'].includes(kind)
 </script>
 
@@ -99,11 +100,20 @@ const numeric = (kind: string) => ['msisdn', 'imsi', 'imei', 'prefix', 'count'].
       >
         <p class="text-sm font-semibold">{{ openTemplate.title }}</p>
         <div class="flex flex-wrap gap-2">
-          <label v-for="p in openTemplate.params" :key="p.key" class="flex min-w-32 flex-1 flex-col gap-0.5 sm:max-w-xs">
-            <span :class="miniLabel">{{ p.label }}</span>
+          <div v-for="p in openTemplate.params" :key="p.key" class="flex min-w-32 flex-1 flex-col gap-0.5 sm:max-w-xs">
+            <label :for="`${formId}-${p.key}`" :class="miniLabel">{{ p.label }}</label>
+            <DateField
+              v-if="p.kind === 'date'"
+              :id="`${formId}-${p.key}`"
+              :model-value="values[openTemplate.id]![p.key] ?? ''"
+              :class="control"
+              @update:model-value="values[openTemplate.id]![p.key] = $event"
+            />
             <input
+              v-else
+              :id="`${formId}-${p.key}`"
               v-model="values[openTemplate.id]![p.key]"
-              :type="inputType(p.kind)"
+              :type="p.kind === 'count' ? 'number' : 'text'"
               :inputmode="numeric(p.kind) ? 'numeric' : undefined"
               :min="p.kind === 'count' ? 0 : undefined"
               :placeholder="p.placeholder"
@@ -111,7 +121,7 @@ const numeric = (kind: string) => ['msisdn', 'imsi', 'imei', 'prefix', 'count'].
               spellcheck="false"
               :class="numeric(p.kind) && p.kind !== 'count' ? mono : control"
             />
-          </label>
+          </div>
         </div>
 
         <p v-if="openTemplate.caution" class="text-2xs text-pretty text-[var(--c-text-muted)]">{{ openTemplate.caution }}</p>

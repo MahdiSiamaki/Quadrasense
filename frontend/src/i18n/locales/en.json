@@ -147,6 +147,20 @@
   "dates": {
     "gregorian": "Gregorian: {date}"
   },
+  "dateField": {
+    "placeholder": "year/month/day",
+    "calendar": "Calendar",
+    "open": "Open the calendar",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "month": "Month",
+    "year": "Year",
+    "today": "Today",
+    "clear": "Clear",
+    "unreadable": "Write the year, month and day: {example}",
+    "tooEarly": "The earliest day is {date}",
+    "tooLate": "The latest day is {date}"
+  },
   "lists": {
     "separator": ", "
   },

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateField from '@/design-system/DateField.vue'
 import DateText from '@/design-system/DateText.vue'
 import DeviceImage from './DeviceImage.vue'
 import DeviceTimelineChart from './DeviceTimelineChart.vue'
@@ -215,18 +216,16 @@ const bandsOpen = ref(false)
               <Card title="Daily movement" subtitle="Add and remove events, not devices.">
                 <template #actions>
                   <div class="flex flex-wrap items-end gap-2">
-                    <input
+                    <DateField
                       v-model="from"
-                      type="date"
-                      aria-label="From"
+                      label="From"
                       :min="timeline.data.value?.earliestAvailable ?? undefined"
                       :max="timeline.data.value?.latestAvailable ?? undefined"
                       class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
                     />
-                    <input
+                    <DateField
                       v-model="to"
-                      type="date"
-                      aria-label="To"
+                      label="To"
                       :min="timeline.data.value?.earliestAvailable ?? undefined"
                       :max="timeline.data.value?.latestAvailable ?? undefined"
                       class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"

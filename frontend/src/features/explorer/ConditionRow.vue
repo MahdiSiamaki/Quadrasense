@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import type { ExplorerField, ExplorerOperator } from '@/api/explorer'
+import DateField from '@/design-system/DateField.vue'
 import { arity, blankValues, isList, operatorLabel, type ConditionDraft } from './model'
 import { control, DIGIT_TYPES, iconButton, mono } from './ui'
 
@@ -54,8 +55,10 @@ function setOperator(op: ExplorerOperator) {
   props.node.values = kept
 }
 
-const inputType = computed(() => (field.value?.type === 'Date' ? 'date' : field.value?.type === 'Number' ? 'number' : 'text'))
 const digits = computed(() => DIGIT_TYPES.has(field.value?.type ?? ''))
+
+/** What a value is called aloud; of two, which of them it is. */
+const valueName = (i: number) => (bounds.value.min > 1 ? `${field.value?.label}, ${i === 0 ? 'from' : 'to'}` : `${field.value?.label} value`)
 </script>
 
 <template>
@@ -133,18 +136,27 @@ const digits = computed(() => DIGIT_TYPES.has(field.value?.type ?? ''))
               <option v-for="v in field.values" :key="v" :value="v">{{ v }}</option>
             </select>
 
+            <DateField
+              v-else-if="field.type === 'Date'"
+              :model-value="node.values[i] ?? ''"
+              :class="control"
+              class="w-40"
+              :label="valueName(i)"
+              @update:model-value="node.values[i] = $event"
+            />
+
             <input
               v-else
               v-model="node.values[i]"
               :dir="digits ? 'ltr' : undefined"
-              :type="inputType"
+              :type="field.type === 'Number' ? 'number' : 'text'"
               :inputmode="digits || field.type === 'Number' ? 'numeric' : undefined"
               :min="field.type === 'Number' ? 0 : undefined"
               autocomplete="off"
               spellcheck="false"
               :class="digits ? mono : control"
               class="w-40"
-              :aria-label="bounds.min > 1 ? `${field.label}, ${i === 0 ? 'from' : 'to'}` : `${field.label} value`"
+              :aria-label="valueName(i)"
             />
           </template>
         </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
+import DateField from '@/design-system/DateField.vue'
 import DateText from '@/design-system/DateText.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
@@ -198,10 +199,9 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
             <label for="f-from" class="block text-2xs text-[var(--c-text-muted)]">
               Changed from
             </label>
-            <input
+            <DateField
               id="f-from"
               v-model="from"
-              type="date"
               class="tabular mt-0.5 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
             />
           </div>
@@ -210,10 +210,9 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
             <label for="f-to" class="block text-2xs text-[var(--c-text-muted)]">
               to
             </label>
-            <input
+            <DateField
               id="f-to"
               v-model="to"
-              type="date"
               class="tabular mt-0.5 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
             />
           </div>

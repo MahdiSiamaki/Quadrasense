@@ -147,6 +147,20 @@
   "dates": {
     "gregorian": "میلادی: \u2068{date}\u2069"
   },
+  "dateField": {
+    "placeholder": "سال/ماه/روز",
+    "calendar": "تقویم",
+    "open": "باز کردن تقویم",
+    "previousMonth": "ماه قبل",
+    "nextMonth": "ماه بعد",
+    "month": "ماه",
+    "year": "سال",
+    "today": "امروز",
+    "clear": "پاک کردن",
+    "unreadable": "سال، ماه و روز را بنویسید: \u2068{example}\u2069",
+    "tooEarly": "اولین روز مجاز \u2068{date}\u2069 است",
+    "tooLate": "آخرین روز مجاز \u2068{date}\u2069 است"
+  },
   "lists": {
     "separator": "، "
   },

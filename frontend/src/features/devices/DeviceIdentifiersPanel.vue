@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
+import DateField from '@/design-system/DateField.vue'
 import DateText from '@/design-system/DateText.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
@@ -94,16 +95,14 @@ const problem = computed(() => {
           <input v-model="activeOnly" type="checkbox" />
           active only
         </label>
-        <input
+        <DateField
           v-model="from"
-          type="date"
-          aria-label="Changed from"
+          label="Changed from"
           class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
         />
-        <input
+        <DateField
           v-model="to"
-          type="date"
-          aria-label="Changed to"
+          label="Changed to"
           class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
         />
       </div>

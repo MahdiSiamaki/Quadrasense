@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import DateField from '@/design-system/DateField.vue'
 import DateText from '@/design-system/DateText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import UploadDropzone from './UploadDropzone.vue'
@@ -308,13 +309,13 @@ function refreshAfterUpload() {
             class="flex items-center gap-2"
             @submit.prevent="typedDate[file.fileId] && queueStored(file, typedDate[file.fileId])"
           >
-            <input
-              v-model="typedDate[file.fileId]"
-              type="date"
+            <DateField
+              :model-value="typedDate[file.fileId] ?? ''"
               required
               :max="latestDate"
-              :aria-label="`The date of ${file.originalFileName}`"
+              :label="`The date of ${file.originalFileName}`"
               class="rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
+              @update:model-value="typedDate[file.fileId] = $event"
             />
             <Button
               size="sm"
