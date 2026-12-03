@@ -18,9 +18,12 @@ import { useI18n } from 'vue-i18n'
  * which is what a failed sign-in does: a password must not stay on screen after the moment it
  * was asked to be seen.
  *
- * What is typed keeps its own direction on either page. A password, an address, a number or a code is
- * left to right, box and button with it. Anything else follows its own first letter once there is one; an
- * empty field follows the page, or a Persian placeholder would sit at the wrong end.
+ * What is typed keeps its own direction on either page. A password, an address, a number, a code or a
+ * `latin` field is left to right, box and button with it. Anything else follows its own first letter once
+ * there is one; an empty field follows the page, or a Persian placeholder would sit at the wrong end.
+ *
+ * The hint and the error are isolated: one may be the server's, in English on a Persian page, and its full stop
+ * would come first.
  */
 const props = withDefaults(
   defineProps<{
@@ -44,6 +47,8 @@ const props = withDefaults(
     maxlength?: number
     /** Set out for a short code: centred, in figures of one width. */
     code?: boolean
+    /** Written in Latin letters, as a username or a key is: left to right from the start, like the password below it. */
+    latin?: boolean
     /** `lg` on the pages before sign-in, where the form is all there is. */
     size?: 'md' | 'lg'
   }>(),
@@ -54,6 +59,7 @@ const props = withDefaults(
     autofocus: false,
     revealable: false,
     code: false,
+    latin: false,
     size: 'md',
   },
 )
@@ -75,7 +81,9 @@ watch(
 const inputType = computed(() => (props.revealable && revealed.value ? 'text' : props.type))
 
 /** Latin whatever the page's language: the box itself is left to right, so its button stays clear of the text. */
-const leftToRight = computed(() => props.code || ['password', 'email', 'tel', 'url'].includes(props.type))
+const leftToRight = computed(
+  () => props.code || props.latin || ['password', 'email', 'tel', 'url'].includes(props.type),
+)
 
 const input = ref<HTMLInputElement | null>(null)
 
@@ -165,14 +173,14 @@ const describedBy = computed(() =>
       class="text-xs text-[var(--c-danger-text)]"
       role="alert"
     >
-      {{ error }}
+      <bdi>{{ error }}</bdi>
     </p>
     <p
       v-else-if="hint"
       :id="`${id}-hint`"
       class="text-xs text-[var(--c-text-muted)]"
     >
-      {{ hint }}
+      <bdi>{{ hint }}</bdi>
     </p>
   </div>
 </template>

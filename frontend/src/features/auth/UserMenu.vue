@@ -177,7 +177,8 @@ onBeforeUnmount(() => {
           <!-- The role names are data in either script: isolated, or a Latin name takes the Persian
                digits after it into its own left-to-right run ("مجوز Administrator · ۹"). -->
           <p class="mt-1 text-2xs text-[var(--c-text-secondary)]">
-            <bdi>{{ user.roles.length ? user.roles.join(', ') : t('userMenu.noRole') }}</bdi>
+            <template v-for="(role, index) in user.roles" :key="role">{{ index > 0 ? t('lists.separator') : '' }}<bdi>{{ role }}</bdi></template>
+            <template v-if="user.roles.length === 0">{{ t('userMenu.noRole') }}</template>
             <!-- The space inside: the template drops the one between two elements. -->
             <span class="text-[var(--c-text-muted)]"> · {{ permissions }}</span>
           </p>

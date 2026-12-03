@@ -234,10 +234,16 @@ see ADR-011's amendment.
   honour), never on the close button, which is 32×32.
 - **A password field can be revealed** (`TextField`'s `revealable`): a real button in the tab order
   that says what it will do, back to hidden as soon as the field is cleared.
+- **A field for Latin letters says so** (`TextField`'s `latin`: a username, a key), so that on a Persian page it is
+  left to right before anything is typed, like the password beside it.
 - **Charts draw in the person's typeface**, which they did not before: with no `fontFamily` set, ECharts used
   a generic sans-serif whatever the page was in.
 - **A field that arrives with the next step takes focus on mount** (`autofocus` on `TextField`). The
   attribute alone works once per document, so the second step of a form left focus on the body.
+- **A refused form puts the keyboard back** (`features/auth/refocus.ts`): in the field that is wrong, or an empty one,
+  or the first. Fields are off while a request runs, and a browser takes the focus from a field that is turned off,
+  so on three forms the next key went nowhere until 2026-12-03. happy-dom leaves the focus there:
+  `refocus.spec.ts` says how a test stands in for a browser.
 - **What exists only in a `title` is out of reach of a phone and a keyboard.** A KPI card's
   definition and exact figure are also behind a small "i" button, in a popover over the card -
   over, not inside, because a card that grows stretches its whole row.
@@ -282,7 +288,10 @@ left whatever the page's language: the picture with a "New picture" button, the 
 on-screen keyboard of exactly the characters the server says a captcha may hold. Its face is the
 `--font-persian` token, Vazirmatn, the only web font the page loads for it - restricted by `unicode-range`
 to Arabic script, so no other page downloads it. It appears only once the server asks, and stays for the
-rest of the visit; its labels are English like everything around it.
+rest of the visit; the words around it are in the page's language.
+
+**A refusal is told in the page's words**, in both languages: the page takes the reason from the API's code or
+field and the words from its own messages (ADR-033, Decision 9).
 
 ## Colour for words
 
@@ -511,3 +520,4 @@ Design audit, Phase 3 (`feature/design-audit-phase3`):
 | 2026-11-26 | Help: guides and the API reference; its guides wrap above the page on a phone; a Help page opens at its top | see git log |
 | 2026-11-27 | The Persian captcha on sign-in and recovery: right to left, Vazirmatn, an on-screen keyboard | see git log |
 | 2026-12-02 | The sidebar in place of the top bar; theme and language in the account menu (ADR-034) | PR #105 |
+| 2026-12-03 | The sign-in pages in Persian; a refused form puts the keyboard back; every tab named in the page's language | PR #108 |

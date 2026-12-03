@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import Button from '@/design-system/Button.vue'
 import TextField from '@/design-system/TextField.vue'
@@ -7,9 +8,10 @@ import AuthShell from './AuthShell.vue'
 import CaptchaField from './CaptchaField.vue'
 import FormMessage from './FormMessage.vue'
 import SecondStepForm from './SecondStepForm.vue'
+import { failureWords } from './failureWords'
 import { isSecondStep, useCaptcha, useLogin, useSignInOptions, type LoginFailure } from '@/api/auth'
 import { ApiError } from '@/api/client'
-import { formatRelative } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import { useAppearance } from '@/lib/appearance'
 
 /**
@@ -25,6 +27,7 @@ import { useAppearance } from '@/lib/appearance'
  */
 const router = useRouter()
 const route = useRoute()
+const { t } = useI18n()
 
 const username = ref('')
 const password = ref('')
@@ -52,19 +55,16 @@ const unexpected = computed(() => {
   if (!error) return null
   if (error instanceof ApiError && error.status === 401) return null
   if (error instanceof ApiError && error.status === 429) {
-    return 'Too many attempts from this address. Wait a minute and try again.'
+    return t('auth.errors.tooMany')
   }
   if (error instanceof ApiError) {
-    return error.problem?.title ?? `The server responded with ${error.status}.`
+    return error.problem?.title ?? t('auth.errors.responded', { status: error.status })
   }
-  return 'Could not reach the server. Check your connection and try again.'
+  return t('auth.errors.unreachable')
 })
 
-const lockedUntil = computed(() =>
-  failure.value?.status === 'AccountLocked' && failure.value.lockedUntil
-    ? formatRelative(failure.value.lockedUntil)
-    : null,
-)
+/** Whether the attempt that was refused carried an answer to the captcha. */
+const answered = computed(() => login.variables.value?.captchaId !== undefined)
 
 /*
   The Persian captcha (ADR-026; MCI red line 2-3 row 3): hidden at first, asked for once the server says
@@ -136,16 +136,16 @@ async function submit() {
   }
 }
 
-async function startOver(message: string | null) {
+async function startOver(why: LoginFailure | null) {
   ticket.value = null
-  restarted.value = message
+  restarted.value = why
   login.reset()
   await nextTick()
   focusPassword()
 }
 
 /** Why the second step sent them back here. */
-const restarted = ref<string | null>(null)
+const restarted = ref<LoginFailure | null>(null)
 
 function recover() {
   // In history state rather than the address: a username does not belong in a URL or a proxy log.
@@ -164,16 +164,17 @@ function recover() {
 
     <template v-else>
       <header>
-        <h1 class="text-2xl font-semibold tracking-tight">Welcome back</h1>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('auth.signIn.heading') }}</h1>
         <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
-          Sign in to Quadrasense Primary Inventory.
+          {{ t('auth.signIn.intro') }}
         </p>
       </header>
 
       <form ref="form" class="flex flex-col gap-3.5" @submit.prevent="submit">
         <TextField
           v-model="username"
-          label="Username"
+          :label="t('auth.signIn.username')"
+          latin
           autocomplete="username"
           required
           autofocus
@@ -182,7 +183,7 @@ function recover() {
         />
         <TextField
           v-model="password"
-          label="Password"
+          :label="t('auth.signIn.password')"
           type="password"
           revealable
           autocomplete="current-password"
@@ -196,7 +197,7 @@ function recover() {
           <label
             v-if="rememberDays > 0"
             class="flex cursor-pointer items-center gap-2 text-xs text-[var(--c-text-secondary)]"
-            :title="`Stay signed in on this browser for ${rememberDays} days`"
+            :title="t('auth.signIn.rememberTitle', { n: formatFull(rememberDays) }, rememberDays)"
           >
             <input
               v-model="remember"
@@ -204,7 +205,7 @@ function recover() {
               class="size-3.5 accent-[var(--c-accent)]"
               :disabled="login.isPending.value"
             />
-            Remember me for {{ rememberDays }} days
+            {{ t('auth.signIn.remember', { n: formatFull(rememberDays) }, rememberDays) }}
           </label>
 
           <button
@@ -213,7 +214,7 @@ function recover() {
             class="rounded-[var(--radius-sm)] text-xs font-medium text-[var(--c-accent)] hover:underline"
             @click="recover"
           >
-            Forgot password?
+            {{ t('auth.signIn.forgot') }}
           </button>
         </div>
 
@@ -231,14 +232,11 @@ function recover() {
           One message, in the place the eye already is. Colour is not the only signal: the
           text says what happened, and a locked account says when it frees up.
         -->
-        <FormMessage v-if="failure" tone="danger">
-          {{ failure.message }}
-          <template v-if="lockedUntil"> Unlocks {{ lockedUntil }}.</template>
-        </FormMessage>
+        <FormMessage v-if="failure" tone="danger">{{ failureWords(failure, answered) }}</FormMessage>
 
-        <FormMessage v-else-if="unexpected" tone="warning">{{ unexpected }}</FormMessage>
+        <FormMessage v-else-if="unexpected" tone="warning"><bdi>{{ unexpected }}</bdi></FormMessage>
 
-        <FormMessage v-else-if="restarted" tone="warning">{{ restarted }}</FormMessage>
+        <FormMessage v-else-if="restarted" tone="warning">{{ failureWords(restarted) }}</FormMessage>
 
         <Button
           type="submit"
@@ -248,16 +246,16 @@ function recover() {
           :pending="login.isPending.value"
           :disabled="!username.trim() || !password || (captchaAsked && !answer.trim())"
         >
-          Sign in
+          {{ t('auth.signIn.submit') }}
         </Button>
       </form>
 
       <p class="text-center text-xs text-[var(--c-text-muted)]">
         <template v-if="canRecover">
-          Need an account? Contact your administrator.
+          {{ t('auth.signIn.needAccount') }}
         </template>
         <template v-else>
-          Contact your administrator for access, or to reset a password.
+          {{ t('auth.signIn.needAccess') }}
         </template>
       </p>
     </template>

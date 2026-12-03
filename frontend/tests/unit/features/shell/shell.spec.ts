@@ -20,9 +20,9 @@ const EVERYTHING = [
   'dashboard.view', 'device.view', 'explorer.query', 'planning.view', 'risk.view', 'import.view',
 ]
 
-function person(permissions: readonly string[]) {
+function person(permissions: readonly string[], roles: readonly string[] = ['Analyst']) {
   return {
-    id: 1, username: 'a.person', displayName: 'A Person', permissions, roles: ['Analyst'],
+    id: 1, username: 'a.person', displayName: 'A Person', permissions, roles,
     mustChangePassword: false, mustSetUpTwoStep: false, appearance: null,
   }
 }
@@ -37,25 +37,27 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function mountShell(component: Component, at: string, permissions: readonly string[], props = {}) {
+async function mountShell(
+  component: Component, at: string, permissions: readonly string[], props = {}, roles?: readonly string[],
+) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     const path = new URL(url, 'http://test').pathname
-    const body = path === '/api/v1/auth/me' ? person(permissions) : []
+    const body = path === '/api/v1/auth/me' ? person(permissions, roles) : []
     return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
   }))
 
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
-  client.setQueryData(CURRENT_USER_KEY, person(permissions))
+  client.setQueryData(CURRENT_USER_KEY, person(permissions, roles))
 
   const page = { template: '<p>page</p>' }
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', component: page, meta: { title: 'Dashboard' } },
-      { path: '/dashboards/:id', component: page, meta: { titleKey: 'nav.dashboard', title: 'Dashboard' } },
-      { path: '/devices', component: page, meta: { title: 'Devices' } },
-      { path: '/devices/:tac', component: page, meta: { titleKey: 'pages.device', title: 'Device' } },
-      { path: '/settings/users', component: page, meta: { title: 'Users' } },
+      { path: '/', component: page, meta: { titleKey: 'nav.dashboard' } },
+      { path: '/dashboards/:id', component: page, meta: { titleKey: 'nav.dashboard' } },
+      { path: '/devices', component: page, meta: { titleKey: 'nav.devices' } },
+      { path: '/devices/:tac', component: page, meta: { titleKey: 'pages.device' } },
+      { path: '/settings/users', component: page, meta: { titleKey: 'settings.sections.users' } },
       { path: '/:other(.*)', component: page },
     ],
   })
@@ -241,6 +243,28 @@ describe('the account menu', () => {
     expect(panel(w).text()).toContain('Analyst · ۶ مجوز')
     // The username and the role names isolated, so neither takes those digits into its own direction.
     expect(panel(w).findAll('bdi').map((b) => b.text())).toEqual(['a.person', 'Analyst'])
+  })
+
+  it('lists several roles in the order and with the comma of the page, each name apart', async () => {
+    const roles = async () => {
+      const w = await mountShell(AppSidebar, '/', EVERYTHING, { mode: 'docked' }, ['Administrator', 'Analyst'])
+      await account(w).trigger('click')
+      return { line: panel(w).text(), names: panel(w).findAll('bdi').map((b) => b.text()).slice(1) }
+    }
+
+    expect((await roles()).line).toContain('Administrator, Analyst · 6 permissions')
+    wrapper?.unmount()
+
+    i18n.global.locale.value = 'fa'
+    const persian = await roles()
+    expect(persian.line).toContain('Administrator، Analyst · ۶ مجوز')
+    expect(persian.names).toEqual(['Administrator', 'Analyst'])
+  })
+
+  it('says when there is none', async () => {
+    const w = await mountShell(AppSidebar, '/', [], { mode: 'docked' }, [])
+    await account(w).trigger('click')
+    expect(panel(w).text()).toContain('no role assigned · no permissions')
   })
 })
 

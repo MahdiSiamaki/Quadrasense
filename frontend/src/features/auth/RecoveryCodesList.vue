@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
 
 /**
@@ -9,6 +10,8 @@ import Button from '@/design-system/Button.vue'
  * both right answers. The download is made in the browser: these never touch a server again.
  */
 const props = defineProps<{ codes: readonly string[] }>()
+
+const { t } = useI18n()
 
 const copied = ref(false)
 
@@ -23,7 +26,7 @@ async function copy() {
 }
 
 function download() {
-  const text = `Quadrasense recovery codes\nEach works once.\n\n${props.codes.join('\n')}\n`
+  const text = `${t('auth.recoveryCodes.fileTitle')}\n${t('auth.recoveryCodes.fileNote')}\n\n${props.codes.join('\n')}\n`
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
   link.download = 'quadrasense-recovery-codes.txt'
@@ -37,15 +40,15 @@ function download() {
     <ul
       dir="ltr"
       class="tabular grid gap-x-6 gap-y-1 rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-3 py-2.5 font-mono text-xs sm:grid-cols-2"
-      aria-label="Recovery codes"
+      :aria-label="t('auth.recoveryCodes.label')"
     >
       <li v-for="code in codes" :key="code" class="whitespace-nowrap">{{ code }}</li>
     </ul>
 
     <div class="flex flex-wrap items-center gap-2">
-      <Button size="sm" @click="copy">Copy</Button>
-      <Button size="sm" @click="download">Download</Button>
-      <span v-if="copied" class="text-xs text-[var(--c-success-text)]" role="status">Copied.</span>
+      <Button size="sm" @click="copy">{{ t('auth.recoveryCodes.copy') }}</Button>
+      <Button size="sm" @click="download">{{ t('auth.recoveryCodes.download') }}</Button>
+      <span v-if="copied" class="text-xs text-[var(--c-success-text)]" role="status">{{ t('auth.recoveryCodes.copied') }}</span>
     </div>
   </div>
 </template>

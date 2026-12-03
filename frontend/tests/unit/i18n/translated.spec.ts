@@ -10,7 +10,7 @@ import { parse } from 'vue/compiler-sfc'
 const TRANSLATED = [
   '/src/App.vue',
   '/src/design-system/',
-  '/src/features/auth/UserMenu.vue',
+  '/src/features/auth/',
   '/src/features/imports/UploadIndicator.vue',
   '/src/features/settings/AppearancePreview.vue',
   '/src/features/settings/AppearanceSettings.vue',

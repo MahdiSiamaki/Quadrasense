@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
 import TextField from '@/design-system/TextField.vue'
+import { refocus } from './refocus'
 import { useChangePassword } from '@/api/auth'
 import { ApiError } from '@/api/client'
+import { formatFull } from '@/lib/format'
 
 /**
  * Change your own password.
@@ -20,18 +23,21 @@ import { ApiError } from '@/api/client'
 const props = withDefaults(defineProps<{ minimumLength?: number }>(), { minimumLength: 12 })
 const emit = defineEmits<{ changed: [] }>()
 
+const { t } = useI18n()
+
 const current = ref('')
 const next = ref('')
 const confirm = ref('')
 
+const form = ref<HTMLFormElement | null>(null)
+
 const change = useChangePassword()
 
-/** Field-level messages from the API, keyed by field name. */
-const fieldErrors = computed(() => {
+/** The current password can only be wrong. A new one may break any of the rules, so the server's sentence about it is kept. */
+function refused(field: string): string | null {
   const error = change.error.value
-  if (!(error instanceof ApiError)) return {} as Record<string, string>
-  return Object.fromEntries(error.fieldErrors.map((f) => [f.field, f.message]))
-})
+  return error instanceof ApiError ? (error.fieldErrors.find((f) => f.field === field)?.message ?? null) : null
+}
 
 const mismatch = computed(
   () => confirm.value.length > 0 && next.value !== confirm.value,
@@ -53,8 +59,8 @@ const unexpected = computed(() => {
   const error = change.error.value
   if (!error) return null
   if (error instanceof ApiError && error.status === 400) return null
-  if (error instanceof ApiError) return error.problem?.title ?? `Server responded ${error.status}.`
-  return 'Could not reach the server.'
+  if (error instanceof ApiError) return error.problem?.title ?? t('auth.errors.responded', { status: error.status })
+  return t('auth.errors.unreachable')
 })
 
 async function submit() {
@@ -68,46 +74,47 @@ async function submit() {
     emit('changed')
   } catch {
     // Shown from change.error.
+    await refocus(form.value)
   }
 }
 </script>
 
 <template>
-  <form class="flex flex-col gap-3.5" @submit.prevent="submit">
+  <form ref="form" class="flex flex-col gap-3.5" @submit.prevent="submit">
     <TextField
       v-model="current"
-      label="Current password"
+      :label="t('auth.changePassword.current')"
       type="password"
       revealable
       autocomplete="current-password"
       required
-      :error="fieldErrors['currentPassword'] ?? null"
+      :error="refused('currentPassword') ? t('auth.currentWrong') : null"
       :disabled="change.isPending.value"
     />
 
     <TextField
       v-model="next"
-      label="New password"
+      :label="t('auth.changePassword.new')"
       type="password"
       revealable
       autocomplete="new-password"
       required
-      :hint="`At least ${minimumLength} characters. A passphrase of a few words is ideal.`"
+      :hint="t('auth.changePassword.hint', { n: formatFull(minimumLength) })"
       :error="
-        fieldErrors['newPassword'] ??
-        (tooShort ? `Use at least ${minimumLength} characters.` : null)
+        refused('newPassword') ??
+        (tooShort ? t('auth.changePassword.tooShort', { n: formatFull(minimumLength) }) : null)
       "
       :disabled="change.isPending.value"
     />
 
     <TextField
       v-model="confirm"
-      label="Confirm new password"
+      :label="t('auth.changePassword.confirm')"
       type="password"
       revealable
       autocomplete="new-password"
       required
-      :error="mismatch ? 'The two passwords do not match.' : null"
+      :error="mismatch ? t('auth.changePassword.differ') : null"
       :disabled="change.isPending.value"
     />
 
@@ -117,7 +124,7 @@ async function submit() {
       finds their other laptop signed out without warning reasonably reads it as a fault.
     -->
     <p class="text-xs text-[var(--c-text-muted)]">
-      Changing your password signs you out everywhere except this browser.
+      {{ t('auth.changePassword.signsOut') }}
     </p>
 
     <p
@@ -130,7 +137,7 @@ async function submit() {
       }"
       role="alert"
     >
-      {{ unexpected }}
+      <bdi>{{ unexpected }}</bdi>
     </p>
 
     <p
@@ -143,12 +150,12 @@ async function submit() {
       }"
       role="status"
     >
-      Password changed.
+      {{ t('auth.changePassword.changed') }}
     </p>
 
     <div>
       <Button type="submit" variant="primary" :pending="change.isPending.value" :disabled="!canSubmit">
-        Change password
+        {{ t('auth.changePassword.submit') }}
       </Button>
     </div>
   </form>

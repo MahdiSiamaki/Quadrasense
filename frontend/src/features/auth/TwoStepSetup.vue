@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
 import TextField from '@/design-system/TextField.vue'
 import FormMessage from './FormMessage.vue'
 import QrCode from './QrCode.vue'
 import RecoveryCodesList from './RecoveryCodesList.vue'
+import { refocus } from './refocus'
 import { useBeginTwoStep, useConfirmTwoStep, type TwoStepSetupResponse } from '@/api/auth'
 import { ApiError } from '@/api/client'
 
@@ -18,6 +20,8 @@ import { ApiError } from '@/api/client'
  */
 const emit = defineEmits<{ finished: [] }>()
 
+const { t } = useI18n()
+
 const stage = ref<'password' | 'scan' | 'codes'>('password')
 const password = ref('')
 const code = ref('')
@@ -25,27 +29,30 @@ const setup = ref<TwoStepSetupResponse | null>(null)
 const recoveryCodes = ref<string[]>([])
 const saved = ref(false)
 
+/** The form of the stage that is open. */
+const form = ref<HTMLFormElement | null>(null)
+
 const begin = useBeginTwoStep()
 const confirm = useConfirmTwoStep()
 
-const beginError = computed(() => fieldError(begin.error.value, 'currentPassword'))
+// The server answers each of these fields for one reason, so the words are ours.
+const beginError = computed(() => (refused(begin.error.value, 'currentPassword') ? t('auth.currentWrong') : null))
 const beginFailure = computed(() => problem(begin.error.value))
-const confirmError = computed(() => fieldError(confirm.error.value, 'code'))
+const confirmError = computed(() => (refused(confirm.error.value, 'code') ? t('auth.twoStep.codeWrong') : null))
 const confirmFailure = computed(() => problem(confirm.error.value))
 
-function fieldError(error: unknown, field: string): string | null {
-  if (!(error instanceof ApiError)) return null
-  return error.fieldErrors.find((f) => f.field === field)?.message ?? null
+function refused(error: unknown, field: string): boolean {
+  return error instanceof ApiError && error.fieldErrors.some((f) => f.field === field)
 }
 
 function problem(error: unknown): string | null {
   if (!error) return null
   if (error instanceof ApiError && error.fieldErrors.length > 0) return null
   if (error instanceof ApiError && error.status === 429) {
-    return 'Too many attempts. Wait a minute and try again.'
+    return t('auth.errors.tooManyHere')
   }
-  if (error instanceof ApiError) return error.problem?.detail ?? 'Something went wrong.'
-  return 'Could not reach the server. Check your connection and try again.'
+  if (error instanceof ApiError) return error.problem?.detail ?? t('auth.errors.somethingWrong')
+  return t('auth.errors.unreachable')
 }
 
 async function submitPassword() {
@@ -57,6 +64,7 @@ async function submitPassword() {
     stage.value = 'scan'
   } catch {
     password.value = ''
+    await refocus(form.value)
   }
 }
 
@@ -69,19 +77,19 @@ async function submitCode() {
     stage.value = 'codes'
   } catch {
     code.value = ''
+    await refocus(form.value)
   }
 }
 </script>
 
 <template>
-  <form v-if="stage === 'password'" class="flex flex-col gap-3.5" @submit.prevent="submitPassword">
+  <form v-if="stage === 'password'" ref="form" class="flex flex-col gap-3.5" @submit.prevent="submitPassword">
     <p class="text-sm text-[var(--c-text-secondary)]">
-      Two-step sign-in asks for a code from an app on your phone or computer each time you sign in,
-      so a stolen password is not enough. Any authenticator app works.
+      {{ t('auth.twoStep.intro') }}
     </p>
     <TextField
       v-model="password"
-      label="Your password"
+      :label="t('auth.twoStep.password')"
       type="password"
       revealable
       autocomplete="current-password"
@@ -89,21 +97,22 @@ async function submitCode() {
       :error="beginError"
       :disabled="begin.isPending.value"
     />
-    <FormMessage v-if="beginFailure" tone="warning">{{ beginFailure }}</FormMessage>
+    <FormMessage v-if="beginFailure" tone="warning"><bdi>{{ beginFailure }}</bdi></FormMessage>
     <div class="flex justify-end">
       <Button type="submit" variant="primary" :pending="begin.isPending.value" :disabled="!password">
-        Continue
+        {{ t('auth.twoStep.continue') }}
       </Button>
     </div>
   </form>
 
-  <form v-else-if="stage === 'scan'" class="flex flex-col gap-3.5" @submit.prevent="submitCode">
+  <form v-else-if="stage === 'scan'" ref="form" class="flex flex-col gap-3.5" @submit.prevent="submitCode">
     <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
       <QrCode v-if="setup" :value="setup.uri" />
       <div class="flex min-w-0 flex-col gap-2 text-sm text-[var(--c-text-secondary)]">
-        <p>Scan this with your authenticator app.</p>
-        <p class="text-xs">Cannot scan it? Add an account by hand with this key:</p>
+        <p>{{ t('auth.twoStep.scan') }}</p>
+        <p class="text-xs">{{ t('auth.twoStep.byHand') }}</p>
         <code
+          dir="ltr"
           class="rounded-[var(--radius-sm)] border bg-[var(--c-surface-sunken)] px-2 py-1 font-mono text-xs break-all text-[var(--c-text)]"
         >{{ setup?.secret }}</code>
       </div>
@@ -111,7 +120,7 @@ async function submitCode() {
 
     <TextField
       v-model="code"
-      label="Then enter the code it shows"
+      :label="t('auth.twoStep.code')"
       autocomplete="one-time-code"
       inputmode="numeric"
       :maxlength="7"
@@ -120,7 +129,7 @@ async function submitCode() {
       :error="confirmError"
       :disabled="confirm.isPending.value"
     />
-    <FormMessage v-if="confirmFailure" tone="warning">{{ confirmFailure }}</FormMessage>
+    <FormMessage v-if="confirmFailure" tone="warning"><bdi>{{ confirmFailure }}</bdi></FormMessage>
     <div class="flex justify-end">
       <Button
         type="submit"
@@ -128,26 +137,25 @@ async function submitCode() {
         :pending="confirm.isPending.value"
         :disabled="code.replace(/\s/g, '').length !== 6"
       >
-        Turn on
+        {{ t('auth.twoStep.turnOn') }}
       </Button>
     </div>
   </form>
 
   <div v-else class="flex flex-col gap-3.5">
     <FormMessage tone="success">
-      Two-step sign-in is on. Every other device has been signed out.
+      {{ t('auth.twoStep.on') }}
     </FormMessage>
     <p class="text-sm text-[var(--c-text-secondary)]">
-      Save these recovery codes somewhere safe. If you lose your phone, each one signs you in once.
-      They will not be shown again.
+      {{ t('auth.twoStep.save') }}
     </p>
     <RecoveryCodesList :codes="recoveryCodes" />
     <label class="flex cursor-pointer items-center gap-2 text-xs text-[var(--c-text-secondary)]">
       <input v-model="saved" type="checkbox" class="size-3.5 accent-[var(--c-accent)]" />
-      I have saved my recovery codes
+      {{ t('auth.twoStep.saved') }}
     </label>
     <div class="flex justify-end">
-      <Button variant="primary" :disabled="!saved" @click="emit('finished')">Done</Button>
+      <Button variant="primary" :disabled="!saved" @click="emit('finished')">{{ t('auth.twoStep.done') }}</Button>
     </div>
   </div>
 </template>

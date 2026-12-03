@@ -295,7 +295,7 @@ describe('the second step', () => {
     needsCode({
       [SECOND]: {
         status: 401,
-        body: { status: 'InvalidCode', message: 'That code is not right.', lockedUntil: null },
+        body: { status: 'InvalidCode', message: 'as the server says it', lockedUntil: null },
       },
     })
     const { wrapper } = await mountPage(LoginPage)
@@ -307,7 +307,9 @@ describe('the second step', () => {
 
     const code = wrapper.find<HTMLInputElement>('input[autocomplete="one-time-code"]')
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('That code is not right.')
+    expect(wrapper.find('[role="alert"]').text()).toBe(
+      'That code is not right. Use the code showing now, or a recovery code.',
+    )
     expect(code.element.value).toBe('')
     expect(document.activeElement).toBe(code.element)
   })

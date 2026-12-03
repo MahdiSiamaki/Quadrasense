@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Button from '@/design-system/Button.vue'
 import TwoStepSetup from './TwoStepSetup.vue'
@@ -14,6 +15,7 @@ import { useLogout, useSignInOptions } from '@/api/auth'
  * The same shape as the forced password change, and for the same reason: the API refuses everything
  * else until this is done, so the application around it would be a menu of links that all fail.
  */
+const { t } = useI18n()
 const router = useRouter()
 const { user } = useAuth()
 const logout = useLogout()
@@ -34,11 +36,10 @@ async function signOut() {
   <div class="flex min-h-dvh flex-col items-center justify-center px-5 py-12">
     <div class="w-full max-w-lg">
       <div class="mb-7">
-        <h1 class="text-lg font-semibold tracking-tight">Set up two-step sign-in</h1>
+        <h1 class="text-lg font-semibold tracking-tight">{{ t('auth.twoStep.heading') }}</h1>
         <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
-          <template v-if="user">Signed in as {{ user.displayName }}.</template>
-          <template v-if="everyone">Every account needs it before it can be used.</template>
-          <template v-else>A role you hold requires it before you can continue.</template>
+          <template v-if="user">{{ t('auth.signedInAs', { name: user.displayName }) }}</template>
+          {{ everyone ? t('auth.twoStep.everyone') : t('auth.twoStep.byRole') }}
         </p>
       </div>
 
@@ -50,7 +51,7 @@ async function signOut() {
 
       <div class="mt-4 text-center">
         <Button variant="ghost" size="sm" :pending="logout.isPending.value" @click="signOut">
-          Sign out instead
+          {{ t('auth.signOutInstead') }}
         </Button>
       </div>
     </div>

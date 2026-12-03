@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { encode } from 'uqr'
 
 /**
@@ -13,6 +14,8 @@ import { encode } from 'uqr'
  * theme would stop being a code.
  */
 const props = withDefaults(defineProps<{ value: string; size?: number }>(), { size: 176 })
+
+const { t } = useI18n()
 
 const matrix = computed(() => encode(props.value, { ecc: 'M', border: 2 }))
 
@@ -34,7 +37,7 @@ const path = computed(() => {
     :viewBox="`0 0 ${matrix.size} ${matrix.size}`"
     shape-rendering="crispEdges"
     role="img"
-    aria-label="QR code for your authenticator app"
+    :aria-label="t('auth.twoStep.qr')"
     class="block shrink-0 rounded-[var(--radius-md)]"
   >
     <rect :width="matrix.size" :height="matrix.size" fill="#fff" />

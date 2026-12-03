@@ -10,6 +10,7 @@ import type { Component } from 'vue'
 */
 
 export interface Reply {
+  /** 0 for no answer at all: the network is down. */
   status: number
   body?: unknown
 }
@@ -26,6 +27,7 @@ export function fakeApi(routes: Record<string, Reply | Reply[]>) {
     const reply = Array.isArray(route) ? (route.length > 1 ? route.shift()! : route[0]!) : route
 
     if (!reply) return new Response(null, { status: 404 })
+    if (reply.status === 0) throw new TypeError('no network')
 
     return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
       status: reply.status,

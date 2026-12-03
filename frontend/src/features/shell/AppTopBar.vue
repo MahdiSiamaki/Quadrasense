@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useAuth, Permission } from '@/features/auth/useAuth'
 import { useFreshness } from '@/features/imports/useImportQueries'
 import UploadIndicator from '@/features/imports/UploadIndicator.vue'
-import { SETTINGS_SECTIONS } from '@/features/settings/sections'
+import { pageTitle } from '@/router/pageTitle'
 import BrandMark from '@/design-system/BrandMark.vue'
 import NavIcon from '@/design-system/NavIcon.vue'
 import { formatDate, gregorianTitle } from '@/lib/format'
@@ -32,18 +32,9 @@ interface Crumb {
 
 const ITEMS = [...NAV_GROUPS.flatMap((group) => group.items), ...FOOTER_ITEMS]
 
-/** The page's own name: its translated title, a settings section's, or the English one until translated. */
-function pageTitle(): string | null {
-  const key = route.meta['titleKey'] as string | undefined
-  if (key) return t(key)
-  const section = SETTINGS_SECTIONS.find((s) => route.path === s.to)
-  if (section) return t(`settings.sections.${section.key}`)
-  return (route.meta['title'] as string | undefined) ?? null
-}
-
 const crumbs = computed<Crumb[]>(() => {
   const section = ITEMS.find((item) => isCurrent(item, route.path))
-  const title = pageTitle()
+  const title = pageTitle(route)
   if (!section) return title ? [{ label: title }] : []
 
   const sectionLabel = t(`nav.${section.key}`)

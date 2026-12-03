@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useId } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
 
 /**
  * The Persian captcha's field (ADR-026; MCI red line 2-3 row 3): the picture, another on request, the
  * answer, and an on-screen keyboard holding exactly the characters a captcha may contain - so someone
- * without a Persian keyboard layout can still answer, as the red line asks. The only Persian in the
- * product, and the only part of it set right to left.
+ * without a Persian keyboard layout can still answer, as the red line asks. The picture, the answer and
+ * the keys are Persian and right to left whatever the page's language; the words around them follow it.
  *
  * The keys come from the server with each picture, so the keyboard can never offer a character the
  * captcha does not use, or lack one it does.
@@ -26,6 +27,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{ 'update:modelValue': [value: string]; refresh: [] }>()
 
+const { t } = useI18n()
 const id = useId()
 
 /** Room for the five characters and a few slips; nothing longer is an answer. */
@@ -43,7 +45,7 @@ function backspace() {
 
 <template>
   <fieldset class="flex min-w-0 flex-col gap-2.5 rounded-[var(--radius-md)] border p-3" :disabled="disabled">
-    <legend class="px-1 text-xs font-medium text-[var(--c-text-secondary)]">Security check</legend>
+    <legend class="px-1 text-xs font-medium text-[var(--c-text-secondary)]">{{ t('auth.captcha.legend') }}</legend>
 
     <div class="flex flex-wrap items-center gap-2">
       <!-- Drawn at 520 x 168 and shown at 312 x 101: at the drawn size's half, the characters came out
@@ -56,17 +58,17 @@ function backspace() {
           :src="image"
           width="312"
           height="101"
-          alt="Persian letters and digits to type into the box below"
+          :alt="t('auth.captcha.picture')"
           class="h-full w-full object-contain"
         />
-        <span v-else class="text-xs text-[var(--c-text-muted)]">{{ loading ? 'Drawing a picture…' : 'No picture' }}</span>
+        <span v-else class="text-xs text-[var(--c-text-muted)]">{{ loading ? t('auth.captcha.drawing') : t('auth.captcha.none') }}</span>
       </div>
-      <Button type="button" size="sm" :disabled="loading || disabled" @click="emit('refresh')">New picture</Button>
+      <Button type="button" size="sm" :disabled="loading || disabled" @click="emit('refresh')">{{ t('auth.captcha.another') }}</Button>
     </div>
 
     <div class="flex flex-col gap-1">
       <label :for="id" class="text-xs font-medium text-[var(--c-text-secondary)]">
-        Type the characters in the picture, right to left
+        {{ t('auth.captcha.label') }}
       </label>
       <input
         :id="id"
@@ -84,7 +86,7 @@ function backspace() {
     </div>
 
     <!-- Six keys a row on a phone: eight left 22 px keys at 320 px, under WCAG 2.5.8's 24 px target. -->
-    <div role="group" aria-label="Persian keyboard" lang="fa" dir="rtl" class="grid grid-cols-6 gap-1 sm:grid-cols-8">
+    <div role="group" :aria-label="t('auth.captcha.keyboard')" lang="fa" dir="rtl" class="grid grid-cols-6 gap-1 sm:grid-cols-8">
       <button
         v-for="key in alphabet"
         :key="key"
@@ -96,7 +98,7 @@ function backspace() {
       </button>
       <button
         type="button"
-        aria-label="Delete the last character"
+        :aria-label="t('auth.captcha.backspace')"
         class="col-span-2 grid h-9 place-items-center rounded-[var(--radius-sm)] border bg-[var(--c-surface)] text-sm text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] disabled:opacity-60"
         @click="backspace"
       >

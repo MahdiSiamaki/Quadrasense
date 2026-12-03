@@ -67,7 +67,7 @@ data people entered.
 | Step | What | State |
 |---|---|---|
 | 1 | Foundations: the library, the language setting, `lang`/`dir`, Vazirmatn in every stack, the switch in Appearance (marked *preview* until coverage is real), message-file checks, the guard against physical direction classes | **Done** 2026-12-02 (ADR-033) |
-| 2 | The shell and navigation (after the sidebar decision), the sign-in pages | The shell **done** 2026-12-02 (the sidebar, the bar above the page, the account menu with theme and language - ADR-034); the sign-in pages not started |
+| 2 | The shell and navigation (after the sidebar decision), the sign-in pages | The shell **done** 2026-12-02 (the sidebar, the bar above the page, the account menu with theme and language - ADR-034); the sign-in pages **done** 2026-12-03 (ADR-033, Decision 9) |
 | 3 | Shared components and formats (after the calendar and digits decisions) | The formats **done** 2026-12-02 (`lib/format.ts`); **dates and identifiers done** 2026-12-02, on every page, chart and export (ADR-033, Decision 6). The shared components' own words and sides **done** 2026-12-03 (ADR-033, Decision 7). The date field **done** 2026-12-03: a Jalali date, typed or picked (ADR-033, Decision 8) |
 | 4 | Pages, one area at a time: Dashboard and its widgets, Explorer, Devices, Risk, Planning, Imports, Data quality, Settings, Help, Profile | Not started |
 | 5 | Text the API produces for people: messages shown on pages, e-mail and SMS, exports | Not started |
@@ -81,6 +81,8 @@ Updated with each step.
 |---|---|---|
 | The sidebar and the bar above the page: navigation, breadcrumbs, uploads, freshness | Yes | Yes |
 | The account menu, with the theme and the language | Yes | Yes |
+| The sign-in pages: signing in, the captcha, the second step, recovery, a demanded password or authenticator, no access | Yes; the API's sentence about a new password, and of a fault, is English until step 5 | Yes |
+| The name of every page, on its tab and in the breadcrumbs | Yes | Yes |
 | Dates, on every page, chart and export: Jalali, with the Gregorian one on hover; in an export, beside it | Yes; dates inside prose not yet (below) | Yes |
 | Dates to type or pick, all 14 of them: a Jalali field and calendar, with the Gregorian date on hover | Yes | Yes |
 | Figures (`lib/format.ts`): Persian digits for quantities and percentages | Yes; a few counts a page writes itself wait for its translation | Yes |
@@ -107,6 +109,14 @@ Updated with each step.
   chart or a `title`. Otherwise "Galaxy S24+" loses its plus to the other end and an English full stop jumps to the
   front. An isolate takes its direction from its first letter, so **a Persian label that may be isolated starts with
   a Persian word**: «کد TAC ناشناس», not «TAC ناشناس», whose two words would swap.
+- **A refusal is told in the page's words** where the API's code or field says all there is to say: the sign-in pages'
+  `failureWords.ts` is the pattern (ADR-033, Decision 9). Keep the reason, not the sentence, so that the words follow
+  the language. The API's own sentence goes in a `<bdi>`.
+- **Several names in a row** are each in a `<bdi>`, with `t('lists.separator')` between them: one `<bdi>` around them
+  all would list them from the left.
+- **A field for Latin letters is `latin`** (`TextField`); a password, an address, a number and a code already are.
+- **A page has a `titleKey`** in the router: its name on the tab and in the breadcrumbs.
+  `tests/unit/features/shell/pageTitles.spec.ts` fails on a page without one.
 - **A slide follows the page through `--flow`** (1, or -1 right to left): `translate: calc(-40% * var(--flow)) 0`.
   There is no logical property for a translation.
 - **A chart's legend is placed by `legendPlace(series)`** (`lib/chart-legend.ts`). Its scale needs nothing:

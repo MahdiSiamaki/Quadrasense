@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Button from '@/design-system/Button.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
@@ -7,6 +8,7 @@ import TextField from '@/design-system/TextField.vue'
 import AuthShell from './AuthShell.vue'
 import CaptchaField from './CaptchaField.vue'
 import FormMessage from './FormMessage.vue'
+import { refocus } from './refocus'
 import {
   useCaptcha,
   useCompleteRecovery,
@@ -17,6 +19,7 @@ import {
 } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { useAppearance } from '@/lib/appearance'
+import { formatFull } from '@/lib/format'
 
 /**
  * Getting back into an account.
@@ -31,11 +34,16 @@ import { useAppearance } from '@/lib/appearance'
 const MINIMUM_LENGTH = 12
 const RESEND_SECONDS = 60
 
+const { t } = useI18n()
+
 const options = useSignInOptions()
 const start = useStartRecovery()
 const complete = useCompleteRecovery()
 
 const stage = ref<'identify' | 'code' | 'done'>('identify')
+
+/** The form of the stage that is open. */
+const form = ref<HTMLFormElement | null>(null)
 
 /** From the sign-in page, through history state: a username does not belong in the address. */
 const remembered = (history.state as { identifier?: unknown } | null)?.identifier
@@ -47,8 +55,8 @@ const confirm = ref('')
 
 const channels = computed(() => {
   const available: Array<{ value: ContactChannelName; label: string }> = []
-  if (options.data.value?.recoverByEmail) available.push({ value: 'Email', label: 'Email' })
-  if (options.data.value?.recoverBySms) available.push({ value: 'Sms', label: 'Text message' })
+  if (options.data.value?.recoverByEmail) available.push({ value: 'Email', label: t('auth.recover.channels.Email') })
+  if (options.data.value?.recoverBySms) available.push({ value: 'Sms', label: t('auth.recover.channels.Sms') })
   return available
 })
 
@@ -56,6 +64,15 @@ const chosen = ref<ContactChannelName | null>(null)
 const channel = computed(() => chosen.value ?? channels.value[0]?.value ?? 'Email')
 
 const minutes = computed(() => options.data.value?.codeMinutes ?? 10)
+
+/** True for everyone: this page does not know whether the account exists. */
+const sent = computed(() =>
+  t(
+    channel.value === 'Email' ? 'auth.recover.sentEmail' : 'auth.recover.sentSms',
+    { n: formatFull(minutes.value) },
+    minutes.value,
+  ),
+)
 
 /*
   The Persian captcha, once five codes have failed from here or for this name (ADR-026; the red line's
@@ -66,13 +83,19 @@ const answer = ref('')
 const { isDark } = useAppearance()
 const captcha = useCaptcha(captchaAsked, () => (isDark.value ? 'dark' : 'light'))
 
-function captchaMessage(error: unknown): string | null {
+/** Why the captcha stands in the way: it was not answered, or what was sent was wrong. */
+function captchaMessage(error: unknown, sent: CaptchaAnswer | undefined): string | null {
   if (!(error instanceof ApiError)) return null
-  return error.fieldErrors.find((f) => f.field === 'captcha')?.message ?? null
+  const fields = error.fieldErrors.map((f) => f.field)
+  if (!fields.includes('captcha')) return null
+
+  // Beside a wrong code: the code was looked at, so the captcha was not what failed. The next try needs it.
+  if (fields.includes('code')) return t('auth.captcha.missingToo')
+  return t(sent?.captchaId ? 'auth.captcha.wrong' : 'auth.captcha.missing')
 }
 
-const startCaptcha = computed(() => captchaMessage(start.error.value))
-const completeCaptcha = computed(() => captchaMessage(complete.error.value))
+const startCaptcha = computed(() => captchaMessage(start.error.value, start.variables.value))
+const completeCaptcha = computed(() => captchaMessage(complete.error.value, complete.variables.value))
 
 watch([startCaptcha, completeCaptcha], ([sending, completing]) => {
   if (sending || completing) captchaAsked.value = true
@@ -94,11 +117,16 @@ const answered = computed(() => !captchaAsked.value || answer.value.trim().lengt
 
 const sendFailure = computed(() => startCaptcha.value ?? describe(start.error.value))
 
-const fieldErrors = computed(() => {
+/** A code can only be wrong. A password may break any of the rules, so the server's sentence about it is kept. */
+function refused(field: string): string | null {
   const error = complete.error.value
-  if (!(error instanceof ApiError)) return {} as Record<string, string>
-  return Object.fromEntries(error.fieldErrors.map((f) => [f.field, f.message]))
-})
+  return error instanceof ApiError ? (error.fieldErrors.find((f) => f.field === field)?.message ?? null) : null
+}
+
+const codeError = computed(() => (refused('code') ? t('auth.recover.codeWrong') : null))
+const passwordError = computed(
+  () => refused('newPassword') ?? (tooShort.value ? t('auth.recover.tooShort', { n: formatFull(MINIMUM_LENGTH) }) : null),
+)
 
 const completeFailure = computed(() => {
   const error = complete.error.value
@@ -108,10 +136,10 @@ const completeFailure = computed(() => {
 function describe(error: unknown): string | null {
   if (!error) return null
   if (error instanceof ApiError && error.status === 429) {
-    return 'Too many attempts from this address. Wait a minute and try again.'
+    return t('auth.errors.tooMany')
   }
-  if (error instanceof ApiError) return error.problem?.title ?? 'Something went wrong.'
-  return 'Could not reach the server. Check your connection and try again.'
+  if (error instanceof ApiError) return error.problem?.title ?? t('auth.errors.somethingWrong')
+  return t('auth.errors.unreachable')
 }
 
 const mismatch = computed(() => confirm.value.length > 0 && password.value !== confirm.value)
@@ -155,6 +183,7 @@ async function send() {
     await start.mutateAsync({ identifier: identifier.value.trim(), channel: channel.value, ...picture })
   } catch {
     if (picture.captchaId) newPicture()
+    await refocus(form.value)
     return
   }
 
@@ -162,10 +191,15 @@ async function send() {
   startWaiting()
 
   if (stage.value === 'identify') stage.value = 'code'
+  // Another code for the form already open: the button that asked for it is off until the next may be.
+  else await refocus(form.value)
 }
 
 async function submit() {
   if (!canComplete.value) return
+
+  // From here on the page speaks of this code, not of another that could not be sent.
+  start.reset()
 
   const picture = withCaptcha()
 
@@ -178,6 +212,7 @@ async function submit() {
     })
   } catch {
     if (picture.captchaId) newPicture()
+    await refocus(form.value)
     return
   }
 
@@ -189,37 +224,37 @@ async function submit() {
 </script>
 
 <template>
-  <AuthShell subtitle="Account recovery">
+  <AuthShell :subtitle="t('auth.recovery')">
     <!-- ================================================================== nothing to send with -->
     <template v-if="options.isSuccess.value && channels.length === 0">
       <header>
-        <h1 class="text-2xl font-semibold tracking-tight">Forgot your password?</h1>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('auth.recover.heading') }}</h1>
         <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
-          This system cannot send recovery codes. An administrator can reset your password from the
-          Users page.
+          {{ t('auth.recover.cannot') }}
         </p>
       </header>
       <RouterLink
         :to="{ name: 'login' }"
         class="text-sm font-medium text-[var(--c-accent)] hover:underline"
       >
-        Back to sign in
+        {{ t('auth.backToSignIn') }}
       </RouterLink>
     </template>
 
     <!-- ================================================================== who -->
     <template v-else-if="stage === 'identify'">
       <header>
-        <h1 class="text-2xl font-semibold tracking-tight">Forgot your password?</h1>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('auth.recover.heading') }}</h1>
         <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
-          We will send a code to the email address or phone number you verified on your profile.
+          {{ t('auth.recover.intro') }}
         </p>
       </header>
 
-      <form class="flex flex-col gap-3.5" @submit.prevent="send">
+      <form ref="form" class="flex flex-col gap-3.5" @submit.prevent="send">
         <TextField
           v-model="identifier"
-          label="Username, email or phone"
+          :label="t('auth.recover.identifier')"
+          latin
           autocomplete="username"
           required
           autofocus
@@ -228,12 +263,12 @@ async function submit() {
         />
 
         <div v-if="channels.length > 1" class="flex flex-col gap-1">
-          <span class="text-xs font-medium text-[var(--c-text-secondary)]">Send the code by</span>
+          <span class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('auth.recover.sendBy') }}</span>
           <SegmentedControl
             class="self-start"
             :model-value="channel"
             :options="channels"
-            label="Send the code by"
+            :label="t('auth.recover.sendBy')"
             @update:model-value="chosen = $event"
           />
         </div>
@@ -248,9 +283,9 @@ async function submit() {
           @refresh="newPicture"
         />
 
-        <FormMessage v-if="sendFailure" tone="warning">{{ sendFailure }}</FormMessage>
+        <FormMessage v-if="sendFailure" tone="warning"><bdi>{{ sendFailure }}</bdi></FormMessage>
         <FormMessage v-else-if="options.isError.value" tone="warning">
-          Could not reach the server. Check your connection and try again.
+          {{ t('auth.errors.unreachable') }}
         </FormMessage>
 
         <Button
@@ -261,7 +296,7 @@ async function submit() {
           :pending="start.isPending.value"
           :disabled="!identifier.trim() || !options.isSuccess.value || !answered"
         >
-          Send code
+          {{ t('auth.recover.send') }}
         </Button>
       </form>
 
@@ -269,24 +304,23 @@ async function submit() {
         :to="{ name: 'login' }"
         class="self-center text-xs text-[var(--c-text-muted)] hover:underline"
       >
-        Back to sign in
+        {{ t('auth.backToSignIn') }}
       </RouterLink>
     </template>
 
     <!-- ================================================================== the code -->
     <template v-else-if="stage === 'code'">
       <header>
-        <h1 class="text-2xl font-semibold tracking-tight">Enter your code</h1>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('auth.recover.codeHeading') }}</h1>
         <p class="mt-1 text-sm text-[var(--c-text-secondary)]" role="status">
-          If that account has a verified {{ channel === 'Email' ? 'email address' : 'phone number' }},
-          a code is on its way. It works for {{ minutes }} minutes.
+          {{ sent }}
         </p>
       </header>
 
-      <form class="flex flex-col gap-3.5" @submit.prevent="submit">
+      <form ref="form" class="flex flex-col gap-3.5" @submit.prevent="submit">
         <TextField
           v-model="code"
-          label="Code"
+          :label="t('auth.recover.code')"
           autocomplete="one-time-code"
           inputmode="numeric"
           :maxlength="7"
@@ -294,30 +328,30 @@ async function submit() {
           autofocus
           size="lg"
           required
-          :error="fieldErrors['code'] ?? null"
+          :error="codeError"
           :disabled="complete.isPending.value"
         />
         <TextField
           v-model="password"
-          label="New password"
+          :label="t('auth.recover.newPassword')"
           type="password"
           revealable
           autocomplete="new-password"
           required
           size="lg"
-          :error="fieldErrors['newPassword'] ?? (tooShort ? `At least ${MINIMUM_LENGTH} characters.` : null)"
-          :hint="`At least ${MINIMUM_LENGTH} characters. A few unrelated words work well.`"
+          :error="passwordError"
+          :hint="t('auth.recover.hint', { n: formatFull(MINIMUM_LENGTH) })"
           :disabled="complete.isPending.value"
         />
         <TextField
           v-model="confirm"
-          label="Repeat the new password"
+          :label="t('auth.recover.repeat')"
           type="password"
           revealable
           autocomplete="new-password"
           required
           size="lg"
-          :error="mismatch ? 'The two passwords differ.' : null"
+          :error="mismatch ? t('auth.recover.differ') : null"
           :disabled="complete.isPending.value"
         />
 
@@ -332,7 +366,9 @@ async function submit() {
         />
 
         <FormMessage v-if="completeCaptcha" tone="warning">{{ completeCaptcha }}</FormMessage>
-        <FormMessage v-else-if="completeFailure" tone="warning">{{ completeFailure }}</FormMessage>
+        <FormMessage v-else-if="completeFailure" tone="warning"><bdi>{{ completeFailure }}</bdi></FormMessage>
+        <!-- "Send the code again", refused. -->
+        <FormMessage v-else-if="sendFailure" tone="warning"><bdi>{{ sendFailure }}</bdi></FormMessage>
 
         <Button
           type="submit"
@@ -342,7 +378,7 @@ async function submit() {
           :pending="complete.isPending.value"
           :disabled="!canComplete"
         >
-          Set new password
+          {{ t('auth.recover.set') }}
         </Button>
       </form>
 
@@ -353,10 +389,10 @@ async function submit() {
           :disabled="wait > 0 || start.isPending.value"
           @click="send"
         >
-          {{ wait > 0 ? `Send another code in ${wait}s` : 'Send another code' }}
+          {{ wait > 0 ? t('auth.recover.sendAgainIn', { n: formatFull(wait) }) : t('auth.recover.sendAgain') }}
         </button>
         <RouterLink :to="{ name: 'login' }" class="text-[var(--c-text-muted)] hover:underline">
-          Back to sign in
+          {{ t('auth.backToSignIn') }}
         </RouterLink>
       </div>
     </template>
@@ -364,16 +400,16 @@ async function submit() {
     <!-- ================================================================== done -->
     <template v-else>
       <header>
-        <h1 class="text-2xl font-semibold tracking-tight">Password changed</h1>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ t('auth.recover.doneHeading') }}</h1>
         <p class="mt-1 text-sm text-[var(--c-text-secondary)]" role="status">
-          Every device has been signed out. Sign in with your new password.
+          {{ t('auth.recover.done') }}
         </p>
       </header>
       <RouterLink
         :to="{ name: 'login' }"
         class="inline-flex items-center justify-center rounded-[var(--radius-md)] bg-[var(--c-accent)] px-4 py-2 text-sm font-medium text-[var(--c-accent-text)] hover:bg-[var(--c-accent-hover)]"
       >
-        Go to sign in
+        {{ t('auth.recover.goToSignIn') }}
       </RouterLink>
     </template>
   </AuthShell>

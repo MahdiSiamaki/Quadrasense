@@ -77,7 +77,18 @@ Where one needs explaining, a Persian tooltip carries it.
 | Primary Inventory | موجودی مرجع | |
 | Preview | پیش‌نمایش | A feature not finished |
 | Filter | فیلتر | Not پالایه: the word people use |
-| Password | رمز عبور | Show نمایش · Hide پنهان کردن |
+| Username | نام کاربری | |
+| Password | رمز عبور | Show نمایش · Hide پنهان کردن · Current فعلی · New جدید · Repeat تکرار · Reset بازنشانی |
+| Forgot password | فراموشی رمز عبور | |
+| Character (of a password, of the captcha) | نویسه | |
+| Two-step sign-in | ورود دومرحله‌ای | |
+| Authenticator app · Authentication code | برنامه رمزساز · کد رمزساز | |
+| Recovery code · Account recovery | کد بازیابی · بازیابی حساب | |
+| Security check (the captcha) | بررسی امنیتی | |
+| Email · Text message | ایمیل · پیامک | |
+| Administrator (the person to ask) | مدیر سامانه | A role keeps its stored name |
+| Lock · Deactivate (an account) | قفل · غیرفعال | |
+| Copy · Download | کپی · دانلود | |
 | Close · Try again | بستن · تلاش دوباره | |
 | Loading | در حال دریافت داده | Not بارگذاری, which is an upload here |
 | Reference (of an error) | شناسه پیگیری | What a person quotes when they report it |

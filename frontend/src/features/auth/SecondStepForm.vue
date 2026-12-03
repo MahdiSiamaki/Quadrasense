@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
 import TextField from '@/design-system/TextField.vue'
 import FormMessage from './FormMessage.vue'
+import { failureWords } from './failureWords'
 import { useSecondStep, type LoginFailure } from '@/api/auth'
 import { ApiError } from '@/api/client'
-import { formatRelative } from '@/lib/format'
 
 /**
  * The code that follows a good password.
@@ -20,8 +21,13 @@ const props = defineProps<{ ticket: string }>()
 const emit = defineEmits<{
   done: []
   /** The ticket has gone. Back to the password, with why. */
-  restart: [message: string | null]
+  restart: [why: LoginFailure | null]
 }>()
+
+/** The shape of one, which is the same in either language. */
+const RECOVERY_CODE = 'XXXX-XXXX-XXXX-XXXX'
+
+const { t } = useI18n()
 
 const code = ref('')
 const usingRecoveryCode = ref(false)
@@ -40,9 +46,9 @@ const unexpected = computed(() => {
   if (!error) return null
   if (error instanceof ApiError && error.status === 401) return null
   if (error instanceof ApiError && error.status === 429) {
-    return 'Too many attempts from this address. Wait a minute and try again.'
+    return t('auth.errors.tooMany')
   }
-  return 'Could not reach the server. Check your connection and try again.'
+  return t('auth.errors.unreachable')
 })
 
 const complete = computed(() =>
@@ -65,14 +71,8 @@ async function submit() {
   } catch (error) {
     const refused = error instanceof ApiError ? (error.problem as unknown as LoginFailure) : null
 
-    if (refused?.status === 'ChallengeExpired') {
-      emit('restart', refused.message)
-      return
-    }
-
-    if (refused?.status === 'AccountLocked') {
-      const until = refused.lockedUntil ? ` Unlocks ${formatRelative(refused.lockedUntil)}.` : ''
-      emit('restart', `${refused.message}${until}`)
+    if (refused?.status === 'ChallengeExpired' || refused?.status === 'AccountLocked') {
+      emit('restart', refused)
       return
     }
 
@@ -91,12 +91,9 @@ function switchKind() {
 
 <template>
   <header>
-    <h1 class="text-2xl font-semibold tracking-tight">Two-step sign-in</h1>
+    <h1 class="text-2xl font-semibold tracking-tight">{{ t('auth.secondStep.heading') }}</h1>
     <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
-      <template v-if="usingRecoveryCode">
-        Enter one of the recovery codes you saved. Each works once.
-      </template>
-      <template v-else>Enter the six-digit code from your authenticator app.</template>
+      {{ usingRecoveryCode ? t('auth.secondStep.introRecovery') : t('auth.secondStep.introApp') }}
     </p>
   </header>
 
@@ -105,9 +102,10 @@ function switchKind() {
       v-if="usingRecoveryCode"
       key="recovery"
       v-model="code"
-      label="Recovery code"
+      :label="t('auth.secondStep.recoveryCode')"
+      latin
       autocomplete="off"
-      placeholder="XXXX-XXXX-XXXX-XXXX"
+      :placeholder="RECOVERY_CODE"
       autofocus
       size="lg"
       :disabled="step.isPending.value"
@@ -116,7 +114,7 @@ function switchKind() {
       v-else
       key="code"
       v-model="code"
-      label="Authentication code"
+      :label="t('auth.secondStep.appCode')"
       autocomplete="one-time-code"
       inputmode="numeric"
       :maxlength="7"
@@ -126,7 +124,7 @@ function switchKind() {
       :disabled="step.isPending.value"
     />
 
-    <FormMessage v-if="failure" tone="danger">{{ failure.message }}</FormMessage>
+    <FormMessage v-if="failure" tone="danger">{{ failureWords(failure) }}</FormMessage>
     <FormMessage v-else-if="unexpected" tone="warning">{{ unexpected }}</FormMessage>
 
     <Button
@@ -137,7 +135,7 @@ function switchKind() {
       :pending="step.isPending.value"
       :disabled="!complete"
     >
-      Verify
+      {{ t('auth.secondStep.verify') }}
     </Button>
   </form>
 
@@ -147,14 +145,14 @@ function switchKind() {
       class="rounded-[var(--radius-sm)] font-medium text-[var(--c-accent)] hover:underline"
       @click="switchKind"
     >
-      {{ usingRecoveryCode ? 'Use my authenticator app' : 'Use a recovery code' }}
+      {{ usingRecoveryCode ? t('auth.secondStep.useApp') : t('auth.secondStep.useRecovery') }}
     </button>
     <button
       type="button"
       class="rounded-[var(--radius-sm)] text-[var(--c-text-muted)] hover:underline"
       @click="emit('restart', null)"
     >
-      Start over
+      {{ t('auth.secondStep.startOver') }}
     </button>
   </div>
 </template>
