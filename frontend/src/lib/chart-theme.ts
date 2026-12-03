@@ -6,6 +6,10 @@
  * the default setting and is the base this scales from. Doing it here, once, over the finished
  * option means the tenth chart cannot forget, and a chart's own numbers stay readable as design
  * sizes. Colours are not touched here: those go through `chartColor`, which reads the tokens.
+ *
+ * A scale's figures are kept apart here too. "۱۰۰ میلیون" is three times as wide as "100M", and ECharts prints a
+ * value axis's labels over one another rather than leave one out: on a phone a ranked chart's scale was a smear
+ * in Persian, and "10M20M30M" in English (2026-12-03).
  */
 
 import type { ECharts, EChartsCoreOption } from 'echarts/core'
@@ -76,6 +80,13 @@ function adjust(value: unknown, text: number, radius: number): unknown {
   return result
 }
 
+/** Leaves out the figures of a scale that would be printed over their neighbours. */
+function uncrowded(axis: unknown): unknown {
+  if (Array.isArray(axis)) return axis.map(uncrowded)
+  if (axis === null || typeof axis !== 'object' || (axis as { type?: unknown }).type !== 'value') return axis
+  return { ...axis, axisLabel: { hideOverlap: true, ...(axis as { axisLabel?: object }).axisLabel } }
+}
+
 /** Every chart sets its option through this. */
 export function setThemedOption(
   chart: ECharts,
@@ -87,10 +98,12 @@ export function setThemedOption(
 
 /** The option, in the person's typeface and at their size. */
 export function themed<T extends object>(option: T): T {
-  const adjusted = adjust(option, textFactor(), radiusFactor()) as T & { textStyle?: object }
+  const adjusted = adjust(option, textFactor(), radiusFactor()) as T & { textStyle?: object; xAxis?: unknown; yAxis?: unknown }
 
   return {
     ...adjusted,
+    ...('xAxis' in adjusted ? { xAxis: uncrowded(adjusted.xAxis) } : {}),
+    ...('yAxis' in adjusted ? { yAxis: uncrowded(adjusted.yAxis) } : {}),
     textStyle: {
       fontFamily: fontFamily(),
       ...adjusted.textStyle,
