@@ -36,7 +36,7 @@ const persian = () => {
 }
 
 /** As read: the isolates a browser does not show taken out, and runs of space made one. */
-const read = (text: string | undefined) => (text ?? '').replace(/[⁦-⁩]/g, '').replace(/\s+/g, ' ').trim()
+const read = (text: string | undefined) => (text ?? '').replace(/[\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim()
 
 describe('the four states', () => {
   const boundary = (props: Partial<InstanceType<typeof AsyncBoundary>['$props']>) =>
@@ -189,6 +189,21 @@ describe('a headline figure', () => {
     expect(w.attributes('title')).toBe('All of them.\nدقیق: ۱۲۵٬۹۳۹٬۵۲۳')
     expect(w.find('button').attributes('aria-label')).toBe('درباره SIMs')
     expect(card({ percent: true, value: 99.95 }).find('.kpi-value').text()).toBe('۱۰۰٫۰٪')
+  })
+
+  it('has its unit in a smaller word in Persian, where the whole would not fit the card, and as a letter in English', () => {
+    const figure = (props: Parameters<typeof card>[0] = {}) => card(props).find('.kpi-value')
+    expect(figure().text()).toBe('125.9M')
+    expect(figure().find('span').exists()).toBe(false)
+
+    persian()
+    expect(figure().text()).toBe('۱۲۵٫۹ میلیون')
+    expect(figure().get('span').text()).toBe('میلیون')
+    expect(figure().get('span').classes()).toContain('text-sm')
+    expect(figure({ value: 4700 }).text()).toBe('۴٫۷ هزار')
+    expect(figure({ format: 'full' }).text()).toBe('۱۲۵٬۹۳۹٬۵۲۳')
+    expect(figure({ value: null }).text()).toBe('—')
+    for (const props of [{ value: 940 }, { percent: true, value: 12.3 }, { format: 'full' as const }]) expect(figure(props).find('span').exists()).toBe(false)
   })
 })
 

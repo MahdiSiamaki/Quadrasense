@@ -54,6 +54,15 @@ export function formatCompact(value: number): string {
   return numbers({ notation: 'compact', maximumFractionDigits: 1 }).format(value)
 }
 
+/**
+ * The same with its unit apart, where the language writes the unit as a word: «۱۲۵٫۹» and «میلیون», so that a large figure
+ * can have a smaller word. An English unit is a letter, and stays with its figure.
+ */
+export function compactParts(value: number): { figure: string; unit: string } {
+  const [figure = '', unit = ''] = formatCompact(value).split(/\s/)
+  return { figure, unit }
+}
+
 /** 125939523 -> "125,939,523". For tooltips, tables and exports. */
 export function formatFull(value: number): string {
   return numbers().format(value)

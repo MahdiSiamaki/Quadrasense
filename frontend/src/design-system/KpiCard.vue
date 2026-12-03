@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatCompact, formatFull, formatPercent, formatPercentPlain } from '@/lib/format'
+import { compactParts, formatFull, formatPercent, formatPercentPlain } from '@/lib/format'
 
 /**
  * A headline figure that says what it counts.
@@ -47,12 +47,17 @@ const props = withDefaults(
 
 const { t } = useI18n()
 
+/**
+ * The unit apart where it is a word, and drawn smaller: at the figure's own size, «۱۱۸٫۹ میلیون» ran 59px past its card on
+ * a phone and 43px at 1024. The narrowest cards take a smaller figure too; past that, the word goes to a second line.
+ */
 const display = computed(() => {
-  if (props.value === null || props.value === undefined) return '—'
+  const whole = (figure: string) => ({ figure, unit: '' })
+  if (props.value === null || props.value === undefined) return whole('—')
   if (props.percent) {
-    return props.precision === undefined ? formatPercentPlain(props.value, 1) : formatPercent(props.value, props.precision)
+    return whole(props.precision === undefined ? formatPercentPlain(props.value, 1) : formatPercent(props.value, props.precision))
   }
-  return props.format === 'full' ? formatFull(props.value) : formatCompact(props.value)
+  return props.format === 'full' ? whole(formatFull(props.value)) : compactParts(props.value)
 })
 
 const exact = computed(() =>
@@ -142,9 +147,11 @@ const toneClass = computed(
       {{ tooltip }}
     </div>
 
-    <p class="kpi-value mt-1.5 text-2xl leading-none font-semibold" :class="toneClass">
-      {{ display }}
-    </p>
+    <div class="@container mt-1.5">
+      <p class="kpi-value text-2xl leading-none font-semibold rtl:@max-[8rem]:text-xl rtl:@max-[8rem]:leading-none" :class="toneClass">
+        {{ display.figure }}<span v-if="display.unit" class="text-sm leading-none font-medium">{{ ` ${display.unit}` }}</span>
+      </p>
+    </div>
 
     <p v-if="identifier || qualifier" class="mt-2 flex flex-wrap items-baseline gap-x-1.5">
       <code
