@@ -115,3 +115,30 @@ Where one needs explaining, a Persian tooltip carries it.
 | Thousand · Million · Billion (short figures) | هزار · میلیون · میلیارد | Where English has K, M and B |
 | Gregorian (date) | میلادی | Beside a Jalali date where there is no hover |
 | Jalali (date) | شمسی | The calendar readers use; خورشیدی in formal prose |
+| Widget · Add widget | ابزارک · افزودن ابزارک | What a dashboard is made of |
+| Template (of a dashboard) · Make my own copy | قالب · ساخت نسخه خودم | |
+| My dashboards · Shared with me · Everybody else's | داشبوردهای من · به اشتراک گذاشته با من · داشبوردهای دیگران | |
+| Share (a dashboard) · Shared | اشتراک‌گذاری · اشتراکی | Not سهم, which is a share of a total |
+| Can view · Can edit (a grant) | امکان مشاهده · امکان ویرایش | In the share dialog and the switcher alike. Grants: دسترسی‌ها |
+| Private · Favourite · Default · Owner | خصوصی · برگزیده · پیش‌فرض · مالک | |
+| Edit · Editing | ویرایش · در حال ویرایش | |
+| Undo · Redo | برگرداندن · انجام دوباره | |
+| Refresh · Refreshed (at a time) | تازه‌سازی · تازه‌شده در | |
+| Full screen | تمام‌صفحه | |
+| Export · Save image | خروجی · ذخیره تصویر | |
+| Duplicate · Rename · Copy of (a name) | تکثیر · تغییر نام · نسخه‌ای از | |
+| Discard · Keep editing | صرف‌نظر · ادامه ویرایش | Discard changes: صرف‌نظر از تغییرات |
+| Configure (a widget) | تنظیم | |
+| Range (of days) · All available days | بازه · همه روزهای موجود | |
+| Count breakdowns by · Counted by | شمارش تفکیک‌ها بر اساس · شمارش بر اساس | |
+| Network-wide | کل شبکه | A widget the dashboard's filters do not reach |
+| Own view | نمای مستقل | A widget that sets its own count, range or filters |
+| Fixed rule window | بازه ثابت قاعده | A risk rule's own days, whatever the range |
+| Current population | جمعیت فعلی | Counted today, whatever the range |
+| Size: small · medium · large · full width | اندازه: کوچک · متوسط · بزرگ · تمام‌عرض | |
+| Move up · down · to the start · to the end | انتقال به بالا · پایین · آغاز · پایان | |
+| Widget groups | نمای کلی و جمعیت · شناخت دستگاه‌ها · تغییر و جابه‌جایی · ریسک و بررسی · کیفیت داده · عملیات داده · ابزارهای تحلیلگر | Overview & Population to Analyst Tools |
+
+A name the product gave - a template's, a standard card's, a widget type's - is translated where it is read and
+stored in English, so that a dashboard reads the same to everyone who opens it (ADR-033, Decision 10). A name a person
+typed is theirs, in either language, and is never translated.

@@ -323,6 +323,10 @@ linear sRGB → WCAG luminance, against every ground the text is placed on. Neve
   Gregorian date or the exact moment on hover, the second keeps a number from being drawn back to front in Persian.
   **A date to type or pick is `DateField`** (Decision 8): the browser's own field in English, a Jalali one in Persian.
   Tests fail on a page that does any of them another way.
+- **A name cut to fit its box is `truncate-name` on a `<bdi>`** (`tokens.css`), so it is cut at its own end in
+  either language. `truncate` cuts at the end of the page's line: on a Persian page that is where an English name
+  begins, and "Top vendors by movement" showed as "…by movement". `truncate` stays right for words in the page's own
+  language. A heading's name is never cut: it wraps (the dashboard's switcher).
 - **A grid that gets its columns at a breakpoint starts with `grid-cols-1`** where it holds a table. Without it the one
   column of a phone grows to the table's width: the device page scrolled 140 px sideways until 2026-12-03.
 - **Signed decimals** use `formatSignedDecimal` (grouped, never "-0.00"); their colour is chosen
@@ -416,7 +420,9 @@ Under reduced motion it is a faint full-width band, because a still third would 
 - **The phone's drawer is sized for a finger** (ADR-034): 44px rows and buttons, 52px for the account, 36px
   choices. A row added to it takes `h-11`; `shell.spec.ts` fails on a smaller one.
 - **A menu fits the window it opens in**: a greatest height, and it scrolls inside. Measured on a phone on
-  its side (667x375): the account menu's top was 60px above the window without it, 8px inside with it.
+  its side (667x375): the account menu's top was 60px above the window without it, 8px inside with it. And its
+  width: a menu that would cross the window's edge on its own side opens toward the other, and keeps 8px inside
+  when it fits neither (`ActionMenu`) - the dashboard's More menu opened 144px past a 390px window.
 
 ## Stacking
 

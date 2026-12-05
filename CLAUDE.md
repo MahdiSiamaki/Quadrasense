@@ -155,7 +155,7 @@ A person can change the theme, typeface, text size, density, accent, corners and
 (ADR-023). A new page follows if it uses the tokens; a new chart must set its option through
 `setThemedOption` and redraw on `useChartRevision`, and a test fails otherwise.
 
-Fifteen traps that have already cost time, all still live:
+Sixteen traps that have already cost time, all still live:
 
 - **zrender cannot parse `oklch()`.** Passing a token straight to ECharts yields `undefined` and
   the series disappears on hover. Resolve through `frontend/src/lib/chart-colors.ts`.
@@ -211,6 +211,9 @@ Fifteen traps that have already cost time, all still live:
 - **A flex or grid box drops the space between words and a component.** Each becomes an item of its own:
   "Data throughOct 6, 2026". Words and the date or identifier among them share one inline `<span>`;
   `tests/unit/lib/flexSentences.spec.ts` fails otherwise. `Button` is such a box.
+- **`truncate` cuts an English name's start on a Persian page.** It cuts at the end of the page's line, and there
+  that is where the name begins: "Top vendors by movement" showed as "…by movement". A name is `truncate-name` on a
+  `<bdi>` (`tokens.css`). No test can see where a text is cut: look in a browser, in both languages.
 
 The UI conventions these and the layout review settled are in
 `docs/architecture/16-ui-design-system.md`.

@@ -190,6 +190,46 @@ Rejected: **matching the API's English sentences** to Persian ones - a reworded 
 again. **Asking the API for Persian now**: 198 answers in 29 files of the API, and the runtime is built without
 cultures, so it is a decision of its own (step 5).
 
+## Decision 10: the dashboard's frame; a name the product gave is stored in English (2026-12-05)
+
+The dashboard is the first page whose words are partly its data. A template's name, the title a template or a preset
+gives a card, a widget type's and a group's name are the product's words, yet a card's title is stored in the
+dashboard's definition, sent to the server for an export, and written into a file's name. So:
+
+- **A name the product gave is stored in English and shown in the reader's language.** The dashboard's
+  `registry/words.ts` lists the 47 standard titles, every template's and preset's, with their messages
+  (`STANDARD_TITLES`). `standardTitle` shows one in the page's language; `storedTitle` turns a shown one back, so a card
+  added or configured on a Persian page is stored as it would be on an English one, and reads in English to an English
+  reader. A title a person typed is theirs, kept as typed in either language. A template is exported, and its files
+  named, under its English name; its heading is Persian.
+- **What is searched is found by either language's name**: a widget or a group in the catalogue, a template in the
+  switcher. Persian is found however a keyboard writes it: an Arabic ي and ك, Persian, Arabic or Latin digits, a
+  compound with or without its joiner (`lib/search.ts`).
+- **The grid runs from the right**: GridStack's `rtl`, the resize handle at the bottom-left corner, and both turned in
+  place when the language changes mid-edit, with the draft and a half-typed field kept.
+- **A menu opens from its button's end edge** and grows toward the inside of the page in either direction, measured
+  against the page without its scrollbar. Near the window's edge it opens the other way, and keeps inside the window
+  when it fits neither.
+- **A name cut to its box is cut at its own end** (`truncate-name` on a `<bdi>`): an English card title on a Persian page
+  loses its end, as it would on an English one, not its start.
+- **The view in words** - counted by what, unknown devices shown or hidden, which days, each filter - is written from
+  the view itself (`viewWords`), and a filter's value is isolated.
+
+English was compared with main, word for word, in 231 states. Five differ, all on purpose:
+
+| State | Was | Now |
+|---|---|---|
+| Undo after adding a card with no title | "Undo Add device.top" | "Undo Add Top values": a code is not a name |
+| A rename refused because somebody saved first | "Conflict", the server's title | "Somebody changed this dashboard; reload it and try again." |
+| A limit | "1010 characters; at most 1000." | "1,010 characters; at most 1,000." |
+| The report of a dashboard that sets nothing about unknown devices | "unknown devices shown" | "unknown devices hidden", as the server counts it |
+| A file name of a dashboard named in another script | `dashboard.png` | its letters kept (`backlog.md` has the server's CSV name) |
+
+Rejected: **storing the reader's words** - a dashboard shared between a Persian and an English reader would show one of
+them the other's language, and its exports would be named and audited by whoever made the card last. **Storing a
+message key instead of a title**: a new format for every saved definition, a migration of the ones there are, and the
+server's validation, CSV and audit changed with it, to save a list of 47 titles.
+
 ## Rejected
 
 | Option | Why not |
@@ -247,6 +287,24 @@ browser, with the API stubbed, 25 states were looked at in both languages - ligh
 at 1440 and 390. In the 300 views nothing was past its box, cut off, covered, on the wrong side, left in English, or
 without a keyboard after a refusal; the version before fails 180 of them. On 13 pages Tab goes the same way in both
 languages.
+
+**Decision 10**: 46 faults put back, each caught - a template's title stored in the reader's language, a typed title
+translated, a template exported under its Persian name, an image or a CSV named in the reader's words, a search that
+finds only today's language or misses an Arabic keyboard's ي, a grid that runs from the left or turns without its
+corner, a menu on the wrong side, past a phone's window or measured with the scrollbar, Undo naming a card by its code,
+the report saying unknown devices are shown when the server hides them, and the rest. Five were missed at first (a
+template's export name, an image's and a CSV's request name, the add dialog's preview title) and each has its own test
+now. English was compared with main word for word in 231 states: five differ, all on purpose (the table above). In a
+real browser, with the API stubbed, 20 states were looked at in both languages - light at 1920, 1440, 1280 and 390 px,
+dark at 1440: in the 150 views nothing was past the window or its box, cut off, covered, on the wrong side, or left in
+English outside what the cards draw and the catalogue's descriptions (the next step), and nothing reached the console.
+A card was dragged and resized with the mouse on a Persian page and an English one, the language was changed in the
+middle of an edit, and a dashboard and a template were exported as images. Found there and fixed: on a phone a menu
+near the window's edge opened past it, in both languages; on a Persian phone "MSISDN + IMSI + IMEI" broke after "IMSI
++", so the line ended in "(+"; and the More menu of somebody who may not create dashboards began with a rule (main
+too). Found there and not built (`backlog.md`): Edit sends a card that grew to its content to the bottom, on main too;
+and with a classic scrollbar a card dragged on a Persian page sits the scrollbar's width from the pointer, by
+GridStack's own measure.
 
 In a real browser, against the dev server with the API stubbed, switching to Persian measured: `lang="fa"`,
 `dir="rtl"`; the brand at the right edge and the controls at the left; Vazirmatn loaded and rendering;
