@@ -141,6 +141,52 @@ describe('the dashboard grid', () => {
     wrapper.unmount()
   })
 
+  it('keeps a card that grew to its content where it is when editing starts, and the cards below it in order', async () => {
+    // Data freshness needed a sub-row more than its four stored rows, and the cards below moved down for it. Edit wrote
+    // the stored rows back, which put the cards below over it, and GridStack moved the grown card out of their way - to
+    // the bottom (measured in a browser, 2026-12-05).
+    atDesktopWidth()
+    const wrapper = mount(DashboardGrid, {
+      props: {
+        widgets: [
+          widget('w_fresh', 4, 'ops.freshness'),
+          widget('w_churn', 10, 'change.simHandset', 4, 0, 6),
+          widget('w_moves', 10, 'change.vendorMovement', 4, 6, 6),
+        ],
+        editable: false,
+      },
+      slots: { item: frame },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    // 10px more than its body holds: 17 sub-rows against the 16 of its stored rows.
+    lay(item(wrapper.element, 'w_fresh'), 140, 100, 110)
+    ;(wrapper.vm as unknown as { refit: () => void }).refit()
+    const tops = () => Object.fromEntries(['w_fresh', 'w_churn', 'w_moves'].map((id) => [id, item(wrapper.element, id).gridstackNode!.y]))
+    expect(tops()).toEqual({ w_fresh: 0, w_churn: 17, w_moves: 17 })
+
+    await wrapper.setProps({ editable: true })
+    await flushPromises()
+    expect(tops()).toEqual({ w_fresh: 0, w_churn: 17, w_moves: 17 })
+    wrapper.unmount()
+  })
+
+  it('adds a card under one that grew to its content without moving the grown one', async () => {
+    atDesktopWidth()
+    const before = [widget('w_fresh', 4, 'ops.freshness'), widget('w_trend', 10, 'change.daily', 4)]
+    const wrapper = mount(DashboardGrid, { props: { widgets: before, editable: true }, slots: { item: frame }, attachTo: document.body })
+    await flushPromises()
+    lay(item(wrapper.element, 'w_fresh'), 140, 100, 110)
+    ;(wrapper.vm as unknown as { refit: () => void }).refit()
+
+    await wrapper.setProps({ widgets: [...before, widget('w_added', 10, 'change.daily', 14)] })
+    await flushPromises()
+    const tops = Object.fromEntries(['w_fresh', 'w_trend', 'w_added'].map((id) => [id, item(wrapper.element, id).gridstackNode!.y]))
+    // The new card's stored row, 14, is 56 sub-rows down; the card above it ends at 57.
+    expect(tops).toEqual({ w_fresh: 0, w_trend: 17, w_added: 57 })
+    wrapper.unmount()
+  })
+
   describe('on a page read from the right', () => {
     afterEach(() => {
       i18n.global.locale.value = 'en'

@@ -9,6 +9,7 @@ import {
   readingOrder,
   resolveCollisions,
   rowHeights,
+  gridTops,
   sizePreset,
   toStoredRows,
 } from '@/features/dashboard/composables/layout'
@@ -144,6 +145,24 @@ describe('sub-rows to stored rows', () => {
   it('keeps the arrangement of a layout that was already whole rows', () => {
     const whole = page.map((x) => ({ id: x.id, x: x.layout.x, y: x.layout.y * 4, w: x.layout.w, h: x.layout.h * 4 }))
     expect(toStoredRows(whole, 4)).toEqual(expect.arrayContaining(page.map((x) => ({ id: x.id, ...x.layout }))))
+  })
+})
+
+describe('stored rows to where the cards start on the grid', () => {
+  it('starts each card where the cards above it end as drawn, not four times its row', () => {
+    // Data freshness, stored as four rows, drawn a sub-row taller: the row below starts at 17, not 16.
+    const tops = gridTops([w('fresh', 0, 0, 12, 4), w('churn', 0, 4, 6, 10), w('moves', 6, 4, 6, 10), w('below', 0, 14, 12, 8)], new Map([['fresh', 17]]), 4)
+    expect(Object.fromEntries(tops)).toEqual({ fresh: 0, churn: 17, moves: 17, below: 57 })
+  })
+
+  it('starts a card below the taller of two it spans, and beside one it does not share a column with', () => {
+    const tops = gridTops([w('tall', 0, 0, 6, 10), w('short', 6, 0, 6, 4), w('under', 6, 4, 6, 4), w('wide', 0, 10, 12, 4)], new Map([['short', 13]]), 4)
+    expect(Object.fromEntries(tops)).toEqual({ tall: 0, short: 0, under: 13, wide: 40 })
+  })
+
+  it('is four times each row for a layout drawn at its stored heights', () => {
+    const tops = gridTops(page, new Map(), 4)
+    for (const x of page) expect(tops.get(x.id), x.id).toBe(x.layout.y * 4)
   })
 })
 
