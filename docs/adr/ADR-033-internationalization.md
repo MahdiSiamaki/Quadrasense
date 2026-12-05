@@ -302,9 +302,9 @@ A card was dragged and resized with the mouse on a Persian page and an English o
 middle of an edit, and a dashboard and a template were exported as images. Found there and fixed: on a phone a menu
 near the window's edge opened past it, in both languages; on a Persian phone "MSISDN + IMSI + IMEI" broke after "IMSI
 +", so the line ended in "(+"; and the More menu of somebody who may not create dashboards began with a rule (main
-too). Found there and not built (`backlog.md`): Edit sends a card that grew to its content to the bottom, on main too;
-and with a classic scrollbar a card dragged on a Persian page sits the scrollbar's width from the pointer, by
-GridStack's own measure.
+too). Found there and not built (`backlog.md`): Edit sends a card that grew to its content to the bottom, on main too
+(built the same day: `gridTops` in the dashboard's `composables/layout.ts`); and with a classic scrollbar a card
+dragged on a Persian page sits the scrollbar's width from the pointer, by GridStack's own measure.
 
 In a real browser, against the dev server with the API stubbed, switching to Persian measured: `lang="fa"`,
 `dir="rtl"`; the brand at the right edge and the controls at the left; Vazirmatn loaded and rendering;

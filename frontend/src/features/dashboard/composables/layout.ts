@@ -204,6 +204,28 @@ export function toStoredRows(places: readonly GridPlace[], sub: number, sizedToC
 }
 
 /**
+ * Where each card starts on the grid, in sub-rows of `sub` to a stored row: the rows of `widgets` (one breakpoint's
+ * layout) laid out from the top in reading order, each card just below every card above it that shares a column, at the
+ * height it has on the grid now - its entry in `heights`, or its stored rows.
+ *
+ * A card sized to its content is seldom exactly as tall as its stored rows, and the cards below it sit where its content
+ * pushed them. The stored rows times `sub` would put the next card over a grown one, and GridStack moves the card it
+ * lands on out of the way: Data freshness went to the bottom of the dashboard each time Edit started (2026-12-05).
+ */
+export function gridTops(widgets: readonly WidgetInstance[], heights: ReadonlyMap<string, number>, sub: number): Map<string, number> {
+  const placed: { x: number; w: number; bottom: number }[] = []
+  const tops = new Map<string, number>()
+  for (const widget of readingOrder(widgets)) {
+    const { x, w } = widget.layout
+    let y = 0
+    for (const above of placed) if (above.x < x + w && x < above.x + above.w) y = Math.max(y, above.bottom)
+    placed.push({ x, w, bottom: y + (heights.get(widget.id) ?? widget.layout.h * sub) })
+    tops.set(widget.id, y)
+  }
+  return tops
+}
+
+/**
  * The height, in sub-rows, of each content-sized card: what its content needs, but never less than
  * the rest of its row - every card on a row ends together, as the dashboard page's rows did. Rows
  * are the cards' rows in `widgets` (one breakpoint's layout); a fixed card's height counts for its

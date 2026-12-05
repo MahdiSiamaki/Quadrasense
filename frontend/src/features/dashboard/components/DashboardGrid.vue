@@ -20,7 +20,9 @@
  *    height (composables/fitContent.ts); every card on a row ends with the tallest (`rowHeights`).
  *  - GridStack works in sub-rows of 10px, a quarter of the stored 40px row, so a card sized to its
  *    content wastes at most 10px rather than a whole row. Layouts are still stored in rows
- *    (`toStoredRows`); nothing outside this file sees a sub-row.
+ *    (`toStoredRows`); nothing outside this file sees a sub-row. A stored row becomes a sub-row by
+ *    where the cards above it end on the grid (`gridTops`), not by four times its number: a card
+ *    grown to its content would be covered by the next, and GridStack would move it to the bottom.
  *  - The grid reads the way the page does: on a Persian page its first column is on the right. A
  *    layout is stored once, counted from the start, so it is one dashboard read from either side.
  */
@@ -34,7 +36,7 @@ import type { WidgetInstance } from '../types/definition'
 import { getWidget } from '../registry'
 import { CONTRACT, typeSpec } from '../registry/contract'
 import { FIT_CONTENT } from '../composables/fitContent'
-import { deriveLayout, rowHeights, toStoredRows, type Columns } from '../composables/layout'
+import { deriveLayout, gridTops, rowHeights, toStoredRows, type Columns } from '../composables/layout'
 
 type Gesture = 'move' | 'resize'
 
@@ -137,8 +139,16 @@ function sync() {
   const g = grid()
   if (!g) return
 
-  const layouts = new Map(deriveLayout(props.widgets, columns.value).map((w) => [w.id, w.layout]))
+  const derived = deriveLayout(props.widgets, columns.value)
+  const layouts = new Map(derived.map((w) => [w.id, w.layout]))
   const existing = new Map(g.getGridItems().map((el) => [String(el.gridstackNode?.id ?? ''), el] as const))
+  // A content-sized card is as tall as its content, and the cards below it start where that ends.
+  const drawn = new Map<string, number>()
+  for (const w of derived) {
+    const h = existing.get(w.id)?.gridstackNode?.h
+    if (h !== undefined && fitsContent(w.type)) drawn.set(w.id, h)
+  }
+  const tops = gridTops(derived, drawn, SUB_ROWS)
 
   applying = true
   g.batchUpdate()
@@ -149,7 +159,7 @@ function sync() {
     for (const widget of props.widgets) {
       const stored = layouts.get(widget.id)!
       // Rows to sub-rows: the only place a stored layout becomes the grid's unit.
-      const layout = { x: stored.x, y: stored.y * SUB_ROWS, w: stored.w, h: stored.h * SUB_ROWS }
+      const layout = { x: stored.x, y: tops.get(widget.id)!, w: stored.w, h: stored.h * SUB_ROWS }
       const spec = typeSpec(widget.type)
       const minW = columns.value === 12 ? (spec?.size.minW ?? 1) : 1
       const minH = (spec?.size.minH ?? 1) * SUB_ROWS
