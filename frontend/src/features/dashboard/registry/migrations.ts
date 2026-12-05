@@ -16,6 +16,7 @@
 import { DEFINITION_SCHEMA_VERSION, type DashboardDefinition, type WidgetConfig, type WidgetInstance } from '../types/definition'
 import { typeSpec } from './contract'
 import { normalizeConfig } from './validate'
+import type { Problem } from './words'
 
 /** Upgrades one type's config from `from` to `from + 1`. Must be pure. */
 export type ConfigMigration = (config: WidgetConfig) => WidgetConfig
@@ -30,8 +31,8 @@ export interface MigrationResult {
   definition: DashboardDefinition
   /** Whether anything was filled in or upgraded - the dashboard should be saved again to keep it. */
   changed: boolean
-  /** What could not be brought up to date, in words. */
-  problems: string[]
+  /** What could not be brought up to date; `problemWords` writes it. */
+  problems: Problem[]
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -39,12 +40,12 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 export function migrateDefinition(raw: unknown, migrations: ConfigMigrations = CONFIG_MIGRATIONS): MigrationResult {
-  const problems: string[] = []
+  const problems: Problem[] = []
   if (!isObject(raw)) {
     return {
       definition: { schemaVersion: DEFINITION_SCHEMA_VERSION, defaults: {}, refreshMinutes: 0, widgets: [] },
       changed: true,
-      problems: ['The stored dashboard is not a definition; it opens empty.'],
+      problems: [{ reason: 'notADefinition' }],
     }
   }
 
@@ -55,7 +56,7 @@ export function migrateDefinition(raw: unknown, migrations: ConfigMigrations = C
     return {
       definition: raw as unknown as DashboardDefinition,
       changed: false,
-      problems: ['This dashboard was saved by a newer version of Quadrasense.'],
+      problems: [{ reason: 'newerDashboard' }],
     }
   }
 
@@ -72,10 +73,10 @@ export function migrateDefinition(raw: unknown, migrations: ConfigMigrations = C
         configVersion += 1
       }
       if (configVersion === spec.configVersion) config = normalizeConfig(type, config)
-      else if (configVersion > spec.configVersion) problems.push(`${type} was saved by a newer version.`)
-      else problems.push(`${type} settings version ${configVersion} cannot be upgraded.`)
+      else if (configVersion > spec.configVersion) problems.push({ reason: 'newerWidget', values: { type } })
+      else problems.push({ reason: 'oldWidget', values: { type, version: configVersion } })
     } else {
-      problems.push(`${type || 'A widget'} is not available in this version.`)
+      problems.push(type ? { reason: 'missingWidget', values: { type } } : { reason: 'namelessWidget' })
     }
 
     const layout = isObject(w.layout) ? w.layout : {}

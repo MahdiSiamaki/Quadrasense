@@ -10,6 +10,26 @@
     "progress": "Progress",
     "share": "Share"
   },
+  "actions": {
+    "apply": "Apply",
+    "back": "Back",
+    "cancel": "Cancel",
+    "clearAll": "Clear all",
+    "clearSearch": "Clear search",
+    "continue": "Continue",
+    "create": "Create",
+    "discard": "Discard",
+    "done": "Done",
+    "download": "Download",
+    "duplicate": "Duplicate",
+    "edit": "Edit",
+    "keepEditing": "Keep editing",
+    "print": "Print",
+    "remove": "Remove",
+    "rename": "Rename",
+    "save": "Save",
+    "share": "Share"
+  },
   "states": {
     "loading": "Loading",
     "empty": "No data for the current filters.",
@@ -169,7 +189,8 @@
     "tooLate": "The latest day is {date}"
   },
   "lists": {
-    "separator": ", "
+    "separator": ", ",
+    "longSeparator": "; "
   },
   "duration": {
     "ms": "{n} ms",
@@ -202,6 +223,651 @@
     "uploadingTitle": "Uploading {n} file - open the Import Center to follow or cancel it | Uploading {n} files - open the Import Center to follow or cancel them",
     "dataThrough": "data through {date}",
     "dataThroughTitle": "Latest successfully imported day. No expected day is missing. | Latest successfully imported day. {n} expected day missing. | Latest successfully imported day. {n} expected days missing."
+  },
+  "dashboard": {
+    "page": {
+      "editing": "Editing",
+      "favourite": "Favourite",
+      "addFavourite": "Add to favourites",
+      "removeFavourite": "Remove from favourites",
+      "binding": "A {binding} is one number + SIM + handset combination ({identifiers}). One subscriber can hold several.",
+      "bindingTerm": "binding",
+      "dataThrough": "Data through {date}.",
+      "refreshed": "Refreshed {time}.",
+      "refresh": "Refresh",
+      "refreshTitle": "Fetch the aggregates again",
+      "makeCopy": "Make my own copy",
+      "export": "Export",
+      "fullScreen": "Full screen",
+      "exitFullScreen": "Exit full screen",
+      "fullScreenTitle": "Present full screen",
+      "exitFullScreenTitle": "Leave full screen (Esc)",
+      "more": "More dashboard actions",
+      "addWidget": "Add widget",
+      "undo": "Undo",
+      "redo": "Redo",
+      "undoTitle": "Undo {change} (Ctrl+Z)",
+      "redoTitle": "Redo {change} (Ctrl+Y)",
+      "nothingToUndo": "Nothing to undo",
+      "nothingToRedo": "Nothing to redo",
+      "settings": "Settings",
+      "importing": "Importing…",
+      "importTooLarge": "That file is larger than a dashboard can be.",
+      "importNotJson": "That file is not a dashboard file (it is not JSON).",
+      "notSaved": "Not saved. Your changes are still here.",
+      "needsWideScreen": "Dragging and resizing need a wide screen. Each card's menu moves and resizes it here.",
+      "leftOut": "{n} widget of this template is left out: {widgets}. | {n} widgets of this template are left out: {widgets}.",
+      "leftOutWidget": "{title} (needs {permissions})",
+      "notFound": "This dashboard does not exist, or it is not shared with you.",
+      "openDefault": "Open your default dashboard",
+      "noTemplate": "There is no such template.",
+      "loadFailed": "The dashboard could not be loaded.",
+      "empty": "This dashboard has no widgets yet.",
+      "emptyEditing": "Add the first one: every widget reads the data you are allowed to see.",
+      "emptyCanEdit": "Edit it to add widgets.",
+      "emptyOther": "Its owner has not added any.",
+      "needs": "Needs {permissions}"
+    },
+    "menu": {
+      "new": "New dashboard…",
+      "ownCopy": "Make my own copy…",
+      "duplicate": "Duplicate…",
+      "import": "Import from a file…",
+      "rename": "Rename…",
+      "openAtHome": "Open this at /",
+      "stopOpeningAtHome": "Stop opening this at /",
+      "structure": "Download its structure (JSON)",
+      "delete": "Delete…",
+      "png": "Image (PNG)",
+      "print": "Print / Save as PDF",
+      "csv": "Data as CSV"
+    },
+    "ownership": {
+      "template": "Template",
+      "templateNote": "Read-only. Make your own copy to change it.",
+      "shared": "Shared",
+      "sharedNote": "Yours, shared {n} time. | Yours, shared {n} times.",
+      "private": "Private",
+      "privateNote": "Only you can see it.",
+      "by": "By {owner}",
+      "byNote": "Opened as an administrator.",
+      "sharedBy": "Shared by {owner}",
+      "canChange": "You can change it.",
+      "canView": "You can view it."
+    },
+    "naming": {
+      "name": "Name",
+      "description": "Description",
+      "descriptionHint": "What it is for - optional",
+      "needed": "A name is needed.",
+      "tooLong": "{n} characters; at most {max}.",
+      "new": "New dashboard",
+      "newNote": "An empty dashboard of your own; only you can see it until you share it.",
+      "use": "Use “{name}”",
+      "useNote": "A copy of the template, private to you, that you can change. The template itself stays as it is.",
+      "useSubmit": "Create my copy",
+      "leftOut": "Left out: {title} - needs {permissions}.",
+      "duplicate": "Duplicate dashboard",
+      "duplicateNote": "A private copy with the same description; who it is shared with is not copied.",
+      "duplicateName": "Copy of {name}",
+      "rename": "Rename dashboard"
+    },
+    "discard": {
+      "title": "Discard your changes?",
+      "message": "Everything you changed since you started editing will be lost. The saved dashboard stays as it is.",
+      "confirm": "Discard changes"
+    },
+    "leave": {
+      "title": "Leave without saving?",
+      "message": "You have unsaved changes to this dashboard. Leaving discards them; the saved dashboard stays as it is.",
+      "confirm": "Leave and discard"
+    },
+    "conflict": {
+      "title": "This dashboard changed while you were editing",
+      "byAt": "{who} saved it at {when} - after you started.",
+      "by": "{who} saved it - after you started.",
+      "at": "It was saved at {when} - after you started.",
+      "saved": "It was saved - after you started.",
+      "kept": "Your changes have not been saved, and nothing was overwritten.",
+      "load": "Load their version",
+      "loadNote": "{action} discards your changes and shows what is saved now.",
+      "copy": "Save mine as a copy",
+      "copyNote": "{action} keeps your changes as a new private dashboard.",
+      "keepNote": "{action} leaves both as they are.",
+      "copyName": "{name} (my changes)"
+    },
+    "settings": {
+      "title": "Dashboard settings",
+      "refresh": "Refresh aggregate widgets",
+      "refreshLabel": "Refresh interval",
+      "refreshNote": "The data changes once a day. Risk lists and Explorer queries never refresh by themselves: each run is audited.",
+      "minutes": "{n} min",
+      "view": "Default view",
+      "useCurrent": "Use the current view",
+      "reset": "Reset to the plain defaults",
+      "onScreen": "On screen now: {view}"
+    },
+    "view": {
+      "countedBy": {
+        "bindings": "Counted by bindings",
+        "subscribers": "Counted by subscribers",
+        "handsets": "Counted by handsets"
+      },
+      "unknownShown": "unknown devices shown",
+      "unknownHidden": "unknown devices hidden",
+      "filter": "{filter}: {value}",
+      "allDays": "All available days",
+      "lastDays": "Last {days} days of data"
+    },
+    "lens": {
+      "countBy": "Count breakdowns by",
+      "units": {
+        "bindings": "Bindings",
+        "subscribers": "Subscribers",
+        "handsets": "Handsets"
+      },
+      "hideUnknown": "Hide unknown devices",
+      "showUnknown": "Show unknown devices",
+      "range": "Range",
+      "rangeNote": "counted back from the latest day in the data, not from today",
+      "filteredBy": "Filtered by",
+      "filters": {
+        "vendor": "Vendor",
+        "deviceType": "Device type",
+        "operatingSystem": "OS",
+        "tac": "TAC"
+      },
+      "setByDashboard": "Set by this dashboard; change it in Edit, under Dashboard settings.",
+      "default": "dashboard default",
+      "remove": "Remove the {filter} filter",
+      "slow": "· combined filters, and breakdowns by subscribers or handsets, take a few seconds"
+    },
+    "switcher": {
+      "switch": "Switch dashboard",
+      "find": "Find a dashboard",
+      "mine": "My dashboards",
+      "sharedWithMe": "Shared with me",
+      "templates": "Templates",
+      "othersLabel": "Everybody else's dashboards",
+      "others": "Everybody else's",
+      "showOthers": "Show them (administrator)",
+      "favourite": "favourite",
+      "default": "default",
+      "shared": "shared",
+      "by": "by {owner}",
+      "canEdit": "can edit",
+      "canView": "can view",
+      "asAdministrator": "as administrator",
+      "nothing": "Nothing matches \"{query}\"."
+    },
+    "remove": {
+      "title": "Delete dashboard",
+      "what": "This deletes the dashboard {name} - its widgets and layout. It cannot be undone. No data is deleted: every figure on it stays where it comes from.",
+      "shared": "It is shared: everyone it is shared with loses it too.",
+      "type": "Type {name} to confirm"
+    },
+    "sharing": {
+      "title": "Share “{name}”",
+      "what": "Sharing shares the arrangement, never data: each person sees each widget only with their own permissions, and a widget they may not see shows them what it needs instead. {canEdit} works only for people who also hold dashboard.edit; nobody but you can share it further.",
+      "canView": "Can view",
+      "canEdit": "Can edit",
+      "add": "Add people or roles",
+      "placeholder": "Name, username or role",
+      "newLevel": "Level for new grants",
+      "full": "This dashboard has the most grants it can have ({max}). Share with a role instead.",
+      "typeMore": "Type two characters to search people; roles match at once.",
+      "matches": "Matches",
+      "roleNote": "Role - everyone who holds it",
+      "noMatch": "No one else matches “{query}”.",
+      "sharedWith": "Shared with",
+      "loading": "Loading…",
+      "nobody": "Nobody yet: only you can open it.",
+      "grants": "Grants",
+      "role": "Role",
+      "since": "since {when}",
+      "sinceBy": "since {when} by {who}",
+      "levelFor": "Level for {name}",
+      "linkNote": "A link opens it only for someone it is shared with, after signing in. It grants nothing by itself.",
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied"
+    },
+    "exporting": {
+      "title": "Export",
+      "csvNote": "The data behind the chosen widgets, written by the server.",
+      "reportNote": "Prepared by the server from the data you may see, then drawn as a report.",
+      "as": "Export as",
+      "csv": "CSV",
+      "widgets": "Widgets",
+      "notInCsv": "Launchers have no data, and risk lists and Explorer queries export from their own menus after a run.",
+      "csvScope": "Each file says what it holds - the rows on the card, its top N, or the full result - in its name and in about.txt. A capped file is never called full.",
+      "reportScope": "The report is light whatever your theme, and every card says what its data is as of.",
+      "preparing": "The server is preparing the data…",
+      "ready": "{ready} of {n} widget is ready. | {ready} of {n} widgets are ready.",
+      "cannot": "These cannot be included as they are:",
+      "reasons": {
+        "forbidden": "needs a permission you do not have",
+        "interactive": "runs only on request",
+        "other": "not available"
+      },
+      "showUnavailable": "Show them as cards that say why, instead of leaving them out",
+      "writing": "Writing the file…",
+      "drawing": "Drawing the report…",
+      "prepare": "Prepare",
+      "saveImage": "Save image",
+      "nothingLeft": "Nothing left to export.",
+      "noImage": "The browser could not draw the image.",
+      "printed": "Sent to the print dialog. Choose “Save as PDF” there to keep a file.",
+      "savedParts": "Saved as {n} images: the dashboard is taller than one image can be.",
+      "savedImage": "The image was saved.",
+      "csvOne": "The CSV was downloaded.",
+      "csvSome": "A ZIP with {n} CSV file for {asked} widgets was downloaded; about.txt says which were left out and why. | A ZIP with {n} CSV files for {asked} widgets was downloaded; about.txt says which were left out and why.",
+      "csvAll": "A ZIP with one CSV per widget was downloaded; about.txt says what each file is."
+    },
+    "report": {
+      "prepared": "Prepared {when} by Quadrasense.",
+      "preparedPage": "Prepared {when} by Quadrasense · page {page} of {pages}.",
+      "asOfNote": "Each card says what its own data is as of: the sources are refreshed at different times.",
+      "binding": "A binding is one number + SIM + handset combination. Subscriber, SIM and handset counts are estimates (about 0.5%).",
+      "asOf": "As of {when}.",
+      "status": {
+        "forbidden": "Not included: you do not have the permission this widget needs.",
+        "notReady": "Not included: its source is not ready.",
+        "error": "Not included: the server could not prepare it.",
+        "interactive": "Not included: it runs only on request. Run it on the dashboard and export it from its own menu.",
+        "noData": "Nothing to show: a launcher has no data."
+      }
+    },
+    "card": {
+      "drag": "Drag to move. Keyboard: use the card's menu.",
+      "about": "About this widget",
+      "updating": "Updating…",
+      "actions": "Actions for {title}",
+      "broken": "This widget could not be drawn.",
+      "brokenNote": "The rest of the dashboard is unaffected.",
+      "unknownType": "This widget type is not available in this version of Quadrasense.",
+      "newer": "These settings were saved by a newer version of Quadrasense.",
+      "older": "These settings are from an older version and could not be upgraded.",
+      "needs": "Needs {permissions} - ask an administrator if you should have it.",
+      "blockedEdit": "Remove it from the card's menu, or keep it for those who can see it.",
+      "blockedView": "Nothing was requested for it.",
+      "networkWide": "Network-wide",
+      "networkWideNote": "The dashboard's filters do not apply to this widget: its source has no breakdown to filter.",
+      "fixedWindow": "Fixed rule window",
+      "fixedWindowNote": "Each rule counts over its own window; the dashboard's range ({range}) does not apply.",
+      "currentPopulation": "Current population",
+      "currentPopulationNote": "A figure for the latest refreshed delivery; the dashboard's range ({range}) does not apply.",
+      "ownView": "Own view",
+      "ownViewNote": "This widget sets its own {settings}, which wins over the dashboard's.",
+      "settings": {
+        "countBy": "countBy",
+        "includeUnknownDevice": "includeUnknownDevice",
+        "range": "range",
+        "vendor": "vendor",
+        "deviceType": "deviceType",
+        "operatingSystem": "operatingSystem",
+        "tac": "tac"
+      },
+      "configure": "Configure…",
+      "full": "This dashboard holds as many widgets as it may",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "moveStart": "Move to the start",
+      "moveEnd": "Move to the end",
+      "sizeSmall": "Size: small",
+      "sizeMedium": "Size: medium",
+      "sizeLarge": "Size: large",
+      "sizeFull": "Size: full width",
+      "wideOnly": "On a wide screen",
+      "downloadCsv": "Download CSV",
+      "saveImage": "Save as image (PNG)"
+    },
+    "changes": {
+      "add": "Add {widget}",
+      "remove": "Remove widget",
+      "duplicate": "Duplicate widget",
+      "configure": "Configure widget",
+      "change": "Change widget",
+      "moveSeveral": "Move widgets",
+      "move": "Move widget",
+      "resize": "Resize widget",
+      "settings": "Change settings",
+      "rename": "Rename"
+    },
+    "catalogue": {
+      "title": "Add widget",
+      "titleOf": "Add widget: {name}",
+      "configure": "Configure {name}",
+      "selectNote": "Choose what to show. Every widget reads only the data you are allowed to see.",
+      "configureNote": "Set it up; the preview is the widget itself, on real data.",
+      "groups": "Widget groups",
+      "group": "Widget group",
+      "all": "All widgets",
+      "search": "Search widgets",
+      "searchHint": "Search: e.g. SIM swap, new models, freshness",
+      "option": "{group} ({n})",
+      "count": "{group} · {n} widget | {group} · {n} widgets",
+      "list": "Widgets",
+      "noMatch": "No widget matches “{query}”.",
+      "noMatchIn": "No widget matches “{query}” in {group}.",
+      "searchAll": "Search all groups",
+      "aboutName": "About “{name}”",
+      "aboutSelected": "About the selected widget",
+      "selectOne": "Select a widget to see what it shows, how it counts and what it needs.",
+      "settings": "Settings",
+      "preview": "Preview",
+      "show": "Show",
+      "previewOld": "The preview shows the last valid settings until these are fixed.",
+      "discard": "Discard these settings?",
+      "full": "This dashboard already has {n} widgets, the most it can hold.",
+      "fix": "Fix the highlighted settings to continue.",
+      "add": "Add to dashboard",
+      "filters": {
+        "honours": "Honours the dashboard filters (vendor, device type, OS, TAC).",
+        "networkWide": "Network-wide: the dashboard filters do not apply.",
+        "countBy": "Can count by bindings, subscribers or handsets.",
+        "range": "Follows the date range.",
+        "fixedWindow": "Uses each rule's own fixed window; the date range does not apply.",
+        "current": "A current-population figure; the date range does not apply.",
+        "explicit": "Runs only when you press Run: each run is audited."
+      },
+      "about": {
+        "counts": "Counts",
+        "time": "Time",
+        "filters": "Filters",
+        "source": "Source",
+        "needs": "Needs",
+        "nothing": "Nothing beyond the dashboard",
+        "cannot": "You cannot add this: it needs {permissions}. A dashboard never grants access to data."
+      }
+    },
+    "form": {
+      "sections": {
+        "general": "General",
+        "data": "Data & filters",
+        "display": "Display",
+        "advanced": "Advanced"
+      },
+      "title": "Title",
+      "titleHint": "Shown on the card. Leave empty for “{name}”.",
+      "subtitle": "Subtitle",
+      "optional": "optional",
+      "notSet": "Not set",
+      "all": "All",
+      "view": "View",
+      "viewNote": "By default a widget follows the dashboard. Set one here only when this widget should differ; the card then says so.",
+      "countBy": "Count by",
+      "units": {
+        "bindings": "bindings",
+        "subscribers": "subscribers",
+        "handsets": "handsets"
+      },
+      "dashboards": "The dashboard's",
+      "dashboardsValue": "The dashboard's ({value})",
+      "dashboardsNone": "The dashboard's (none)",
+      "unknownDevices": "Unknown devices",
+      "showUnknown": "Show",
+      "hideUnknown": "Hide",
+      "filters": {
+        "vendor": "Vendor",
+        "deviceType": "Device type",
+        "operatingSystem": "Operating system",
+        "tac": "TAC"
+      },
+      "tacHint": "Eight digits - a device model, never a person."
+    },
+    "problems": {
+      "required": "Required.",
+      "needed": "A value is needed here.",
+      "notAllowed": "Not one of the allowed values.",
+      "list": "A list.",
+      "itemNotAllowed": "An item is not allowed.",
+      "itemTwice": "An item appears twice.",
+      "chooseAtLeast": "Choose at least {n}.",
+      "chooseAtMost": "Choose at most {n}.",
+      "wholeNumber": "A whole number.",
+      "atLeast": "At least {n}.",
+      "atMost": "At most {n}.",
+      "onOrOff": "On or off.",
+      "text": "Text.",
+      "characters": "At most {n} characters.",
+      "format": "Not in the expected format.",
+      "emptyItem": "Each item is non-empty text.",
+      "items": "At most {n} items.",
+      "date": "A real date, yyyy-mm-dd.",
+      "range": "A date range.",
+      "unknownKind": "Unknown kind for {name}.",
+      "buildQuery": "Build a query.",
+      "dataset": "Choose a dataset.",
+      "measure": "Add at least one measure: a dashboard query counts or summarises.",
+      "identifiers": "A dashboard query may not filter, group or show numbers, SIMs or handsets; count them instead.",
+      "unknownType": "This widget type is not available in this version.",
+      "notASetting": "Not a setting of this widget.",
+      "notAView": "Not a view setting.",
+      "cannotTake": "This widget cannot take this setting.",
+      "eightDigits": "Eight digits.",
+      "value": "Not a value this setting takes.",
+      "widgetId": "Not a widget id.",
+      "otherVersion": "Saved by a different version; upgrade it before saving.",
+      "wholePositions": "Positions are whole numbers.",
+      "insideColumns": "Inside the {n} columns.",
+      "insideGrid": "Inside the grid.",
+      "columnsWide": "Between {min} and {max} columns wide.",
+      "rowsTall": "Between {min} and {max} rows tall.",
+      "newerSchema": "Saved by a newer version.",
+      "interval": "Not an allowed interval.",
+      "tooManyWidgets": "A dashboard holds at most {n} widgets.",
+      "sameId": "Two widgets share an id.",
+      "notADefinition": "The stored dashboard is not a definition; it opens empty.",
+      "newerDashboard": "This dashboard was saved by a newer version of Quadrasense.",
+      "newerWidget": "{type} was saved by a newer version.",
+      "oldWidget": "{type} settings version {version} cannot be upgraded.",
+      "missingWidget": "{type} is not available in this version.",
+      "namelessWidget": "A widget is not available in this version.",
+      "needsStart": "A fixed baseline needs a start date.",
+      "needsEnd": "A fixed baseline needs an end date.",
+      "endsBeforeStart": "The baseline ends before it starts."
+    },
+    "errors": {
+      "gone": "This dashboard no longer exists, or it is no longer shared with you.",
+      "changed": "Somebody changed this dashboard; reload it and try again.",
+      "responded": "Server responded {status}.",
+      "somethingWrong": "Something went wrong.",
+      "unreachable": "Could not reach the server.",
+      "notPrepared": "The server could not prepare this widget."
+    },
+    "groups": {
+      "overview": "Overview & Population",
+      "devices": "Device Intelligence",
+      "change": "Change & Movement",
+      "risk": "Risk & Investigation",
+      "quality": "Data Quality",
+      "operations": "Data Operations",
+      "tools": "Analyst Tools"
+    },
+    "types": {
+      "metric": {
+        "kpi": {
+          "name": "Metric KPI"
+        },
+        "kpiSummary": {
+          "name": "KPI summary"
+        }
+      },
+      "population": {
+        "trend": {
+          "name": "Active population trend"
+        }
+      },
+      "device": {
+        "top": {
+          "name": "Top values"
+        },
+        "distribution": {
+          "name": "Distribution"
+        },
+        "classMix": {
+          "name": "Device class mix"
+        },
+        "capabilities": {
+          "name": "Network & SIM capability"
+        },
+        "newModels": {
+          "name": "New models"
+        },
+        "modelArrivals": {
+          "name": "Model arrivals"
+        }
+      },
+      "change": {
+        "daily": {
+          "name": "Daily change"
+        },
+        "simHandset": {
+          "name": "SIM and handset changes"
+        },
+        "vendorMovement": {
+          "name": "Vendor movement"
+        },
+        "periodComparison": {
+          "name": "Period comparison"
+        }
+      },
+      "risk": {
+        "status": {
+          "name": "Risk status"
+        },
+        "overview": {
+          "name": "Risk overview"
+        },
+        "distribution": {
+          "name": "Threshold distribution"
+        },
+        "deviceTypes": {
+          "name": "Risk by device type"
+        },
+        "simChangeEvidence": {
+          "name": "SIM-change evidence"
+        },
+        "evidenceQuality": {
+          "name": "Evidence quality"
+        },
+        "list": {
+          "name": "Risk list"
+        }
+      },
+      "quality": {
+        "enrichment": {
+          "name": "Enrichment breakdown"
+        },
+        "feedTrend": {
+          "name": "Feed quality trend"
+        },
+        "flaggedDays": {
+          "name": "Days to be careful with"
+        },
+        "signals": {
+          "name": "Data-quality categories"
+        }
+      },
+      "ops": {
+        "freshness": {
+          "name": "Data freshness"
+        },
+        "recentImports": {
+          "name": "Recent imports"
+        },
+        "importStatus": {
+          "name": "Import status"
+        },
+        "workerHealth": {
+          "name": "Worker health"
+        },
+        "blockages": {
+          "name": "Blocked days"
+        },
+        "tacVersion": {
+          "name": "Device database version"
+        }
+      },
+      "tools": {
+        "explorerAggregate": {
+          "name": "Explorer question"
+        },
+        "quickLookup": {
+          "name": "Quick lookup"
+        },
+        "modelNetworkAge": {
+          "name": "Model network age"
+        }
+      }
+    },
+    "titles": {
+      "activeBindings": "Active bindings",
+      "blockedDays": "Blocked days",
+      "dailyChange": "Daily change",
+      "dataFreshness": "Data freshness",
+      "dataQualitySignals": "Data-quality signals",
+      "deviceClassMix": "Device class mix",
+      "deviceTypes": "Device types",
+      "enrichedFromGsma": "Enriched from GSMA",
+      "enrichmentBreakdown": "Enrichment breakdown",
+      "evidenceQuality": "Evidence quality",
+      "failedImports": "Failed imports",
+      "feedQuality": "Feed quality",
+      "flaggedAndMissingDays": "Flagged and missing days",
+      "gsmaVersion": "GSMA version",
+      "handsets": "Handsets",
+      "handsetsPerSim": "Handsets per SIM: device types",
+      "importQueue": "Import queue",
+      "keyFigures": "Key figures",
+      "lookUpNumber": "Look up a number",
+      "lookUpSim": "Look up a SIM",
+      "malformedImei": "Malformed IMEI",
+      "networkAndSimCapability": "Network & SIM capability",
+      "newModels": "New models",
+      "openDeviceModel": "Open a device model",
+      "operatingSystems": "Operating systems",
+      "overviewPerRule": "Overview per rule",
+      "population": "Population",
+      "recentImports": "Recent imports",
+      "repeatedSimChanges": "Repeated SIM changes",
+      "repeatedSimChanges7": "Repeated SIM changes, 7 days",
+      "riskReadiness": "Risk signals: readiness",
+      "sharedImeis": "Shared IMEIs",
+      "simAndHandsetChanges": "SIM and handset changes",
+      "simCards": "SIM cards",
+      "simChangeEvidence": "SIM-change evidence",
+      "simsInManyHandsets": "SIMs in many handsets, 30 days",
+      "simsOnManyImeis": "SIMs on many IMEIs",
+      "simsPerHandset": "SIMs per handset: distribution",
+      "subscribers": "Subscribers",
+      "tacCoverage": "TAC coverage",
+      "topModels": "Top models",
+      "topTacs": "Top TACs",
+      "topVendors": "Top vendors",
+      "unknownDevice": "Unknown device",
+      "unregisteredTac": "Unregistered TAC",
+      "vendorMovement": "Vendor movement",
+      "workersAndRebuilds": "Workers and rebuilds"
+    },
+    "templates": {
+      "devicePopulation": {
+        "name": "Device population",
+        "description": "Active device–SIM bindings across the network, enriched with GSMA device data."
+      },
+      "securityRisk": {
+        "name": "Security & Risk",
+        "description": "Risk-signal readiness, evidence quality, the overview per rule, and the rule lists - run on request."
+      },
+      "support": {
+        "name": "Support",
+        "description": "Data freshness, the population in brief, lookups, SIM and handset changes, and popular devices."
+      },
+      "dataOperations": {
+        "name": "Data Operations & Quality",
+        "description": "Freshness, the import queue and workers, blocked and missing days, recent imports and feed quality."
+      }
+    }
   },
   "auth": {
     "recovery": "Account recovery",

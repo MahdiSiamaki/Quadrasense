@@ -1,13 +1,24 @@
 import { ApiError } from '@/api/client'
+import { i18n } from '@/i18n'
 
-/** What went wrong with a dashboard request, in words, the way the other dialogs say it. */
-export function problemText(error: unknown, fallback = 'Something went wrong.'): string | null {
+/**
+ * What went wrong with a dashboard request, in words, the way the other dialogs say it. A sentence of the server's is in
+ * English for now (docs/architecture/22-internationalization.md, step 5), so whoever draws this isolates it.
+ */
+export function problemText(error: unknown): string | null {
+  const t = i18n.global.t
   if (!error) return null
   if (error instanceof ApiError) {
-    if (error.status === 404) return 'This dashboard no longer exists, or it is no longer shared with you.'
-    return error.fieldErrors[0]?.message ?? error.problem?.detail ?? error.problem?.title ?? `Server responded ${error.status}.`
+    if (error.status === 404) return t('dashboard.errors.gone')
+    if (conflictOf(error)) return t('dashboard.errors.changed')
+    return (
+      error.fieldErrors[0]?.message ??
+      error.problem?.detail ??
+      error.problem?.title ??
+      t('dashboard.errors.responded', { status: String(error.status) })
+    )
   }
-  return error instanceof Error && error.message ? `${fallback} ${error.message}` : 'Could not reach the server.'
+  return error instanceof Error && error.message ? `${t('dashboard.errors.somethingWrong')} ${error.message}` : t('dashboard.errors.unreachable')
 }
 
 /** The revision that won a save, from a 409 "Changed since you opened it". */

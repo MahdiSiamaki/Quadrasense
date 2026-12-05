@@ -8,6 +8,7 @@
  * component draws one and the same way from either.
  */
 import { computed, type Ref } from 'vue'
+import { i18n } from '@/i18n'
 import type { WidgetViewProps } from '../types/widget'
 
 /** The parts of a TanStack query result a widget reads. */
@@ -65,7 +66,7 @@ export function useWidgetData<T>(props: AnyProps, query: QueryLike<T>, select?: 
   const error = computed<unknown>(() =>
     fromSnapshot.value
       ? props.snapshot!.status === 'error'
-        ? new Error(props.snapshot!.reason ?? 'The server could not prepare this widget.')
+        ? new Error(props.snapshot!.reason ?? i18n.global.t('dashboard.errors.notPrepared'))
         : null
       : query.error.value,
   )

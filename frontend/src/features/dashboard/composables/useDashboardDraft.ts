@@ -20,8 +20,13 @@ interface Snapshot {
   description: string
 }
 
+/** What one change did: Undo and Redo name it in the reader's language (`changeWords`). */
+export type DraftChange =
+  | { kind: 'add'; type: string; title: string | null }
+  | { kind: 'remove' | 'duplicate' | 'configure' | 'change' | 'move' | 'moveSeveral' | 'resize' | 'settings' | 'rename' }
+
 interface Entry {
-  label: string
+  change: DraftChange
   snapshot: Snapshot
 }
 
@@ -68,8 +73,8 @@ export const useDashboardDraft = defineStore('dashboardDraft', () => {
   const canUndo = computed(() => past.value.length > 0)
   const canRedo = computed(() => future.value.length > 0)
   const isDirty = computed(() => !!base.value && !!current.value && !same(base.value, current.value))
-  const undoLabel = computed(() => past.value.at(-1)?.label ?? null)
-  const redoLabel = computed(() => future.value.at(-1)?.label ?? null)
+  const undoChange = computed(() => past.value.at(-1)?.change ?? null)
+  const redoChange = computed(() => future.value.at(-1)?.change ?? null)
 
   function begin(dashboardKey: string, saved: DashboardDefinition, savedName: string, savedDescription: string, savedRevision: number | null = null) {
     key.value = dashboardKey
@@ -81,13 +86,13 @@ export const useDashboardDraft = defineStore('dashboardDraft', () => {
   }
 
   /** Applies one change as one history entry. A change that changes nothing records nothing. */
-  function apply(label: string, mutate: (draft: Snapshot) => void): boolean {
+  function apply(change: DraftChange, mutate: (draft: Snapshot) => void): boolean {
     if (!current.value) return false
     const before = clone(current.value)
     const next = clone(current.value)
     mutate(next)
     if (same(before, next)) return false
-    past.value = [...past.value, { label, snapshot: before }].slice(-MAX_HISTORY)
+    past.value = [...past.value, { change, snapshot: before }].slice(-MAX_HISTORY)
     future.value = []
     current.value = next
     return true
@@ -103,7 +108,7 @@ export const useDashboardDraft = defineStore('dashboardDraft', () => {
     const spec = typeSpec(type)
     if (!spec || !current.value) return null
     const id = uniqueId(current.value.definition)
-    apply(`Add ${title ?? type}`, (draft) => {
+    apply({ kind: 'add', type, title }, (draft) => {
       const layout = findSpot(draft.definition.widgets, spec.size.w, spec.size.h)
       draft.definition.widgets.push({
         id,
@@ -120,7 +125,7 @@ export const useDashboardDraft = defineStore('dashboardDraft', () => {
   }
 
   function removeWidget(id: string) {
-    apply('Remove widget', (draft) => {
+    apply({ kind: 'remove' }, (draft) => {
       draft.definition.widgets = draft.definition.widgets.filter((w) => w.id !== id)
     })
   }
@@ -130,7 +135,7 @@ export const useDashboardDraft = defineStore('dashboardDraft', () => {
     const source = current.value?.definition.widgets.find((w) => w.id === id)
     if (!source || !current.value) return null
     const copyId = uniqueId(current.value.definition)
-    apply('Duplicate widget', (draft) => {
+    apply({ kind: 'duplicate' }, (draft) => {
       const copy: WidgetInstance = JSON.parse(JSON.stringify(source))
       copy.id = copyId
       copy.layout = findSpot(draft.definition.widgets, source.layout.w, source.layout.h)
@@ -139,8 +144,8 @@ export const useDashboardDraft = defineStore('dashboardDraft', () => {
     return copyId
   }
 
-  function updateWidget(id: string, patch: WidgetPatch, label = 'Change widget') {
-    apply(label, (draft) => {
+  function updateWidget(id: string, patch: WidgetPatch, kind: 'change' | 'configure' = 'change') {
+    apply({ kind }, (draft) => {
       const widget = draft.definition.widgets.find((w) => w.id === id)
       if (!widget) return
       if (patch.config !== undefined) widget.config = cloneConfig(patch.config)
@@ -151,8 +156,11 @@ export const useDashboardDraft = defineStore('dashboardDraft', () => {
   }
 
   /** The end of one drag or resize: every position the grid reports, as one history entry. */
-  function commitLayout(positions: { id: string; x: number; y: number; w: number; h: number }[], label = 'Move widgets') {
-    apply(label, (draft) => {
+  function commitLayout(
+    positions: { id: string; x: number; y: number; w: number; h: number }[],
+    kind: 'move' | 'moveSeveral' | 'resize' = 'moveSeveral',
+  ) {
+    apply({ kind }, (draft) => {
       for (const p of positions) {
         const widget = draft.definition.widgets.find((w) => w.id === p.id)
         // Never a height Save would refuse: the grid caps a resize, and this caps anything else.
@@ -162,13 +170,13 @@ export const useDashboardDraft = defineStore('dashboardDraft', () => {
   }
 
   function moveWidget(id: string, target: MoveTarget) {
-    apply('Move widget', (draft) => {
+    apply({ kind: 'move' }, (draft) => {
       draft.definition.widgets = move(draft.definition.widgets, id, target)
     })
   }
 
   function resizeWidget(id: string, preset: SizePreset) {
-    apply('Resize widget', (draft) => {
+    apply({ kind: 'resize' }, (draft) => {
       const widget = draft.definition.widgets.find((w) => w.id === id)
       const spec = widget && typeSpec(widget.type)
       if (!widget || !spec) return
@@ -179,7 +187,7 @@ export const useDashboardDraft = defineStore('dashboardDraft', () => {
 
   /** The settings dialog's three values as one change: one Apply, one undo. */
   function setSettings(next: { description: string; refreshMinutes: RefreshMinutes; defaults: DashboardLens }) {
-    apply('Change settings', (draft) => {
+    apply({ kind: 'settings' }, (draft) => {
       draft.description = next.description
       draft.definition.refreshMinutes = next.refreshMinutes
       draft.definition.defaults = { ...next.defaults }
@@ -188,7 +196,7 @@ export const useDashboardDraft = defineStore('dashboardDraft', () => {
 
   /** The rename dialog's name, and its description when it shows one: one Rename, one undo. */
   function rename(next: string, description?: string) {
-    apply('Rename', (draft) => {
+    apply({ kind: 'rename' }, (draft) => {
       draft.name = next
       if (description !== undefined) draft.description = description
     })
@@ -198,7 +206,7 @@ export const useDashboardDraft = defineStore('dashboardDraft', () => {
     const entry = past.value.at(-1)
     if (!entry || !current.value) return
     past.value = past.value.slice(0, -1)
-    future.value = [...future.value, { label: entry.label, snapshot: clone(current.value) }]
+    future.value = [...future.value, { change: entry.change, snapshot: clone(current.value) }]
     current.value = clone(entry.snapshot)
   }
 
@@ -206,7 +214,7 @@ export const useDashboardDraft = defineStore('dashboardDraft', () => {
     const entry = future.value.at(-1)
     if (!entry || !current.value) return
     future.value = future.value.slice(0, -1)
-    past.value = [...past.value, { label: entry.label, snapshot: clone(current.value) }].slice(-MAX_HISTORY)
+    past.value = [...past.value, { change: entry.change, snapshot: clone(current.value) }].slice(-MAX_HISTORY)
     current.value = clone(entry.snapshot)
   }
 
@@ -251,8 +259,8 @@ export const useDashboardDraft = defineStore('dashboardDraft', () => {
     description,
     canUndo,
     canRedo,
-    undoLabel,
-    redoLabel,
+    undoChange,
+    redoChange,
     isDirty,
     begin,
     apply,

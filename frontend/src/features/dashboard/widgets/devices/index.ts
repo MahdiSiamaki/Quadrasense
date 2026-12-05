@@ -31,7 +31,6 @@ const TOP_DIMENSIONS = {
 export const definitions = [
   defineWidget<TopConfig>({
     type: 'device.top',
-    name: 'Top values',
     description: 'The largest vendors, manufacturers, models or TACs, as a bar chart or a table.',
     tags: ['top', 'ranking', 'vendor', 'model', 'brand', 'tac', 'manufacturer'],
     aliases: ['top vendors', 'top models', 'top brands', 'top TACs', 'market share'],
@@ -94,7 +93,6 @@ export const definitions = [
 
   defineWidget<DistributionConfig>({
     type: 'device.distribution',
-    name: 'Distribution',
     description: 'How the population splits over device types or operating systems.',
     tags: ['distribution', 'breakdown', 'device type', 'operating system', 'os', 'split'],
     aliases: ['device types', 'operating systems', 'os share', 'platform'],
@@ -133,7 +131,6 @@ export const definitions = [
 
   defineWidget<ClassMixConfig>({
     type: 'device.classMix',
-    name: 'Device class mix',
     description: 'Smartphones, feature phones, tablets and IoT/M2M as one composition bar.',
     tags: ['class', 'mix', 'iot', 'm2m', 'smartphone', 'feature phone', 'composition'],
     aliases: ['device classes', 'iot share', 'machine share'],
@@ -152,7 +149,6 @@ export const definitions = [
 
   defineWidget<CapabilitiesConfig>({
     type: 'device.capabilities',
-    name: 'Network & SIM capability',
     description: 'How much of the population supports LTE, 5G, eSIM and IMS emergency calling.',
     tags: ['capability', 'lte', '5g', 'esim', 'ims', 'readiness', 'network'],
     aliases: ['5G readiness', 'eSIM support', '4G', 'VoLTE'],
@@ -186,7 +182,6 @@ export const definitions = [
 
   defineWidget<NewModelsConfig>({
     type: 'device.newModels',
-    name: 'New models',
     description: 'Models the daily files named for the first time in the dashboard’s date range.',
     tags: ['new', 'models', 'arrivals', 'first seen', 'launch', 'network age'],
     aliases: ['new devices', 'new handsets', 'recent models', 'first seen'],
@@ -211,7 +206,6 @@ export const definitions = [
 
   defineWidget<ModelArrivalsConfig>({
     type: 'device.modelArrivals',
-    name: 'Model arrivals',
     description: 'How many models were first seen per month or week since the first daily file.',
     tags: ['arrivals', 'new models', 'over time', 'trend', 'first seen'],
     aliases: ['models per month', 'new model trend'],

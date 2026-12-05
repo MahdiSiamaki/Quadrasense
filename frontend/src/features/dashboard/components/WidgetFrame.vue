@@ -10,13 +10,14 @@
  *
  * A widget that is a card itself (a KPI) asks for `bare` chrome: then the frame draws only what it
  * needs around it. In edit mode, or with badges, a strip above carries the handle, the badges and the
- * menu. In view mode the menu goes inside the widget's own card, top right like every other card's
- * (frameActions.ts): drawn beside it, it narrowed the card and broke the grid's right edge.
+ * menu. In view mode the menu goes inside the widget's own card, in its top corner like every other
+ * card's (frameActions.ts): drawn beside it, it narrowed the card and broke the grid's edge.
  *
  * A content-sized card (`fit`) wraps the widget in an element that always has the content's own
  * height, and hands it to the grid, which sizes the card to it (composables/fitContent.ts).
  */
 import { computed, inject, onBeforeUnmount, provide, ref, useId, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { FIT_CONTENT } from '../composables/fitContent'
 import ActionMenu, { type ActionMenuItem } from './ActionMenu.vue'
 import { FRAME_ACTIONS } from './frameActions'
@@ -46,6 +47,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{ action: [key: string] }>()
 
+const { t } = useI18n()
 const titleId = useId()
 
 // A bare card's menu in view mode, for the widget to draw inside its own card.
@@ -53,7 +55,7 @@ provide(
   FRAME_ACTIONS,
   computed(() =>
     props.chrome === 'bare' && !props.editing && !props.badges.length && props.menu.length
-      ? { label: `Actions for ${props.title}`, items: props.menu, select: (key: string) => emit('action', key) }
+      ? { label: t('dashboard.card.actions', { title: props.title }), items: props.menu, select: (key: string) => emit('action', key) }
       : null,
   ),
 )
@@ -79,20 +81,20 @@ onBeforeUnmount(() => {
     <header class="flex items-start gap-2 border-b px-4 py-2.5">
       <span
         v-if="editing"
-        class="dashboard-drag-handle -ml-1.5 mt-0.5 grid size-6 shrink-0 cursor-grab place-items-center rounded-[var(--radius-sm)] text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] active:cursor-grabbing"
-        title="Drag to move. Keyboard: use the card's menu."
+        class="dashboard-drag-handle -ms-1.5 mt-0.5 grid size-6 shrink-0 cursor-grab place-items-center rounded-[var(--radius-sm)] text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] active:cursor-grabbing"
+        :title="t('dashboard.card.drag')"
         aria-hidden="true"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
       </span>
 
       <div class="min-w-0 flex-1">
-        <h2 :id="titleId" class="truncate text-sm font-semibold text-[var(--c-text)]" :title="title">{{ title }}</h2>
-        <p v-if="subtitle" class="mt-0.5 text-pretty break-words text-xs text-[var(--c-text-muted)]">{{ subtitle }}</p>
+        <h2 :id="titleId" class="text-sm font-semibold text-[var(--c-text)]" :title="title"><bdi class="truncate-name">{{ title }}</bdi></h2>
+        <p v-if="subtitle" class="mt-0.5 text-pretty break-words text-xs text-[var(--c-text-muted)]"><bdi>{{ subtitle }}</bdi></p>
       </div>
 
-      <ul v-if="badges.length || updating" class="flex shrink-0 flex-wrap items-center justify-end gap-1" aria-label="About this widget">
-        <li v-if="updating" class="text-2xs text-[var(--c-text-muted)]" aria-live="polite">Updating…</li>
+      <ul v-if="badges.length || updating" class="flex shrink-0 flex-wrap items-center justify-end gap-1" :aria-label="t('dashboard.card.about')">
+        <li v-if="updating" class="text-2xs text-[var(--c-text-muted)]" aria-live="polite">{{ t('dashboard.card.updating') }}</li>
         <li
           v-for="badge in badges"
           :key="badge.label"
@@ -108,7 +110,7 @@ onBeforeUnmount(() => {
         </li>
       </ul>
 
-      <ActionMenu v-if="menu.length" :label="`Actions for ${title}`" :items="menu" class="-mr-1.5 shrink-0" @select="emit('action', $event)" />
+      <ActionMenu v-if="menu.length" :label="t('dashboard.card.actions', { title })" :items="menu" class="-me-1.5 shrink-0" @select="emit('action', $event)" />
     </header>
 
     <div class="min-h-0 flex-1 overflow-auto px-4 py-3">
@@ -122,7 +124,7 @@ onBeforeUnmount(() => {
       <span
         v-if="editing"
         class="dashboard-drag-handle grid size-6 shrink-0 cursor-grab place-items-center rounded-[var(--radius-sm)] text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] active:cursor-grabbing"
-        title="Drag to move. Keyboard: use the card's menu."
+        :title="t('dashboard.card.drag')"
         aria-hidden="true"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
@@ -130,7 +132,7 @@ onBeforeUnmount(() => {
       <span class="min-w-0 flex-1 truncate text-2xs text-[var(--c-text-muted)]">
         <template v-for="badge in badges" :key="badge.label"><span :title="badge.description">{{ badge.label }}</span> </template>
       </span>
-      <ActionMenu v-if="menu.length" :label="`Actions for ${title}`" :items="menu" class="shrink-0" @select="emit('action', $event)" />
+      <ActionMenu v-if="menu.length" :label="t('dashboard.card.actions', { title })" :items="menu" class="shrink-0" @select="emit('action', $event)" />
     </div>
     <div class="min-h-0 min-w-0 flex-1">
       <div v-if="fit" ref="fitContent" data-fit-content><slot /></div>

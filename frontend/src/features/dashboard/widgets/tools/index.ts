@@ -13,7 +13,6 @@ import QuickLookupWidget from './QuickLookupWidget.vue'
 export const definitions = [
   defineWidget<ExplorerAggregateConfig>({
     type: 'tools.explorerAggregate',
-    name: 'Explorer question',
     description: 'A saved counts-by-group Explorer question on current bindings or the event log, run on request.',
     tags: ['explorer', 'query', 'count', 'group by', 'aggregate', 'custom', 'ad hoc'],
     aliases: ['custom query', 'query builder', 'saved question', 'count by'],
@@ -43,7 +42,6 @@ export const definitions = [
 
   defineWidget<QuickLookupConfig>({
     type: 'tools.quickLookup',
-    name: 'Quick lookup',
     description: 'A box that opens a subscriber, IMSI, relationship or device lookup with the value filled in.',
     tags: ['lookup', 'search', 'msisdn', 'imsi', 'imei', 'tac', 'launcher'],
     aliases: ['search box', 'find subscriber', 'find SIM', 'find device'],
@@ -70,7 +68,6 @@ export const definitions = [
 
   defineWidget<ModelNetworkAgeConfig>({
     type: 'tools.modelNetworkAge',
-    name: 'Model network age',
     description: 'How long one model (TAC) has been on this network, since the feed first named one of its handsets.',
     tags: ['network age', 'model', 'tac', 'first seen', 'device'],
     aliases: ['model age', 'when did this model arrive', 'first seen'],

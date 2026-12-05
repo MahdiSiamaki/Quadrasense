@@ -11,7 +11,7 @@ export const support: DashboardTemplate = {
   key: 'support',
   version: 1,
   name: 'Support',
-  description: 'Data freshness, the population in brief, lookups, SIM and handset changes, and popular devices.',
+  words: 'support',
   definition: {
     schemaVersion: 1,
     defaults: { countBy: 'subscribers', range: 'last30' },

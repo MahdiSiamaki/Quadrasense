@@ -10,15 +10,19 @@
  * a type has such fields.
  */
 import { computed, reactive, useId } from 'vue'
+import { useI18n } from 'vue-i18n'
 import DateField from '@/design-system/DateField.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import TextField from '@/design-system/TextField.vue'
 import Toggle from '@/design-system/Toggle.vue'
 import { useAuth } from '@/features/auth/useAuth'
+import { bucketLabel } from '@/lib/buckets'
+import { isolated } from '@/lib/format'
 import { CONTRACT, type ConfigFieldSpec } from '../registry/contract'
+import { problemWords } from '../registry/words'
 import type { ResolvedWidgetDefinition, FieldError, FieldSection, FieldPresentation } from '../types/widget'
 import type { CountBy, DashboardLens, WidgetConfig, WidgetInstance } from '../types/definition'
-import { rangeLabel, supportsCountBy, supportsRange } from '../composables/lens'
+import { DEFAULT_COUNT_BY, rangeLabel, supportsCountBy, supportsRange } from '../composables/lens'
 
 const props = defineProps<{
   definition: ResolvedWidgetDefinition
@@ -40,16 +44,10 @@ const emit = defineEmits<{
   'update:overrides': [overrides: DashboardLens]
 }>()
 
+const { t } = useI18n()
 const { can } = useAuth()
 const formId = useId()
 const spec = computed(() => props.definition.spec)
-
-const SECTION_TITLES: Record<FieldSection, string> = {
-  general: 'General',
-  data: 'Data & filters',
-  display: 'Display',
-  advanced: 'Advanced',
-}
 
 interface Row {
   name: string
@@ -77,7 +75,13 @@ const rows = computed(() => {
 })
 
 function errorFor(name: string) {
-  return props.errors.find((e) => e.field === name)?.message ?? null
+  const problem = props.errors.find((e) => e.field === name)
+  return problem ? problemWords(problem) : null
+}
+
+/** A title or subtitle longer than a card may carry. */
+function tooLong(text: string, max: number) {
+  return text.length > max ? problemWords({ reason: 'characters', values: { n: max } }) : null
 }
 
 function set(name: string, value: unknown) {
@@ -149,8 +153,6 @@ const textFilters = computed(() =>
 const unknown = computed(() => spec.value.filters.includes('includeUnknownDevice'))
 const hasView = computed(() => countBy.value || range.value || textFilters.value.length > 0 || unknown.value)
 
-const FILTER_LABELS = { vendor: 'Vendor', deviceType: 'Device type', operatingSystem: 'Operating system', tac: 'TAC' } as const
-
 function setOverride<K extends keyof DashboardLens>(key: K, value: DashboardLens[K] | undefined) {
   const next = { ...props.overrides }
   if (value === undefined || value === '' || value === null) delete next[key]
@@ -170,28 +172,28 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
   <div class="flex flex-col gap-5">
     <!-- General -->
     <fieldset class="flex flex-col gap-3">
-      <legend class="mb-2 text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ SECTION_TITLES.general }}</legend>
+      <legend class="mb-2 text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('dashboard.form.sections.general') }}</legend>
       <TextField
         :model-value="title"
-        label="Title"
-        :hint="`Shown on the card. Leave empty for “${definition.name}”.`"
+        :label="t('dashboard.form.title')"
+        :hint="t('dashboard.form.titleHint', { name: definition.name })"
         :placeholder="definition.name"
         autofocus
-        :error="title.length > CONTRACT.limits.titleMaxLength ? `At most ${CONTRACT.limits.titleMaxLength} characters.` : null"
+        :error="tooLong(title, CONTRACT.limits.titleMaxLength)"
         @update:model-value="emit('update:title', $event)"
       />
       <TextField
         :model-value="subtitle"
-        label="Subtitle"
-        optional-note="optional"
-        :error="subtitle.length > CONTRACT.limits.subtitleMaxLength ? `At most ${CONTRACT.limits.subtitleMaxLength} characters.` : null"
+        :label="t('dashboard.form.subtitle')"
+        :optional-note="t('dashboard.form.optional')"
+        :error="tooLong(subtitle, CONTRACT.limits.subtitleMaxLength)"
         @update:model-value="emit('update:subtitle', $event)"
       />
     </fieldset>
 
     <template v-for="section in (['data', 'display', 'advanced'] as const)" :key="section">
       <fieldset v-if="rows[section].length || (section === 'data' && (hasView || definition.settings))" class="flex flex-col gap-3">
-        <legend class="mb-2 text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ SECTION_TITLES[section] }}</legend>
+        <legend class="mb-2 text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t(`dashboard.form.sections.${section}`) }}</legend>
 
         <div v-for="row in rows[section]" :key="row.name" class="group/row flex flex-col gap-1.5">
           <!-- enum: a segmented control for up to five choices, otherwise a list -->
@@ -246,7 +248,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
               class="h-8 w-32 max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm tabular"
               :value="config[row.name] ?? ''"
               :aria-invalid="!!errorFor(row.name)"
-              :placeholder="row.field.nullable ? 'Not set' : undefined"
+              :placeholder="row.field.nullable ? t('dashboard.form.notSet') : undefined"
               @input="onInt(row, ($event.target as HTMLInputElement).value)"
             />
           </template>
@@ -273,7 +275,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
             v-else-if="row.field.kind === 'stringList'"
             :model-value="listValue(row.name)"
             :label="row.presentation.label"
-            placeholder="All"
+            :placeholder="t('dashboard.form.all')"
             :error="errorFor(row.name)"
             @update:model-value="onList(row.name, $event)"
           />
@@ -321,45 +323,43 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
 
         <!-- The view this widget sets for itself -->
         <div v-if="section === 'data' && hasView" class="flex flex-col gap-2 rounded-[var(--radius-md)] border px-3 py-2.5">
-          <p class="text-xs font-medium text-[var(--c-text-secondary)]">View</p>
-          <p class="text-2xs text-[var(--c-text-muted)]">
-            By default a widget follows the dashboard. Set one here only when this widget should differ; the card then says so.
-          </p>
+          <p class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.form.view') }}</p>
+          <p class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.form.viewNote') }}</p>
 
           <label v-if="countBy" class="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span>Count by</span>
+            <span>{{ t('dashboard.form.countBy') }}</span>
             <select
               class="h-8 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
               :value="overrides.countBy ?? ''"
               @change="onOverrideSelect('countBy', ($event.target as HTMLSelectElement).value)"
             >
-              <option value="">The dashboard's ({{ dashboardView.countBy ?? 'bindings' }})</option>
-              <option v-for="m in spec.measures" :key="m" :value="m">{{ m }}</option>
+              <option value="">{{ t('dashboard.form.dashboardsValue', { value: t(`dashboard.form.units.${dashboardView.countBy ?? DEFAULT_COUNT_BY}`) }) }}</option>
+              <option v-for="m in spec.measures" :key="m" :value="m">{{ t(`dashboard.form.units.${m}`) }}</option>
             </select>
           </label>
 
           <label v-if="range" class="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span>Range</span>
+            <span>{{ t('dashboard.lens.range') }}</span>
             <select
               class="h-8 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
               :value="overrides.range ?? ''"
               @change="onOverrideSelect('range', ($event.target as HTMLSelectElement).value)"
             >
-              <option value="">The dashboard's ({{ rangeLabel(dashboardView.range) }})</option>
+              <option value="">{{ t('dashboard.form.dashboardsValue', { value: rangeLabel(dashboardView.range) }) }}</option>
               <option v-for="r in CONTRACT.lens.ranges" :key="r" :value="r">{{ rangeLabel(r) }}</option>
             </select>
           </label>
 
           <label v-if="unknown" class="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span>Unknown devices</span>
+            <span>{{ t('dashboard.form.unknownDevices') }}</span>
             <select
               class="h-8 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
               :value="overrides.includeUnknownDevice === undefined ? '' : overrides.includeUnknownDevice ? 'show' : 'hide'"
               @change="onOverrideSelect('includeUnknownDevice', ($event.target as HTMLSelectElement).value)"
             >
-              <option value="">The dashboard's</option>
-              <option value="show">Show</option>
-              <option value="hide">Hide</option>
+              <option value="">{{ t('dashboard.form.dashboards') }}</option>
+              <option value="show">{{ t('dashboard.form.showUnknown') }}</option>
+              <option value="hide">{{ t('dashboard.form.hideUnknown') }}</option>
             </select>
           </label>
 
@@ -367,9 +367,9 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
             v-for="key in textFilters"
             :key="key"
             :model-value="overrides[key] ?? ''"
-            :label="FILTER_LABELS[key]"
-            :placeholder="dashboardView[key] ? `The dashboard's (${dashboardView[key]})` : 'The dashboard\'s (none)'"
-            :hint="key === 'tac' ? 'Eight digits - a device model, never a person.' : undefined"
+            :label="t(`dashboard.form.filters.${key}`)"
+            :placeholder="dashboardView[key] ? t('dashboard.form.dashboardsValue', { value: isolated(bucketLabel(dashboardView[key] ?? '')) }) : t('dashboard.form.dashboardsNone')"
+            :hint="key === 'tac' ? t('dashboard.form.tacHint') : undefined"
             :error="errorFor(`overrides.${key}`)"
             @update:model-value="setOverride(key, $event.trim() || undefined)"
           />

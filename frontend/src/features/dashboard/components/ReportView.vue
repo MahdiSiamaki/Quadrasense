@@ -10,17 +10,17 @@
  * that the whole dashboard is one atomic moment: its sources are refreshed at different times.
  */
 import { computed } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import type { DashboardSnapshot } from '@/api/dashboards'
 import DateText from '@/design-system/DateText.vue'
-import { plainDay } from '@/lib/format'
+import { formatFull, isolated, plainDay } from '@/lib/format'
 import { EXPORT_PIXEL_RATIO, provideReportMode } from '@/lib/report-mode'
 import { getWidget } from '../registry'
-import { effectiveLens, rangeLabel } from '../composables/lens'
+import { effectiveLens, viewWords } from '../composables/lens'
 import { readingOrder } from '../composables/layout'
 import { typeSpec } from '../registry/contract'
-import { LENS_FILTER_KEYS, LENS_FILTER_LABELS } from '../composables/useDashboardLens'
+import { cardTitle } from '../registry/words'
 import type { DashboardDefinition, DashboardLens, WidgetInstance } from '../types/definition'
-import type { WidgetSnapshotData } from '../types/widget'
 import WidgetErrorBoundary from './WidgetErrorBoundary.vue'
 
 const props = defineProps<{
@@ -41,6 +41,8 @@ const props = defineProps<{
   variant?: 'image' | 'print'
 }>()
 
+const { t } = useI18n()
+
 // Every chart below draws for a copy: every day it was given, no zoom, the canvas at the capture's ratio.
 provideReportMode({ pixelRatio: EXPORT_PIXEL_RATIO })
 
@@ -57,27 +59,11 @@ function lensOf(widget: WidgetInstance): DashboardLens {
   return spec ? effectiveLens(spec, props.definition.defaults, props.urlLens, widget.overrides ?? {}) : {}
 }
 
-const view = computed(() => ({ ...props.definition.defaults, ...props.urlLens }))
-
-const lensWords = computed(() => {
-  const v = view.value
-  const parts = [`Counted by ${v.countBy ?? 'bindings'}`, v.includeUnknownDevice === false ? 'unknown devices hidden' : 'unknown devices shown', rangeLabel(v.range)]
-  for (const key of LENS_FILTER_KEYS) if (v[key]) parts.push(`${LENS_FILTER_LABELS[key]}: ${v[key]}`)
-  return parts.join(' · ')
-})
+const view = computed(() => viewWords({ ...props.definition.defaults, ...props.urlLens }).join(' · '))
 
 /** What a card's data is as of, in the source's own terms: a day is written in the person's calendars, words as they are. */
 function asOf(text: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(text) ? plainDay(text) : text
-}
-
-const STATUS_WORDS: Record<WidgetSnapshotData['status'], string> = {
-  ok: '',
-  forbidden: 'Not included: you do not have the permission this widget needs.',
-  notReady: 'Not included: its source is not ready.',
-  error: 'Not included: the server could not prepare it.',
-  interactive: 'Not included: it runs only on request. Run it on the dashboard and export it from its own menu.',
-  noData: 'Nothing to show: a launcher has no data.',
 }
 
 /**
@@ -96,15 +82,17 @@ function height(widget: WidgetInstance) {
     :class="variant === 'print' ? 'w-[1024px] p-0' : 'w-[1200px] p-8'"
   >
     <header class="flex flex-col gap-1 border-b pb-3">
-      <h1 class="text-xl font-semibold tracking-tight">{{ name }}</h1>
+      <h1 class="text-xl font-semibold tracking-tight"><bdi>{{ name }}</bdi></h1>
       <p class="text-xs text-[var(--c-text-secondary)]">
-        Prepared <DateText :value="snapshot.preparedAt" as="datetime" /> by Quadrasense<template v-if="page && page.count > 1"> · page {{ page.index }} of {{ page.count }}</template>.
-        Each card says what its own data is as of: the sources are refreshed at different times.
+        <I18nT :keypath="page && page.count > 1 ? 'dashboard.report.preparedPage' : 'dashboard.report.prepared'" scope="global">
+          <template #when><DateText :value="snapshot.preparedAt" as="datetime" /></template>
+          <template #page>{{ formatFull(page?.index ?? 1) }}</template>
+          <template #pages>{{ formatFull(page?.count ?? 1) }}</template>
+        </I18nT>
+        {{ t('dashboard.report.asOfNote') }}
       </p>
-      <p class="text-xs text-[var(--c-text-secondary)]">{{ lensWords }}</p>
-      <p class="text-2xs text-[var(--c-text-muted)]">
-        A binding is one number + SIM + handset combination. Subscriber, SIM and handset counts are estimates (about 0.5%).
-      </p>
+      <p class="text-xs text-[var(--c-text-secondary)]">{{ view }}</p>
+      <p class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.report.binding') }}</p>
     </header>
 
     <div class="grid grid-cols-12 gap-4">
@@ -116,11 +104,11 @@ function height(widget: WidgetInstance) {
         :data-widget-id="widget.id"
       >
         <header class="border-b px-4 py-2">
-          <h2 class="text-sm font-semibold">{{ widget.title ?? getWidget(widget.type)?.name ?? widget.type }}</h2>
-          <p v-if="widget.subtitle" class="text-xs text-[var(--c-text-muted)]">{{ widget.subtitle }}</p>
+          <h2 class="text-sm font-semibold"><bdi>{{ cardTitle(widget) }}</bdi></h2>
+          <p v-if="widget.subtitle" class="text-xs text-[var(--c-text-muted)]"><bdi>{{ widget.subtitle }}</bdi></p>
           <p v-if="data!.asOf || data!.notes.length" class="mt-0.5 text-2xs text-[var(--c-text-muted)]">
-            <template v-if="data!.asOf">As of {{ asOf(data!.asOf) }}.</template>
-            {{ data!.notes.join(' ') }}
+            <template v-if="data!.asOf">{{ t('dashboard.report.asOf', { when: isolated(asOf(data!.asOf)) }) }}</template>
+            <template v-for="note in data!.notes" :key="note">{{ ' ' }}<bdi>{{ note }}</bdi></template>
           </p>
         </header>
         <!--
@@ -129,7 +117,10 @@ function height(widget: WidgetInstance) {
           that height when its content needs more (fitReport), and fills a row a taller neighbour stretched.
         -->
         <div class="flex-[1_0_auto] px-4 py-3" :style="{ height: height(widget) }" data-report-body>
-          <p v-if="data!.status !== 'ok'" class="text-sm text-[var(--c-text-secondary)]">{{ data!.reason ?? STATUS_WORDS[data!.status] }}</p>
+          <p v-if="data!.status !== 'ok'" class="text-sm text-[var(--c-text-secondary)]">
+            <bdi v-if="data!.reason">{{ data!.reason }}</bdi>
+            <template v-else>{{ t(`dashboard.report.status.${data!.status}`) }}</template>
+          </p>
           <WidgetErrorBoundary v-else-if="getWidget(widget.type)">
             <component
               :is="getWidget(widget.type)!.component"
@@ -162,7 +153,8 @@ function height(widget: WidgetInstance) {
   wraps instead. A chart is kept tall enough to read whatever its card's footnotes take, and its card
   grows instead (fitReport).
 */
-.report-view .truncate {
+.report-view .truncate,
+.report-view .truncate-name {
   overflow: visible;
   white-space: normal;
   text-overflow: clip;

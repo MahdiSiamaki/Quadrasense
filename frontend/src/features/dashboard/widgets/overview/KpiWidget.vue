@@ -5,6 +5,7 @@ import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import KpiCard from '@/design-system/KpiCard.vue'
 import ActionMenu from '@/features/dashboard/components/ActionMenu.vue'
 import { FRAME_ACTIONS } from '@/features/dashboard/components/frameActions'
+import { standardTitle } from '@/features/dashboard/registry/words'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
@@ -62,7 +63,7 @@ const actions = inject(FRAME_ACTIONS, null)
       <KpiCard
         class="h-full transition-opacity duration-150"
         :class="updating ? 'opacity-70' : ''"
-        :label="instance.title ?? spec.label"
+        :label="instance.title ? standardTitle(instance.title) : spec.label"
         :value="value"
         :identifier="spec.identifier"
         :qualifier="qualifier"
@@ -73,7 +74,7 @@ const actions = inject(FRAME_ACTIONS, null)
         :precision="spec.percent ? precision : undefined"
       >
         <template v-if="actions" #actions>
-          <ActionMenu :label="actions.label" :items="actions.items" class="-mt-1.5 -mr-2" @select="actions.select" />
+          <ActionMenu :label="actions.label" :items="actions.items" class="-mt-1.5 -me-2" @select="actions.select" />
         </template>
       </KpiCard>
     </AsyncBoundary>

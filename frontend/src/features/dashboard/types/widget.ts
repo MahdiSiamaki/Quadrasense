@@ -11,6 +11,7 @@
  */
 import type { Component, InjectionKey, Ref } from 'vue'
 import type { WidgetGroupId, WidgetTypeSpec } from '../registry/contract'
+import type { Problem } from '../registry/words'
 import type { DashboardLens, WidgetConfig, WidgetInstance } from './definition'
 
 /** Icons the catalogue and card headers may use; drawn by `components/WidgetIcon.vue`. */
@@ -39,6 +40,7 @@ export type WidgetIconName =
 export interface WidgetPreset<C extends WidgetConfig = WidgetConfig> {
   /** Unique within its type. */
   key: string
+  /** In English, as a dashboard stores it: one of the standard titles (`registry/words.ts`). */
   name: string
   description: string
   /** The catalogue group, when it differs from the type's ("Unknown device" is a KPI shown under Data Quality). */
@@ -46,14 +48,13 @@ export interface WidgetPreset<C extends WidgetConfig = WidgetConfig> {
   tags?: string[]
   aliases?: string[]
   config: Partial<C>
-  /** A title for the new instance; the preset's name when omitted. */
+  /** A title for the new instance, stored as `name` is; the preset's name when omitted. */
   title?: string
 }
 
-/** A field-level problem, for forms and the save refusal. */
-export interface FieldError {
+/** A field-level problem, for forms and the save refusal; `problemWords` writes it. */
+export interface FieldError extends Problem {
   field: string
-  message: string
 }
 
 /** Where a field sits in the configure form. Advanced appears only when a type has such fields. */
@@ -75,10 +76,9 @@ export interface FieldPresentation<C extends WidgetConfig = WidgetConfig> {
   visual?: boolean
 }
 
-/** What the catalogue and the configure step say about a type. */
+/** What the catalogue and the configure step say about a type. Its name is in the messages, by its type. */
 export interface WidgetDefinition<C extends WidgetConfig = WidgetConfig> {
   type: string
-  name: string
   description: string
   /** Search terms beyond name and description: "SIM swap" finds the SIM-change widgets. */
   tags: string[]
@@ -128,6 +128,8 @@ export interface WidgetDefinition<C extends WidgetConfig = WidgetConfig> {
 
 /** A definition with its contract attached by the registry. */
 export interface ResolvedWidgetDefinition<C extends WidgetConfig = WidgetConfig> extends WidgetDefinition<C> {
+  /** What the type is called, in the reader's language. */
+  readonly name: string
   spec: WidgetTypeSpec
   group: WidgetGroupId
 }

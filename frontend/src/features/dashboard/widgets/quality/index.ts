@@ -20,7 +20,6 @@ const CHECK_OPTIONS = {
 export const definitions = [
   defineWidget<EnrichmentConfig>({
     type: 'quality.enrichment',
-    name: 'Enrichment breakdown',
     description: 'Every active row accounted for: enriched from GSMA, unknown device, malformed IMEI, unregistered TAC.',
     tags: ['enrichment', 'gsma', 'tac', 'coverage', 'malformed', 'unknown device', 'quality'],
     aliases: ['TAC coverage breakdown', 'enrichment', 'unregistered TAC'],
@@ -38,7 +37,6 @@ export const definitions = [
 
   defineWidget<FeedTrendConfig>({
     type: 'quality.feedTrend',
-    name: 'Feed quality trend',
     description: 'The daily feed-quality checks over time, as rates against the flagging line or as row counts.',
     tags: ['feed quality', 'trend', 'shifted imei', 'multi-number sim', 'malformed', 'daily', 'checks'],
     aliases: ['feed checks', 'data quality over time', 'file quality'],
@@ -64,7 +62,6 @@ export const definitions = [
 
   defineWidget<FlaggedDaysConfig>({
     type: 'quality.flaggedDays',
-    name: 'Days to be careful with',
     description: 'Days whose file looked unlike the ordinary days, and days the source never delivered, newest first.',
     tags: ['flagged', 'missing', 'days', 'gaps', 'feed defects', 'calendar'],
     aliases: ['flagged days', 'missing days', 'bad days'],
@@ -83,7 +80,6 @@ export const definitions = [
 
   defineWidget<SignalsConfig>({
     type: 'quality.signals',
-    name: 'Data-quality categories',
     description: 'Identifier faults, sequences the history contradicts, and how long the feed held a binding.',
     tags: ['quality', 'signals', 'identifiers', 'sequences', 'lifetimes', 'categories'],
     aliases: ['data quality', 'identifier faults', 'binding periods'],

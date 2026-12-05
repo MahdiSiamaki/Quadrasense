@@ -11,6 +11,8 @@ const TRANSLATED = [
   '/src/App.vue',
   '/src/design-system/',
   '/src/features/auth/',
+  '/src/features/dashboard/DashboardPage.vue',
+  '/src/features/dashboard/components/',
   '/src/features/imports/UploadIndicator.vue',
   '/src/features/settings/AppearancePreview.vue',
   '/src/features/settings/AppearanceSettings.vue',

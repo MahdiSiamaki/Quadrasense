@@ -13,9 +13,11 @@
  * and previews are active at once.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useAuth } from '@/features/auth/useAuth'
 import { getWidget } from '../registry'
 import { requiredPermissions, typeSpec } from '../registry/contract'
+import { cardTitle, listed } from '../registry/words'
 import { effectiveLens, rangeLabel, supportsRange } from '../composables/lens'
 import type { DashboardLens, WidgetInstance } from '../types/definition'
 import type { WidgetMode, WidgetSnapshotData } from '../types/widget'
@@ -46,6 +48,7 @@ const props = withDefaults(
 const emit = defineEmits<{ action: [key: string] }>()
 
 const { can } = useAuth()
+const { t, te } = useI18n()
 
 const definition = computed(() => getWidget(props.widget.type))
 const spec = computed(() => typeSpec(props.widget.type))
@@ -54,10 +57,10 @@ const missing = computed(() => requiredPermissions(props.widget.type, props.widg
 
 /** Why the widget cannot be drawn, or null when it can. */
 const blocked = computed<string | null>(() => {
-  if (!definition.value || !spec.value) return 'This widget type is not available in this version of Quadrasense.'
-  if (props.widget.configVersion > spec.value.configVersion) return 'These settings were saved by a newer version of Quadrasense.'
-  if (props.widget.configVersion < spec.value.configVersion) return 'These settings are from an older version and could not be upgraded.'
-  if (missing.value.length) return `Needs ${missing.value.join(', ')} - ask an administrator if you should have it.`
+  if (!definition.value || !spec.value) return t('dashboard.card.unknownType')
+  if (props.widget.configVersion > spec.value.configVersion) return t('dashboard.card.newer')
+  if (props.widget.configVersion < spec.value.configVersion) return t('dashboard.card.older')
+  if (missing.value.length) return t('dashboard.card.needs', { permissions: listed(missing.value) })
   return null
 })
 
@@ -77,53 +80,59 @@ const badges = computed<FrameBadge[]>(() => {
     (['vendor', 'deviceType', 'operatingSystem', 'tac'] as const).some((k) => v[k] && !s.filters.includes(k)) ||
     (v.includeUnknownDevice === false && !s.filters.includes('includeUnknownDevice'))
   if (ignoresFilters) {
-    list.push({ label: 'Network-wide', description: "The dashboard's filters do not apply to this widget: its source has no breakdown to filter." })
+    list.push({ label: t('dashboard.card.networkWide'), description: t('dashboard.card.networkWideNote') })
   }
   if (v.range && v.range !== 'all' && !supportsRange(s)) {
-    list.push(
-      s.time === 'fixedWindow'
-        ? { label: 'Fixed rule window', description: `Each rule counts over its own window; the dashboard's range (${rangeLabel(v.range)}) does not apply.` }
-        : { label: 'Current population', description: `A figure for the latest refreshed delivery; the dashboard's range (${rangeLabel(v.range)}) does not apply.` },
-    )
+    const words = s.time === 'fixedWindow' ? 'dashboard.card.fixedWindow' : 'dashboard.card.currentPopulation'
+    list.push({ label: t(words), description: t(`${words}Note`, { range: rangeLabel(v.range) }) })
   }
   const overridden = Object.keys(props.widget.overrides ?? {})
   if (overridden.length) {
-    list.push({ label: 'Own view', description: `This widget sets its own ${overridden.join(', ')}, which wins over the dashboard's.`, tone: 'accent' })
+    list.push({
+      label: t('dashboard.card.ownView'),
+      description: t('dashboard.card.ownViewNote', { settings: listed(overridden.map(settingName)) }),
+      tone: 'accent',
+    })
   }
   return list
 })
 
-const title = computed(() => props.widget.title ?? definition.value?.name ?? props.widget.type)
+const title = computed(() => cardTitle(props.widget))
+
+/** A view setting by name; one this build does not know, by its code. */
+function settingName(key: string): string {
+  const message = `dashboard.card.settings.${key}`
+  return te(message) ? t(message) : key
+}
 
 const menu = computed<ActionMenuItem[]>(() => {
   if (props.mode === 'edit') {
     const items: ActionMenuItem[] = []
-    if (!blocked.value || definition.value) items.push({ key: 'configure', label: 'Configure…', disabled: !!blocked.value })
+    if (!blocked.value || definition.value) items.push({ key: 'configure', label: t('dashboard.card.configure'), disabled: !!blocked.value })
     items.push({
       key: 'duplicate',
-      label: 'Duplicate',
+      label: t('actions.duplicate'),
       disabled: !!blocked.value || props.full,
-      hint: props.full ? 'This dashboard holds as many widgets as it may' : undefined,
+      hint: props.full ? t('dashboard.card.full') : undefined,
     })
-    items.push({ key: 'move:up', label: 'Move up', disabled: !props.canMoveUp, separated: true })
-    items.push({ key: 'move:down', label: 'Move down', disabled: !props.canMoveDown })
-    items.push({ key: 'move:start', label: 'Move to the start', disabled: !props.canMoveUp })
-    items.push({ key: 'move:end', label: 'Move to the end', disabled: !props.canMoveDown })
-    const sizeHint = props.wide ? undefined : 'On a wide screen'
-    items.push({ key: 'size:small', label: 'Size: small', disabled: !props.wide, hint: sizeHint, separated: true })
-    items.push({ key: 'size:medium', label: 'Size: medium', disabled: !props.wide })
-    items.push({ key: 'size:large', label: 'Size: large', disabled: !props.wide })
-    items.push({ key: 'size:full', label: 'Size: full width', disabled: !props.wide })
-    items.push({ key: 'remove', label: 'Remove', danger: true, separated: true })
+    items.push({ key: 'move:up', label: t('dashboard.card.moveUp'), disabled: !props.canMoveUp, separated: true })
+    items.push({ key: 'move:down', label: t('dashboard.card.moveDown'), disabled: !props.canMoveDown })
+    items.push({ key: 'move:start', label: t('dashboard.card.moveStart'), disabled: !props.canMoveUp })
+    items.push({ key: 'move:end', label: t('dashboard.card.moveEnd'), disabled: !props.canMoveDown })
+    const sizeHint = props.wide ? undefined : t('dashboard.card.wideOnly')
+    items.push({ key: 'size:small', label: t('dashboard.card.sizeSmall'), disabled: !props.wide, hint: sizeHint, separated: true })
+    items.push({ key: 'size:medium', label: t('dashboard.card.sizeMedium'), disabled: !props.wide })
+    items.push({ key: 'size:large', label: t('dashboard.card.sizeLarge'), disabled: !props.wide })
+    items.push({ key: 'size:full', label: t('dashboard.card.sizeFull'), disabled: !props.wide })
+    items.push({ key: 'remove', label: t('actions.remove'), danger: true, separated: true })
     return items
   }
   if (props.mode === 'view' && !blocked.value && definition.value) {
     const items: ActionMenuItem[] = []
     const exportsOk = can('data.export')
-    if (definition.value.exports.csv)
-      items.push({ key: 'export:csv', label: 'Download CSV', disabled: !exportsOk, hint: exportsOk ? undefined : 'Needs data.export' })
-    if (definition.value.exports.image)
-      items.push({ key: 'export:png', label: 'Save as image (PNG)', disabled: !exportsOk, hint: exportsOk ? undefined : 'Needs data.export' })
+    const hint = exportsOk ? undefined : t('dashboard.page.needs', { permissions: listed(['data.export']) })
+    if (definition.value.exports.csv) items.push({ key: 'export:csv', label: t('dashboard.card.downloadCsv'), disabled: !exportsOk, hint })
+    if (definition.value.exports.image) items.push({ key: 'export:png', label: t('dashboard.card.saveImage'), disabled: !exportsOk, hint })
     return items
   }
   return []
@@ -169,8 +178,8 @@ onBeforeUnmount(() => observer?.disconnect())
     >
       <div v-if="blocked" class="flex h-full flex-col justify-center gap-1 text-sm" role="note">
         <p class="font-medium text-[var(--c-text-secondary)]">{{ blocked }}</p>
-        <p v-if="mode === 'edit'" class="text-xs text-[var(--c-text-muted)]">Remove it from the card's menu, or keep it for those who can see it.</p>
-        <p v-else class="text-xs text-[var(--c-text-muted)]">Nothing was requested for it.</p>
+        <p v-if="mode === 'edit'" class="text-xs text-[var(--c-text-muted)]">{{ t('dashboard.card.blockedEdit') }}</p>
+        <p v-else class="text-xs text-[var(--c-text-muted)]">{{ t('dashboard.card.blockedView') }}</p>
       </div>
       <WidgetErrorBoundary v-else>
         <component

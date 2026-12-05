@@ -13,6 +13,9 @@
  *  3. an image is split into pages by the heights the cards really have, not by an estimate.
  */
 
+import { i18n } from '@/i18n'
+import { formatFull } from '@/lib/format'
+
 const SCROLLS: ReadonlySet<string> = new Set(['auto', 'scroll'])
 
 /** How far, in CSS pixels, a body's content overflows it, counting every scroll box inside it. */
@@ -91,9 +94,10 @@ export function splitRows(rows: ReportRow[], header: number, gap: number, max: n
  * a widget the person may not use, or one whose source was not ready (the server's X-Export-* headers).
  */
 export function csvMessage(asked: number, included: number | null, requested: number | null): string {
-  if (asked === 1) return 'The CSV was downloaded.'
+  const t = i18n.global.t
+  if (asked === 1) return t('dashboard.exporting.csvOne')
   if (included !== null && requested !== null && included < requested) {
-    return `A ZIP with ${included} CSV ${included === 1 ? 'file' : 'files'} for ${requested} widgets was downloaded; about.txt says which were left out and why.`
+    return t('dashboard.exporting.csvSome', { n: formatFull(included), asked: formatFull(requested) }, included)
   }
-  return 'A ZIP with one CSV per widget was downloaded; about.txt says what each file is.'
+  return t('dashboard.exporting.csvAll')
 }

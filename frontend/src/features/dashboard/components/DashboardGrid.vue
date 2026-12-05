@@ -21,16 +21,22 @@
  *  - GridStack works in sub-rows of 10px, a quarter of the stored 40px row, so a card sized to its
  *    content wastes at most 10px rather than a whole row. Layouts are still stored in rows
  *    (`toStoredRows`); nothing outside this file sees a sub-row.
+ *  - The grid reads the way the page does: on a Persian page its first column is on the right. A
+ *    layout is stored once, counted from the start, so it is one dashboard read from either side.
  */
 import { computed, defineComponent, h, inject, markRaw, onBeforeUnmount, onMounted, provide, ref, watch, type InjectionKey, type VNode } from 'vue'
 import { GridStack as GridStackView, type GridStackOptions, type GridStackWidget } from 'gridstack/dist/vue'
 import type { GridItemHTMLElement, GridStack } from 'gridstack'
 import 'gridstack/dist/gridstack.css'
+import { useI18n } from 'vue-i18n'
+import { directionOf } from '@/i18n'
 import type { WidgetInstance } from '../types/definition'
 import { getWidget } from '../registry'
 import { CONTRACT, typeSpec } from '../registry/contract'
 import { FIT_CONTENT } from '../composables/fitContent'
 import { deriveLayout, rowHeights, toStoredRows, type Columns } from '../composables/layout'
+
+type Gesture = 'move' | 'resize'
 
 const props = defineProps<{
   widgets: WidgetInstance[]
@@ -40,7 +46,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   /** Every position at the end of one gesture. */
-  commit: [positions: { id: string; x: number; y: number; w: number; h: number }[], label: string]
+  commit: [positions: { id: string; x: number; y: number; w: number; h: number }[], gesture: Gesture]
   /** The column count in use, for the page to say why dragging is off on a narrow screen. */
   columns: [columns: Columns]
 }>()
@@ -99,6 +105,12 @@ const Host = markRaw(
 
 const components = { Host }
 
+const { locale } = useI18n()
+const rtl = computed(() => directionOf(locale.value) === 'rtl')
+
+/** A card is resized by its last corner: bottom right, or bottom left on a page read from the right. */
+const resizeHandles = () => (rtl.value ? 'sw' : 'se')
+
 const options: GridStackOptions = {
   column: 12,
   cellHeight: CELL_HEIGHT,
@@ -110,7 +122,8 @@ const options: GridStackOptions = {
   animate: false,
   handle: '.dashboard-drag-handle',
   alwaysShowResizeHandle: true,
-  resizable: { handles: 'se' },
+  rtl: rtl.value,
+  resizable: { handles: resizeHandles() },
 }
 
 let applying = false
@@ -219,14 +232,14 @@ function refit() {
 }
 
 /** After a drag or resize ends: every position, as one commit. */
-function endGesture(label: string) {
+function endGesture(gesture: Gesture) {
   // The engine settles pushed neighbours after the stop event; read it on the next task.
   setTimeout(() => {
     const g = grid()
     if (!g || applying || columns.value !== 12) return
     const places = g.engine.nodes.map((n) => ({ id: String(n.id), x: n.x ?? 0, y: n.y ?? 0, w: n.w ?? 1, h: n.h ?? 1 }))
     const sized = new Set(props.widgets.filter((w) => fitsContent(w.type)).map((w) => w.id))
-    emit('commit', toStoredRows(places, SUB_ROWS, sized), label)
+    emit('commit', toStoredRows(places, SUB_ROWS, sized), gesture)
   }, 0)
 }
 
@@ -240,6 +253,27 @@ watch(
   () => sync(),
 )
 watch(() => props.editable, () => sync())
+
+/*
+  The language changed, and the page turned over. The cards are not drawn again - a list that was run or a box half
+  filled in is theirs - so the grid turns where it stands. GridStack reads `rtl` when it places a card and when it makes
+  one draggable, and it writes one side only: the other side is cleared here, and drag and resize, which a static grid
+  has none of, are made anew when `sync` ends that.
+*/
+watch(rtl, (now) => {
+  const g = grid()
+  if (!g) return
+  g.setStatic(true)
+  g.opts.rtl = now
+  g.opts.resizable = { ...g.opts.resizable, handles: resizeHandles() }
+  g.el.classList.toggle('grid-stack-rtl', now)
+  for (const { style } of g.getGridItems()) {
+    const fromStart = now ? style.left : style.right
+    style.left = now ? '' : fromStart
+    style.right = now ? fromStart : ''
+  }
+  sync()
+})
 
 let observer: ResizeObserver | null = null
 
@@ -278,8 +312,8 @@ defineExpose({ sync, refit, columns })
       ref="view"
       :options="options"
       :components="components"
-      @dragstop="endGesture('Move widget')"
-      @resizestop="endGesture('Resize widget')"
+      @dragstop="endGesture('move')"
+      @resizestop="endGesture('resize')"
     />
   </div>
 </template>
@@ -297,16 +331,15 @@ defineExpose({ sync, refit, columns })
 }
 
 /* The library's resize glyph is a dark SVG; in edit mode a token-drawn corner is visible in both themes. */
-.dashboard-grid :deep(.grid-stack-item > .ui-resizable-se) {
+.dashboard-grid :deep(.grid-stack-item > :is(.ui-resizable-se, .ui-resizable-sw)) {
   background: none;
   width: 16px;
   height: 16px;
-  right: 6px;
+  inset-inline-end: 6px;
   bottom: 6px;
-  border-right: 2px solid var(--c-border-strong);
+  border-inline-end: 2px solid var(--c-border-strong);
   border-bottom: 2px solid var(--c-border-strong);
-  border-bottom-right-radius: 3px;
+  border-end-end-radius: 3px;
   transform: none;
-  cursor: se-resize;
 }
 </style>

@@ -14,7 +14,9 @@
  * opens, so no scrolling or clipping ancestor can cut it off - a dashboard card scrolls its own body,
  * and a twelve-item edit menu in a three-row KPI card was clipped inside it. It opens below the trigger,
  * above it when only the space above fits, and scrolls itself when neither does. A scroll outside it or
- * a resize closes it rather than leave it floating away from its trigger.
+ * a resize closes it rather than leave it floating away from its trigger. Which side its end is on is the
+ * trigger's own direction: a menu that ends with its trigger ends on the left of a Persian page. Near the
+ * window's edge it opens the other way, and keeps inside the window when it fits neither way.
  */
 import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 
@@ -36,10 +38,11 @@ const props = withDefaults(
     items: ActionMenuItem[]
     /** Visible text on the trigger; an ellipsis glyph when omitted. */
     text?: string
-    align?: 'left' | 'right'
+    /** The edge of the trigger it shares. */
+    align?: 'start' | 'end'
     size?: 'sm' | 'md'
   }>(),
-  { align: 'right', size: 'sm', text: undefined },
+  { align: 'end', size: 'sm', text: undefined },
 )
 
 const emit = defineEmits<{ select: [key: string] }>()
@@ -52,7 +55,7 @@ const panelId = useId()
 
 const GAP = 4
 const EDGE = 8
-const place = ref<{ style: Record<string, string>; above: boolean }>({ style: {}, above: false })
+const place = ref<{ style: Record<string, string>; above: boolean; right: boolean }>({ style: {}, above: false, right: true })
 
 /** Where the panel goes, from the trigger's place on screen and the panel's own height. */
 function position() {
@@ -66,9 +69,21 @@ function position() {
   const style: Record<string, string> = { maxHeight: `${room}px` }
   if (above) style.bottom = `${window.innerHeight - t.top + GAP}px`
   else style.top = `${t.bottom + GAP}px`
-  if (props.align === 'right') style.right = `${Math.max(EDGE, window.innerWidth - t.right)}px`
-  else style.left = `${Math.max(EDGE, t.left)}px`
-  place.value = { style, above }
+  const rtl = getComputedStyle(trigger.value!).direction === 'rtl'
+  // The page's width without its scrollbar, and the panel's own: it shares the trigger's edge it is asked to,
+  // unless it would cross the window there and fits the other way - the More menu at the start of a phone's
+  // second row of buttons opened 144px past the window's edge.
+  const page = document.documentElement.clientWidth
+  const width = panel.value?.offsetWidth ?? 0
+  const fitsRight = t.right - width >= EDGE
+  const fitsLeft = t.left + width <= page - EDGE
+  let right = (props.align === 'end') !== rtl
+  if (right && !fitsRight && fitsLeft) right = false
+  else if (!right && !fitsLeft && fitsRight) right = true
+  // Too wide for either way, it keeps to the window.
+  if (right) style.right = `${Math.max(EDGE, Math.min(page - t.right, page - width - EDGE))}px`
+  else style.left = `${Math.max(EDGE, Math.min(t.left, page - width - EDGE))}px`
+  place.value = { style, above, right }
 }
 
 watch(open, async (isOpen) => {
@@ -149,14 +164,14 @@ defineExpose({ close: () => (open.value = false) })
       :id="panelId"
       ref="panel"
       class="fixed z-30 min-w-48 overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border bg-[var(--c-surface)] py-1 shadow-[var(--shadow-md)] transition-[opacity,scale] duration-(--duration-popover) ease-out starting:opacity-0 motion-safe:starting:scale-[0.97]"
-      :class="place.above ? (align === 'right' ? 'origin-bottom-right' : 'origin-bottom-left') : align === 'right' ? 'origin-top-right' : 'origin-top-left'"
+      :class="place.above ? (place.right ? 'origin-bottom-right' : 'origin-bottom-left') : place.right ? 'origin-top-right' : 'origin-top-left'"
       :style="place.style"
     >
-      <template v-for="item in items" :key="item.key">
-        <div v-if="item.separated" class="my-1 border-t" role="separator" />
+      <template v-for="(item, index) in items" :key="item.key">
+        <div v-if="item.separated && index > 0" class="my-1 border-t" role="separator" />
         <button
           type="button"
-          class="flex w-full flex-col items-start gap-0.5 rounded-none px-3 py-1.5 text-left text-sm focus-visible:-outline-offset-2 enabled:hover:bg-[var(--c-surface-hover)] disabled:cursor-not-allowed"
+          class="flex w-full flex-col items-start gap-0.5 rounded-none px-3 py-1.5 text-start text-sm focus-visible:-outline-offset-2 enabled:hover:bg-[var(--c-surface-hover)] disabled:cursor-not-allowed"
           :class="[
             item.danger ? 'text-[var(--c-danger-text)]' : '',
             item.disabled ? 'text-[var(--c-text-muted)]' : '',

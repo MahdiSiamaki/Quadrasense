@@ -13,7 +13,7 @@
  * depended on it.
  */
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter, type RouteLocationNormalized } from 'vue-router'
 import { useQueryClient } from '@tanstack/vue-query'
 import { api, ApiError } from '@/api/client'
@@ -33,6 +33,7 @@ import { useDailyChanges } from '@/api/dashboard'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import Button from '@/design-system/Button.vue'
 import DateText from '@/design-system/DateText.vue'
+import { formatFull, isolated } from '@/lib/format'
 import DashboardGrid from './components/DashboardGrid.vue'
 import WidgetHost from './components/WidgetHost.vue'
 import LensBar from './components/LensBar.vue'
@@ -53,15 +54,24 @@ import { canMove, readingOrder, type Columns, type MoveTarget, type SizePreset }
 import { refreshDashboard } from './composables/refresh'
 import { migrateDefinition } from './registry/migrations'
 import { validateDefinition } from './registry/validate'
-import { DEFAULT_TEMPLATE_KEY, getTemplate, instantiateTemplate, templateReference, visibleTemplateDefinition } from './templates'
+import { cardTitle, changeWords, listed, problemWords } from './registry/words'
+import {
+  DEFAULT_TEMPLATE_KEY,
+  getTemplate,
+  instantiateTemplate,
+  templateDescription,
+  templateName,
+  templateReference,
+  visibleTemplateDefinition,
+} from './templates'
 import { cloneDefinition, type CountBy, type DashboardDefinition, type DashboardLens, type WidgetInstance } from './types/definition'
-import { DASHBOARD_CONTEXT, type WidgetMode } from './types/widget'
+import { DASHBOARD_CONTEXT, type FieldError, type WidgetMode } from './types/widget'
 
 const route = useRoute()
 const router = useRouter()
 const queryClient = useQueryClient()
 const { can } = useAuth()
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 const draft = useDashboardDraft()
 const { urlLens, setFilter, clearFilters, setCountBy, setIncludeUnknown, setRange } = useDashboardLens()
 
@@ -104,12 +114,20 @@ const definition = computed<DashboardDefinition | null>(() => (editing.value ? d
 const widgets = computed<WidgetInstance[]>(() => definition.value?.widgets ?? [])
 const mode = computed<WidgetMode>(() => (editing.value ? 'edit' : 'view'))
 
-const name = computed(() =>
-  editing.value ? draft.name : (detail.data.value?.name ?? template.value?.name ?? (target.value ? '' : 'Dashboard')),
-)
-const description = computed(() =>
-  editing.value ? draft.description : (detail.data.value?.description ?? template.value?.description ?? ''),
-)
+/** What it is called: its own name, or a template's in the reader's language. */
+const name = computed(() => {
+  if (editing.value) return draft.name
+  if (detail.data.value) return detail.data.value.name
+  if (template.value) return templateName(template.value)
+  return target.value ? '' : t('nav.dashboard')
+})
+/** What it is called whatever the reader's language: what the server is told, and what its files are named after. */
+const storedName = computed(() => template.value?.name ?? name.value)
+const description = computed(() => {
+  if (editing.value) return draft.description
+  if (detail.data.value) return detail.data.value.description
+  return template.value ? templateDescription(template.value) : ''
+})
 const access = computed(() => detail.data.value?.access ?? null)
 const notFound = computed(() => detail.isError.value && detail.error.value instanceof ApiError && detail.error.value.status === 404)
 
@@ -181,8 +199,8 @@ watch(
 const columns = ref<Columns>(12)
 const order = computed(() => readingOrder(widgets.value))
 
-function onCommit(positions: { id: string; x: number; y: number; w: number; h: number }[], label: string) {
-  if (editing.value) draft.commitLayout(positions, label)
+function onCommit(positions: { id: string; x: number; y: number; w: number; h: number }[], gesture: 'move' | 'resize') {
+  if (editing.value) draft.commitLayout(positions, gesture)
 }
 
 function onWidgetAction(widget: WidgetInstance, key: string) {
@@ -198,7 +216,7 @@ function onWidgetAction(widget: WidgetInstance, key: string) {
 // --------------------------------------------------------------------- edit
 
 const saveError = ref<unknown>(null)
-const validationErrors = ref<string[]>([])
+const validationErrors = ref<FieldError[]>([])
 const update = useUpdateDashboard()
 const create = useCreateDashboard()
 const conflict = ref<{ updatedBy: string | null; updatedAt: string | null } | null>(null)
@@ -227,7 +245,7 @@ async function save() {
   if (!editing.value || !d || !draft.definition || update.isPending.value) return
   saveError.value = null
   const problems = validateDefinition(draft.definition, { maxWidgets: maxWidgets.value })
-  validationErrors.value = problems.map((p) => `${p.field}: ${p.message}`)
+  validationErrors.value = problems
   if (problems.length) return
 
   try {
@@ -266,7 +284,7 @@ async function saveConflictAsCopy() {
   if (!draft.definition) return
   try {
     const created = await create.mutateAsync({
-      name: await freeName(`${draft.name} (my changes)`),
+      name: await freeName(t('dashboard.conflict.copyName', { name: draft.name })),
       description: draft.description,
       definition: draft.definition,
       sourceTemplate: detail.data.value?.sourceTemplate ?? null,
@@ -281,7 +299,7 @@ async function saveConflictAsCopy() {
 async function freeName(wanted: string) {
   const taken = new Set((list.data.value?.mine ?? []).map((d) => d.name.trim().toLowerCase()))
   let name = wanted.slice(0, 100)
-  for (let n = 2; taken.has(name.trim().toLowerCase()) && n < 100; n++) name = `${wanted.slice(0, 94)} (${n})`
+  for (let n = 2; taken.has(name.trim().toLowerCase()) && n < 100; n++) name = `${wanted.slice(0, 94)} (${formatFull(n)})`
   return name
 }
 
@@ -363,19 +381,35 @@ const templateCopy = computed(() => (template.value ? instantiateTemplate(templa
 const nameDialogProps = computed(() => {
   switch (nameDialog.value) {
     case 'new':
-      return { title: 'New dashboard', description: 'An empty dashboard of your own; only you can see it until you share it.', initialName: 'New dashboard', submit: 'Create', notes: [] as string[] }
-    case 'template':
       return {
-        title: `Use “${template.value?.name}”`,
-        description: 'A copy of the template, private to you, that you can change. The template itself stays as it is.',
-        initialName: template.value?.name ?? '',
-        submit: 'Create my copy',
-        notes: (templateCopy.value?.omitted ?? []).map((o) => `Left out: ${o.title} - needs ${o.missing.join(', ')}.`),
+        title: t('dashboard.naming.new'),
+        description: t('dashboard.naming.newNote'),
+        initialName: t('dashboard.naming.new'),
+        submit: t('actions.create'),
+        notes: [] as string[],
       }
+    case 'template': {
+      const shown = template.value ? templateName(template.value) : ''
+      return {
+        title: t('dashboard.naming.use', { name: shown }),
+        description: t('dashboard.naming.useNote'),
+        initialName: shown,
+        submit: t('dashboard.naming.useSubmit'),
+        notes: (templateCopy.value?.omitted ?? []).map((o) =>
+          t('dashboard.naming.leftOut', { title: isolated(cardTitle(o.widget)), permissions: listed(o.missing) }),
+        ),
+      }
+    }
     case 'duplicate':
-      return { title: 'Duplicate dashboard', description: 'A private copy with the same description; who it is shared with is not copied.', initialName: `Copy of ${name.value}`, submit: 'Duplicate', notes: [] }
+      return {
+        title: t('dashboard.naming.duplicate'),
+        description: t('dashboard.naming.duplicateNote'),
+        initialName: t('dashboard.naming.duplicateName', { name: name.value }),
+        submit: t('actions.duplicate'),
+        notes: [],
+      }
     case 'rename':
-      return { title: 'Rename dashboard', description: undefined, initialName: name.value, submit: 'Rename', notes: [] }
+      return { title: t('dashboard.naming.rename'), description: undefined, initialName: name.value, submit: t('actions.rename'), notes: [] }
     default:
       return { title: '', description: undefined, initialName: '', submit: '', notes: [] }
   }
@@ -421,7 +455,8 @@ async function onName(value: { name: string; description: string }) {
       }
     }
   } catch (error) {
-    nameError.value = conflictOf(error) ? new Error('Somebody changed this dashboard; reload it and try again.') : error
+    // A conflict is put into words by the dialog, in the reader's language.
+    nameError.value = error
   }
 }
 
@@ -483,7 +518,7 @@ function openConfigure(widget: WidgetInstance) {
 }
 function onWizard(result: WizardResult) {
   if (result.id) {
-    draft.updateWidget(result.id, { config: result.config, title: result.title, subtitle: result.subtitle, overrides: result.overrides }, 'Configure widget')
+    draft.updateWidget(result.id, { config: result.config, title: result.title, subtitle: result.subtitle, overrides: result.overrides }, 'configure')
   } else {
     draft.addWidget(result.type, result.config, result.title, result.overrides, result.subtitle)
   }
@@ -506,28 +541,35 @@ function onSettings(value: { description: string; refreshMinutes: 0 | 5 | 15 | 3
 
 const moreItems = computed<ActionMenuItem[]>(() => {
   const items: ActionMenuItem[] = []
-  if (canCreate.value) items.push({ key: 'new', label: 'New dashboard…' })
-  if (canCreate.value && (access.value?.canDuplicate || template.value)) items.push({ key: 'duplicate', label: template.value ? 'Make my own copy…' : 'Duplicate…' })
-  if (canCreate.value) items.push({ key: 'import', label: 'Import from a file…' })
-  if (access.value?.canEdit) items.push({ key: 'rename', label: 'Rename…', separated: true })
-  items.push({ key: 'default', label: isDefault.value ? 'Stop opening this at /' : 'Open this at /', separated: !access.value?.canEdit })
-  if (detail.data.value) items.push({ key: 'config', label: 'Download its structure (JSON)' })
-  if (access.value?.canDelete) items.push({ key: 'delete', label: 'Delete…', danger: true, separated: true })
+  if (canCreate.value) items.push({ key: 'new', label: t('dashboard.menu.new') })
+  if (canCreate.value && (access.value?.canDuplicate || template.value)) {
+    items.push({ key: 'duplicate', label: template.value ? t('dashboard.menu.ownCopy') : t('dashboard.menu.duplicate') })
+  }
+  if (canCreate.value) items.push({ key: 'import', label: t('dashboard.menu.import') })
+  if (access.value?.canEdit) items.push({ key: 'rename', label: t('dashboard.menu.rename'), separated: true })
+  items.push({
+    key: 'default',
+    label: isDefault.value ? t('dashboard.menu.stopOpeningAtHome') : t('dashboard.menu.openAtHome'),
+    separated: !access.value?.canEdit,
+  })
+  if (detail.data.value) items.push({ key: 'config', label: t('dashboard.menu.structure') })
+  if (access.value?.canDelete) items.push({ key: 'delete', label: t('dashboard.menu.delete'), danger: true, separated: true })
   return items
 })
 
 const exportItems = computed<ActionMenuItem[]>(() => {
   const exportsOk = can(Permission.DataExport)
-  const hint = exportsOk ? undefined : 'Needs data.export'
+  const hint = exportsOk ? undefined : t('dashboard.page.needs', { permissions: listed([Permission.DataExport]) })
   return [
-    { key: 'png', label: 'Image (PNG)', disabled: !exportsOk, hint },
-    { key: 'print', label: 'Print / Save as PDF', disabled: !exportsOk, hint },
-    { key: 'csv', label: 'Data as CSV', disabled: !exportsOk, hint },
+    { key: 'png', label: t('dashboard.menu.png'), disabled: !exportsOk, hint },
+    { key: 'print', label: t('dashboard.menu.print'), disabled: !exportsOk, hint },
+    { key: 'csv', label: t('dashboard.menu.csv'), disabled: !exportsOk, hint },
   ]
 })
 
 const importInput = ref<HTMLInputElement | null>(null)
-const importError = ref<string | null>(null)
+/** What went wrong with an import, put into words where it is drawn. */
+const importError = ref<(() => string) | null>(null)
 const importing = ref(false)
 
 async function onImportFile(event: Event) {
@@ -536,7 +578,7 @@ async function onImportFile(event: Event) {
   if (!file) return
   importError.value = null
   if (file.size > 512 * 1024) {
-    importError.value = 'That file is larger than a dashboard can be.'
+    importError.value = () => t('dashboard.page.importTooLarge')
     return
   }
   importing.value = true
@@ -550,7 +592,7 @@ async function onImportFile(event: Event) {
     void queryClient.invalidateQueries({ queryKey: ['dashboards', 'list'] })
     await router.push({ name: 'dashboard-view', params: { id: created.id } })
   } catch (error) {
-    importError.value = error instanceof SyntaxError ? 'That file is not a dashboard file (it is not JSON).' : problemText(error)
+    importError.value = error instanceof SyntaxError ? () => t('dashboard.page.importNotJson') : () => problemText(error) ?? ''
   } finally {
     importing.value = false
   }
@@ -563,7 +605,8 @@ async function downloadConfig() {
   const url = URL.createObjectURL(blob)
   const link = window.document.createElement('a')
   link.href = url
-  link.download = `${detail.data.value.name.replace(/[^\w.-]+/g, '-').toLowerCase()}.dashboard.json`
+  // Letters of any script stay in the file's name, with the joiner Persian words are written with.
+  link.download = `${detail.data.value.name.replace(/[^\p{L}\p{N}_.\u200c-]+/gu, '-').toLowerCase()}.dashboard.json`
   window.document.body.appendChild(link)
   link.click()
   link.remove()
@@ -584,16 +627,41 @@ function onMore(key: string) {
 }
 
 const ownership = computed(() => {
-  if (template.value) return { label: 'Template', description: 'Read-only. Make your own copy to change it.' }
+  if (template.value) return { label: t('dashboard.ownership.template'), description: t('dashboard.ownership.templateNote') }
   const d = detail.data.value
   if (!d) return null
-  if (d.access.level === 'owner') return d.grantCount > 0 ? { label: 'Shared', description: `Yours, shared ${d.grantCount} ${d.grantCount === 1 ? 'time' : 'times'}.` } : { label: 'Private', description: 'Only you can see it.' }
-  if (d.access.level === 'manager') return { label: `By ${d.owner.displayName}`, description: 'Opened as an administrator.' }
-  return { label: `Shared by ${d.owner.displayName}`, description: d.access.level === 'editor' ? 'You can change it.' : 'You can view it.' }
+  if (d.access.level === 'owner') {
+    return d.grantCount > 0
+      ? { label: t('dashboard.ownership.shared'), description: t('dashboard.ownership.sharedNote', { n: formatFull(d.grantCount) }, d.grantCount) }
+      : { label: t('dashboard.ownership.private'), description: t('dashboard.ownership.privateNote') }
+  }
+  if (d.access.level === 'manager') {
+    return { label: t('dashboard.ownership.by', { owner: d.owner.displayName }), description: t('dashboard.ownership.byNote') }
+  }
+  return {
+    label: t('dashboard.ownership.sharedBy', { owner: d.owner.displayName }),
+    description: d.access.level === 'editor' ? t('dashboard.ownership.canChange') : t('dashboard.ownership.canView'),
+  }
 })
 
 const omitted = computed(() => templateView.value?.omitted ?? [])
-const problems = computed(() => migrated.value?.problems ?? [])
+/** The template's cards this person may not use, each with what it needs. */
+const omittedWords = computed(() =>
+  t(
+    'dashboard.page.leftOut',
+    {
+      n: formatFull(omitted.value.length),
+      widgets: omitted.value
+        .map((o) => t('dashboard.page.leftOutWidget', { title: isolated(cardTitle(o.widget)), permissions: listed(o.missing) }))
+        .join(t('lists.longSeparator')),
+    },
+    omitted.value.length,
+  ),
+)
+const problems = computed(() => (migrated.value?.problems ?? []).map((problem) => problemWords(problem)))
+
+/** The three identifiers a binding is made of, named alike in every language. */
+const IDENTIFIERS = ['MSISDN', 'IMSI', 'IMEI'] as const
 </script>
 
 <template>
@@ -607,7 +675,7 @@ const problems = computed(() => migrated.value?.problems ?? [])
             :others="others"
             :current-id="dashboardId"
             :current-template="template?.key ?? null"
-            :label="name || 'Dashboard'"
+            :label="name || t('nav.dashboard')"
             :can-manage="can(Permission.DashboardManage)"
             @open-dashboard="(id) => router.push({ name: 'dashboard-view', params: { id }, query: route.query })"
             @open-template="(key) => router.push({ name: 'dashboard-template', params: { key }, query: route.query })"
@@ -618,78 +686,96 @@ const problems = computed(() => migrated.value?.problems ?? [])
             class="rounded-full border px-2 py-0.5 text-2xs font-medium text-[var(--c-text-secondary)]"
             :title="ownership.description"
           >{{ ownership.label }}<span class="sr-only">: {{ ownership.description }}</span></span>
-          <span v-if="editing" class="rounded-full bg-[var(--c-accent-subtle)] px-2 py-0.5 text-2xs font-semibold text-[var(--c-accent)]">Editing</span>
+          <span v-if="editing" class="rounded-full bg-[var(--c-accent-subtle)] px-2 py-0.5 text-2xs font-semibold text-[var(--c-accent)]">{{ t('dashboard.page.editing') }}</span>
           <button
             v-if="detail.data.value && !editing"
             type="button"
             class="grid size-7 place-items-center rounded-[var(--radius-md)] text-base hover:bg-[var(--c-surface-hover)]"
             :class="detail.data.value.isFavorite ? 'text-[var(--c-warning-text)]' : 'text-[var(--c-text-muted)]'"
             :aria-pressed="detail.data.value.isFavorite"
-            :title="detail.data.value.isFavorite ? 'Remove from favourites' : 'Add to favourites'"
+            :title="detail.data.value.isFavorite ? t('dashboard.page.removeFavourite') : t('dashboard.page.addFavourite')"
             @click="toggleFavorite"
           >
             <span aria-hidden="true">{{ detail.data.value.isFavorite ? '★' : '☆' }}</span>
-            <span class="sr-only">Favourite</span>
+            <span class="sr-only">{{ t('dashboard.page.favourite') }}</span>
           </button>
         </div>
-        <p v-if="description" class="mt-0.5 text-sm text-[var(--c-text-secondary)]">{{ description }}</p>
-        <p class="mt-1 text-2xs text-[var(--c-text-muted)]">
-          A <strong>binding</strong> is one number + SIM + handset combination
-          (<code class="font-mono">MSISDN</code> + <code class="font-mono">IMSI</code> + <code class="font-mono">IMEI</code>). One subscriber can hold several.
-          <template v-if="dataThrough"> Data through <DateText :value="dataThrough" />.</template>
-          Refreshed <DateText :value="refreshedAt.toISOString()" as="time" />.
-        </p>
+        <p v-if="description" class="mt-0.5 text-sm text-[var(--c-text-secondary)]"><bdi>{{ description }}</bdi></p>
+        <!-- One line of markup on purpose: each space between the sentences is written out, none left to the layout. -->
+        <p class="mt-1 text-2xs text-[var(--c-text-muted)]"><I18nT keypath="dashboard.page.binding" scope="global"><template #binding><strong>{{ t('dashboard.page.bindingTerm') }}</strong></template><template #identifiers><bdi dir="ltr" class="whitespace-nowrap"><template v-for="(code, i) in IDENTIFIERS" :key="code">{{ i ? ' + ' : '' }}<code class="font-mono">{{ code }}</code></template></bdi></template></I18nT><template v-if="dataThrough">{{ ' ' }}<I18nT keypath="dashboard.page.dataThrough" scope="global"><template #date><DateText :value="dataThrough" /></template></I18nT></template>{{ ' ' }}<I18nT keypath="dashboard.page.refreshed" scope="global"><template #time><DateText :value="refreshedAt.toISOString()" as="time" /></template></I18nT></p>
       </div>
 
       <!-- View mode -->
       <div v-if="!editing" class="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="ghost" title="Fetch the aggregates again" @click="refresh">Refresh</Button>
-        <Button v-if="canEdit" size="sm" @click="startEditing">Edit</Button>
-        <Button v-else-if="template && canCreate" size="sm" @click="nameDialog = 'template'">Make my own copy</Button>
-        <Button v-if="access?.canShare" size="sm" @click="sharing = true">Share</Button>
-        <ActionMenu label="Export" text="Export" size="md" :items="exportItems" @select="(k) => openExport(k as ExportKind)" />
-        <Button size="sm" variant="ghost" :title="fullscreen ? 'Leave full screen (Esc)' : 'Present full screen'" @click="toggleFullscreen">
-          {{ fullscreen ? 'Exit full screen' : 'Full screen' }}
+        <Button size="sm" variant="ghost" :title="t('dashboard.page.refreshTitle')" @click="refresh">{{ t('dashboard.page.refresh') }}</Button>
+        <Button v-if="canEdit" size="sm" @click="startEditing">{{ t('actions.edit') }}</Button>
+        <Button v-else-if="template && canCreate" size="sm" @click="nameDialog = 'template'">{{ t('dashboard.page.makeCopy') }}</Button>
+        <Button v-if="access?.canShare" size="sm" @click="sharing = true">{{ t('actions.share') }}</Button>
+        <ActionMenu
+          :label="t('dashboard.page.export')"
+          :text="t('dashboard.page.export')"
+          size="md"
+          :items="exportItems"
+          @select="(k) => openExport(k as ExportKind)"
+        />
+        <Button
+          size="sm"
+          variant="ghost"
+          :title="fullscreen ? t('dashboard.page.exitFullScreenTitle') : t('dashboard.page.fullScreenTitle')"
+          @click="toggleFullscreen"
+        >
+          {{ fullscreen ? t('dashboard.page.exitFullScreen') : t('dashboard.page.fullScreen') }}
         </Button>
-        <ActionMenu label="More dashboard actions" :items="moreItems" @select="onMore" />
+        <ActionMenu :label="t('dashboard.page.more')" :items="moreItems" @select="onMore" />
       </div>
 
       <!-- Edit mode -->
       <div v-else class="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="primary" @click="openAdd">Add widget</Button>
-        <Button size="sm" variant="ghost" :disabled="!draft.canUndo" :title="draft.undoLabel ? `Undo ${draft.undoLabel} (Ctrl+Z)` : 'Nothing to undo'" @click="draft.undo()">Undo</Button>
-        <Button size="sm" variant="ghost" :disabled="!draft.canRedo" :title="draft.redoLabel ? `Redo ${draft.redoLabel} (Ctrl+Y)` : 'Nothing to redo'" @click="draft.redo()">Redo</Button>
-        <Button size="sm" variant="ghost" @click="nameDialog = 'rename'">Rename</Button>
-        <Button size="sm" variant="ghost" @click="settings = true">Settings</Button>
-        <Button size="sm" variant="ghost" :disabled="update.isPending.value" @click="cancelEditing">Cancel</Button>
-        <Button size="sm" variant="primary" :pending="update.isPending.value" :disabled="!draft.isDirty" @click="save">Save</Button>
+        <Button size="sm" variant="primary" @click="openAdd">{{ t('dashboard.page.addWidget') }}</Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          :disabled="!draft.canUndo"
+          :title="draft.undoChange ? t('dashboard.page.undoTitle', { change: changeWords(draft.undoChange) }) : t('dashboard.page.nothingToUndo')"
+          @click="draft.undo()"
+        >
+          {{ t('dashboard.page.undo') }}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          :disabled="!draft.canRedo"
+          :title="draft.redoChange ? t('dashboard.page.redoTitle', { change: changeWords(draft.redoChange) }) : t('dashboard.page.nothingToRedo')"
+          @click="draft.redo()"
+        >
+          {{ t('dashboard.page.redo') }}
+        </Button>
+        <Button size="sm" variant="ghost" @click="nameDialog = 'rename'">{{ t('actions.rename') }}</Button>
+        <Button size="sm" variant="ghost" @click="settings = true">{{ t('dashboard.page.settings') }}</Button>
+        <Button size="sm" variant="ghost" :disabled="update.isPending.value" @click="cancelEditing">{{ t('actions.cancel') }}</Button>
+        <Button size="sm" variant="primary" :pending="update.isPending.value" :disabled="!draft.isDirty" @click="save">{{ t('actions.save') }}</Button>
       </div>
     </header>
 
     <input ref="importInput" type="file" accept="application/json,.json" class="hidden" @change="onImportFile" />
 
-    <p v-if="importing" class="text-xs text-[var(--c-text-muted)]" aria-live="polite">Importing…</p>
-    <p v-if="importError" class="text-xs text-[var(--c-danger-text)]" role="alert">{{ importError }}</p>
+    <p v-if="importing" class="text-xs text-[var(--c-text-muted)]" aria-live="polite">{{ t('dashboard.page.importing') }}</p>
+    <p v-if="importError" class="text-xs text-[var(--c-danger-text)]" role="alert"><bdi>{{ importError() }}</bdi></p>
 
     <div v-if="editing && (saveError || validationErrors.length)" class="rounded-[var(--radius-md)] border border-[var(--c-danger)] px-3 py-2 text-xs" role="alert">
-      <p class="font-medium text-[var(--c-danger-text)]">Not saved. Your changes are still here.</p>
-      <p v-if="saveError">{{ problemText(saveError) }}</p>
-      <ul v-if="validationErrors.length" class="mt-1 list-disc pl-4">
-        <li v-for="e in validationErrors.slice(0, 8)" :key="e">{{ e }}</li>
+      <p class="font-medium text-[var(--c-danger-text)]">{{ t('dashboard.page.notSaved') }}</p>
+      <p v-if="saveError"><bdi>{{ problemText(saveError) }}</bdi></p>
+      <ul v-if="validationErrors.length" class="mt-1 list-disc ps-4">
+        <li v-for="(e, i) in validationErrors.slice(0, 8)" :key="i"><bdi dir="ltr">{{ e.field }}</bdi>: {{ problemWords(e) }}</li>
       </ul>
     </div>
 
     <p v-if="editing && columns !== 12" class="text-xs text-[var(--c-text-muted)]">
-      Dragging and resizing need a wide screen. Each card's menu moves and resizes it here.
+      {{ t('dashboard.page.needsWideScreen') }}
     </p>
 
-    <p v-if="omitted.length" class="text-xs text-[var(--c-text-muted)]">
-      {{ omitted.length }} {{ omitted.length === 1 ? 'widget of this template is' : 'widgets of this template are' }} left out:
-      {{ omitted.map((o) => `${o.title} (needs ${o.missing.join(', ')})`).join('; ') }}.
-    </p>
-    <p v-if="problems.length" class="text-xs text-[var(--c-warning-text)]">
-      {{ problems.join(' ') }}
-    </p>
+    <p v-if="omitted.length" class="text-xs text-[var(--c-text-muted)]">{{ omittedWords }}</p>
+    <p v-if="problems.length" class="text-xs text-[var(--c-warning-text)]">{{ problems.join(' ') }}</p>
 
     <LensBar
       v-if="definition"
@@ -705,29 +791,29 @@ const problems = computed(() => migrated.value?.problems ?? [])
 
     <!-- States -->
     <div v-if="notFound" class="rounded-[var(--radius-lg)] border px-4 py-8 text-center text-sm">
-      <p class="font-medium">This dashboard does not exist, or it is not shared with you.</p>
-      <RouterLink :to="{ name: 'dashboard' }" class="mt-2 inline-block text-[var(--c-accent)] underline-offset-2 hover:underline">Open your default dashboard</RouterLink>
+      <p class="font-medium">{{ t('dashboard.page.notFound') }}</p>
+      <RouterLink :to="{ name: 'dashboard' }" class="mt-2 inline-block text-[var(--c-accent)] underline-offset-2 hover:underline">{{ t('dashboard.page.openDefault') }}</RouterLink>
     </div>
     <div v-else-if="unknownTemplate" class="rounded-[var(--radius-lg)] border px-4 py-8 text-center text-sm">
-      <p class="font-medium">There is no such template.</p>
-      <RouterLink :to="{ name: 'dashboard' }" class="mt-2 inline-block text-[var(--c-accent)] underline-offset-2 hover:underline">Open your default dashboard</RouterLink>
+      <p class="font-medium">{{ t('dashboard.page.noTemplate') }}</p>
+      <RouterLink :to="{ name: 'dashboard' }" class="mt-2 inline-block text-[var(--c-accent)] underline-offset-2 hover:underline">{{ t('dashboard.page.openDefault') }}</RouterLink>
     </div>
     <div v-else-if="detail.isError.value" class="rounded-[var(--radius-lg)] border px-4 py-8 text-center text-sm" role="alert">
-      <p class="font-medium">The dashboard could not be loaded.</p>
-      <p class="mt-1 text-xs text-[var(--c-text-muted)]">{{ problemText(detail.error.value) }}</p>
-      <Button class="mt-3" size="sm" @click="detail.refetch()">Try again</Button>
+      <p class="font-medium">{{ t('dashboard.page.loadFailed') }}</p>
+      <p class="mt-1 text-xs text-[var(--c-text-muted)]"><bdi>{{ problemText(detail.error.value) }}</bdi></p>
+      <Button class="mt-3" size="sm" @click="detail.refetch()">{{ t('states.tryAgain') }}</Button>
     </div>
     <div v-else-if="!definition" class="grid grid-cols-2 gap-3 lg:grid-cols-6" aria-busy="true">
       <div v-for="i in 6" :key="i" class="h-[5.5rem] rounded-[var(--radius-lg)] bg-[var(--c-surface-sunken)]" />
     </div>
     <div v-else-if="!widgets.length" class="rounded-[var(--radius-lg)] border border-dashed px-4 py-10 text-center text-sm">
-      <p class="font-medium">This dashboard has no widgets yet.</p>
+      <p class="font-medium">{{ t('dashboard.page.empty') }}</p>
       <p class="mt-1 text-xs text-[var(--c-text-muted)]">
-        <template v-if="editing">Add the first one: every widget reads the data you are allowed to see.</template>
-        <template v-else-if="canEdit">Edit it to add widgets.</template>
-        <template v-else>Its owner has not added any.</template>
+        <template v-if="editing">{{ t('dashboard.page.emptyEditing') }}</template>
+        <template v-else-if="canEdit">{{ t('dashboard.page.emptyCanEdit') }}</template>
+        <template v-else>{{ t('dashboard.page.emptyOther') }}</template>
       </p>
-      <Button v-if="editing" class="mt-3" variant="primary" size="sm" @click="openAdd">Add widget</Button>
+      <Button v-if="editing" class="mt-3" variant="primary" size="sm" @click="openAdd">{{ t('dashboard.page.addWidget') }}</Button>
     </div>
 
     <DashboardGrid
@@ -780,18 +866,18 @@ const problems = computed(() => migrated.value?.problems ?? [])
     />
     <ConfirmDialog
       :open="confirmCancel"
-      title="Discard your changes?"
-      message="Everything you changed since you started editing will be lost. The saved dashboard stays as it is."
-      confirm-label="Discard changes"
+      :title="t('dashboard.discard.title')"
+      :message="t('dashboard.discard.message')"
+      :confirm-label="t('dashboard.discard.confirm')"
       danger
       @close="confirmCancel = false"
       @confirm="() => { confirmCancel = false; draft.end() }"
     />
     <ConfirmDialog
       :open="pendingLeave !== null"
-      title="Leave without saving?"
-      message="You have unsaved changes to this dashboard. Leaving discards them; the saved dashboard stays as it is."
-      confirm-label="Leave and discard"
+      :title="t('dashboard.leave.title')"
+      :message="t('dashboard.leave.message')"
+      :confirm-label="t('dashboard.leave.confirm')"
       danger
       @close="pendingLeave = null"
       @confirm="leaveAnyway"
@@ -836,6 +922,7 @@ const problems = computed(() => migrated.value?.problems ?? [])
       :widget-ids="exporting?.widgetIds ?? null"
       :dashboard-id="detail.data.value?.id ?? null"
       :name="name"
+      :stored-name="storedName"
       :definition="definition"
       :lens="urlLens"
       @close="exporting = null"

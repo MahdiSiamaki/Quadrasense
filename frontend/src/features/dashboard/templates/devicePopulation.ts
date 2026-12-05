@@ -11,7 +11,7 @@ export const devicePopulation: DashboardTemplate = {
   key: 'device-population',
   version: 4,
   name: 'Device population',
-  description: 'Active device–SIM bindings across the network, enriched with GSMA device data.',
+  words: 'devicePopulation',
   definition: {
     schemaVersion: 1,
     defaults: { countBy: 'bindings', includeUnknownDevice: false, range: 'all' },
