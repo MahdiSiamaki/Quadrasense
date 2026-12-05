@@ -293,6 +293,20 @@
   --viz-null: oklch(48% 0.01 260);
 }
 
+/*
+  A name cut short where its own language ends it, for a <bdi> inside the box that limits it. `truncate` cuts at the end
+  of the page's line: on a Persian page that is where an English name begins, and "Top vendors by movement" was left as
+  "...by movement".
+*/
+@utility truncate-name {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
 /* ------------------------------------------------------------------ base */
 /*
   A default that a utility may override goes in @layer base, after Preflight, never at top level.

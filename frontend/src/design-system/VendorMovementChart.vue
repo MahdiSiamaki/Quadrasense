@@ -128,8 +128,8 @@ const diverging = computed(() => measure.value.diverging)
       :title="`${isolated(bucketLabel(bar.row.vendor))}: ${bar.detail}`"
     >
       <!-- No title of its own: a nested title replaced the row's, and with it the detail. -->
-      <span class="w-28 shrink-0 truncate text-end text-xs">
-        <bdi>{{ bucketLabel(bar.row.vendor) }}</bdi>
+      <span class="w-28 shrink-0 text-end text-xs">
+        <bdi class="truncate-name">{{ bucketLabel(bar.row.vendor) }}</bdi>
       </span>
 
       <div class="relative h-5 flex-1">

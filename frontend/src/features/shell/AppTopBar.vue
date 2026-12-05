@@ -75,14 +75,15 @@ const behind = computed(() =>
           class="flex min-w-0 items-center gap-1.5"
           :class="index < crumbs.length - 1 ? 'hidden sm:flex' : ''"
         >
+          <!-- A crumb may be a name in either language: cut at its own end (truncate-name, tokens.css). -->
           <RouterLink
             v-if="crumb.to"
             :to="crumb.to"
-            class="truncate text-[var(--c-text-secondary)] hover:text-[var(--c-text)]"
+            class="min-w-0 text-[var(--c-text-secondary)] hover:text-[var(--c-text)]"
           >
-            {{ crumb.label }}
+            <bdi class="truncate-name">{{ crumb.label }}</bdi>
           </RouterLink>
-          <span v-else class="truncate font-medium" aria-current="page">{{ crumb.label }}</span>
+          <span v-else class="min-w-0 font-medium" aria-current="page"><bdi class="truncate-name">{{ crumb.label }}</bdi></span>
           <svg
             v-if="index < crumbs.length - 1"
             viewBox="0 0 24 24"
