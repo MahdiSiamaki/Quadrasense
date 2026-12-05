@@ -12,6 +12,7 @@ import RecoverPage from '@/features/auth/RecoverPage.vue'
 import RecoveryCodesList from '@/features/auth/RecoveryCodesList.vue'
 import { failureWords } from '@/features/auth/failureWords'
 import { i18n } from '@/i18n'
+import { useAppearance } from '@/lib/appearance'
 import { fakeApi, mountPage, OPTIONS, USER, type Reply } from './harness'
 
 /*
@@ -104,8 +105,8 @@ function said(root: Element): string[] {
   return lines
 }
 
-/** What is the page's own: without the brand's panel beside it. */
-const form = (w: Page): Element => w.find('main > section').exists() ? w.find('main > section').element : w.element
+/** What is the page's own: without the brand's panel beside it, or the other language's name above it. */
+const form = (w: Page): Element => w.find('main > section > :last-child').exists() ? w.find('main > section > :last-child').element : w.element
 
 const alerts = (w: Page) => w.findAll('[role="alert"]').map((a) => read(a.text()))
 
@@ -293,6 +294,59 @@ describe('the sign-in page', () => {
     await nextTick()
     expect(alerts(w)).toEqual(['نام کاربری یا رمز عبور نادرست است.'])
     expect(w.find('h1').text()).toBe('خوش آمدید')
+  })
+})
+
+describe('the other language, before anybody is in', () => {
+  afterEach(() => {
+    useAppearance().set('language', 'en')
+    localStorage.clear()
+  })
+
+  const link = (w: Page) => w.find('main > section > :first-child button')
+
+  inBoth(
+    'is offered above the form by its own name, marked as that language',
+    { en: { name: 'فارسی', lang: 'fa', dir: 'rtl' }, fa: { name: 'English', lang: 'en', dir: 'ltr' } },
+    async ({ name, lang, dir }) => {
+      const button = link(await signInPage())
+      expect(read(button.text())).toBe(name)
+      expect(button.attributes('lang')).toBe(lang)
+      expect(button.attributes('dir')).toBe(dir)
+    },
+  )
+
+  it('turns the page to Persian and keeps the choice in this browser, telling the server nothing', async () => {
+    const api = fakeApi({ [OPTIONS_PATH]: { status: 200, body: OPTIONS } })
+    const { wrapper: w } = await mountPage(LoginPage)
+    await settle()
+    await link(w).trigger('click')
+    await settle()
+
+    expect(i18n.global.locale.value).toBe('fa')
+    expect(document.documentElement.lang).toBe('fa')
+    expect(document.documentElement.dir).toBe('rtl')
+    expect(w.find('h1').text()).toBe('خوش آمدید')
+    expect(JSON.parse(localStorage.getItem('sqm.appearance')!).language).toBe('fa')
+    expect(read(link(w).text())).toBe('English')
+    expect(api.sent.map((s) => s.path)).toEqual([OPTIONS_PATH])
+  })
+
+  it('turns a Persian page back to English', async () => {
+    useAppearance().set('language', 'fa')
+    const w = await signInPage()
+    await link(w).trigger('click')
+    await settle()
+    expect(i18n.global.locale.value).toBe('en')
+    expect(document.documentElement.dir).toBe('ltr')
+    expect(w.find('h1').text()).toBe('Welcome back')
+  })
+
+  it('is offered while getting back in, too', async () => {
+    fakeApi({ [OPTIONS_PATH]: { status: 200, body: OPTIONS } })
+    const { wrapper: w } = await mountPage(RecoverPage, '/recover')
+    await settle()
+    expect(read(link(w).text())).toBe('فارسی')
   })
 })
 

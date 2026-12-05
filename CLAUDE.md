@@ -76,13 +76,14 @@ Do not re-open these without asking:
   IMSI and IMEI are returned in full. The flag exists so it can be flipped without a code change.
 - **Retention is full history, no deletion.** Uploaded originals are kept indefinitely (~144 GB/
   year) because every table is rebuildable from them plus the pipeline.
-- **Persian and English, right to left and left to right** (the owner, 2026-12-02, reversing "English
-  only"). Persian localization with full RTL is an active, high-priority workstream
+- **Persian and English, right to left and left to right** (the owner, 2026-12-02, reversing "English only").
+  Persian localization with full RTL is an active, high-priority workstream
   (`docs/architecture/22-internationalization.md`): every visible change works in both languages and both
-  directions. Each person's language follows their account. **The owner's answers, 2026-12-02:** English is the
-  default; Persian pages show **Jalali dates with the Gregorian date on hover**, and **Persian digits for
-  quantities, percentages and dates, Latin digits for identifiers** (MSISDN, IMSI, IMEI, TAC, ICCID, codes),
-  which are copied into other systems and must not change form.
+  directions. Each person's language follows their account; before sign-in the page is in the language this
+  browser used last, and the sign-in pages offer the other one by its own name (2026-12-05). **The owner's
+  answers, 2026-12-02:** English is the default; Persian pages show **Jalali dates with the Gregorian date on
+  hover**, and **Persian digits for quantities, percentages and dates, Latin digits for identifiers** (MSISDN,
+  IMSI, IMEI, TAC, ICCID, codes), which are copied into other systems and must not change form.
 - **The Persian captcha is required, and built** (2026-11-09; built now at the owner's request of
   2026-11-26, ADR-026). The red lines (§2-3 row 3) made it the product's first Persian, and **the red lines document
   always takes precedence**: where another system - Ganjineh, whose security mechanisms the owner asked

@@ -13,7 +13,7 @@ holds the design rules this works within; `23-persian-glossary.md` the terms.
 | Library | **vue-i18n 11**, composition mode | Vue's own i18n library: interpolation, plurals, fallback, `Intl`-based number and date formats, devtools. A home-made one would re-implement plurals and fallbacks badly. ADR-033 |
 | Messages | `frontend/src/i18n/locales/en.json` and `fa.json`, nested by area; English is the source and the fallback | One file per language keeps a translator's work in one place. A key missing in Persian shows the English, never a key name |
 | The person's language | **An appearance setting**, `language` (`en` · `fa`), in `appearance-contract.json` | The API already validates and stores the person's appearance per account (ADR-023), so the language follows them to any device, with no new endpoint or table |
-| Before sign-in | The language last used on this device | The account is not known yet |
+| Before sign-in | The language last used on this device; the sign-in and recovery pages offer the other one by its own name (the owner, 2026-12-05) | The account is not known yet. At sign-in an account's saved settings win, and an account with none takes this device's |
 | Direction | `lang` and `dir` on `<html>`, set with the language | Everything under it inherits; a subtree that must stay LTR says so |
 | Layout | **CSS logical properties**: `ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`, `text-start`/`text-end`, `border-s`/`border-e`, `rounded-s`/`rounded-e` | One stylesheet for both directions. A guard test fails on a new physical `left`/`right` class |
 | Persian type | **Vazirmatn** (variable, OFL, carried in the image), after each Latin face in every stack | Persian always renders in Vazirmatn whichever typeface the person chose, and Latin inside Persian keeps their choice. Nili pairs Vazirmatn with Inter for the same reason. `unicode-range` keeps it off pages with no Persian |
@@ -50,6 +50,7 @@ holds the design rules this works within; `23-persian-glossary.md` the terms.
 | **The calendar in Persian** | **Jalali, with the Gregorian date on hover**; English stays Gregorian | Persian readers read Jalali natively, but the data's business days, file names and every neighbouring system are Gregorian: the Gregorian date stays one hover away |
 | **The digits in Persian** | **Persian digits for quantities, dates and percentages; Latin digits for identifiers and codes** | Identifiers are copied into other systems and must not change form; quantities read naturally in Persian digits. Vazirmatn carries both at their own code points, so it is a formatting choice per value, as Nili does it |
 | **The default language** | **English**; each person chooses, and the choice follows their account | Today's users read English; no one wakes up to a changed interface |
+| **The other language before sign-in** (2026-12-05) | **Offered on the sign-in and recovery pages**: the other language's own name at the form's top end, marked as that language | A new browser opens in English, and a Persian reader had to sign in in English before finding Preferences. ADR-033, Decision 11 |
 
 ## Translation
 
