@@ -230,6 +230,28 @@ them the other's language, and its exports would be named and audited by whoever
 message key instead of a title**: a new format for every saved definition, a migration of the ones there are, and the
 server's validation, CSV and audit changed with it, to save a list of 47 titles.
 
+## Decision 11: the sign-in pages offer the other language (2026-12-05)
+
+Before sign-in a page is in the language this browser used last, and a new browser opens in English: a Persian reader
+signed in in English first, then found Preferences. The owner chose, on a preview of 2026-12-03, one quiet link at the
+form's top end, in the frame of the sign-in and recovery pages (`AuthShell.vue`):
+
+- **The other language by its own name** - "فارسی" on an English page, "English" on a Persian one - marked as that
+  language (`lang`, `dir`), so a screen reader says it in that language and a reader who cannot read the page still
+  finds theirs. The names are the account menu's (`language.en`, `language.fa`).
+- **A button, not a link**: it turns the page and goes nowhere. Its box reaches 4px past its word on every side -
+  40 by 27px for "فارسی", 50 by 28px for "English" - as a finger needs (WCAG 2.5.8 asks 24px), with the word where
+  it was.
+- **Kept in this browser**, as every appearance setting is before sign-in, and sent nowhere. At sign-in an account's
+  saved settings win, and an account with none takes this browser's (`adoptAppearance`): each person's language still
+  follows their account.
+- **At the form's end, above its heading**: the page's own content sits in a box of its own under it, centred in what
+  is left.
+
+Rejected: **following the browser's own language** - set once, by whoever installed the browser, and it would still
+leave a reader no way to change the page; **a full language control** - two languages need one word, and the account
+menu holds the control once someone is in.
+
 ## Rejected
 
 | Option | Why not |
