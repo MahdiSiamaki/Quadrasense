@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BrandMark from '@/design-system/BrandMark.vue'
+import { directionOf, type Language } from '@/i18n'
+import { useAppearance } from '@/lib/appearance'
 
 /**
  * The frame of every page a person sees before they are in: signing in, getting back in, and the
@@ -15,13 +18,23 @@ import BrandMark from '@/design-system/BrandMark.vue'
  *
  * The page is `main` and the heading inside the slot is its h1; the name in the panel is not a
  * heading, or a screen reader would meet the product's name as the title of every step.
+ *
+ * Above the form, at its end, the other language by its own name and marked as that language (the
+ * owner, 2026-12-05): a visitor has no account yet, so the page follows this browser, and someone who
+ * cannot read it must still find theirs. The choice is kept in this browser, as every appearance
+ * setting is before sign-in; at sign-in an account's saved settings win, and an account with none
+ * takes it (lib/appearance.ts). Its box reaches 4px past its word on every side, as tall as a finger
+ * needs (WCAG 2.5.8 asks 24px), without moving the word.
  */
 defineProps<{
   /** Under the product's name. What the product is, where a page has nothing of its own to say. */
   subtitle?: string
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const { set } = useAppearance()
+/** The language this page is not in. */
+const other = computed<Language>(() => (locale.value === 'fa' ? 'en' : 'fa'))
 </script>
 
 <template>
@@ -59,8 +72,21 @@ const { t } = useI18n()
         </svg>
       </aside>
 
-      <section class="flex min-w-0 flex-col justify-center gap-5 px-6 py-8 sm:px-10 sm:py-10">
-        <slot />
+      <section class="flex min-w-0 flex-col gap-4 px-6 py-6 sm:px-10 sm:py-8">
+        <div class="flex justify-end">
+          <button
+            type="button"
+            class="-m-1 rounded-[var(--radius-sm)] p-1 text-sm font-medium text-[var(--c-accent)] hover:underline"
+            :lang="other"
+            :dir="directionOf(other)"
+            @click="set('language', other)"
+          >
+            {{ t(`language.${other}`) }}
+          </button>
+        </div>
+        <div class="flex flex-1 flex-col justify-center gap-5">
+          <slot />
+        </div>
       </section>
     </main>
   </div>
