@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { i18n } from '@/i18n'
 import {
   effectiveLens,
   isValidRange,
   resolveRange,
   sanitizeLens,
+  viewWords,
 } from '@/features/dashboard/composables/lens'
 import { CONTRACT, type WidgetTypeSpec } from '@/features/dashboard/registry/contract'
 
@@ -79,5 +81,30 @@ describe('sanitising a hand-edited URL', () => {
       deviceType: 'x'.repeat(121),
     })
     expect(lens).toEqual({ vendor: 'Samsung' })
+  })
+})
+
+describe('a view in words', () => {
+  afterEach(() => {
+    i18n.global.locale.value = 'en'
+  })
+
+  it('says unknown devices are hidden when nothing says otherwise, as the server counts them', () => {
+    expect(viewWords({})).toEqual(['Counted by bindings', 'unknown devices hidden', 'All available days'])
+    expect(viewWords({ includeUnknownDevice: true })[1]).toBe('unknown devices shown')
+  })
+
+  it("names each filter, and keeps a filter's value in its own direction on a Persian page", () => {
+    expect(viewWords({ countBy: 'handsets', range: 'last30', vendor: 'Samsung', tac: '35290611' })).toEqual([
+      'Counted by handsets',
+      'unknown devices hidden',
+      'Last 30 days of data',
+      'Vendor: Samsung',
+      'TAC: 35290611',
+    ])
+    i18n.global.locale.value = 'fa'
+    const words = viewWords({ countBy: 'handsets', range: 'last30', vendor: 'Samsung' })
+    expect(words.slice(0, 3)).toEqual(['شمارش بر اساس گوشی', 'دستگاه‌های ناشناس پنهان‌اند', '۳۰ روز آخر داده'])
+    expect(words[3]).toMatch(/: \u2068Samsung\u2069$/)
   })
 })

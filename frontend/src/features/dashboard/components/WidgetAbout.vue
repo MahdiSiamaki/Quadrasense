@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import { listed } from '../registry/words'
 import type { WidgetDefinition } from '../types/widget'
 
 /**
@@ -12,25 +14,27 @@ defineProps<{
   needs: string[]
   missing: string[]
 }>()
+
+const { t } = useI18n()
 </script>
 
 <template>
   <div>
     <dl class="space-y-2 text-xs">
-      <div><dt class="font-medium text-[var(--c-text-secondary)]">Counts</dt><dd>{{ definition.unit }}</dd></div>
-      <div><dt class="font-medium text-[var(--c-text-secondary)]">Time</dt><dd>{{ definition.timeScope }}</dd></div>
-      <div><dt class="font-medium text-[var(--c-text-secondary)]">Filters</dt><dd>{{ filters }}</dd></div>
-      <div><dt class="font-medium text-[var(--c-text-secondary)]">Source</dt><dd class="font-mono text-2xs [overflow-wrap:anywhere]">{{ definition.source }}</dd></div>
+      <div><dt class="font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.catalogue.about.counts') }}</dt><dd><bdi>{{ definition.unit }}</bdi></dd></div>
+      <div><dt class="font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.catalogue.about.time') }}</dt><dd><bdi>{{ definition.timeScope }}</bdi></dd></div>
+      <div><dt class="font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.catalogue.about.filters') }}</dt><dd>{{ filters }}</dd></div>
+      <div><dt class="font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.catalogue.about.source') }}</dt><dd class="font-mono text-2xs [overflow-wrap:anywhere]"><bdi>{{ definition.source }}</bdi></dd></div>
       <div>
-        <dt class="font-medium text-[var(--c-text-secondary)]">Needs</dt>
-        <dd>{{ needs.join(', ') || 'Nothing beyond the dashboard' }}</dd>
+        <dt class="font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.catalogue.about.needs') }}</dt>
+        <dd>{{ listed(needs) || t('dashboard.catalogue.about.nothing') }}</dd>
       </div>
     </dl>
-    <ul v-if="definition.caveats.length" class="mt-3 list-disc space-y-1 pl-4 text-2xs text-[var(--c-text-muted)]">
-      <li v-for="c in definition.caveats" :key="c">{{ c }}</li>
+    <ul v-if="definition.caveats.length" class="mt-3 list-disc space-y-1 ps-4 text-2xs text-[var(--c-text-muted)]">
+      <li v-for="c in definition.caveats" :key="c"><bdi>{{ c }}</bdi></li>
     </ul>
     <p v-if="missing.length" class="mt-3 text-xs text-[var(--c-warning-text)]" role="note">
-      You cannot add this: it needs {{ missing.join(', ') }}. A dashboard never grants access to data.
+      {{ t('dashboard.catalogue.about.cannot', { permissions: listed(missing) }) }}
     </p>
   </div>
 </template>

@@ -15,7 +15,6 @@ const SHADING_NEEDS_IMPORT_VIEW = 'Needs import.view; without it the chart is dr
 export const definitions = [
   defineWidget<ChangeDailyConfig>({
     type: 'change.daily',
-    name: 'Daily change',
     description: 'Each day’s adds and removes, and the running total of active bindings.',
     tags: ['daily', 'change', 'adds', 'removes', 'net', 'flow', 'over time'],
     aliases: ['daily adds', 'daily removes', 'net change', 'activations', 'deactivations'],
@@ -40,7 +39,6 @@ export const definitions = [
 
   defineWidget<SimHandsetConfig>({
     type: 'change.simHandset',
-    name: 'SIM and handset changes',
     description: 'Numbers that moved to a different SIM or a different handset, per day.',
     tags: ['sim change', 'sim swap', 'handset change', 'device change', 'churn', 'daily'],
     aliases: ['SIM swap', 'device swap', 'handset swap', 'churn'],
@@ -64,7 +62,6 @@ export const definitions = [
 
   defineWidget<VendorMovementConfig>({
     type: 'change.vendorMovement',
-    name: 'Vendor movement',
     description: 'Vendors by add/remove movement, by share of the population, or by growth against the network.',
     tags: ['vendor', 'movement', 'share', 'growth', 'gainers', 'losers', 'market share'],
     aliases: ['vendor growth', 'vendor share', 'brand movement'],
@@ -97,7 +94,6 @@ export const definitions = [
 
   defineWidget<PeriodComparisonConfig>({
     type: 'change.periodComparison',
-    name: 'Period comparison',
     description: 'One daily figure for the dashboard’s range against the period before it, or against dates you choose.',
     tags: ['compare', 'comparison', 'period', 'previous', 'baseline', 'versus', 'week over week', 'month over month'],
     aliases: ['vs previous period', 'period over period', 'delta'],
@@ -141,10 +137,10 @@ export const definitions = [
     validate: (c) => {
       const errors: FieldError[] = []
       if (c.baseline !== 'custom') return errors
-      if (!c.baselineFrom) errors.push({ field: 'baselineFrom', message: 'A fixed baseline needs a start date.' })
-      if (!c.baselineTo) errors.push({ field: 'baselineTo', message: 'A fixed baseline needs an end date.' })
+      if (!c.baselineFrom) errors.push({ field: 'baselineFrom', reason: 'needsStart' })
+      if (!c.baselineTo) errors.push({ field: 'baselineTo', reason: 'needsEnd' })
       if (c.baselineFrom && c.baselineTo && c.baselineFrom > c.baselineTo) {
-        errors.push({ field: 'baselineTo', message: 'The baseline ends before it starts.' })
+        errors.push({ field: 'baselineTo', reason: 'endsBeforeStart' })
       }
       return errors
     },

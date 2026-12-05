@@ -15,7 +15,6 @@ const QUALITY_METRICS: KpiMetric[] = ['unknownDeviceBindings', 'malformedImeiBin
 export const definitions = [
   defineWidget<KpiConfig>({
     type: 'metric.kpi',
-    name: 'Metric KPI',
     description: 'One headline figure - bindings, subscribers, SIM cards, handsets, unknown devices or TAC coverage - with what it does and does not count.',
     tags: ['kpi', 'figure', 'total', 'count', 'headline', 'population'],
     aliases: ['number', 'stat', 'big number', 'active bindings', 'subscribers', 'handsets', 'SIM cards', 'coverage'],
@@ -50,7 +49,6 @@ export const definitions = [
 
   defineWidget<KpiSummaryConfig>({
     type: 'metric.kpiSummary',
-    name: 'KPI summary',
     description: 'Several headline figures in a row, from one request - the dashboard’s classic KPI row.',
     tags: ['kpi', 'summary', 'figures', 'headline', 'population'],
     aliases: ['kpi row', 'overview', 'totals'],
@@ -72,7 +70,6 @@ export const definitions = [
 
   defineWidget<PopulationTrendConfig>({
     type: 'population.trend',
-    name: 'Active population trend',
     description: 'Active bindings over time, by day, week or month, from the running total of the daily files.',
     tags: ['trend', 'population', 'growth', 'over time', 'history'],
     aliases: ['bindings over time', 'active bindings trend', 'population history'],

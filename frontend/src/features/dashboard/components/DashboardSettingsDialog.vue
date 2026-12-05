@@ -8,12 +8,13 @@
  * with. Looking at a filtered view never changes the saved dashboard by itself.
  */
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
 import Modal from '@/design-system/Modal.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
+import { formatFull } from '@/lib/format'
 import type { DashboardLens, RefreshMinutes } from '../types/definition'
-import { rangeLabel } from '../composables/lens'
-import { LENS_FILTER_KEYS, LENS_FILTER_LABELS } from '../composables/useDashboardLens'
+import { viewWords } from '../composables/lens'
 
 const props = defineProps<{
   open: boolean
@@ -29,6 +30,7 @@ const emit = defineEmits<{
   apply: [value: { description: string; refreshMinutes: RefreshMinutes; defaults: DashboardLens }]
 }>()
 
+const { t } = useI18n()
 const text = ref('')
 const refresh = ref<RefreshMinutes>(0)
 const defaults = ref<DashboardLens>({})
@@ -45,26 +47,17 @@ watch(
 )
 
 // SegmentedControl takes strings; the interval is a number in the definition.
-const REFRESH_OPTIONS = [
-  { value: '0', label: 'Off' },
-  { value: '5', label: '5 min' },
-  { value: '15', label: '15 min' },
-  { value: '30', label: '30 min' },
-]
+const refreshOptions = computed(() =>
+  [0, 5, 15, 30].map((minutes) => ({
+    value: String(minutes),
+    label: minutes ? t('dashboard.settings.minutes', { n: formatFull(minutes) }) : t('common.off'),
+  })),
+)
 
 const refreshChoice = computed({
   get: () => String(refresh.value),
   set: (value: string) => (refresh.value = Number(value) as RefreshMinutes),
 })
-
-function describe(lens: DashboardLens): string[] {
-  const parts: string[] = []
-  parts.push(`Counted by ${lens.countBy ?? 'bindings'}`)
-  parts.push(lens.includeUnknownDevice ? 'unknown devices shown' : 'unknown devices hidden')
-  parts.push(rangeLabel(lens.range))
-  for (const key of LENS_FILTER_KEYS) if (lens[key]) parts.push(`${LENS_FILTER_LABELS[key]}: ${lens[key]}`)
-  return parts
-}
 
 const differs = computed(() => JSON.stringify(normalised(props.current)) !== JSON.stringify(normalised(defaults.value)))
 
@@ -92,40 +85,39 @@ function apply() {
 </script>
 
 <template>
-  <Modal :open="open" title="Dashboard settings" @close="emit('close')" @submit="apply">
+  <Modal :open="open" :title="t('dashboard.settings.title')" @close="emit('close')" @submit="apply">
     <div class="flex flex-col gap-4 text-sm">
       <div class="flex flex-col gap-1">
-        <label for="dashboard-settings-description" class="text-xs font-medium text-[var(--c-text-secondary)]">Description</label>
+        <label for="dashboard-settings-description" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.naming.description') }}</label>
         <textarea
           id="dashboard-settings-description"
           v-model="text"
           rows="2"
+          :dir="text ? 'auto' : undefined"
           maxlength="1000"
           class="w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 text-sm"
         />
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <span class="text-xs font-medium text-[var(--c-text-secondary)]">Refresh aggregate widgets</span>
-        <SegmentedControl v-model="refreshChoice" :options="REFRESH_OPTIONS" label="Refresh interval" />
-        <p class="text-2xs text-[var(--c-text-muted)]">
-          The data changes once a day. Risk lists and Explorer queries never refresh by themselves: each run is audited.
-        </p>
+        <span class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.settings.refresh') }}</span>
+        <SegmentedControl v-model="refreshChoice" :options="refreshOptions" :label="t('dashboard.settings.refreshLabel')" />
+        <p class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.settings.refreshNote') }}</p>
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <span class="text-xs font-medium text-[var(--c-text-secondary)]">Default view</span>
-        <p class="text-xs">{{ describe(defaults).join(' · ') }}</p>
+        <span class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.settings.view') }}</span>
+        <p class="text-xs">{{ viewWords(defaults).join(' · ') }}</p>
         <div class="flex flex-wrap items-center gap-2">
-          <Button size="sm" :disabled="!differs" @click="useCurrent">Use the current view</Button>
-          <Button size="sm" variant="ghost" @click="defaults = {}">Reset to the plain defaults</Button>
+          <Button size="sm" :disabled="!differs" @click="useCurrent">{{ t('dashboard.settings.useCurrent') }}</Button>
+          <Button size="sm" variant="ghost" @click="defaults = {}">{{ t('dashboard.settings.reset') }}</Button>
         </div>
-        <p v-if="differs" class="text-2xs text-[var(--c-text-muted)]">On screen now: {{ describe(current).join(' · ') }}</p>
+        <p v-if="differs" class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.settings.onScreen', { view: viewWords(current).join(' · ') }) }}</p>
       </div>
     </div>
     <template #actions>
-      <Button variant="ghost" @click="emit('close')">Cancel</Button>
-      <Button type="submit" variant="primary">Apply</Button>
+      <Button variant="ghost" @click="emit('close')">{{ t('actions.cancel') }}</Button>
+      <Button type="submit" variant="primary">{{ t('actions.apply') }}</Button>
     </template>
   </Modal>
 </template>

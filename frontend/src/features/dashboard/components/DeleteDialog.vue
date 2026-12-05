@@ -6,6 +6,7 @@
  * A destructive confirmation does not submit on Enter (16-ui, Dialogs): the button is the only way.
  */
 import { computed, ref, watch } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
 import Modal from '@/design-system/Modal.vue'
 import TextField from '@/design-system/TextField.vue'
@@ -14,6 +15,7 @@ import { problemText } from './apiProblem'
 const props = defineProps<{ open: boolean; name: string; shared: boolean; busy: boolean; error: unknown }>()
 const emit = defineEmits<{ close: []; confirm: [] }>()
 
+const { t } = useI18n()
 const typed = ref('')
 watch(
   () => props.open,
@@ -27,19 +29,18 @@ const serverProblem = computed(() => problemText(props.error))
 </script>
 
 <template>
-  <Modal :open="open" title="Delete dashboard" size="sm" :busy="busy" @close="emit('close')">
+  <Modal :open="open" :title="t('dashboard.remove.title')" size="sm" :busy="busy" @close="emit('close')">
     <div class="flex flex-col gap-3 text-sm">
-      <p>
-        This deletes the dashboard <strong>{{ name }}</strong> - its widgets and layout. It cannot be undone.
-        No data is deleted: every figure on it stays where it comes from.
-      </p>
-      <p v-if="shared" class="text-xs text-[var(--c-warning-text)]">It is shared: everyone it is shared with loses it too.</p>
-      <TextField v-model="typed" :label="`Type ${name} to confirm`" autocomplete="off" />
-      <p v-if="serverProblem" class="text-xs text-[var(--c-danger-text)]" role="alert">{{ serverProblem }}</p>
+      <I18nT keypath="dashboard.remove.what" tag="p" scope="global">
+        <template #name><strong><bdi>{{ name }}</bdi></strong></template>
+      </I18nT>
+      <p v-if="shared" class="text-xs text-[var(--c-warning-text)]">{{ t('dashboard.remove.shared') }}</p>
+      <TextField v-model="typed" :label="t('dashboard.remove.type', { name })" autocomplete="off" />
+      <p v-if="serverProblem" class="text-xs text-[var(--c-danger-text)]" role="alert"><bdi>{{ serverProblem }}</bdi></p>
     </div>
     <template #actions>
-      <Button variant="ghost" :disabled="busy" @click="emit('close')">Cancel</Button>
-      <Button variant="danger" :disabled="!matches" :pending="busy" @click="emit('confirm')">Delete dashboard</Button>
+      <Button variant="ghost" :disabled="busy" @click="emit('close')">{{ t('actions.cancel') }}</Button>
+      <Button variant="danger" :disabled="!matches" :pending="busy" @click="emit('confirm')">{{ t('dashboard.remove.title') }}</Button>
     </template>
   </Modal>
 </template>

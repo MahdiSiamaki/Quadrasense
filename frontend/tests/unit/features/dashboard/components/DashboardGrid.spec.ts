@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { h } from 'vue'
+import { h, nextTick } from 'vue'
 import type { GridItemHTMLElement } from 'gridstack'
+import { i18n } from '@/i18n'
 import DashboardGrid from '@/features/dashboard/components/DashboardGrid.vue'
 import WidgetFrame from '@/features/dashboard/components/WidgetFrame.vue'
 import { getWidget } from '@/features/dashboard/registry'
@@ -138,5 +139,68 @@ describe('the dashboard grid', () => {
     await flushPromises()
     expect(item(wrapper.element, 'w_grid0001').gridstackNode?.h).toBe(21)
     wrapper.unmount()
+  })
+
+  describe('on a page read from the right', () => {
+    afterEach(() => {
+      i18n.global.locale.value = 'en'
+    })
+
+    // Two cards side by side: the first in the first four columns, the second in the eight after them.
+    const pair = () => [widget('w_first', 4, 'metric.kpi', 0, 0, 4), widget('w_second', 4, 'metric.kpi', 0, 4, 8)]
+
+    /** Which side a card is placed from, and the corner it is resized by. */
+    function sides(root: Element, id: string) {
+      const el = item(root, id)
+      return {
+        left: el.style.left,
+        right: el.style.right,
+        corner: [...el.querySelectorAll('.ui-resizable-handle')].map((handle) => (handle.className.match(/ui-resizable-(\w+)$/) ?? [])[1]),
+      }
+    }
+
+    it('counts its columns from the right, and resizes a card by its bottom-left corner', async () => {
+      i18n.global.locale.value = 'fa'
+      atDesktopWidth()
+      const wrapper = mount(DashboardGrid, { props: { widgets: pair(), editable: true }, slots: { item: () => h('div') }, attachTo: document.body })
+      await flushPromises()
+
+      expect(wrapper.find('.grid-stack').classes()).toContain('grid-stack-rtl')
+      // The same stored layout: four columns in, counted from the right.
+      expect(sides(wrapper.element, 'w_second')).toEqual({ left: '', right: 'calc(4 * var(--gs-column-width))', corner: ['sw'] })
+      expect(sides(wrapper.element, 'w_first').corner).toEqual(['sw'])
+      wrapper.unmount()
+    })
+
+    it('turns where it stands when the language changes, and back, keeping each card and what is in it', async () => {
+      atDesktopWidth()
+      const wrapper = mount(DashboardGrid, {
+        props: { widgets: pair(), editable: true },
+        slots: { item: ({ widget: w }: { widget: WidgetInstance }) => [h('input', { class: 'typed', 'data-id': w.id })] },
+        attachTo: document.body,
+      })
+      await flushPromises()
+      expect(sides(wrapper.element, 'w_second')).toEqual({ left: 'calc(4 * var(--gs-column-width))', right: '', corner: ['se'] })
+      const box = wrapper.find<HTMLInputElement>('input[data-id="w_second"]').element
+      box.value = 'half typed'
+
+      i18n.global.locale.value = 'fa'
+      await nextTick()
+      await flushPromises()
+      expect(wrapper.find('.grid-stack').classes()).toContain('grid-stack-rtl')
+      expect(sides(wrapper.element, 'w_second')).toEqual({ left: '', right: 'calc(4 * var(--gs-column-width))', corner: ['sw'] })
+
+      i18n.global.locale.value = 'en'
+      await nextTick()
+      await flushPromises()
+      expect(wrapper.find('.grid-stack').classes()).not.toContain('grid-stack-rtl')
+      expect(sides(wrapper.element, 'w_second')).toEqual({ left: 'calc(4 * var(--gs-column-width))', right: '', corner: ['se'] })
+
+      // Not drawn again: the same box, with what was typed in it; and nothing was moved, so nothing to save.
+      expect(wrapper.find<HTMLInputElement>('input[data-id="w_second"]').element).toBe(box)
+      expect(box.value).toBe('half typed')
+      expect(wrapper.emitted('commit')).toBeUndefined()
+      wrapper.unmount()
+    })
   })
 })

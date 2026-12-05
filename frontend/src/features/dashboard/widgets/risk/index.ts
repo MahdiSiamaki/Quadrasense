@@ -32,7 +32,6 @@ const NAMES_NOBODY = 'Counts only: names nobody.'
 export const definitions = [
   defineWidget<RiskStatusConfig>({
     type: 'risk.status',
-    name: 'Risk status',
     description: 'Whether the risk figures can be read: data through, the published run, staleness and the rule set.',
     tags: ['risk', 'status', 'rules', 'thresholds', 'stale', 'as of'],
     aliases: ['risk rules', 'rule set', 'risk freshness'],
@@ -50,7 +49,6 @@ export const definitions = [
 
   defineWidget<RiskOverviewConfig>({
     type: 'risk.overview',
-    name: 'Risk overview',
     description: 'How many entities each rule lists at its threshold, at what level, and how many only through feed defects.',
     tags: ['risk', 'overview', 'counts', 'signals', 'listed', 'levels'],
     aliases: ['risk signals', 'risk summary', 'how many flagged'],
@@ -70,7 +68,6 @@ export const definitions = [
 
   defineWidget<RiskDistributionConfig>({
     type: 'risk.distribution',
-    name: 'Threshold distribution',
     description: 'Where a rule’s threshold sits: every stored entity by its value, with the listed range shaded.',
     tags: ['risk', 'distribution', 'threshold', 'histogram', 'calibration'],
     aliases: ['where the threshold sits', 'risk histogram'],
@@ -95,7 +92,6 @@ export const definitions = [
 
   defineWidget<RiskDeviceTypesConfig>({
     type: 'risk.deviceTypes',
-    name: 'Risk by device type',
     description: 'What a rule’s list is made of, by GSMA device type.',
     tags: ['risk', 'device type', 'breakdown', 'iot', 'modem'],
     aliases: ['flagged device types', 'what is listed'],
@@ -116,7 +112,6 @@ export const definitions = [
 
   defineWidget<SimChangeEvidenceConfig>({
     type: 'risk.simChangeEvidence',
-    name: 'SIM-change evidence',
     description: 'Numbers whose SIM changed per day: what the risk lists count, and what the screens set aside.',
     tags: ['risk', 'sim change', 'evidence', 'set aside', 'feed defects', 'daily'],
     aliases: ['SIM swap evidence', 'counted vs set aside'],
@@ -135,7 +130,6 @@ export const definitions = [
 
   defineWidget<EvidenceQualityConfig>({
     type: 'risk.evidenceQuality',
-    name: 'Evidence quality',
     description: 'Per rule, how many are over the threshold on clean evidence and how many only through feed defects.',
     tags: ['risk', 'evidence', 'data quality', 'feed defects', 'capped', 'clean'],
     aliases: ['clean evidence', 'set aside share', 'held at anomaly'],
@@ -153,7 +147,6 @@ export const definitions = [
 
   defineWidget<RiskListConfig>({
     type: 'risk.list',
-    name: 'Risk list',
     description: 'The IMEIs, SIMs or numbers a rule lists - run on request, audited, and opened in place.',
     tags: ['risk', 'list', 'investigate', 'identifiers', 'who', 'entities'],
     aliases: ['flagged SIMs', 'shared IMEIs', 'SIM changes list', 'suspicious list'],

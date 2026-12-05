@@ -9,7 +9,9 @@
  * Relative ranges count back from the latest day in the data, not from today: files arrive weeks
  * late, and "the last 30 days" of a feed that ends a month ago would otherwise be empty.
  */
-import { plainRange } from '@/lib/format'
+import { i18n } from '@/i18n'
+import { bucketLabel } from '@/lib/buckets'
+import { formatFull, isolated, plainRange } from '@/lib/format'
 import { CONTRACT, type WidgetTypeSpec } from '../registry/contract'
 import type { CountBy, DashboardLens, LensFilter } from '../types/definition'
 
@@ -139,25 +141,27 @@ export function sanitizeLens(lens: DashboardLens): DashboardLens {
   return result
 }
 
-/** Human labels for range tokens. */
+/** A range token in words. */
 export function rangeLabel(range: string | undefined): string {
-  switch (range) {
-    case undefined:
-    case 'all':
-      return 'All available days'
-    case 'last7':
-      return 'Last 7 days of data'
-    case 'last30':
-      return 'Last 30 days of data'
-    case 'last90':
-      return 'Last 90 days of data'
-    case 'last180':
-      return 'Last 180 days of data'
-    case 'last365':
-      return 'Last 365 days of data'
-    default: {
-      const explicit = explicitRange(range)
-      return explicit ? plainRange(explicit.from, explicit.to) : 'All available days'
-    }
+  const t = i18n.global.t
+  if (range !== undefined && CONTRACT.lens.ranges.includes(range)) {
+    const days = relativeDays(range)
+    if (days !== null) return t('dashboard.view.lastDays', { days: formatFull(days) })
   }
+  const explicit = range === undefined ? null : explicitRange(range)
+  return explicit ? plainRange(explicit.from, explicit.to) : t('dashboard.view.allDays')
+}
+
+/** A view in words: how it counts, whether unknown devices are in it, its days and its filters. */
+export function viewWords(view: DashboardLens): string[] {
+  const t = i18n.global.t
+  return [
+    t(`dashboard.view.countedBy.${view.countBy ?? DEFAULT_COUNT_BY}`),
+    // Nothing said is hidden, as `effectiveLens` and the server have it.
+    t(view.includeUnknownDevice ? 'dashboard.view.unknownShown' : 'dashboard.view.unknownHidden'),
+    rangeLabel(view.range),
+    ...([...TEXT_FILTERS, 'tac'] as const)
+      .filter((key) => view[key])
+      .map((key) => t('dashboard.view.filter', { filter: t(`dashboard.lens.filters.${key}`), value: isolated(bucketLabel(view[key]!)) })),
+  ]
 }

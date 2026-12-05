@@ -12,6 +12,7 @@
 import type { WidgetConfig } from '../types/definition'
 import type { ResolvedWidgetDefinition, WidgetDefinition, WidgetIconName } from '../types/widget'
 import { CONTRACT, defaultConfig, typeSpec, type WidgetGroupId } from './contract'
+import { groupName, inEveryLanguage, standardTitle, titleInEveryLanguage, typeName } from './words'
 
 interface WidgetModule {
   definitions?: WidgetDefinition<WidgetConfig>[]
@@ -32,7 +33,14 @@ function resolve(): Map<string, ResolvedWidgetDefinition> {
         console.error(`Dashboard widget ${definition.type} is defined twice; ${path} is ignored.`)
         continue
       }
-      registry.set(definition.type, { ...definition, spec, group: spec.group })
+      registry.set(definition.type, {
+        ...definition,
+        get name() {
+          return typeName(definition.type)
+        },
+        spec,
+        group: spec.group,
+      })
     }
   }
   return registry
@@ -58,15 +66,18 @@ export interface CatalogEntry {
   key: string
   type: string
   presetKey: string | null
-  name: string
+  /** In the reader's language. */
+  readonly name: string
   description: string
   group: WidgetGroupId
   tags: string[]
   aliases: string[]
   icon: WidgetIconName
+  /** What a search looks in, names and groups in every language. */
+  searchText: string
   /** The type's default config with the preset applied. */
   config: WidgetConfig
-  /** The title a new instance gets, or null for the type's name. */
+  /** The title a new instance gets, as it is stored, or null for the type's name. */
   title: string | null
 }
 
@@ -76,32 +87,43 @@ export interface CatalogEntry {
  */
 export function catalogEntries(): CatalogEntry[] {
   const entries: CatalogEntry[] = []
+  const searchText = (name: string, entry: Pick<CatalogEntry, 'description' | 'group' | 'tags' | 'aliases'>) =>
+    [name, entry.description, inEveryLanguage(`dashboard.groups.${entry.group}`), ...entry.tags, ...entry.aliases].join(' ')
   for (const definition of REGISTRY.values()) {
     const base = defaultConfig(definition.type)
     entries.push({
       key: definition.type,
       type: definition.type,
       presetKey: null,
-      name: definition.name,
+      get name() {
+        return typeName(definition.type)
+      },
       description: definition.description,
       group: definition.group,
       tags: definition.tags,
       aliases: definition.aliases,
       icon: definition.icon,
+      searchText: searchText(inEveryLanguage(`dashboard.types.${definition.type}.name`), definition),
       config: base,
       title: null,
     })
     for (const preset of definition.presets ?? []) {
-      entries.push({
-        key: `${definition.type}:${preset.key}`,
-        type: definition.type,
-        presetKey: preset.key,
-        name: preset.name,
+      const about = {
         description: preset.description,
         group: preset.group ?? definition.group,
         tags: [...definition.tags, ...(preset.tags ?? [])],
         aliases: [...definition.aliases, ...(preset.aliases ?? [])],
+      }
+      entries.push({
+        key: `${definition.type}:${preset.key}`,
+        type: definition.type,
+        presetKey: preset.key,
+        get name() {
+          return standardTitle(preset.name)
+        },
+        ...about,
         icon: definition.icon,
+        searchText: searchText(titleInEveryLanguage(preset.name), about),
         config: { ...base, ...structuredClone(preset.config) },
         title: preset.title ?? preset.name,
       })
@@ -110,10 +132,11 @@ export function catalogEntries(): CatalogEntry[] {
   return entries
 }
 
-/** The groups in contract order, each with how many catalogue entries it holds. */
+/** The groups in contract order, each by its name in the reader's language, with how many catalogue entries it holds. */
 export function catalogGroups(entries: CatalogEntry[] = catalogEntries()) {
-  return CONTRACT.groups.map((group) => ({
-    ...group,
-    count: entries.filter((e) => e.group === group.id).length,
+  return CONTRACT.groups.map(({ id }) => ({
+    id,
+    name: groupName(id),
+    count: entries.filter((e) => e.group === id).length,
   }))
 }

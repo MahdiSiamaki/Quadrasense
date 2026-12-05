@@ -11,7 +11,7 @@ export const securityRisk: DashboardTemplate = {
   key: 'security-risk',
   version: 1,
   name: 'Security & Risk',
-  description: 'Risk-signal readiness, evidence quality, the overview per rule, and the rule lists - run on request.',
+  words: 'securityRisk',
   definition: {
     schemaVersion: 1,
     defaults: { range: 'last90' },

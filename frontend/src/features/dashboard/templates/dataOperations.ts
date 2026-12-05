@@ -10,7 +10,7 @@ export const dataOperations: DashboardTemplate = {
   key: 'data-operations',
   version: 1,
   name: 'Data Operations & Quality',
-  description: 'Freshness, the import queue and workers, blocked and missing days, recent imports and feed quality.',
+  words: 'dataOperations',
   definition: {
     schemaVersion: 1,
     defaults: { range: 'last90' },

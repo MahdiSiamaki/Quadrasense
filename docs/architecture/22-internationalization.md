@@ -69,7 +69,7 @@ data people entered.
 | 1 | Foundations: the library, the language setting, `lang`/`dir`, Vazirmatn in every stack, the switch in Appearance (marked *preview* until coverage is real), message-file checks, the guard against physical direction classes | **Done** 2026-12-02 (ADR-033) |
 | 2 | The shell and navigation (after the sidebar decision), the sign-in pages | The shell **done** 2026-12-02 (the sidebar, the bar above the page, the account menu with theme and language - ADR-034); the sign-in pages **done** 2026-12-03 (ADR-033, Decision 9) |
 | 3 | Shared components and formats (after the calendar and digits decisions) | The formats **done** 2026-12-02 (`lib/format.ts`); **dates and identifiers done** 2026-12-02, on every page, chart and export (ADR-033, Decision 6). The shared components' own words and sides **done** 2026-12-03 (ADR-033, Decision 7). The date field **done** 2026-12-03: a Jalali date, typed or picked (ADR-033, Decision 8) |
-| 4 | Pages, one area at a time: Dashboard and its widgets, Explorer, Devices, Risk, Planning, Imports, Data quality, Settings, Help, Profile | Not started |
+| 4 | Pages, one area at a time: Dashboard and its widgets, Explorer, Devices, Risk, Planning, Imports, Data quality, Settings, Help, Profile | The dashboard's frame **done** 2026-12-05: the page, its dialogs, the lens bar, the switcher, a card's frame, menu and grid, and the report an export draws (ADR-033, Decision 10). Next, the cards: the catalogue's descriptions and a widget's settings, then what each widget draws. The other pages not started |
 | 5 | Text the API produces for people: messages shown on pages, e-mail and SMS, exports | Not started |
 | 6 | Both languages checked end to end: layout, overflow, keyboard, contrast, charts, both themes, phone to desktop | Not started |
 
@@ -91,7 +91,8 @@ Updated with each step.
 | Settings: its menu and groups | Yes | Yes |
 | Appearance, with its preview | Yes | Yes |
 | Shared components (`src/design-system/`): the four states, paging, dialogs, text fields, switches, choices, progress, an import's timeline and statuses, figures, ranked tables, the shared charts | Yes | Yes |
-| Everything else | No: English, inside a right-to-left page | 75 files hold 337 physical sides (the guard's baseline) |
+| The dashboard's frame: the page, its dialogs, sharing, the lens bar, the switcher, a card's frame and menu, the grid, the report an export draws | Yes; the names the product gives - templates, standard cards, widget types, groups - in either language, stored in English. What a card draws, the catalogue's descriptions and a widget's own settings are English until the next step | Yes; the grid runs from the right and resizes by the bottom-left corner |
+| Everything else | No: English, inside a right-to-left page | 64 files hold 305 physical sides (the guard's baseline) |
 
 ![The Appearance page in Persian, right to left](../assets/persian-preview-appearance.png)
 
@@ -115,6 +116,26 @@ Updated with each step.
 - **Several names in a row** are each in a `<bdi>`, with `t('lists.separator')` between them: one `<bdi>` around them
   all would list them from the left.
 - **A field for Latin letters is `latin`** (`TextField`); a password, an address, a number and a code already are.
+- **A name the product gave is stored in English and shown in the reader's language**: a template's, a standard card's
+  (`STANDARD_TITLES` in the dashboard's `registry/words.ts`), a widget type's, a group's. `standardTitle` shows one,
+  `storedTitle` turns what was shown back into what is stored, and `cardTitle` names a card. The server and a file's
+  name get the stored name, so a dashboard reads the same to everyone who opens it. A name a person typed is shown
+  and stored as typed, in either language.
+- **A list searched in the browser finds either language's name**: what is translated is searched through
+  `inEveryLanguage(key)`, and every search goes through `matchesSearch` (`lib/search.ts`), which also takes an Arabic
+  keyboard's ي and ك, Persian, Arabic or Latin digits, and a compound with or without its joiner.
+- **A name cut to fit is `truncate-name` on a `<bdi>`** (`tokens.css`): it is cut at its own end. `truncate` cuts at
+  the end of the page's line, which on a Persian page is an English name's start: "Top vendors by movement" showed
+  as "…by movement". No unit test can see where a text is cut, so look in a browser.
+- **A panel opens from its button's end edge** and grows toward the inside of the page, in either direction
+  (`ActionMenu`'s `align`), measured against the page without its scrollbar. Near the window's edge it opens the
+  other way, and keeps inside the window when it fits neither: on a phone the More menu, first in the second row of
+  buttons, opened 144px past the window in both languages until the browser check found it.
+- **The dashboard's grid runs from the right on a Persian page** (GridStack's `rtl`), resized by the bottom-left
+  corner, and turns in place when the language changes while a dashboard is being edited.
+- **A group read from the left keeps to one line** (`whitespace-nowrap` on its `<bdi>`). Where it wraps on a Persian
+  line, each line shows its own part: "(MSISDN + IMSI + IMEI)" broke after "IMSI +" on a phone, so the line ended in
+  "(+" and the next began "IMEI)". `IdentifierText` does not yet do the same (`backlog.md`).
 - **A page has a `titleKey`** in the router: its name on the tab and in the breadcrumbs.
   `tests/unit/features/shell/pageTitles.spec.ts` fails on a page without one.
 - **A slide follows the page through `--flow`** (1, or -1 right to left): `translate: calc(-40% * var(--flow)) 0`.

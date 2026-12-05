@@ -3,6 +3,7 @@ import { migrateDefinition, type ConfigMigrations } from '@/features/dashboard/r
 import { normalizeConfig, validateConfig, validateDefinition, validateInstance } from '@/features/dashboard/registry/validate'
 import { CONTRACT, defaultConfig, requiredPermissions } from '@/features/dashboard/registry/contract'
 import { allWidgets } from '@/features/dashboard/registry'
+import { problemWords } from '@/features/dashboard/registry/words'
 import { instantiateTemplate, TEMPLATES, visibleTemplateDefinition } from '@/features/dashboard/templates'
 import { devicePopulation } from '@/features/dashboard/templates/devicePopulation'
 import type { WidgetInstance } from '@/features/dashboard/types/definition'
@@ -31,7 +32,9 @@ describe('validation mirrors the server', () => {
   })
 
   it('refuses unknown settings, values out of bounds and duplicates in a list', () => {
-    expect(validateConfig('device.top', { ...defaultConfig('device.top'), sql: 'x' })).toContainEqual({ field: 'sql', message: 'Not a setting of this widget.' })
+    const unknown = validateConfig('device.top', { ...defaultConfig('device.top'), sql: 'x' })
+    expect(unknown).toContainEqual({ field: 'sql', reason: 'notASetting' })
+    expect(problemWords(unknown.find((e) => e.field === 'sql')!)).toBe('Not a setting of this widget.')
     expect(validateConfig('device.top', { ...defaultConfig('device.top'), limit: 51 }).map((e) => e.field)).toEqual(['limit'])
     expect(validateConfig('change.daily', { ...defaultConfig('change.daily'), series: ['added', 'added'] }).map((e) => e.field)).toEqual(['series'])
     expect(validateConfig('tools.modelNetworkAge', { tac: '3500000X', showDetail: true }).map((e) => e.field)).toEqual(['tac'])
@@ -85,14 +88,14 @@ describe('reading stored definitions', () => {
     })
     expect(definition.widgets).toHaveLength(1)
     expect(definition.widgets[0]!.config).toEqual({ x: 1 })
-    expect(problems.join(' ')).toContain('fraud.detected')
+    expect(problems.map((p) => problemWords(p)).join(' ')).toContain('fraud.detected')
   })
 
   it('reports a definition from a newer version without guessing', () => {
     const raw = { schemaVersion: 2, widgets: [] }
     const { problems, changed } = migrateDefinition(raw)
     expect(changed).toBe(false)
-    expect(problems[0]).toContain('newer version')
+    expect(problemWords(problems[0]!)).toContain('newer version')
   })
 
   it('applies config upgrades in order, deterministically', () => {
@@ -139,7 +142,7 @@ describe('templates', () => {
     const viewer = new Set(['dashboard.view', 'device.view'])
     const { definition, omitted } = visibleTemplateDefinition(devicePopulation, (p) => viewer.has(p))
     expect(definition.widgets.some((w) => w.type === 'ops.freshness')).toBe(false)
-    expect(omitted).toEqual([{ title: 'Data freshness', missing: ['import.view'] }])
+    expect(omitted.map((o) => ({ title: o.widget.title, missing: o.missing }))).toEqual([{ title: 'Data freshness', missing: ['import.view'] }])
 
     const risk = TEMPLATES.find((t) => t.key === 'security-risk')!
     const analystWithoutSims = new Set(['dashboard.view', 'risk.view', 'lookup.subscriber'])

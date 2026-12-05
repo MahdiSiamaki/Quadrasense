@@ -17,13 +17,6 @@ import { isValidRange, sanitizeLens } from './lens'
 export const LENS_FILTER_KEYS = ['vendor', 'deviceType', 'operatingSystem', 'tac'] as const
 export type LensFilterKey = (typeof LENS_FILTER_KEYS)[number]
 
-export const LENS_FILTER_LABELS: Record<LensFilterKey, string> = {
-  vendor: 'Vendor',
-  deviceType: 'Device type',
-  operatingSystem: 'OS',
-  tac: 'TAC',
-}
-
 const MAX_VALUE_LENGTH = 120
 
 function readString(value: unknown): string | undefined {

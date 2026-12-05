@@ -241,15 +241,16 @@ describe('the account menu', () => {
     await account(w).trigger('click')
 
     expect(panel(w).text()).toContain('Analyst · ۶ مجوز')
-    // The username and the role names isolated, so neither takes those digits into its own direction.
-    expect(panel(w).findAll('bdi').map((b) => b.text())).toEqual(['a.person', 'Analyst'])
+    // The name, the username and the role names isolated, so none takes those digits into its own direction.
+    expect(panel(w).findAll('bdi').map((b) => b.text())).toEqual(['A Person', 'a.person', 'Analyst'])
   })
 
   it('lists several roles in the order and with the comma of the page, each name apart', async () => {
     const roles = async () => {
       const w = await mountShell(AppSidebar, '/', EVERYTHING, { mode: 'docked' }, ['Administrator', 'Analyst'])
       await account(w).trigger('click')
-      return { line: panel(w).text(), names: panel(w).findAll('bdi').map((b) => b.text()).slice(1) }
+      // After the person's name and username, the roles.
+      return { line: panel(w).text(), names: panel(w).findAll('bdi').map((b) => b.text()).slice(2) }
     }
 
     expect((await roles()).line).toContain('Administrator, Analyst · 6 permissions')

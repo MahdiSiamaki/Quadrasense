@@ -8,6 +8,7 @@
  * and nobody but the owner can widen access. A copied link is a link: it grants nothing.
  */
 import { computed, ref, watch } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import {
   useAddGrant,
   useDashboardGrants,
@@ -21,10 +22,13 @@ import Button from '@/design-system/Button.vue'
 import DateText from '@/design-system/DateText.vue'
 import Modal from '@/design-system/Modal.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
+import { formatFull } from '@/lib/format'
 import { problemText } from './apiProblem'
 
 const props = defineProps<{ open: boolean; dashboard: DashboardDetail }>()
 const emit = defineEmits<{ close: [] }>()
+
+const { t } = useI18n()
 
 const grants = useDashboardGrants(() => props.dashboard.id, () => props.open)
 const add = useAddGrant()
@@ -105,68 +109,76 @@ async function copyLink() {
   }
 }
 
-const LEVELS = [
-  { value: 'viewer' as const, label: 'Can view' },
-  { value: 'editor' as const, label: 'Can edit' },
-]
+const levels = computed(() => [
+  { value: 'viewer' as const, label: t('dashboard.sharing.canView') },
+  { value: 'editor' as const, label: t('dashboard.sharing.canEdit') },
+])
 </script>
 
 <template>
-  <Modal :open="open" size="lg" :title="`Share “${dashboard.name}”`" :busy="false" @close="emit('close')">
+  <Modal :open="open" size="lg" :title="t('dashboard.sharing.title', { name: dashboard.name })" :busy="false" @close="emit('close')">
     <div class="flex flex-col gap-4 text-sm">
-      <p class="text-xs text-[var(--c-text-secondary)]">
-        Sharing shares the arrangement, never data: each person sees each widget only with their own permissions, and a
-        widget they may not see shows them what it needs instead. <strong>Can edit</strong> works only for people who also
-        hold dashboard.edit; nobody but you can share it further.
-      </p>
+      <I18nT keypath="dashboard.sharing.what" tag="p" class="text-xs text-[var(--c-text-secondary)]" scope="global">
+        <template #canEdit><strong>{{ t('dashboard.sharing.canEdit') }}</strong></template>
+      </I18nT>
 
       <div class="flex flex-col gap-2">
-        <label for="share-search" class="text-xs font-medium text-[var(--c-text-secondary)]">Add people or roles</label>
+        <label for="share-search" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.sharing.add') }}</label>
         <div class="flex flex-wrap items-center gap-2">
           <input
             id="share-search"
             v-model="term"
             type="search"
             autocomplete="off"
-            placeholder="Name, username or role"
+            :placeholder="t('dashboard.sharing.placeholder')"
+            :dir="term ? 'auto' : undefined"
             class="min-w-[min(18rem,100%)] flex-1 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 text-sm"
             :disabled="atLimit"
             @keydown.enter.prevent
           />
-          <SegmentedControl v-model="level" :options="LEVELS" label="Level for new grants" />
+          <SegmentedControl v-model="level" :options="levels" :label="t('dashboard.sharing.newLevel')" />
         </div>
         <p v-if="atLimit" class="text-xs text-[var(--c-warning-text)]">
-          This dashboard has the most grants it can have ({{ grants.data.value?.maxGrants }}). Share with a role instead.
+          {{ t('dashboard.sharing.full', { max: formatFull(grants.data.value?.maxGrants ?? 0) }) }}
         </p>
-        <p v-else-if="term.trim().length === 1" class="text-2xs text-[var(--c-text-muted)]">Type two characters to search people; roles match at once.</p>
+        <p v-else-if="term.trim().length === 1" class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.typeMore') }}</p>
 
-        <ul v-if="candidates.length" class="max-h-48 overflow-y-auto overscroll-contain rounded-[var(--radius-md)] border" aria-label="Matches">
+        <ul v-if="candidates.length" class="max-h-48 overflow-y-auto overscroll-contain rounded-[var(--radius-md)] border" :aria-label="t('dashboard.sharing.matches')">
           <li v-for="s in candidates" :key="`${s.type}:${s.id}`" class="flex items-center gap-2 border-b px-3 py-1.5 last:border-b-0">
             <span class="min-w-0 flex-1">
-              <span class="block truncate">{{ s.name }}</span>
-              <span class="block text-2xs text-[var(--c-text-muted)]">{{ s.type === 'role' ? 'Role - everyone who holds it' : s.detail }}</span>
+              <span class="block"><bdi class="truncate-name">{{ s.name }}</bdi></span>
+              <span class="block text-2xs text-[var(--c-text-muted)]">
+                <template v-if="s.type === 'role'">{{ t('dashboard.sharing.roleNote') }}</template>
+                <bdi v-else>{{ s.detail }}</bdi>
+              </span>
             </span>
-            <Button size="sm" :pending="add.isPending.value" :disabled="busy" @click="share(s)">Share</Button>
+            <Button size="sm" :pending="add.isPending.value" :disabled="busy" @click="share(s)">{{ t('actions.share') }}</Button>
           </li>
         </ul>
         <p v-else-if="debounced && directory.isFetched.value && !directory.isFetching.value" class="text-xs text-[var(--c-text-muted)]">
-          No one else matches “{{ debounced }}”.
+          {{ t('dashboard.sharing.noMatch', { query: debounced }) }}
         </p>
       </div>
 
       <div class="flex flex-col gap-2">
-        <h3 class="text-xs font-medium text-[var(--c-text-secondary)]">Shared with</h3>
-        <p v-if="grants.isPending.value" class="text-xs text-[var(--c-text-muted)]">Loading…</p>
-        <p v-else-if="!grants.data.value?.grants.length" class="text-xs text-[var(--c-text-muted)]">Nobody yet: only you can open it.</p>
-        <ul v-else class="rounded-[var(--radius-md)] border" aria-label="Grants">
+        <h3 class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.sharing.sharedWith') }}</h3>
+        <p v-if="grants.isPending.value" class="text-xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
+        <p v-else-if="!grants.data.value?.grants.length" class="text-xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.nobody') }}</p>
+        <ul v-else class="rounded-[var(--radius-md)] border" :aria-label="t('dashboard.sharing.grants')">
           <li v-for="g in grants.data.value.grants" :key="g.id" class="flex flex-wrap items-center gap-2 border-b px-3 py-2 last:border-b-0">
             <span class="min-w-0 flex-1">
-              <span class="block truncate">{{ g.subjectName }}</span>
+              <span class="block"><bdi class="truncate-name">{{ g.subjectName }}</bdi></span>
               <span class="block text-2xs text-[var(--c-text-muted)]">
-                {{ g.subjectType === 'role' ? 'Role' : g.subjectDetail }} · since <DateText :value="g.grantedAt" as="datetime" /><template v-if="g.grantedBy"> by {{ g.grantedBy }}</template>
+                <template v-if="g.subjectType === 'role'">{{ t('dashboard.sharing.role') }}</template>
+                <bdi v-else>{{ g.subjectDetail }}</bdi>
+                ·
+                <I18nT :keypath="g.grantedBy ? 'dashboard.sharing.sinceBy' : 'dashboard.sharing.since'" scope="global">
+                  <template #when><DateText :value="g.grantedAt" as="datetime" /></template>
+                  <template #who><bdi>{{ g.grantedBy }}</bdi></template>
+                </I18nT>
               </span>
             </span>
-            <label class="sr-only" :for="`grant-level-${g.id}`">Level for {{ g.subjectName }}</label>
+            <label class="sr-only" :for="`grant-level-${g.id}`">{{ t('dashboard.sharing.levelFor', { name: g.subjectName }) }}</label>
             <select
               :id="`grant-level-${g.id}`"
               class="h-7 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-xs"
@@ -174,25 +186,24 @@ const LEVELS = [
               :disabled="busy"
               @change="changeLevel(g.id, ($event.target as HTMLSelectElement).value as 'viewer' | 'editor')"
             >
-              <option value="viewer">Can view</option>
-              <option value="editor">Can edit</option>
+              <option v-for="l in levels" :key="l.value" :value="l.value">{{ l.label }}</option>
             </select>
-            <Button size="sm" variant="ghost" :disabled="busy" @click="revoke(g.id)">Remove</Button>
+            <Button size="sm" variant="ghost" :disabled="busy" @click="revoke(g.id)">{{ t('actions.remove') }}</Button>
           </li>
         </ul>
       </div>
 
       <div class="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] bg-[var(--c-surface-sunken)] px-3 py-2">
         <span class="min-w-0 flex-1 text-xs text-[var(--c-text-secondary)]">
-          A link opens it only for someone it is shared with, after signing in. It grants nothing by itself.
+          {{ t('dashboard.sharing.linkNote') }}
         </span>
-        <Button size="sm" @click="copyLink">{{ copied ? 'Link copied' : 'Copy link' }}</Button>
+        <Button size="sm" @click="copyLink">{{ copied ? t('dashboard.sharing.linkCopied') : t('dashboard.sharing.copyLink') }}</Button>
       </div>
 
-      <p v-if="error" class="text-xs text-[var(--c-danger-text)]" role="alert">{{ problemText(error) }}</p>
+      <p v-if="error" class="text-xs text-[var(--c-danger-text)]" role="alert"><bdi>{{ problemText(error) }}</bdi></p>
     </div>
     <template #actions>
-      <Button variant="primary" @click="emit('close')">Done</Button>
+      <Button variant="primary" @click="emit('close')">{{ t('actions.done') }}</Button>
     </template>
   </Modal>
 </template>

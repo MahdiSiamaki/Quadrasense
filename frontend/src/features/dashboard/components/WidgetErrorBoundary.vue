@@ -4,8 +4,10 @@
  * stops here: the card says so and offers to try again, and every other card keeps working.
  */
 import { onErrorCaptured, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
 
+const { t } = useI18n()
 const failed = ref<string | null>(null)
 const attempt = ref(0)
 
@@ -23,9 +25,9 @@ function retry() {
 
 <template>
   <div v-if="failed" role="alert" class="flex h-full flex-col items-start justify-center gap-2 text-sm">
-    <p class="font-medium">This widget could not be drawn.</p>
-    <p class="text-xs text-[var(--c-text-muted)]">The rest of the dashboard is unaffected.</p>
-    <Button size="sm" @click="retry">Try again</Button>
+    <p class="font-medium">{{ t('dashboard.card.broken') }}</p>
+    <p class="text-xs text-[var(--c-text-muted)]">{{ t('dashboard.card.brokenNote') }}</p>
+    <Button size="sm" @click="retry">{{ t('states.tryAgain') }}</Button>
   </div>
   <div v-else :key="attempt" class="h-full min-h-0">
     <slot />

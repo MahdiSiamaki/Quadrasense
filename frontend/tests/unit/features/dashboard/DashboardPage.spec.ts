@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { defineComponent, h, type PropType } from 'vue'
+import { defineComponent, h, watch, type PropType } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { api } from '@/api/client'
+import { i18n } from '@/i18n'
 import { DASHBOARDS_KEY, type DashboardDetail, type DashboardList } from '@/api/dashboards'
 import DashboardPage from '@/features/dashboard/DashboardPage.vue'
 import ActionMenu from '@/features/dashboard/components/ActionMenu.vue'
@@ -86,6 +87,7 @@ function list(maxWidgets: number): DashboardList {
 
 let queryClient: QueryClient
 let wrapper: VueWrapper | null = null
+let stopNaming = () => {}
 
 async function open(maxWidgets = 24) {
   const router = createRouter({
@@ -96,10 +98,12 @@ async function open(maxWidgets = 24) {
       { path: '/dashboards/templates/:key', name: 'dashboard-template', component: DashboardPage },
     ],
   })
-  // As the app's own router does: every navigation resets the tab's title to the route's.
-  router.afterEach(() => {
+  // As the app's own router does: every navigation and every change of language names the tab after the route.
+  const nameTheTab = () => {
     document.title = 'Quadrasense'
-  })
+  }
+  router.afterEach(nameTheTab)
+  stopNaming = watch(i18n.global.locale, nameTheTab)
   vi.spyOn(api, 'get').mockImplementation(async (path: string) => {
     if (path === '/api/v1/dashboards') return list(maxWidgets) as never
     if (path === '/api/v1/dashboards/7') return detail() as never
@@ -148,6 +152,8 @@ describe('the dashboard page', () => {
   afterEach(() => {
     wrapper?.unmount()
     wrapper = null
+    stopNaming()
+    i18n.global.locale.value = 'en'
   })
 
   it('saves against the revision the edit started from, even after a refetch moved the cache on', async () => {
@@ -223,6 +229,15 @@ describe('the dashboard page', () => {
     // A lens change is a navigation: the router's afterEach resets the title before the page sees it.
     await router.push({ name: 'dashboard-view', params: { id: 7 }, query: { countBy: 'handsets' } })
     await flushPromises()
+    expect(document.title).toBe('Operations · Quadrasense')
+  })
+
+  it('names the tab after the dashboard again when the language changes', async () => {
+    await open()
+
+    i18n.global.locale.value = 'fa'
+    await flushPromises()
+
     expect(document.title).toBe('Operations · Quadrasense')
   })
 })

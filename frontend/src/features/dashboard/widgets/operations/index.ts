@@ -37,7 +37,6 @@ const STATUS_OPTIONS: Record<string, string> = Object.defineProperties(
 export const definitions = [
   defineWidget<FreshnessConfig>({
     type: 'ops.freshness',
-    name: 'Data freshness',
     description: 'How current the data is: the latest day, the days never delivered, the device database and the pipeline.',
     tags: ['freshness', 'data through', 'missing days', 'lag', 'tac version', 'pipeline', 'imports'],
     aliases: ['data through', 'how current', 'freshness', 'last import'],
@@ -61,7 +60,6 @@ export const definitions = [
 
   defineWidget<RecentImportsConfig>({
     type: 'ops.recentImports',
-    name: 'Recent imports',
     description: 'The newest import jobs, of one source or in chosen states.',
     tags: ['imports', 'jobs', 'history', 'files', 'failed', 'recent'],
     aliases: ['import history', 'latest files', 'failed imports'],
@@ -84,7 +82,6 @@ export const definitions = [
 
   defineWidget<ImportStatusConfig>({
     type: 'ops.importStatus',
-    name: 'Import status',
     description: 'The pipeline in one line: running, queued or idle, failures in 24 hours, the last file landed.',
     tags: ['imports', 'status', 'queue', 'running', 'pipeline'],
     aliases: ['pipeline status', 'queue'],
@@ -100,7 +97,6 @@ export const definitions = [
 
   defineWidget<WorkerHealthConfig>({
     type: 'ops.workerHealth',
-    name: 'Worker health',
     description: 'The import workers: alive, holding jobs, stale leases, and whether figures wait for queued files.',
     tags: ['worker', 'health', 'leases', 'stalled', 'pipeline'],
     aliases: ['import worker', 'workers'],
@@ -118,7 +114,6 @@ export const definitions = [
 
   defineWidget<BlockagesConfig>({
     type: 'ops.blockages',
-    name: 'Blocked days',
     description: 'Days that did not land and hold later days of their source back.',
     tags: ['blocked', 'blockages', 'failed', 'queue', 'held back'],
     aliases: ['stuck imports', 'blocked queue'],
@@ -136,7 +131,6 @@ export const definitions = [
 
   defineWidget<TacVersionConfig>({
     type: 'ops.tacVersion',
-    name: 'Device database version',
     description: 'Which GSMA device database is active, and whether a newer one waits for activation.',
     tags: ['tac', 'gsma', 'version', 'device database', 'activation'],
     aliases: ['TAC version', 'GSMA version'],

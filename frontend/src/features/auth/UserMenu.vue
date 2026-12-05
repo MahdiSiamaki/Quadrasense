@@ -142,10 +142,11 @@ onBeforeUnmount(() => {
         {{ initials }}
       </span>
       <span :class="compact ? 'sr-only' : 'flex min-w-0 flex-1 flex-col leading-tight'">
-        <span class="truncate text-sm font-medium">{{ user.displayName }}</span>
+        <!-- Each cut at its own end, in either language (truncate-name, tokens.css). -->
+        <span class="text-sm font-medium"><bdi class="truncate-name">{{ user.displayName }}</bdi></span>
         <!-- An identifier: left to right inside a line that follows the page's direction. -->
-        <span v-if="!compact" class="truncate text-xs text-[var(--c-text-muted)]">
-          <bdi dir="ltr">{{ user.username }}</bdi>
+        <span v-if="!compact" class="text-xs text-[var(--c-text-muted)]">
+          <bdi dir="ltr" class="truncate-name">{{ user.username }}</bdi>
         </span>
       </span>
       <NavIcon v-if="!compact" name="chevrons" :size="16" class="text-[var(--c-text-muted)]" />
@@ -170,9 +171,9 @@ onBeforeUnmount(() => {
           {{ initials }}
         </span>
         <div class="min-w-0 leading-tight">
-          <p class="truncate text-sm font-semibold">{{ user.displayName }}</p>
-          <p class="truncate text-xs text-[var(--c-text-muted)]">
-            <bdi dir="ltr">{{ user.username }}</bdi>
+          <p class="text-sm font-semibold"><bdi class="truncate-name">{{ user.displayName }}</bdi></p>
+          <p class="text-xs text-[var(--c-text-muted)]">
+            <bdi dir="ltr" class="truncate-name">{{ user.username }}</bdi>
           </p>
           <!-- The role names are data in either script: isolated, or a Latin name takes the Persian
                digits after it into its own left-to-right run ("مجوز Administrator · ۹"). -->

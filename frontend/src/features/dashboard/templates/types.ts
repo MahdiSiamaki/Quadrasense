@@ -1,3 +1,4 @@
+import type en from '@/i18n/locales/en.json'
 import type { DashboardDefinition } from '../types/definition'
 
 /**
@@ -10,7 +11,9 @@ export interface DashboardTemplate {
   key: string
   /** Bumped when the template's content changes; recorded on copies as key@version. */
   version: number
+  /** In English, whoever is reading: what an export and its audit entry call it. A person reads `templateName`. */
   name: string
-  description: string
+  /** Where its name and description are in the messages, under `dashboard.templates`. */
+  words: keyof (typeof en)['dashboard']['templates']
   definition: DashboardDefinition
 }

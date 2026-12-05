@@ -1,8 +1,10 @@
 /**
  * The read-only templates (ADR-016 §7): code, versioned, never seeded per person.
  */
-import { newWidgetId, type DashboardDefinition } from '../types/definition'
+import { i18n } from '@/i18n'
+import { newWidgetId, type DashboardDefinition, type WidgetInstance } from '../types/definition'
 import { requiredPermissions } from '../registry/contract'
+import { inEveryLanguage } from '../registry/words'
 import { compact } from '../composables/layout'
 import { dataOperations } from './dataOperations'
 import { devicePopulation } from './devicePopulation'
@@ -21,8 +23,24 @@ export function getTemplate(key: string): DashboardTemplate | undefined {
   return TEMPLATES.find((t) => t.key === key)
 }
 
+/** A template's name in the reader's language. */
+export function templateName(template: DashboardTemplate): string {
+  return i18n.global.t(`dashboard.templates.${template.words}.name`)
+}
+
+export function templateDescription(template: DashboardTemplate): string {
+  return i18n.global.t(`dashboard.templates.${template.words}.description`)
+}
+
+/** What a template is called and said to hold, in every language: a search finds it by either. */
+export function templateSearchText(template: DashboardTemplate): string {
+  const key = `dashboard.templates.${template.words}`
+  return `${inEveryLanguage(`${key}.name`)} ${inEveryLanguage(`${key}.description`)}`
+}
+
+/** A card a person may not use: which one, and the permissions it needs that they do not have. */
 export interface OmittedWidget {
-  title: string
+  widget: Pick<WidgetInstance, 'type' | 'title'>
   missing: string[]
 }
 
@@ -37,7 +55,7 @@ export function visibleTemplateDefinition(
   const omitted: OmittedWidget[] = []
   const widgets = template.definition.widgets.filter((w) => {
     const missing = requiredPermissions(w.type, w.config).filter((p) => !can(p))
-    if (missing.length) omitted.push({ title: w.title ?? w.type, missing })
+    if (missing.length) omitted.push({ widget: w, missing })
     return missing.length === 0
   })
   return { definition: { ...template.definition, widgets: compact(widgets) }, omitted }
