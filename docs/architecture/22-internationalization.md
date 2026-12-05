@@ -133,6 +133,9 @@ Updated with each step.
   buttons, opened 144px past the window in both languages until the browser check found it.
 - **The dashboard's grid runs from the right on a Persian page** (GridStack's `rtl`), resized by the bottom-left
   corner, and turns in place when the language changes while a dashboard is being edited.
+- **A group read from the left keeps to one line** (`whitespace-nowrap` on its `<bdi>`). Where it wraps on a Persian
+  line, each line shows its own part: "(MSISDN + IMSI + IMEI)" broke after "IMSI +" on a phone, so the line ended in
+  "(+" and the next began "IMEI)". `IdentifierText` does not yet do the same (`backlog.md`).
 - **A page has a `titleKey`** in the router: its name on the tab and in the breadcrumbs.
   `tests/unit/features/shell/pageTitles.spec.ts` fails on a page without one.
 - **A slide follows the page through `--flow`** (1, or -1 right to left): `translate: calc(-40% * var(--flow)) 0`.
