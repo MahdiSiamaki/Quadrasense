@@ -23,7 +23,7 @@ import Button from '@/design-system/Button.vue'
 import Modal from '@/design-system/Modal.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import { useAuth } from '@/features/auth/useAuth'
-import { formatFull, isolated } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import { matchesSearch } from '@/lib/search'
 import { catalogEntries, catalogGroups, getWidget, type CatalogEntry } from '../registry'
 import { CONTRACT, requiredPermissions, typeSpec } from '../registry/contract'
@@ -422,7 +422,7 @@ const noMatch = computed(() =>
                     `block` here: it also sets display, comes later in the stylesheet, and switched
                     the clamp off - the KPI cards printed their full definitions (2026-10-20).
                   -->
-                  <span class="mt-0.5 line-clamp-2 text-xs text-[var(--c-text-muted)]">{{ isolated(entry.description) }}</span>
+                  <span class="mt-0.5 line-clamp-2 text-xs text-[var(--c-text-muted)]">{{ entry.description }}</span>
                   <span v-if="missingFor(entry).length" class="mt-1 block text-2xs text-[var(--c-warning-text)]">
                     {{ t('dashboard.page.needs', { permissions: listed(missingFor(entry)) }) }}
                   </span>
@@ -441,7 +441,7 @@ const noMatch = computed(() =>
         <!-- Below 1024 px the side panel is not drawn; the same details are a disclosure here. -->
         <details v-if="selected && selectedDefinition" class="shrink-0 border-t px-3 py-2 lg:hidden">
           <summary class="cursor-pointer text-xs font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.catalogue.aboutName', { name: selected.name }) }}</summary>
-          <p class="mt-2 text-xs text-[var(--c-text-secondary)]"><bdi>{{ selected.description }}</bdi></p>
+          <p class="mt-2 text-xs text-[var(--c-text-secondary)]">{{ selected.description }}</p>
           <WidgetAbout
             class="mt-2 max-h-[40dvh] overflow-y-auto"
             :definition="selectedDefinition"
@@ -458,7 +458,7 @@ const noMatch = computed(() =>
             <WidgetIcon :name="selected.icon" />
             <h3 class="text-sm font-semibold">{{ selected.name }}</h3>
           </div>
-          <p class="mt-1 text-xs text-[var(--c-text-secondary)]"><bdi>{{ selected.description }}</bdi></p>
+          <p class="mt-1 text-xs text-[var(--c-text-secondary)]">{{ selected.description }}</p>
           <WidgetAbout
             class="mt-3"
             :definition="selectedDefinition"

@@ -3,55 +3,53 @@
  * the days to be careful with, and the identifier and sequence categories. Facts about the feed,
  * never about a subscriber.
  */
-import { defineWidget } from '@/features/dashboard/types/widget'
+import { defineWidget, type OptionId } from '@/features/dashboard/types/widget'
 import type { EnrichmentConfig, FeedTrendConfig, FlaggedDaysConfig, SignalsConfig } from './config'
 import EnrichmentWidget from './EnrichmentWidget.vue'
 import FeedTrendWidget from './FeedTrendWidget.vue'
 import FlaggedDaysWidget from './FlaggedDaysWidget.vue'
 import SignalsWidget from './SignalsWidget.vue'
 
-const CHECK_OPTIONS = {
-  ShiftedImei: 'IMEIs shifted by one digit',
-  MultiNumberSim: 'SIMs with several numbers',
-  MalformedImei: 'Malformed IMEIs',
-  UnknownDevice: 'Unknown-device rows',
+const CHECK_OPTIONS: Record<string, OptionId> = {
+  ShiftedImei: 'imeisShiftedByOne',
+  MultiNumberSim: 'simsWithSeveralNumbers',
+  MalformedImei: 'malformedImeis',
+  UnknownDevice: 'unknownDeviceRows',
 }
 
 export const definitions = [
   defineWidget<EnrichmentConfig>({
     type: 'quality.enrichment',
-    description: 'Every active row accounted for: enriched from GSMA, unknown device, malformed IMEI, unregistered TAC.',
     tags: ['enrichment', 'gsma', 'tac', 'coverage', 'malformed', 'unknown device', 'quality'],
     aliases: ['TAC coverage breakdown', 'enrichment', 'unregistered TAC'],
     icon: 'quality',
-    unit: 'Bindings (number + SIM + handset); the four sum to the active total.',
+    unit: 'bindingsNumberSimHandsetFour',
     source: 'GET /api/v1/dashboard/kpi',
-    timeScope: 'Current population, as of the latest refreshed delivery.',
-    caveats: ['Only a malformed IMEI is a genuine defect; the unknown-device sentinel is expected.'],
+    timeScope: 'currentPopulationAsOf',
+    caveats: ['onlyMalformedImeiIs'],
     component: EnrichmentWidget,
     fields: {
-      display: { label: 'Show as', section: 'display', options: { figures: 'Four figures', table: 'Table with shares' }, visual: true },
+      display: { label: 'showAs', section: 'display', options: { figures: 'fourFigures', table: 'tableWithShares' }, visual: true },
     },
     exports: { csv: true, image: true },
   }),
 
   defineWidget<FeedTrendConfig>({
     type: 'quality.feedTrend',
-    description: 'The daily feed-quality checks over time, as rates against the flagging line or as row counts.',
     tags: ['feed quality', 'trend', 'shifted imei', 'multi-number sim', 'malformed', 'daily', 'checks'],
     aliases: ['feed checks', 'data quality over time', 'file quality'],
     icon: 'trend',
-    unit: 'Each check’s rate (0–100%), or rows.',
+    unit: 'eachChecksRate0',
     source: 'GET /api/v1/quality/days',
-    timeScope: 'Every measured day in the dashboard’s range.',
-    caveats: ['A day is flagged when a rate is above a multiple of the reference days’ median.', 'Needs import.view.'],
+    timeScope: 'everyMeasuredDayIn',
+    caveats: ['dayIsFlaggedWhen', 'needsImportView'],
     component: FeedTrendWidget,
     fields: {
-      checks: { label: 'Checks', section: 'data', options: CHECK_OPTIONS },
-      measure: { label: 'Measure', section: 'data', options: { rate: 'Rate', count: 'Rows' } },
-      display: { label: 'Show as', section: 'display', options: { chart: 'Chart', table: 'Table' }, visual: true },
+      checks: { label: 'checks', section: 'data', options: CHECK_OPTIONS },
+      measure: { label: 'measure', section: 'data', options: { rate: 'rate', count: 'rows' } },
+      display: { label: 'showAs', section: 'display', options: { chart: 'chart', table: 'table' }, visual: true },
       showReference: {
-        label: 'Draw where each check flags a day',
+        label: 'drawWhereEachCheck',
         section: 'display',
         visual: true,
         visibleWhen: (c) => c.measure === 'rate' && c.display === 'chart',
@@ -62,41 +60,39 @@ export const definitions = [
 
   defineWidget<FlaggedDaysConfig>({
     type: 'quality.flaggedDays',
-    description: 'Days whose file looked unlike the ordinary days, and days the source never delivered, newest first.',
     tags: ['flagged', 'missing', 'days', 'gaps', 'feed defects', 'calendar'],
     aliases: ['flagged days', 'missing days', 'bad days'],
     icon: 'calendar',
-    unit: 'Days.',
+    unit: 'days',
     source: 'GET /api/v1/quality/days and /api/v1/imports/freshness',
-    timeScope: 'The dashboard’s date range.',
-    caveats: ['Needs import.view.', 'Missing days come from the platform’s calendar of expected days.'],
+    timeScope: 'dashboardsDateRange',
+    caveats: ['needsImportView', 'missingDaysComeFrom'],
     component: FlaggedDaysWidget,
     fields: {
-      include: { label: 'Include', section: 'data', options: { flagged: 'Days out of line', missing: 'Days never delivered' } },
-      limit: { label: 'How many', section: 'display', visual: true },
+      include: { label: 'include', section: 'data', options: { flagged: 'daysOutOfLine', missing: 'daysNeverDelivered' } },
+      limit: { label: 'howMany', section: 'display', visual: true },
     },
     exports: { csv: true, image: true },
   }),
 
   defineWidget<SignalsConfig>({
     type: 'quality.signals',
-    description: 'Identifier faults, sequences the history contradicts, and how long the feed held a binding.',
     tags: ['quality', 'signals', 'identifiers', 'sequences', 'lifetimes', 'categories'],
     aliases: ['data quality', 'identifier faults', 'binding periods'],
     icon: 'quality',
-    unit: 'Bindings, numbers, or estimated SIMs or IMEIs.',
+    unit: 'bindingsNumbersOrEstimated',
     source: 'GET /api/v1/quality/signals',
-    timeScope: 'The newest published measures run.',
-    caveats: ['A binding can be in more than one category.', 'SIMs and IMEIs are HyperLogLog estimates (about 0.5% error).', 'Needs import.view.'],
+    timeScope: 'newestPublishedMeasuresRun',
+    caveats: ['bindingCanBeIn', 'simsAndImeisAre', 'needsImportView'],
     component: SignalsWidget,
     fields: {
       groups: {
-        label: 'Groups',
+        label: 'groups',
         section: 'data',
-        options: { identifiers: 'Identifiers', sequences: 'Sequences', lifetimes: 'Binding periods' },
+        options: { identifiers: 'identifiers', sequences: 'sequences', lifetimes: 'bindingPeriods' },
       },
-      unit: { label: 'Count', section: 'data', options: { bindings: 'Bindings', numbers: 'Numbers', sims: 'SIMs (est.)', imeis: 'IMEIs (est.)' } },
-      display: { label: 'Show as', section: 'display', options: { table: 'Table', bar: 'Bar chart' }, visual: true },
+      unit: { label: 'count', section: 'data', options: { bindings: 'bindings', numbers: 'numbers', sims: 'simsEst', imeis: 'imeisEst' } },
+      display: { label: 'showAs', section: 'display', options: { table: 'table', bar: 'barChart' }, visual: true },
     },
     exports: { csv: true, image: true },
     height: 'content',

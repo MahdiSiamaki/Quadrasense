@@ -65,7 +65,7 @@ Where one needs explaining, a Persian tooltip carries it.
 | Your profile | نمایه شما | |
 | Binding | پیوند | The grain: a number, a SIM and a handset together |
 | Subscriber | مشترک | |
-| Vendor, Manufacturer | سازنده | |
+| Vendor, Manufacturer | سازنده | Where a manufacturer as GSMA names it stands beside the vendor, it is تولیدکننده (below) |
 | Model | مدل | |
 | Estimated | تخمینی | On every `uniq()` count |
 | Key figures | شاخص‌های کلیدی | |
@@ -137,6 +137,14 @@ Where one needs explaining, a Persian tooltip carries it.
 | Current population | جمعیت فعلی | Counted today, whatever the range |
 | Size: small · medium · large · full width | اندازه: کوچک · متوسط · بزرگ · تمام‌عرض | |
 | Move up · down · to the start · to the end | انتقال به بالا · پایین · آغاز · پایان | |
+| Manufacturer (as GSMA names it) | تولیدکننده | Beside Vendor (سازنده) where the two differ, as in a widget's settings |
+| Delivery · Delivered day · Running total | تحویل · روز تحویل‌شده · مجموع تجمعی | Of the daily files |
+| Initial dump | بارگذاری اولیه | The first load, before the daily files |
+| Daily marts · Pre-computed table | جدول‌های تجمیعی روزانه · جدول ازپیش‌محاسبه‌شده | |
+| Feed · Pipeline · Worker | داده ورودی · خط پردازش · پردازشگر | |
+| Measure (a figure) · Baseline · Threshold | سنجه · مبنا · آستانه | |
+| Screens (of feed defects) · Clean · Set aside | غربالگری · پاک · کنار گذاشته | Of risk evidence |
+| Audited (a run) · Lookup | ممیزی می‌شود · جست‌وجو | |
 | Widget groups | نمای کلی و جمعیت · شناخت دستگاه‌ها · تغییر و جابه‌جایی · ریسک و بررسی · کیفیت داده · عملیات داده · ابزارهای تحلیلگر | Overview & Population to Analyst Tools |
 
 A name the product gave - a template's, a standard card's, a widget type's - is translated where it is read and

@@ -7,6 +7,8 @@
  */
 import type { KpiSummary } from '@/api/dashboard'
 import { formatPercent } from '@/lib/format'
+import type { OptionId } from '@/features/dashboard/types/widget'
+import { presetDescription } from '@/features/dashboard/registry/words'
 
 export const KPI_METRICS = [
   'activeBindings',
@@ -28,7 +30,7 @@ export interface KpiMetricSpec {
   /** The card's label. */
   label: string
   /** The metric in the configure form and the catalogue: unit named, estimates said. */
-  option: string
+  option: OptionId
   /** What it counts, in monospace under the figure. */
   identifier: string
   /** A fixed qualifier, or one computed from the summary ("7.6% of bindings"). */
@@ -80,11 +82,12 @@ export function shareOfRows(count: number, kpi: KpiSummary, precision: number): 
 export const KPI_METRIC_SPECS: Record<KpiMetric, KpiMetricSpec> = {
   activeBindings: {
     label: 'Active bindings',
-    option: 'Active bindings',
+    option: 'activeBindings',
     identifier: 'MSISDN + IMSI + IMEI',
     qualifier: undefined,
-    definition:
-      'Rows in the current state: one per distinct number-SIM-handset combination. This is the grain of the whole dataset, not a count of people. A row with no handset, its IMEI 000000 or malformed, is stored and left out here and in every figure beside it.',
+    get definition() {
+      return presetDescription('metric.kpi', 'activeBindings')
+    },
     percent: false,
     tone: 'default',
     value: (k) => k.activeBindings,
@@ -97,22 +100,24 @@ export const KPI_METRIC_SPECS: Record<KpiMetric, KpiMetricSpec> = {
   */
   distinctSubscribers: {
     label: 'Subscribers',
-    option: 'Subscribers (estimated)',
+    option: 'subscribersEstimated',
     identifier: 'MSISDN',
     qualifier: 'approx. · incl. dormant',
-    definition:
-      'Distinct phone numbers with at least one active binding - not a count of numbers in use today. A binding stays active until the source removes it, so a number that has gone quiet is still counted. Measured by when the feed last mentioned each number: 27.7% have never appeared in a daily file at all, coming from the initial dump; 36.1% were confirmed in the last 30 days, 22.3% within 90, and 13.9% not for over 90 days. Estimated with HyperLogLog (~0.5% error); exact counts are available via export.',
+    get definition() {
+      return presetDescription('metric.kpi', 'distinctSubscribers')
+    },
     percent: false,
     tone: 'default',
     value: (k) => k.distinctSubscribers,
   },
   distinctSims: {
     label: 'SIM cards',
-    option: 'SIM cards (estimated)',
+    option: 'simCardsEstimated',
     identifier: 'IMSI',
     qualifier: 'approx. · incl. dormant',
-    definition:
-      'Distinct SIM identities with an active binding - not a count of SIMs in use today, for the same reason as Subscribers: 28.2% have never appeared in a daily file, 35.8% were confirmed in the last 30 days. Slightly higher than the number of subscribers because a number swapped to a new SIM has more than one IMSI - measured at 1.0017 SIMs per number, with 97.8% of numbers holding exactly one.',
+    get definition() {
+      return presetDescription('metric.kpi', 'distinctSims')
+    },
     percent: false,
     tone: 'default',
     value: (k) => k.distinctSims,
@@ -133,66 +138,72 @@ export const KPI_METRIC_SPECS: Record<KpiMetric, KpiMetricSpec> = {
   */
   distinctDevices: {
     label: 'Handsets',
-    option: 'Handsets (estimated)',
+    option: 'handsetsEstimated',
     identifier: 'IMEI',
     qualifier: 'approx. · includes replaced',
-    definition:
-      'Distinct 14-digit IMEIs holding an active binding - NOT a count of handsets in use today. A binding stays active until the source removes it, so a phone that has been replaced is still counted. Measured: 1.079 handsets per SIM overall, against 0.996 for bindings confirmed in the last 30 days, where the ratio is 1:1 as expected; 45% of active bindings have never appeared in a daily file at all, coming from the initial dump, which covers a 30-day window rather than an instant. A dual-SIM phone does not lower this: the GSMA record gives 77% of bindings two IMEIs, one per radio. Excludes the 000000 sentinel, which is one literal value and not a handset.',
+    get definition() {
+      return presetDescription('metric.kpi', 'distinctDevices')
+    },
     percent: false,
     tone: 'default',
     value: (k) => k.distinctDevices,
   },
   unknownDeviceBindings: {
     label: 'Unknown device',
-    option: 'Unknown device (bindings)',
+    option: 'unknownDeviceBindings',
     identifier: 'IMEI = 000000',
     qualifier: (k, precision) => shareOfRows(k.unknownDeviceBindings, k, precision),
-    definition:
-      'Rows in the current state with no handset: the source wrote 000000 for the IMEI. Stored, and left out of every other figure. Measured 2026-11-05 on two 1% samples: 99.9% came from the initial dump and no daily file has touched them since, and 93% are on a SIM that has a real handset now, so they are not subscribers with an unknown phone.',
+    get definition() {
+      return presetDescription('metric.kpi', 'unknownDeviceBindings')
+    },
     percent: false,
     tone: 'warning',
     value: (k) => k.unknownDeviceBindings,
   },
   malformedImeiBindings: {
     label: 'Malformed IMEI',
-    option: 'Malformed IMEI (bindings)',
+    option: 'malformedImeiBindings',
     identifier: 'IMEI ≠ 14 digits',
     qualifier: (k, precision) => shareOfRows(k.malformedImeiBindings, k, precision),
-    definition:
-      'Active rows whose IMEI is numeric but not 14 digits. The only genuine defect among the enrichment categories - worth raising with the source. Not the same as Unknown device: 000000 is a value the source uses on purpose for a handset it did not record, while a malformed IMEI should identify a handset and does not. Stored, and left out of every other figure, because no handset can be named.',
+    get definition() {
+      return presetDescription('metric.kpi', 'malformedImeiBindings')
+    },
     percent: false,
     tone: 'warning',
     value: (k) => k.malformedImeiBindings,
   },
   tacMatchedBindings: {
     label: 'Enriched from GSMA',
-    option: 'Enriched from GSMA (bindings)',
+    option: 'enrichedFromGsmaBindings',
     identifier: 'TAC',
     qualifier: (k, precision) => shareOfBindings(k.tacMatchedBindings, k, precision),
-    definition:
-      'Active bindings whose TAC (the first 8 digits of the IMEI) matched the GSMA device database, so manufacturer and model are known. An exact count: TAC coverage is the same figure as a share of active bindings. What it misses is the TACs GSMA does not know.',
+    get definition() {
+      return presetDescription('metric.kpi', 'tacMatchedBindings')
+    },
     percent: false,
     tone: 'default',
     value: (k) => k.tacMatchedBindings,
   },
   unregisteredTacBindings: {
     label: 'Unregistered TAC',
-    option: 'Unregistered TAC (bindings)',
+    option: 'unregisteredTacBindings',
     identifier: 'TAC',
     qualifier: (k, precision) => shareOfBindings(unregisteredTacBindings(k), k, precision),
-    definition:
-      'Active bindings with a well-formed 14-digit IMEI whose TAC is absent from the GSMA database, so the model cannot be named. Counted exactly: active bindings minus those enriched from GSMA - never derived from the coverage percentage, which is rounded. A characteristic of the feed and of the GSMA export, not a defect in either.',
+    get definition() {
+      return presetDescription('metric.kpi', 'unregisteredTacBindings')
+    },
     percent: false,
     tone: 'default',
     value: unregisteredTacBindings,
   },
   tacCoveragePercent: {
     label: 'TAC coverage',
-    option: 'TAC coverage (% of bindings)',
+    option: 'tacCoverageOfBindings',
     identifier: 'TAC',
     qualifier: 'of bindings',
-    definition:
-      'Share of active bindings whose TAC (the first 8 digits of the IMEI) matched the GSMA device database, so manufacturer and model are known.',
+    get definition() {
+      return presetDescription('metric.kpi', 'tacCoveragePercent')
+    },
     percent: true,
     tone: 'default',
     value: (k) => k.tacCoveragePercent,
@@ -210,6 +221,6 @@ export function metricQualifier(spec: KpiMetricSpec, kpi: KpiSummary | undefined
 }
 
 /** The configure form's option labels for the metric enum, in contract order. */
-export const KPI_METRIC_OPTIONS: Record<string, string> = Object.fromEntries(
+export const KPI_METRIC_OPTIONS: Record<string, OptionId> = Object.fromEntries(
   KPI_METRICS.map((m) => [m, KPI_METRIC_SPECS[m].option]),
 )
