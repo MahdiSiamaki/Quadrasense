@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
+import { i18n } from '@/i18n'
 
 /* Mirrors Sqm.Contracts.Quality. */
 
@@ -38,12 +39,20 @@ export interface FeedQualityResponse {
   days: FeedQualityDay[]
 }
 
-/** Short names for the checks, for a chart's tooltip. */
+/** Short names for the checks, for a chart's tooltip, in the person's language each time one is read. */
 export const CHECK_LABELS: Record<FeedQualityCheck, string> = {
-  ShiftedImei: 'IMEIs shifted by one digit',
-  MultiNumberSim: 'SIMs with several numbers',
-  MalformedImei: 'malformed IMEIs',
-  UnknownDevice: 'unknown-device rows',
+  get ShiftedImei() {
+    return i18n.global.t('feedChecks.ShiftedImei')
+  },
+  get MultiNumberSim() {
+    return i18n.global.t('feedChecks.MultiNumberSim')
+  },
+  get MalformedImei() {
+    return i18n.global.t('feedChecks.MalformedImei')
+  },
+  get UnknownDevice() {
+    return i18n.global.t('feedChecks.UnknownDevice')
+  },
 }
 
 /**
@@ -67,7 +76,7 @@ export function flaggedDays(response: FeedQualityResponse | undefined): Map<stri
   const out = new Map<string, string>()
   for (const day of response?.days ?? []) {
     const reasons = day.findings.filter((f) => f.flagged).map((f) => CHECK_LABELS[f.check])
-    if (reasons.length) out.set(day.date, reasons.join(', '))
+    if (reasons.length) out.set(day.date, reasons.join(i18n.global.t('lists.separator')))
   }
   return out
 }

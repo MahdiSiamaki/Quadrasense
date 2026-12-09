@@ -6,8 +6,6 @@
   "/src/features/admin/users/UserPermissionsPanel.vue": 2,
   "/src/features/admin/users/UsersPage.vue": 2,
   "/src/features/dashboard/widgets/change/VendorMovementWidget.vue": 15,
-  "/src/features/dashboard/widgets/devices/ModelArrivalsWidget.vue": 5,
-  "/src/features/dashboard/widgets/devices/NewModelsWidget.vue": 5,
   "/src/features/dashboard/widgets/operations/RecentImportsWidget.vue": 5,
   "/src/features/dashboard/widgets/quality/EnrichmentWidget.vue": 6,
   "/src/features/dashboard/widgets/quality/FeedTrendWidget.vue": 3,

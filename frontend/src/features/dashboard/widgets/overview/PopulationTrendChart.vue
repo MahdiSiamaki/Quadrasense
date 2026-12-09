@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as echarts from 'echarts/core'
 import { LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent, MarkAreaComponent } from 'echarts/components'
@@ -46,6 +47,7 @@ const props = withDefaults(
   }>(),
   { flagged: () => new Map<string, string>(), height: '100%' },
 )
+const { t } = useI18n()
 
 const container = ref<HTMLElement | null>(null)
 const chart = shallowRef<echarts.ECharts | null>(null)
@@ -66,16 +68,17 @@ function axisLabel(key: string): string {
 
 function heading(bucket: TrendBucket): string {
   if (props.grain === 'month') return formatMonth(bucket.key)
-  if (props.grain === 'week') return `Week of ${formatDateBoth(bucket.key)}`
+  if (props.grain === 'week') return t('charts.weekOf', { date: formatDateBoth(bucket.key) })
   return plainDay(bucket.key)
 }
 
 function flaggedLine(bucket: TrendBucket): string {
   if (bucket.flaggedDays.length === 0) return ''
   if (props.grain === 'day') return feedQualityTooltip(bucket.key, props.flagged)
-  const reasons = [...new Set(bucket.flaggedDays.map((d) => props.flagged.get(d)).filter(Boolean))].join(', ')
+  const reasons = [...new Set(bucket.flaggedDays.map((d) => props.flagged.get(d)).filter(Boolean))].join(t('lists.separator'))
   const days = bucket.flaggedDays.length
-  return `<br/><em>Feed looked wrong on ${formatFull(days)} ${days === 1 ? 'day' : 'days'} of this ${props.grain}: ${reasons}. Figures may be distorted.</em>`
+  const key = props.grain === 'week' ? 'charts.feedFlaggedWeek' : 'charts.feedFlaggedMonth'
+  return `<br/><em>${t(key, { n: formatFull(days), reasons }, days)}</em>`
 }
 
 function render() {
@@ -108,12 +111,12 @@ function render() {
           const bucket = props.buckets[params[0]?.dataIndex ?? 0]
           if (!bucket) return ''
           if (bucket.value === null || bucket.lastDelivered === null) {
-            return `<strong>${heading(bucket)}</strong><br/>${props.grain === 'day' ? 'not delivered' : 'no day delivered'} - no data`
+            return `<strong>${heading(bucket)}</strong><br/>${t(props.grain === 'day' ? 'charts.notDelivered' : 'charts.noDayDelivered')}`
           }
-          const lines = [`<strong>${heading(bucket)}</strong>`, `active bindings &nbsp; ${formatFull(bucket.value)}`]
+          const lines = [`<strong>${heading(bucket)}</strong>`, `${t('charts.axis.activeBindings')} &nbsp; ${formatFull(bucket.value)}`]
           if (props.grain !== 'day') {
             lines.push(
-              `as of ${plainDay(bucket.lastDelivered)}, the last of ${formatFull(bucket.delivered)} delivered ${bucket.delivered === 1 ? 'day' : 'days'}`,
+              t('charts.asOfLastDelivered', { day: plainDay(bucket.lastDelivered), n: formatFull(bucket.delivered) }, bucket.delivered),
             )
           }
           return lines.join('<br/>') + flaggedLine(bucket)
@@ -128,7 +131,7 @@ function render() {
       },
       yAxis: {
         type: 'value',
-        name: 'active bindings',
+        name: t('charts.axis.activeBindings'),
         nameTextStyle: { color: muted, fontSize: 10, align: 'left' },
         axisLabel: { color: muted, fontSize: 10, formatter: (v: number) => formatCompact(v) },
         splitLine: { lineStyle: { color: border, type: 'dashed' } },
@@ -136,7 +139,7 @@ function render() {
       },
       series: [
         {
-          name: 'Active bindings',
+          name: t('charts.activeBindings'),
           type: 'line',
           data,
           showSymbol: true,
@@ -184,5 +187,5 @@ watch(revision, () => requestAnimationFrame(render))
 </script>
 
 <template>
-  <div ref="container" :style="{ height }" class="w-full" role="img" aria-label="Active bindings over time" />
+  <div ref="container" :style="{ height }" class="w-full" role="img" :aria-label="t('charts.trendLabel')" />
 </template>

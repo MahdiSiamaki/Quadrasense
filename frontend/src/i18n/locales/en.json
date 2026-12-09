@@ -121,7 +121,26 @@
       "active": "active"
     },
     "notDelivered": "not delivered - no data",
-    "feedFlagged": "Feed looked wrong this day: {reason}. Figures may be distorted."
+    "feedFlagged": "Feed looked wrong this day: {reason}. Figures may be distorted.",
+    "weekOf": "Week of {date}",
+    "noDayDelivered": "no day delivered - no data",
+    "asOfLastDelivered": "as of {day}, the last of {n} delivered day | as of {day}, the last of {n} delivered days",
+    "feedFlaggedWeek": "Feed looked wrong on {n} day of this week: {reasons}. Figures may be distorted. | Feed looked wrong on {n} days of this week: {reasons}. Figures may be distorted.",
+    "feedFlaggedMonth": "Feed looked wrong on {n} day of this month: {reasons}. Figures may be distorted. | Feed looked wrong on {n} days of this month: {reasons}. Figures may be distorted.",
+    "arrivals": {
+      "known": "Known to GSMA",
+      "unknown": "TAC not in GSMA",
+      "knownTooltip": "known to GSMA",
+      "axis": "models first seen",
+      "label": "Models first seen per period"
+    },
+    "trendLabel": "Active bindings over time"
+  },
+  "feedChecks": {
+    "ShiftedImei": "IMEIs shifted by one digit",
+    "MultiNumberSim": "SIMs with several numbers",
+    "MalformedImei": "malformed IMEIs",
+    "UnknownDevice": "unknown-device rows"
   },
   "vendorMovement": {
     "new": "new",
@@ -196,7 +215,10 @@
     "ms": "{n} ms",
     "seconds": "{s}s",
     "minutes": "{m}m {s}s",
-    "hours": "{h}h {m}m"
+    "hours": "{h}h {m}m",
+    "days": "{n} day | {n} days",
+    "atLeastDays": "at least {n} day | at least {n} days",
+    "unknown": "unknown"
   },
   "time": {
     "never": "never",
@@ -1204,6 +1226,143 @@
       "whichRows": "Which rows",
       "groupsAndCounts": "Groups and counts",
       "sharedNote": "Numbers, SIMs and handsets can be counted but not filtered, grouped or shown: a dashboard is shared, and its definition never holds an identifier. The server checks the query again when the dashboard is saved."
+    },
+    "cards": {
+      "measure": {
+        "bindings": "bindings",
+        "subscribers": "subscribers (estimated)",
+        "handsets": "handsets (estimated)"
+      },
+      "countedBy": "Counted by {measure}.",
+      "unit": {
+        "bindings": "bindings",
+        "subscribers": "subscribers (est.)",
+        "handsets": "handsets (est.)"
+      },
+      "excludesUnknown": "Excludes unknown devices.",
+      "clickToFilter": "Click to filter.",
+      "clickBar": "Click a bar to filter.",
+      "clickRow": "Click a row to filter.",
+      "kpi": {
+        "labels": {
+          "activeBindings": "Active bindings",
+          "distinctSubscribers": "Subscribers",
+          "distinctSims": "SIM cards",
+          "distinctDevices": "Handsets",
+          "unknownDeviceBindings": "Unknown device",
+          "malformedImeiBindings": "Malformed IMEI",
+          "tacMatchedBindings": "Enriched from GSMA",
+          "unregisteredTacBindings": "Unregistered TAC",
+          "tacCoveragePercent": "TAC coverage"
+        },
+        "malformedImei": "IMEI ≠ 14 digits",
+        "dormant": "approx. · incl. dormant",
+        "replaced": "approx. · includes replaced",
+        "ofBindings": "of bindings",
+        "shareOfBindings": "{share} of bindings",
+        "shareOfRows": "{share} of active rows"
+      },
+      "trend": {
+        "caption": "Active bindings - number + SIM + handset combinations, not subscribers. The line is the running total anchored to the population measured at the latest refreshed delivery and walked back by each day's net, so its last day matches the network-wide Active bindings figure.",
+        "coverage": {
+          "day": "{n} day, {dates}, by day. | {n} days, {dates}, by day.",
+          "week": "{n} day, {dates}, by ISO week (Monday to Sunday). | {n} days, {dates}, by ISO week (Monday to Sunday).",
+          "month": "{n} day, {dates}, by calendar month. | {n} days, {dates}, by calendar month."
+        },
+        "noFiles": "No daily files loaded yet.",
+        "noDay": "No delivered day in this date range.",
+        "missing": {
+          "count": "{n} day is missing | {n} days are missing",
+          "byDay": "{count} from the source and appears as a gap rather than an interpolated point: {days}. | {count} from the source and appear as gaps rather than interpolated points: {days}.",
+          "byWeek": "{count} from the source: {days}. A week with no delivered day is a gap; any other week shows its last delivered day.",
+          "byMonth": "{count} from the source: {days}. A month with no delivered day is a gap; any other month shows its last delivered day.",
+          "none": "Every expected day in this range was delivered and imported."
+        },
+        "flagged": {
+          "days": "{n} shaded day is one | {n} shaded days are ones",
+          "byDay": "{count} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted; hover a day for what was found.",
+          "weeks": "{n} shaded week | {n} shaded weeks",
+          "months": "{n} shaded month | {n} shaded months",
+          "dayCount": "{n} day | {n} days",
+          "byWeek": "{count} contains {days} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted; hover a week for what was found. | {count} contain {days} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted; hover a week for what was found.",
+          "byMonth": "{count} contains {days} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted; hover a month for what was found. | {count} contain {days} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted; hover a month for what was found."
+        }
+      },
+      "top": {
+        "headers": {
+          "vendorCanonical": "Vendor",
+          "manufacturer": "Manufacturer",
+          "marketingName": "Model",
+          "tac": "TAC"
+        },
+        "notes": {
+          "bindingsTerm": "Bindings",
+          "bindings": "{term} are number + SIM + handset combinations. A dual-SIM phone serving two numbers counts twice, so this runs higher than the handset count for the same vendor. Switch to Handsets to compare.",
+          "subscribersTerm": "Subscribers",
+          "overlap": "overlap",
+          "subscribers": "{term} are distinct phone numbers, and these values {overlap}: someone owning a Samsung and an Apple handset is counted under both. The percentages therefore sum to more than 100%.",
+          "handsetsTerm": "Handsets",
+          "handsets": "{term} are distinct IMEIs. These do not overlap — a handset belongs to exactly one vendor — so the values add up. Excludes the {code} population, which has no handset to count."
+        }
+      },
+      "distribution": {
+        "normalised": "Normalised for case and whitespace.",
+        "headers": {
+          "deviceType": "Device type",
+          "operatingSystem": "Operating system"
+        },
+        "overlap": "Subscribers overlap across these groups: someone with a phone and a tablet is counted in both, so the shares can sum to more than 100%."
+      },
+      "classMix": {
+        "note": "IoT/M2M is a real segment here, not tail noise.",
+        "header": "Device class",
+        "classes": {
+          "smartphone": "Smartphone",
+          "featurePhone": "Feature phone",
+          "tablet": "Tablet",
+          "iotM2m": "IoT / M2M",
+          "wearable": "Wearable"
+        }
+      },
+      "capabilities": {
+        "caption": "Counted by {measure}, from the GSMA band list and eUICC records.",
+        "volte": {
+          "lead": "VoLTE is not shown",
+          "ofTotal": "{lead} because the GSMA dataset does not contain it: the band list mentions VoLTE in {n} records of {total}, and the IMS fields describe emergency calling rather than VoLTE. A proxy would look like an answer without being one.",
+          "noTotal": "{lead} because the GSMA dataset does not contain it: the band list mentions VoLTE in {n} records, and the IMS fields describe emergency calling rather than VoLTE. A proxy would look like an answer without being one."
+        }
+      },
+      "newModels": {
+        "lead": "First seen in the daily files - not a launch date.",
+        "brand": "Brand contains “{brand}”.",
+        "deviceType": "{type} only.",
+        "knownOnly": "Models known to GSMA only.",
+        "withUnknown": "Includes TACs not in GSMA.",
+        "headers": {
+          "model": "Model",
+          "firstSeen": "First seen",
+          "networkAge": "Network age",
+          "handsets": "Handsets now, est."
+        },
+        "none": "No model was first seen in this period.",
+        "notInGsma": "Model not in GSMA",
+        "total": "{n} model first seen between {from} and {to}. | {n} models first seen between {from} and {to}.",
+        "top": "Top {shown} of {n} model first seen between {from} and {to}. | Top {shown} of {n} models first seen between {from} and {to}.",
+        "all": "All new models →"
+      },
+      "modelArrivals": {
+        "caption": {
+          "week": "Models first seen per week, since the first daily file ({date}).",
+          "month": "Models first seen per month, since the first daily file ({date})."
+        },
+        "headers": {
+          "week": "Week",
+          "month": "Month",
+          "models": "Models first seen",
+          "known": "Known to GSMA"
+        },
+        "firstWeeks": "The first weeks after {date} are mostly models the initial dump's month happened to miss, not new arrivals."
+      }
     }
   },
   "auth": {

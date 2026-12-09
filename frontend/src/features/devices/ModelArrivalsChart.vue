@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as echarts from 'echarts/core'
 import { BarChart } from 'echarts/charts'
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 import type { ModelArrivals } from '@/api/modelArrivals'
 import { chartColor } from '@/lib/chart-colors'
+import { legendPlace } from '@/lib/chart-legend'
 import { formatCompact, formatDate, formatDateBoth, formatFull, formatMonth, gregorianOf } from '@/lib/format'
 import { useChartRevision } from '@/lib/appearance'
 import { reportInitOptions, useReportMode } from '@/lib/report-mode'
@@ -20,6 +22,7 @@ echarts.use([BarChart, GridComponent, LegendComponent, TooltipComponent, CanvasR
  * dump's month happened to miss, and the chart's caption says so where it is read.
  */
 const props = withDefaults(defineProps<{ data: ModelArrivals; height?: string }>(), { height: '15rem' })
+const { t } = useI18n()
 
 const container = ref<HTMLElement | null>(null)
 const chart = shallowRef<echarts.ECharts | null>(null)
@@ -45,13 +48,19 @@ function render() {
   const muted = chartColor('--c-text-muted')
   const border = chartColor('--c-border')
   const periods = props.data.periods
+  const known = t('charts.arrivals.known')
+  const unknown = t('charts.arrivals.unknown')
+  const legend = legendPlace([{ name: known }, { name: unknown }])
 
   setThemedOption(
     chart.value,
     {
       animation: false,
-      legend: { top: 0, right: 0, textStyle: { color: chartColor('--c-text-secondary'), fontSize: 11 }, itemWidth: 10, itemHeight: 10 },
-      grid: { left: 8, right: 8, top: 28, bottom: 8 },
+      legend: { ...legend, textStyle: { color: chartColor('--c-text-secondary'), fontSize: 11 }, itemWidth: 10, itemHeight: 10 },
+      // The axis title is drawn above the plot at its left. In English the legend is in the other corner; in Persian it
+      // is at the left too, and the two were drawn over each other, so the title gets a row of its own, as in
+      // ChangeTimeSeries.
+      grid: { left: 8, right: 8, top: 'left' in legend ? 52 : 28, bottom: 8 },
       tooltip: {
         ...tooltipBounds,
         trigger: 'axis',
@@ -64,8 +73,8 @@ function render() {
           if (!p) return ''
           return [
             `<strong>${heading(p.periodStart)}</strong>`,
-            `known to GSMA &nbsp; ${formatFull(p.knownModels)}`,
-            `TAC not in GSMA &nbsp; ${formatFull(p.models - p.knownModels)}`,
+            `${t('charts.arrivals.knownTooltip')} &nbsp; ${formatFull(p.knownModels)}`,
+            `${unknown} &nbsp; ${formatFull(p.models - p.knownModels)}`,
           ].join('<br/>')
         },
       },
@@ -77,14 +86,14 @@ function render() {
       },
       yAxis: {
         type: 'value',
-        name: 'models first seen',
+        name: t('charts.arrivals.axis'),
         nameTextStyle: { color: muted, fontSize: 10, align: 'left' },
         axisLabel: { color: muted, fontSize: 10, formatter: (v: number) => formatCompact(v) },
         splitLine: { lineStyle: { color: border, type: 'dashed' } },
       },
       series: [
         {
-          name: 'Known to GSMA',
+          name: known,
           type: 'bar',
           stack: 'models',
           data: periods.map((p) => p.knownModels),
@@ -92,7 +101,7 @@ function render() {
           barMaxWidth: 28,
         },
         {
-          name: 'TAC not in GSMA',
+          name: unknown,
           type: 'bar',
           stack: 'models',
           data: periods.map((p) => p.models - p.knownModels),
@@ -123,5 +132,5 @@ watch(revision, () => requestAnimationFrame(render))
 </script>
 
 <template>
-  <div ref="container" :style="{ height }" class="w-full" role="img" aria-label="Models first seen per period" />
+  <div ref="container" :style="{ height }" class="w-full" role="img" :aria-label="t('charts.arrivals.label')" />
 </template>

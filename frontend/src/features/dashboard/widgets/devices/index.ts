@@ -3,13 +3,14 @@
  * which models are new to the network.
  */
 import { defineWidget, type OptionId } from '@/features/dashboard/types/widget'
-import type {
-  CapabilitiesConfig,
-  ClassMixConfig,
-  DistributionConfig,
-  ModelArrivalsConfig,
-  NewModelsConfig,
-  TopConfig,
+import {
+  CAPABILITY_OPTIONS,
+  type CapabilitiesConfig,
+  type ClassMixConfig,
+  type DistributionConfig,
+  type ModelArrivalsConfig,
+  type NewModelsConfig,
+  type TopConfig,
 } from './config'
 import CapabilitiesWidget from './CapabilitiesWidget.vue'
 import ClassMixWidget from './ClassMixWidget.vue'
@@ -158,7 +159,7 @@ export const definitions = [
       capabilities: {
         label: 'capabilities',
         section: 'data',
-        options: { LTE: 'lte', '5G': 'n5g', eSIM: 'esim', 'IMS emergency calling': 'imsEmergencyCalling' },
+        options: CAPABILITY_OPTIONS,
       },
       showVolteNote: {
         label: 'explainWhyVolteIs',

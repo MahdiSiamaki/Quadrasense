@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useDistribution } from '@/api/dashboard'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import BarChart from '@/design-system/BarChart.vue'
@@ -18,6 +19,7 @@ import { useKept } from '../overview/shared/useKept'
  * Both are lens filters, so a row drills the whole dashboard in.
  */
 const props = defineProps<WidgetViewProps<DistributionConfig>>()
+const { t } = useI18n()
 
 const config = computed(() => props.instance.config)
 const active = useQueryActive(props)
@@ -34,12 +36,14 @@ const drillable = computed(() => canDrill(config.value.clickToFilter))
 
 const caption = computed(() => {
   const parts = [countedBy(countBy.value)]
-  if (config.value.dimension === 'operatingSystem') parts.push('Normalised for case and whitespace.')
-  if (drillable.value) parts.push('Click to filter.')
+  if (config.value.dimension === 'operatingSystem') parts.push(t('dashboard.cards.distribution.normalised'))
+  if (drillable.value) parts.push(t('dashboard.cards.clickToFilter'))
   return parts.join(' ')
 })
 
-const header = computed(() => (config.value.dimension === 'deviceType' ? 'Device type' : 'Operating system'))
+const header = computed(() =>
+  t(`dashboard.cards.distribution.headers.${config.value.dimension === 'deviceType' ? 'deviceType' : 'operatingSystem'}`),
+)
 </script>
 
 <template>
@@ -77,8 +81,7 @@ const header = computed(() => (config.value.dimension === 'deviceType' ? 'Device
       </div>
     </AsyncBoundary>
     <p v-if="countBy === 'subscribers'" class="shrink-0 text-2xs text-[var(--c-text-muted)]">
-      Subscribers overlap across these groups: someone with a phone and a tablet is counted in both, so the shares can
-      sum to more than 100%.
+      {{ t('dashboard.cards.distribution.overlap') }}
     </p>
   </div>
 </template>

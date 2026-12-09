@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
 import { formatFull } from '@/lib/format'
+import { i18n } from '@/i18n'
 
 /*
   New models and network age. Mirrors Sqm.Contracts.Devices (ModelArrivalContracts).
@@ -113,7 +114,6 @@ export function useModelNetworkAge(
 
 /** "47 days", or "at least 244 days" for anything first seen in the initial dump. */
 export function networkAgeText(days: number | null, atLeast: boolean): string {
-  if (days === null) return 'unknown'
-  const n = formatFull(days)
-  return `${atLeast ? 'at least ' : ''}${n} day${days === 1 ? '' : 's'}`
+  if (days === null) return i18n.global.t('duration.unknown')
+  return i18n.global.t(atLeast ? 'duration.atLeastDays' : 'duration.days', { n: formatFull(days) }, days)
 }
