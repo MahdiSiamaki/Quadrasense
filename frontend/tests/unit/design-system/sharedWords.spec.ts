@@ -162,12 +162,12 @@ describe('an import status', () => {
   })
 
   it('names the recent imports widget choices in the language read in, not the one the page loaded in', () => {
+    // A function, asked each time a choice is drawn: the statuses come from the contract, in its order.
     const recent = operations.find((d) => d.type === 'ops.recentImports')!
-    const options = () => (recent.fields as Record<string, { options?: Record<string, string> }>)['statuses']!.options!
-    expect(options()['Failed']).toBe('Failed')
+    const name = (recent.fields as Record<string, { options?: unknown }>)['statuses']!.options as (status: string) => string
+    expect(name('Failed')).toBe('Failed')
     persian()
-    expect(options()['Failed']).toBe('ناموفق')
-    expect(Object.keys(options()).length).toBeGreaterThan(5)
+    expect(name('Failed')).toBe('ناموفق')
   })
 })
 
