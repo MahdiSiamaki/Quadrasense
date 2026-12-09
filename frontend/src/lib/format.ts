@@ -80,8 +80,11 @@ export function formatPercent(value: number, digits = 1): string {
 
 /** "12.3%", rounded and nothing more: for progress, a change, a figure whose zero is a zero. */
 export function formatPercentPlain(value: number, digits = 1): string {
-  if (!persian()) return `${value.toFixed(digits)}%`
-  return `${numbers({ minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)}٪`
+  // Rounded once, the same way in both languages. Intl rounds the shortest decimal and toFixed the binary value, so
+  // 88.55 was 88.5% in English and ۸۸٫۶٪ in Persian - one share in ten, the API's having two decimals.
+  const rounded = value.toFixed(digits)
+  if (!persian()) return `${rounded}%`
+  return `${numbers({ minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(rounded))}٪`
 }
 
 /** "+12.34%", "-9.30%", "0.00%": `formatSignedDecimal` as a percentage. */
