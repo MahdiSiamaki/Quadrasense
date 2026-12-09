@@ -104,6 +104,19 @@ export function formatSignedDecimal(value: number, digits: number): string {
   }).format(value)
 }
 
+/**
+ * A decimal that is not a change: "12.3", "-4.5", "1,234.5". `formatSignedDecimal` without its plus sign - and, in
+ * Persian, without the direction mark Intl puts before the sign - so it rounds the same way and never reads "-0.0".
+ */
+export function formatDecimal(value: number, digits: number): string {
+  const parts = numbers({ minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: 'exceptZero' }).formatToParts(value)
+  const plus = parts.findIndex((p) => p.type === 'plusSign')
+  return parts
+    .slice(plus + 1)
+    .map((p) => p.value)
+    .join('')
+}
+
 /** Signed, for net-change figures where direction carries the meaning. */
 export function formatSigned(value: number): string {
   if (persian()) return numbers({ signDisplay: 'exceptZero' }).format(value)
