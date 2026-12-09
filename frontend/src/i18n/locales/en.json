@@ -687,117 +687,178 @@
     "types": {
       "metric": {
         "kpi": {
-          "name": "Metric KPI"
+          "name": "Metric KPI",
+          "description": "One headline figure - bindings, subscribers, SIM cards, handsets, unknown devices or TAC coverage - with what it does and does not count.",
+          "presets": {
+            "activeBindings": "Rows in the current state: one per distinct number-SIM-handset combination. This is the grain of the whole dataset, not a count of people. A row with no handset, its IMEI 000000 or malformed, is stored and left out here and in every figure beside it.",
+            "distinctSubscribers": "Distinct phone numbers with at least one active binding - not a count of numbers in use today. A binding stays active until the source removes it, so a number that has gone quiet is still counted. Measured by when the feed last mentioned each number: 27.7% have never appeared in a daily file at all, coming from the initial dump; 36.1% were confirmed in the last 30 days, 22.3% within 90, and 13.9% not for over 90 days. Estimated with HyperLogLog (~0.5% error); exact counts are available via export.",
+            "distinctSims": "Distinct SIM identities with an active binding - not a count of SIMs in use today, for the same reason as Subscribers: 28.2% have never appeared in a daily file, 35.8% were confirmed in the last 30 days. Slightly higher than the number of subscribers because a number swapped to a new SIM has more than one IMSI - measured at 1.0017 SIMs per number, with 97.8% of numbers holding exactly one.",
+            "distinctDevices": "Distinct 14-digit IMEIs holding an active binding - NOT a count of handsets in use today. A binding stays active until the source removes it, so a phone that has been replaced is still counted. Measured: 1.079 handsets per SIM overall, against 0.996 for bindings confirmed in the last 30 days, where the ratio is 1:1 as expected; 45% of active bindings have never appeared in a daily file at all, coming from the initial dump, which covers a 30-day window rather than an instant. A dual-SIM phone does not lower this: the GSMA record gives 77% of bindings two IMEIs, one per radio. Excludes the 000000 sentinel, which is one literal value and not a handset.",
+            "unknownDeviceBindings": "Rows in the current state with no handset: the source wrote 000000 for the IMEI. Stored, and left out of every other figure. Measured 2026-11-05 on two 1% samples: 99.9% came from the initial dump and no daily file has touched them since, and 93% are on a SIM that has a real handset now, so they are not subscribers with an unknown phone.",
+            "malformedImeiBindings": "Active rows whose IMEI is numeric but not 14 digits. The only genuine defect among the enrichment categories - worth raising with the source. Not the same as Unknown device: 000000 is a value the source uses on purpose for a handset it did not record, while a malformed IMEI should identify a handset and does not. Stored, and left out of every other figure, because no handset can be named.",
+            "tacMatchedBindings": "Active bindings whose TAC (the first 8 digits of the IMEI) matched the GSMA device database, so manufacturer and model are known. An exact count: TAC coverage is the same figure as a share of active bindings. What it misses is the TACs GSMA does not know.",
+            "unregisteredTacBindings": "Active bindings with a well-formed 14-digit IMEI whose TAC is absent from the GSMA database, so the model cannot be named. Counted exactly: active bindings minus those enriched from GSMA - never derived from the coverage percentage, which is rounded. A characteristic of the feed and of the GSMA export, not a defect in either.",
+            "tacCoveragePercent": "Share of active bindings whose TAC (the first 8 digits of the IMEI) matched the GSMA device database, so manufacturer and model are known."
+          }
         },
         "kpiSummary": {
-          "name": "KPI summary"
+          "name": "KPI summary",
+          "description": "Several headline figures in a row, from one request - the dashboard’s classic KPI row."
         }
       },
       "population": {
         "trend": {
-          "name": "Active population trend"
+          "name": "Active population trend",
+          "description": "Active bindings over time, by day, week or month, from the running total of the daily files."
         }
       },
       "device": {
         "top": {
-          "name": "Top values"
+          "name": "Top values",
+          "description": "The largest vendors, manufacturers, models or TACs, as a bar chart or a table.",
+          "presets": {
+            "vendors": "The ten largest vendors. Click a bar to filter the dashboard.",
+            "models": "The ten most common models, without the unknown-device bucket that would dwarf them.",
+            "tacs": "The most common type allocation codes - one model variant each."
+          }
         },
         "distribution": {
-          "name": "Distribution"
+          "name": "Distribution",
+          "description": "How the population splits over device types or operating systems.",
+          "presets": {
+            "deviceTypes": "Smartphones, feature phones, tablets, modems and the rest. Click to filter.",
+            "operatingSystems": "Android, iOS and the rest, normalised for case and whitespace. Click to filter."
+          }
         },
         "classMix": {
-          "name": "Device class mix"
+          "name": "Device class mix",
+          "description": "Smartphones, feature phones, tablets and IoT/M2M as one composition bar."
         },
         "capabilities": {
-          "name": "Network & SIM capability"
+          "name": "Network & SIM capability",
+          "description": "How much of the population supports LTE, 5G, eSIM and IMS emergency calling."
         },
         "newModels": {
-          "name": "New models"
+          "name": "New models",
+          "description": "Models the daily files named for the first time in the dashboard’s date range."
         },
         "modelArrivals": {
-          "name": "Model arrivals"
+          "name": "Model arrivals",
+          "description": "How many models were first seen per month or week since the first daily file."
         }
       },
       "change": {
         "daily": {
-          "name": "Daily change"
+          "name": "Daily change",
+          "description": "Each day’s adds and removes, and the running total of active bindings."
         },
         "simHandset": {
-          "name": "SIM and handset changes"
+          "name": "SIM and handset changes",
+          "description": "Numbers that moved to a different SIM or a different handset, per day."
         },
         "vendorMovement": {
-          "name": "Vendor movement"
+          "name": "Vendor movement",
+          "description": "Vendors by add/remove movement, by share of the population, or by growth against the network."
         },
         "periodComparison": {
-          "name": "Period comparison"
+          "name": "Period comparison",
+          "description": "One daily figure for the dashboard’s range against the period before it, or against dates you choose."
         }
       },
       "risk": {
         "status": {
-          "name": "Risk status"
+          "name": "Risk status",
+          "description": "Whether the risk figures can be read: data through, the published run, staleness and the rule set."
         },
         "overview": {
-          "name": "Risk overview"
+          "name": "Risk overview",
+          "description": "How many entities each rule lists at its threshold, at what level, and how many only through feed defects."
         },
         "distribution": {
-          "name": "Threshold distribution"
+          "name": "Threshold distribution",
+          "description": "Where a rule’s threshold sits: every stored entity by its value, with the listed range shaded."
         },
         "deviceTypes": {
-          "name": "Risk by device type"
+          "name": "Risk by device type",
+          "description": "What a rule’s list is made of, by GSMA device type."
         },
         "simChangeEvidence": {
-          "name": "SIM-change evidence"
+          "name": "SIM-change evidence",
+          "description": "Numbers whose SIM changed per day: what the risk lists count, and what the screens set aside."
         },
         "evidenceQuality": {
-          "name": "Evidence quality"
+          "name": "Evidence quality",
+          "description": "Per rule, how many are over the threshold on clean evidence and how many only through feed defects."
         },
         "list": {
-          "name": "Risk list"
+          "name": "Risk list",
+          "description": "The IMEIs, SIMs or numbers a rule lists - run on request, audited, and opened in place.",
+          "presets": {
+            "sims": "SIMs added to more handsets in 30 days than the threshold.",
+            "imeis": "IMEIs more SIMs were added to in 30 days than the threshold.",
+            "numbers": "Numbers with a SIM change on more days in 7 than the threshold."
+          }
         }
       },
       "quality": {
         "enrichment": {
-          "name": "Enrichment breakdown"
+          "name": "Enrichment breakdown",
+          "description": "Every active row accounted for: enriched from GSMA, unknown device, malformed IMEI, unregistered TAC."
         },
         "feedTrend": {
-          "name": "Feed quality trend"
+          "name": "Feed quality trend",
+          "description": "The daily feed-quality checks over time, as rates against the flagging line or as row counts."
         },
         "flaggedDays": {
-          "name": "Days to be careful with"
+          "name": "Days to be careful with",
+          "description": "Days whose file looked unlike the ordinary days, and days the source never delivered, newest first."
         },
         "signals": {
-          "name": "Data-quality categories"
+          "name": "Data-quality categories",
+          "description": "Identifier faults, sequences the history contradicts, and how long the feed held a binding."
         }
       },
       "ops": {
         "freshness": {
-          "name": "Data freshness"
+          "name": "Data freshness",
+          "description": "How current the data is: the latest day, the days never delivered, the device database and the pipeline."
         },
         "recentImports": {
-          "name": "Recent imports"
+          "name": "Recent imports",
+          "description": "The newest import jobs, of one source or in chosen states.",
+          "presets": {
+            "failed": "Jobs that failed or were quarantined."
+          }
         },
         "importStatus": {
-          "name": "Import status"
+          "name": "Import status",
+          "description": "The pipeline in one line: running, queued or idle, failures in 24 hours, the last file landed."
         },
         "workerHealth": {
-          "name": "Worker health"
+          "name": "Worker health",
+          "description": "The import workers: alive, holding jobs, stale leases, and whether figures wait for queued files."
         },
         "blockages": {
-          "name": "Blocked days"
+          "name": "Blocked days",
+          "description": "Days that did not land and hold later days of their source back."
         },
         "tacVersion": {
-          "name": "Device database version"
+          "name": "Device database version",
+          "description": "Which GSMA device database is active, and whether a newer one waits for activation."
         }
       },
       "tools": {
         "explorerAggregate": {
-          "name": "Explorer question"
+          "name": "Explorer question",
+          "description": "A saved counts-by-group Explorer question on current bindings or the event log, run on request."
         },
         "quickLookup": {
-          "name": "Quick lookup"
+          "name": "Quick lookup",
+          "description": "A box that opens a subscriber, IMSI, relationship or device lookup with the value filled in."
         },
         "modelNetworkAge": {
-          "name": "Model network age"
+          "name": "Model network age",
+          "description": "How long one model (TAC) has been on this network, since the feed first named one of its handsets."
         }
       }
     },
@@ -866,6 +927,282 @@
       "dataOperations": {
         "name": "Data Operations & Quality",
         "description": "Freshness, the import queue and workers, blocked and missing days, recent imports and feed quality."
+      }
+    },
+    "widget": {
+      "units": {
+        "bindingsNumberSimHandset": "Bindings (number + SIM + handset) - add and remove events, and the running total.",
+        "numbersMsisdnsPerDay": "Numbers (MSISDNs) per day, by the same-day definition.",
+        "movementAddAndRemove": "Movement: add and remove events. Share and growth: active bindings.",
+        "metricsOwnAddOr": "The metric’s own: add or remove events, numbers changing SIM or handset, or active bindings.",
+        "bindingsOrEstimatedSubscribers": "Bindings, or estimated subscribers or handsets - the dashboard’s Count by.",
+        "modelsTacsHandsetsNow": "Models (TACs); handsets now are estimated distinct IMEIs.",
+        "modelsTacsAndHow": "Models (TACs), and how many of them GSMA knows.",
+        "daysAndStates": "Days and states.",
+        "importJobs": "Import jobs.",
+        "workersAndJobs": "Workers and jobs.",
+        "days": "Days.",
+        "versions": "Versions.",
+        "metricsOwnUnitBindings": "The metric’s own unit: bindings, or estimated subscribers, SIM cards or handsets, or a share of bindings.",
+        "eachFiguresOwnUnit": "Each figure’s own unit, named on its card.",
+        "bindingsNumberSimHandsetNever": "Bindings (number + SIM + handset), never subscribers.",
+        "bindingsNumberSimHandsetFour": "Bindings (number + SIM + handset); the four sum to the active total.",
+        "eachChecksRate0": "Each check’s rate (0–100%), or rows.",
+        "bindingsNumbersOrEstimated": "Bindings, numbers, or estimated SIMs or IMEIs.",
+        "statesAndRuleSettings": "States and rule settings; no counts.",
+        "entitiesListedImeisSims": "Entities listed - IMEIs, SIMs or numbers, per the rule.",
+        "entitiesLogScaleBy": "Entities (log scale) by the rule’s own measure.",
+        "imeisOrSimsListed": "IMEIs or SIMs listed at the configured threshold.",
+        "numbersMsisdnsWhoseSim": "Numbers (MSISDNs) whose SIM changed, per day.",
+        "entitiesImeisSimsOr": "Entities - IMEIs, SIMs or numbers, per the rule.",
+        "questionsOwnMeasuresExact": "The question’s own measures: exact counts, or earliest and latest dates.",
+        "noneLauncher": "None: a launcher.",
+        "daysSinceFirstSeen": "Days since first seen."
+      },
+      "timeScopes": {
+        "everyDeliveredDayIn": "Every delivered day in the dashboard’s range; a missing day is a gap.",
+        "everyDeliveredDayInDashboards": "Every delivered day in the dashboard’s range.",
+        "movementDashboardsRangeShare": "Movement: the dashboard’s range. Share: the latest delivery. Growth: the first delivery against the latest.",
+        "dashboardsRangeAgainstBaseline": "The dashboard’s range against a baseline of the same length before it, or fixed dates.",
+        "currentPopulationAsOf": "Current population, as of the latest refreshed delivery.",
+        "firstSeenWithinDashboards": "First seen within the dashboard’s date range, counted back from the arrivals’ last day.",
+        "everyPeriodSinceFirst": "Every period since the first daily file.",
+        "liveStateNowNot": "Live: the state now, not a date range.",
+        "everyMeasuredDayIn": "Every measured day in the dashboard’s range.",
+        "dashboardsDateRange": "The dashboard’s date range.",
+        "newestPublishedMeasuresRun": "The newest published measures run.",
+        "publishedRiskRunEach": "The published risk run: each rule’s own window, ending at its as-of day - not the dashboard’s date range.",
+        "everyDayInDashboards": "Every day in the dashboard’s range.",
+        "currentBindingsOrEvent": "Current bindings, or the event log over the last N days of data or a date condition.",
+        "none": "None.",
+        "asOfLatestDaily": "As of the latest daily file."
+      },
+      "caveats": {
+        "networkWideDailyMarts": "Network-wide: the daily marts have no vendor or device breakdown, so the dashboard’s filters do not apply.",
+        "daysWhoseFileLooked": "Days whose file looked wrong (shifted IMEIs, SIMs with several numbers) are shaded when you may see them.",
+        "sameDayDefinitionChange": "Same-day definition: a change spanning midnight is not counted, so these are a floor, not a total.",
+        "from20260727": "From 2026-07-27 SIMs carried several numbers a day and from 2026-09-15 IMEIs arrived shifted - both show as changes that did not happen.",
+        "movementCountsEventsNot": "Movement counts events, not devices - a SIM moving between handsets thirty times is thirty adds and thirty removes.",
+        "growthIsShownAgainst": "Growth is shown against the network, which fell over the same span; when it starts at the initial dump, part of that fall is the dump’s over-count resolving.",
+        "missingDayAddsNothing": "A missing day adds nothing; when the two periods have different numbers of delivered days, compare daily averages.",
+        "subscribersAndHandsetsAre": "Subscribers and handsets are HyperLogLog estimates (about 0.5% error).",
+        "subscribersOverlapAcrossVendors": "Subscribers overlap across vendors: someone with two handsets is counted under both.",
+        "clickToFilterWorks": "Click to filter works for vendors and TACs; manufacturers and models are not dashboard filters.",
+        "operatingSystemsAreNormalised": "Operating systems are normalised for case and whitespace.",
+        "networkWidePreComputed": "Network-wide: the pre-computed table has no vendor or device breakdown.",
+        "capabilitiesOverlapSoBars": "Capabilities overlap, so the bars are independent and do not sum.",
+        "volteIsNotIn": "VoLTE is not in the GSMA dataset and is never shown.",
+        "firstSeenIsFirst": "First seen is the first daily file that named the model - not a launch date.",
+        "modelsInInitialDump": "Models in the initial dump were seen before the data starts and never appear.",
+        "firstWeeksAfterData": "The first weeks after the data starts are mostly models the dump’s month happened to miss.",
+        "firstWeeksAfterDataStarts": "The first weeks after the data starts are mostly models the initial dump’s month happened to miss.",
+        "needsImportView": "Needs import.view.",
+        "daysBehindGreenTo": "Days behind: green to 35, amber to 45, red beyond - from the observed four-week delivery lag.",
+        "duringMartRebuildFigures": "During a mart rebuild the figures are from the last complete delivery, and the card says so.",
+        "supersededImportIsDimmed": "A superseded import is dimmed, not hidden.",
+        "activatingVersionChangesManufacturer": "Activating a version changes the manufacturer and model behind every figure.",
+        "subscribersSimCardsAnd": "Subscribers, SIM cards and handsets are HyperLogLog estimates (about 0.5% error).",
+        "bindingStaysActiveUntil": "A binding stays active until the source removes it, so dormant numbers and replaced handsets are still counted.",
+        "networkWideDailyMartsHave": "Network-wide: the daily marts have no vendor or device breakdown.",
+        "weekOrMonthShows": "A week or month shows its last delivered day, never a sum of days.",
+        "onlyMalformedImeiIs": "Only a malformed IMEI is a genuine defect; the unknown-device sentinel is expected.",
+        "dayIsFlaggedWhen": "A day is flagged when a rate is above a multiple of the reference days’ median.",
+        "missingDaysComeFrom": "Missing days come from the platform’s calendar of expected days.",
+        "bindingCanBeIn": "A binding can be in more than one category.",
+        "simsAndImeisAre": "SIMs and IMEIs are HyperLogLog estimates (about 0.5% error).",
+        "observedNotProvenLevel": "Observed, not proven: a level states how strong the evidence is, never that anyone did anything.",
+        "countsOnlyNamesNobody": "Counts only: names nobody.",
+        "valuesUnderRulesStorage": "Values under the rule’s storage floor are not stored and do not appear.",
+        "forSimRulesType": "For SIM rules the type is that of the SIM’s most frequent TAC in 20 days.",
+        "setAsideFeedListed": "Set aside: the feed listed one of the number’s SIMs under several numbers that day.",
+        "allTimeRuleHas": "An all-time rule has no raw count, so nothing is set aside for it.",
+        "listsIdentifiersRunsOnly": "Lists identifiers: runs only when you press Run, and each run is audited.",
+        "needsRulesLookupPermission": "Needs the rule’s lookup permission as well as risk.view.",
+        "thresholdOverrideIsFor": "A threshold override is for this widget only; the configured threshold never changes from here.",
+        "runsOnlyWhenYou": "Runs only when you press Run; each run is audited and counts against the Explorer’s budget.",
+        "countsNumbersSimsAnd": "Counts numbers, SIMs and handsets but never filters, groups or shows them: the definition is shared.",
+        "whatIsTypedIs": "What is typed is never saved with the dashboard and never put in a URL.",
+        "needsTargetLookupsPermission": "Needs the target lookup’s permission.",
+        "notAgeOfAny": "Not the age of any handset.",
+        "lowerBoundForModel": "A lower bound for a model the initial dump already listed."
+      },
+      "labels": {
+        "series": "Series",
+        "daysFlowAs": "The day’s flow as",
+        "shadeDaysFeedLooked": "Shade days the feed looked wrong",
+        "nameMissingDays": "Name missing days",
+        "drawAs": "Draw as",
+        "measure": "Measure",
+        "howManyVendors": "How many vendors",
+        "netMovementAsOf": "Net movement as a % of the vendor’s population",
+        "showAs": "Show as",
+        "figure": "Figure",
+        "overEachPeriod": "Over each period",
+        "compareWith": "Compare with",
+        "baselineFrom": "Baseline from",
+        "baselineTo": "Baseline to",
+        "showChangeAs": "Show the change as",
+        "rankBy": "Rank by",
+        "howMany": "How many",
+        "leaveOutUnknownDevice": "Leave out the unknown-device bucket",
+        "order": "Order",
+        "showCounts": "Show counts",
+        "showShares": "Show shares",
+        "clickToFilterDashboard": "Click to filter the dashboard",
+        "splitBy": "Split by",
+        "capabilities": "Capabilities",
+        "explainWhyVolteIs": "Explain why VoLTE is missing",
+        "brandContains": "Brand contains",
+        "deviceType": "Device type",
+        "knownToGsmaOnly": "Known to GSMA only",
+        "period": "Period",
+        "showDeviceDatabase": "Show the device database",
+        "showImportPipeline": "Show the import pipeline",
+        "source": "Source",
+        "states": "States",
+        "sayWhenFiguresWait": "Say when figures wait for queued files",
+        "showVersionsWaitingFor": "Show versions waiting for activation",
+        "numberFormat": "Number format",
+        "decimalsOfPercentage": "Decimals of a percentage",
+        "showDefinitionI": "Show the definition (the “i”)",
+        "showQualifierUnderFigure": "Show the qualifier under the figure",
+        "figures": "Figures",
+        "showDefinitionsI": "Show definitions (the “i”)",
+        "grain": "Grain",
+        "chart": "Chart",
+        "checks": "Checks",
+        "drawWhereEachCheck": "Draw where each check flags a day",
+        "include": "Include",
+        "groups": "Groups",
+        "count": "Count",
+        "listRulesWithTheir": "List the rules with their windows and thresholds",
+        "rules": "Rules",
+        "rule": "Rule",
+        "counts": "Counts",
+        "shadeListedRange": "Shade the listed range",
+        "howManyTypes": "How many types",
+        "shadeDaysFeedQuality": "Shade days the feed-quality monitor flagged",
+        "view": "View",
+        "deviceTypes": "Device types",
+        "thresholdOverrideMoreThan": "Threshold override (more than)",
+        "tacThresholdOverrideMore": "TAC threshold override (more than)",
+        "rowsPerPage": "Rows per page",
+        "lastDaysOfData": "Last days of data",
+        "groupsToShow": "Groups to show",
+        "opens": "Opens",
+        "tac": "TAC",
+        "nameModel": "Name the model"
+      },
+      "help": {
+        "needsImportViewWithout": "Needs import.view; without it the chart is drawn unshaded.",
+        "makesVendorWithFifty": "Makes a vendor with fifty million bindings comparable to one with fifty thousand.",
+        "recommendedForModels8": "Recommended for models: 8.8M unknown-device bindings would dwarf every real one.",
+        "gsmaRowCountIn": "The GSMA row count in the note needs import.view; without it the sentence leaves the number out.",
+        "leaveEmptyForEvery": "Leave empty for every brand.",
+        "exactlyAsGsmaNames": "Exactly as GSMA names it, e.g. Smartphone. Empty for all.",
+        "noneChosenShowsEvery": "None chosen shows every state.",
+        "forTacCoverageAnd": "For TAC coverage and the “% of bindings” qualifiers.",
+        "dataQualityListsWhat": "Data quality lists what crossed only through feed defects. Not offered by all-time rules.",
+        "gsmaDeviceTypesExactly": "GSMA device types, exactly as named and separated by commas (e.g. Smartphone, Tablet). Empty for all. Not used by the per-number rule.",
+        "emptyUsesConfiguredThreshold": "Empty uses the configured threshold. Must not ask for values below the rule’s storage floor.",
+        "forEventLogCounted": "For the event log: counted back from its last day each time it runs. Empty when the query has its own date condition.",
+        "n8DigitModelCode": "The 8-digit model code: the first 8 digits of an IMEI."
+      },
+      "options": {
+        "added": "Added",
+        "removed": "Removed",
+        "netAddedMinusRemoved": "Net (added minus removed)",
+        "runningTotal": "Running total",
+        "bars": "Bars",
+        "lines": "Lines",
+        "simChanges": "SIM changes",
+        "handsetChanges": "Handset changes",
+        "movementEventsInRange": "Movement (events in the range)",
+        "sharePopulationNow": "Share (population now)",
+        "growthAgainstNetwork": "Growth (against the network)",
+        "chart": "Chart",
+        "table": "Table",
+        "netChange": "Net change",
+        "bindingsAdded": "Bindings added",
+        "bindingsRemoved": "Bindings removed",
+        "activeBindings": "Active bindings",
+        "totalPopulationLastDay": "Total (population: the last day)",
+        "averagePerDeliveredDay": "Average per delivered day",
+        "periodBefore": "The period before",
+        "fixedDates": "Fixed dates",
+        "both": "Both",
+        "difference": "A difference",
+        "percentage": "A percentage",
+        "vendor": "Vendor",
+        "manufacturerAsGsmaNames": "Manufacturer (as GSMA names it)",
+        "model": "Model",
+        "tacModelCode": "TAC (model code)",
+        "barChart": "Bar chart",
+        "largestFirst": "Largest first",
+        "alphabetical": "Alphabetical",
+        "deviceType": "Device type",
+        "operatingSystem": "Operating system",
+        "compositionBar": "Composition bar",
+        "lte": "LTE",
+        "n5g": "5G",
+        "esim": "eSIM",
+        "imsEmergencyCalling": "IMS emergency calling",
+        "month": "Month",
+        "week": "Week",
+        "any": "Any",
+        "dailyFilesSqm": "Daily files (SQM)",
+        "deviceDatabaseTac": "Device database (TAC)",
+        "subscribersEstimated": "Subscribers (estimated)",
+        "simCardsEstimated": "SIM cards (estimated)",
+        "handsetsEstimated": "Handsets (estimated)",
+        "unknownDeviceBindings": "Unknown device (bindings)",
+        "malformedImeiBindings": "Malformed IMEI (bindings)",
+        "enrichedFromGsmaBindings": "Enriched from GSMA (bindings)",
+        "unregisteredTacBindings": "Unregistered TAC (bindings)",
+        "tacCoverageOfBindings": "TAC coverage (% of bindings)",
+        "compact126m": "Compact (12.6M)",
+        "full12612345": "Full (12,612,345)",
+        "day": "Day",
+        "isoWeek": "ISO week",
+        "line": "Line",
+        "area": "Area",
+        "fourFigures": "Four figures",
+        "tableWithShares": "Table with shares",
+        "imeisShiftedByOne": "IMEIs shifted by one digit",
+        "simsWithSeveralNumbers": "SIMs with several numbers",
+        "malformedImeis": "Malformed IMEIs",
+        "unknownDeviceRows": "Unknown-device rows",
+        "rate": "Rate",
+        "rows": "Rows",
+        "daysOutOfLine": "Days out of line",
+        "daysNeverDelivered": "Days never delivered",
+        "identifiers": "Identifiers",
+        "sequences": "Sequences",
+        "bindingPeriods": "Binding periods",
+        "bindings": "Bindings",
+        "numbers": "Numbers",
+        "simsEst": "SIMs (est.)",
+        "imeisEst": "IMEIs (est.)",
+        "simsAddedToOne": "SIMs added to one IMEI, 30 days",
+        "numbersAddedToOne": "Numbers added to one IMEI, 30 days",
+        "simsEverOnOne": "SIMs ever on one IMEI",
+        "simsNotYetRemoved": "SIMs not yet removed from one IMEI",
+        "imeisOneSimWas": "IMEIs one SIM was added to, 30 days",
+        "imeisOneSimWasAdded": "IMEIs one SIM was added to, 7 days",
+        "imeisAndTacsOne": "IMEIs and TACs one SIM was added to, 20 days",
+        "daysWithSimChange": "Days with a SIM change on one number, 7 days",
+        "tableWithLevels": "Table with levels",
+        "cleanAndBeforeScreens": "Clean and before the screens",
+        "cleanOnly": "Clean only",
+        "beforeScreensOnly": "Before the screens only",
+        "setAsideAsFeed": "Set aside as feed defects",
+        "risk": "Risk",
+        "dataQualityNotRisk": "Data quality (not risk)",
+        "barChartOneGroup": "Bar chart (one group, one count)",
+        "subscriberLookupNumber": "Subscriber lookup (number)",
+        "imsiSearch": "IMSI search",
+        "relationshipExplorer": "Relationship explorer",
+        "deviceTac": "Device (TAC)"
       }
     }
   },

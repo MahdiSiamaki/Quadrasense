@@ -10,6 +10,7 @@
  * `spec` and a test fails if the two disagree.
  */
 import type { Component, InjectionKey, Ref } from 'vue'
+import type en from '@/i18n/locales/en.json'
 import type { WidgetGroupId, WidgetTypeSpec } from '../registry/contract'
 import type { Problem } from '../registry/words'
 import type { DashboardLens, WidgetConfig, WidgetInstance } from './definition'
@@ -36,13 +37,24 @@ export type WidgetIconName =
   | 'query'
   | 'device'
 
+/*
+  A definition's words are in the message files, by id (docs/adr/ADR-033, Decision 12): a phrase several types share is
+  written, and translated, once. An id that the English file does not have is a type error.
+*/
+type WidgetWords = (typeof en)['dashboard']['widget']
+export type UnitId = keyof WidgetWords['units']
+export type TimeScopeId = keyof WidgetWords['timeScopes']
+export type CaveatId = keyof WidgetWords['caveats']
+export type LabelId = keyof WidgetWords['labels']
+export type HelpId = keyof WidgetWords['help']
+export type OptionId = keyof WidgetWords['options']
+
 /** A catalogue entry that is an existing type with a starting config: "Top models" is `device.top`. */
 export interface WidgetPreset<C extends WidgetConfig = WidgetConfig> {
-  /** Unique within its type. */
+  /** Unique within its type; its description is the message `dashboard.types.<type>.presets.<key>`. */
   key: string
   /** In English, as a dashboard stores it: one of the standard titles (`registry/words.ts`). */
   name: string
-  description: string
   /** The catalogue group, when it differs from the type's ("Unknown device" is a KPI shown under Data Quality). */
   group?: WidgetGroupId
   tags?: string[]
@@ -65,33 +77,39 @@ export type FieldSection = 'general' | 'data' | 'display' | 'advanced'
  * field's kind, bounds and allowed values come from the contract; this is only the words and order.
  */
 export interface FieldPresentation<C extends WidgetConfig = WidgetConfig> {
-  label: string
-  help?: string
+  label: LabelId
+  help?: HelpId
   section: FieldSection
-  /** Labels for enum / enumList values, in the order they should be offered. */
-  options?: Record<string, string>
+  /**
+   * The words for enum / enumList values, in the order they should be offered; or a function that names a value, for
+   * values another part of the product already names in both languages (an import's status), offered in the
+   * contract's order.
+   */
+  options?: Record<string, OptionId> | ((value: string) => string)
   /** Hide the field unless the rest of the config makes it meaningful. */
   visibleWhen?: (config: C) => boolean
   /** Whether changing it only redraws (true) or needs new data (false, the default). Drives the preview debounce. */
   visual?: boolean
 }
 
-/** What the catalogue and the configure step say about a type. Its name is in the messages, by its type. */
+/**
+ * What the catalogue and the configure step say about a type. Its name and description are in the messages, by its
+ * type (`dashboard.types.<type>`); the rest of its words by id.
+ */
 export interface WidgetDefinition<C extends WidgetConfig = WidgetConfig> {
   type: string
-  description: string
   /** Search terms beyond name and description: "SIM swap" finds the SIM-change widgets. */
   tags: string[]
   aliases: string[]
   icon: WidgetIconName
-  /** The count unit in words, e.g. "Bindings, or estimated subscribers / handsets". */
-  unit: string
+  /** The count unit, e.g. "Bindings, or estimated subscribers / handsets". */
+  unit: UnitId
   /** Where the data comes from, in words a person can check: "GET /api/v1/dashboard/kpi". */
   source: string
-  /** The data's time scope in words: "Current population, as of the latest refreshed delivery". */
-  timeScope: string
+  /** The data's time scope: "Current population, as of the latest refreshed delivery". */
+  timeScope: TimeScopeId
   /** Caveats every instance carries: estimated counts, network-wide, feed defects. */
-  caveats: string[]
+  caveats: CaveatId[]
   presets?: WidgetPreset<C>[]
   /** Draws an instance. Receives `WidgetViewProps`. */
   component: Component

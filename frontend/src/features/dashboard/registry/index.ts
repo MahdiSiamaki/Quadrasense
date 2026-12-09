@@ -12,7 +12,7 @@
 import type { WidgetConfig } from '../types/definition'
 import type { ResolvedWidgetDefinition, WidgetDefinition, WidgetIconName } from '../types/widget'
 import { CONTRACT, defaultConfig, typeSpec, type WidgetGroupId } from './contract'
-import { groupName, inEveryLanguage, standardTitle, titleInEveryLanguage, typeName } from './words'
+import { groupName, inEveryLanguage, presetDescription, standardTitle, titleInEveryLanguage, typeDescription, typeName } from './words'
 
 interface WidgetModule {
   definitions?: WidgetDefinition<WidgetConfig>[]
@@ -68,7 +68,8 @@ export interface CatalogEntry {
   presetKey: string | null
   /** In the reader's language. */
   readonly name: string
-  description: string
+  /** In the reader's language. */
+  readonly description: string
   group: WidgetGroupId
   tags: string[]
   aliases: string[]
@@ -87,8 +88,9 @@ export interface CatalogEntry {
  */
 export function catalogEntries(): CatalogEntry[] {
   const entries: CatalogEntry[] = []
-  const searchText = (name: string, entry: Pick<CatalogEntry, 'description' | 'group' | 'tags' | 'aliases'>) =>
-    [name, entry.description, inEveryLanguage(`dashboard.groups.${entry.group}`), ...entry.tags, ...entry.aliases].join(' ')
+  // A name, a description and a group in every language, so a search finds either; tags and aliases are search terms.
+  const searchText = (name: string, description: string, entry: Pick<CatalogEntry, 'group' | 'tags' | 'aliases'>) =>
+    [name, inEveryLanguage(description), inEveryLanguage(`dashboard.groups.${entry.group}`), ...entry.tags, ...entry.aliases].join(' ')
   for (const definition of REGISTRY.values()) {
     const base = defaultConfig(definition.type)
     entries.push({
@@ -98,18 +100,19 @@ export function catalogEntries(): CatalogEntry[] {
       get name() {
         return typeName(definition.type)
       },
-      description: definition.description,
+      get description() {
+        return typeDescription(definition.type)
+      },
       group: definition.group,
       tags: definition.tags,
       aliases: definition.aliases,
       icon: definition.icon,
-      searchText: searchText(inEveryLanguage(`dashboard.types.${definition.type}.name`), definition),
+      searchText: searchText(inEveryLanguage(`dashboard.types.${definition.type}.name`), `dashboard.types.${definition.type}.description`, definition),
       config: base,
       title: null,
     })
     for (const preset of definition.presets ?? []) {
       const about = {
-        description: preset.description,
         group: preset.group ?? definition.group,
         tags: [...definition.tags, ...(preset.tags ?? [])],
         aliases: [...definition.aliases, ...(preset.aliases ?? [])],
@@ -121,9 +124,12 @@ export function catalogEntries(): CatalogEntry[] {
         get name() {
           return standardTitle(preset.name)
         },
+        get description() {
+          return presetDescription(definition.type, preset.key)
+        },
         ...about,
         icon: definition.icon,
-        searchText: searchText(titleInEveryLanguage(preset.name), about),
+        searchText: searchText(titleInEveryLanguage(preset.name), `dashboard.types.${definition.type}.presets.${preset.key}`, about),
         config: { ...base, ...structuredClone(preset.config) },
         title: preset.title ?? preset.name,
       })

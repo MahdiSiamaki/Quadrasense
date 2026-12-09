@@ -10,6 +10,7 @@ import { i18n } from '@/i18n'
 import { formatFull, isolated } from '@/lib/format'
 import type { DraftChange } from '../composables/useDashboardDraft'
 import type { WidgetInstance } from '../types/definition'
+import type { CaveatId, HelpId, LabelId, OptionId, TimeScopeId, UnitId } from '../types/widget'
 import { typeSpec, type WidgetGroupId } from './contract'
 
 type Words = (typeof en)['dashboard']
@@ -72,6 +73,32 @@ export function typeName(type: string): string {
 
 export function groupName(group: WidgetGroupId): string {
   return i18n.global.t(`dashboard.groups.${group}`)
+}
+
+/** What a widget type shows, for the catalogue; nothing for a type this build does not know. */
+export function typeDescription(type: string): string {
+  return typeSpec(type) ? i18n.global.t(`dashboard.types.${type}.description`) : ''
+}
+
+/** What one of a type's presets shows. */
+export function presetDescription(type: string, preset: string): string {
+  return i18n.global.t(`dashboard.types.${type}.presets.${preset}`)
+}
+
+/** A message, or the id itself where the messages have none. */
+function wordOf(group: string, id: string): string {
+  const key = `dashboard.widget.${group}.${id}`
+  return i18n.global.te(key, 'en') ? i18n.global.t(key) : id
+}
+
+/** The words of a definition, each by its id (`types/widget.ts`). */
+export const widgetWords = {
+  unit: (id: UnitId) => wordOf('units', id),
+  timeScope: (id: TimeScopeId) => wordOf('timeScopes', id),
+  caveat: (id: CaveatId) => wordOf('caveats', id),
+  label: (id: LabelId) => wordOf('labels', id),
+  help: (id: HelpId) => wordOf('help', id),
+  option: (id: OptionId) => wordOf('options', id),
 }
 
 /** The message a standard title is read from; nothing for one a person typed. */

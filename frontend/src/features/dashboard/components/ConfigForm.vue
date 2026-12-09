@@ -19,8 +19,8 @@ import { useAuth } from '@/features/auth/useAuth'
 import { bucketLabel } from '@/lib/buckets'
 import { isolated } from '@/lib/format'
 import { CONTRACT, type ConfigFieldSpec } from '../registry/contract'
-import { problemWords } from '../registry/words'
-import type { ResolvedWidgetDefinition, FieldError, FieldSection, FieldPresentation } from '../types/widget'
+import { problemWords, widgetWords } from '../registry/words'
+import type { ResolvedWidgetDefinition, FieldError, FieldSection, FieldPresentation, LabelId } from '../types/widget'
 import type { CountBy, DashboardLens, WidgetConfig, WidgetInstance } from '../types/definition'
 import { DEFAULT_COUNT_BY, rangeLabel, supportsCountBy, supportsRange } from '../composables/lens'
 
@@ -60,9 +60,11 @@ const rows = computed(() => {
   const bySection: Record<FieldSection, Row[]> = { general: [], data: [], display: [], advanced: [] }
   for (const [name, field] of Object.entries(spec.value.config)) {
     if (custom.has(name)) continue
-    const presentation = (props.definition.fields as Record<string, FieldPresentation | undefined>)[name] ?? {
-      label: name,
-      section: 'data' as const,
+    // A field no definition presents yet (the contract added it first) is named by its own name: widgetWords.label
+    // gives back an id the messages do not have.
+    const presentation: FieldPresentation = (props.definition.fields as Record<string, FieldPresentation | undefined>)[name] ?? {
+      label: name as LabelId,
+      section: 'data',
     }
     if (presentation.visibleWhen && !presentation.visibleWhen(props.config)) continue
     // A contract field placed in "general" (a lookup box's target) is drawn first in the data section by
@@ -97,10 +99,13 @@ function allowedValues(name: string, values: string[]): string[] {
 
 function options(row: Row) {
   const values = allowedValues(row.name, row.field.values ?? [])
-  const labels = row.presentation.options ?? {}
+  const words = row.presentation.options
+  // Values another part of the product names (an import's status) come in the contract's order.
+  if (typeof words === 'function') return values.map((value) => ({ value, label: words(value) }))
+  const labels = words ?? {}
   const ordered = Object.keys(labels).filter((v) => values.includes(v))
   const rest = values.filter((v) => !ordered.includes(v))
-  return [...ordered, ...rest].map((value) => ({ value, label: labels[value] ?? value }))
+  return [...ordered, ...rest].map((value) => ({ value, label: labels[value] ? widgetWords.option(labels[value]) : value }))
 }
 
 function toggleListValue(row: Row, value: string, on: boolean) {
@@ -198,12 +203,12 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
         <div v-for="row in rows[section]" :key="row.name" class="group/row flex flex-col gap-1.5">
           <!-- enum: a segmented control for up to five choices, otherwise a list -->
           <template v-if="row.field.kind === 'enum'">
-            <span :id="`${formId}-${row.name}`" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ row.presentation.label }}</span>
+            <span :id="`${formId}-${row.name}`" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ widgetWords.label(row.presentation.label) }}</span>
             <SegmentedControl
               v-if="options(row).length <= 5"
               :model-value="String(config[row.name] ?? '')"
               :options="options(row)"
-              :label="row.presentation.label"
+              :label="widgetWords.label(row.presentation.label)"
               @update:model-value="set(row.name, $event)"
             />
             <select
@@ -220,7 +225,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
           <!-- enumList: checkboxes -->
           <template v-else-if="row.field.kind === 'enumList'">
             <fieldset class="flex flex-col gap-1">
-              <legend class="text-xs font-medium text-[var(--c-text-secondary)]">{{ row.presentation.label }}</legend>
+              <legend class="text-xs font-medium text-[var(--c-text-secondary)]">{{ widgetWords.label(row.presentation.label) }}</legend>
               <div class="flex flex-wrap gap-x-4 gap-y-1">
                 <label v-for="o in options(row)" :key="o.value" class="inline-flex items-center gap-1.5 text-sm">
                   <input
@@ -237,7 +242,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
 
           <!-- int -->
           <template v-else-if="row.field.kind === 'int'">
-            <label :for="`${formId}-${row.name}`" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ row.presentation.label }}</label>
+            <label :for="`${formId}-${row.name}`" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ widgetWords.label(row.presentation.label) }}</label>
             <input
               :id="`${formId}-${row.name}`"
               type="number"
@@ -257,7 +262,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
           <Toggle
             v-else-if="row.field.kind === 'bool'"
             :model-value="config[row.name] === true"
-            :label="row.presentation.label"
+            :label="widgetWords.label(row.presentation.label)"
             @update:model-value="set(row.name, $event)"
           />
 
@@ -265,7 +270,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
           <TextField
             v-else-if="row.field.kind === 'string'"
             :model-value="String(config[row.name] ?? '')"
-            :label="row.presentation.label"
+            :label="widgetWords.label(row.presentation.label)"
             :error="errorFor(row.name)"
             @update:model-value="set(row.name, $event)"
           />
@@ -274,7 +279,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
           <TextField
             v-else-if="row.field.kind === 'stringList'"
             :model-value="listValue(row.name)"
-            :label="row.presentation.label"
+            :label="widgetWords.label(row.presentation.label)"
             :placeholder="t('dashboard.form.all')"
             :error="errorFor(row.name)"
             @update:model-value="onList(row.name, $event)"
@@ -282,7 +287,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
 
           <!-- date -->
           <template v-else-if="row.field.kind === 'date'">
-            <label :for="`${formId}-${row.name}`" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ row.presentation.label }}</label>
+            <label :for="`${formId}-${row.name}`" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ widgetWords.label(row.presentation.label) }}</label>
             <DateField
               :id="`${formId}-${row.name}`"
               class="h-8 w-44 max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
@@ -293,7 +298,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
 
           <!-- range -->
           <template v-else-if="row.field.kind === 'range'">
-            <label :for="`${formId}-${row.name}`" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ row.presentation.label }}</label>
+            <label :for="`${formId}-${row.name}`" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ widgetWords.label(row.presentation.label) }}</label>
             <select
               :id="`${formId}-${row.name}`"
               class="h-8 max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
@@ -304,7 +309,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
             </select>
           </template>
 
-          <p v-if="row.presentation.help" class="text-2xs text-[var(--c-text-muted)]">{{ row.presentation.help }}</p>
+          <p v-if="row.presentation.help" class="text-2xs text-[var(--c-text-muted)]">{{ widgetWords.help(row.presentation.help) }}</p>
           <!-- Quiet while a date field says what is wrong with the date itself: its line stands here. -->
           <p v-if="errorFor(row.name) && row.field.kind !== 'string' && row.field.kind !== 'stringList'" class="text-xs text-[var(--c-danger-text)] group-has-[[data-problem]]/row:invisible" role="alert">
             {{ errorFor(row.name) }}
