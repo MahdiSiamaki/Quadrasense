@@ -56,6 +56,10 @@ TAC scanner's 13 unit tests all passed against a version that silently dropped 6
 Choose technology from measured data, never from popularity. Record the decision as an ADR in
 `docs/adr/` with the evidence in it.
 
+**The proofs are gathered once, at the end of a feature** (the owner, 2026-12-09): the full test suite, the build,
+the pipeline's jobs reproduced, faults put back, the browser in both languages, and the documentation - not after
+each change, part or pull request. None of them is skipped; a feature is merged only once they are done.
+
 ## Simplest thing that meets the current need
 
 Not the most extensible, not the most impressive. No infrastructure that today's requirement does
@@ -246,8 +250,10 @@ branch as its base and says so.
 **On the laptop, then merge it** - the product owner's rule since 2026-10-26: `main` is the only
 branch that lasts, on GitHub, on the laptop and on the department's GitLab. Once the work is verified
 (tests green; a database-backed claim proven on the real stack), merge the pull request, delete the
-branch on GitHub and locally with its worktree, bring the laptop's `main` up to date, and push `main`
-to the `gitlab` remote over HTTPS. The laptop pushes because the red lines let developers push and
+branch on GitHub and locally with its worktree, and bring the laptop's `main` up to date. **Push `main` to
+the `gitlab` remote only when a whole feature is complete** - never after each pull request or task (the
+owner, 2026-12-09): a feature built in several pull requests goes to GitLab once, over HTTPS, after its last
+one. The laptop pushes because the red lines let developers push and
 servers only pull (`docs/operations/deployment/04-security-red-lines.md` §2-2): no server mirrors
 another. **That push deploys**: the department pipeline tests, builds and deploys `main` to the
 department VM (`05-department-ci-cd.md` §7) - the owner's decision of 2026-10-26 is that no one is
