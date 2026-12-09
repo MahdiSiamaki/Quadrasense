@@ -15,6 +15,7 @@
  */
 import type { DailyChange, DailyChurn } from '@/api/dashboard'
 import { addDays } from '@/features/dashboard/composables/lens'
+import { i18n } from '@/i18n'
 import { plainDay, plainRange } from '@/lib/format'
 import { daysInclusive } from '../overview/shared/series'
 import type { ComparisonMetric, PeriodComparisonConfig } from './config'
@@ -121,25 +122,29 @@ export function comparePeriods(input: {
     uneven: false,
   })
 
+  // In the reader's language, read when the widget draws: a language change redraws it.
+  const why = (key: string, values: Record<string, string> = {}) =>
+    i18n.global.t(`dashboard.cards.periodComparison.unavailable.${key}`, values)
+
   let window: PeriodWindow
   if (config.baseline === 'custom') {
-    if (!config.baselineFrom || !config.baselineTo) return none('Set both baseline dates in the widget’s settings.')
-    if (config.baselineFrom > config.baselineTo) return none('The baseline starts after it ends.')
+    if (!config.baselineFrom || !config.baselineTo) return none(why('noDates'))
+    if (config.baselineFrom > config.baselineTo) return none(why('reversed'))
     window = { from: config.baselineFrom, to: config.baselineTo }
   } else {
     window = previousWindow(input.current)
   }
 
   if (input.dataStart !== null && window.to < input.dataStart) {
-    return none(`The baseline (${plainRange(window.from, window.to)}) is before the first daily file, ${plainDay(input.dataStart)}.`)
+    return none(why('beforeData', { range: plainRange(window.from, window.to), day: plainDay(input.dataStart) }))
   }
 
   const baseline = periodFigure(rows, window, config.metric, config.aggregate)
   if (baseline.value === null) {
-    return { ...none(`No day from ${plainRange(window.from, window.to)} was delivered.`), baseline }
+    return { ...none(why('noBaselineDay', { range: plainRange(window.from, window.to) })), baseline }
   }
   if (current.value === null) {
-    return { ...none('No day in the dashboard’s range was delivered.'), baseline }
+    return { ...none(why('noCurrentDay')), baseline }
   }
 
   const absolute = current.value - baseline.value

@@ -90,7 +90,7 @@ const flaggedBuckets = computed(() => buckets.value.filter((b) => b.flaggedDays.
       :is-error="changes.isError.value"
       :error="changes.error.value"
       :is-empty="!loading && shown.length === 0"
-      :empty-message="t((rows?.length ?? 0) === 0 ? 'dashboard.cards.trend.noFiles' : 'dashboard.cards.trend.noDay')"
+      :empty-message="t((rows?.length ?? 0) === 0 ? 'dashboard.cards.days.noFiles' : 'dashboard.cards.days.noDay')"
       min-height="12rem"
       gap="none"
       @retry="changes.refetch()"
@@ -113,30 +113,30 @@ const flaggedBuckets = computed(() => buckets.value.filter((b) => b.flaggedDays.
       <p v-if="missing !== null">
         <I18nT
           v-if="missing.length"
-          :keypath="`dashboard.cards.trend.missing.by${GRAIN_KEY[grain]}`"
+          :keypath="`dashboard.cards.days.missing.by${GRAIN_KEY[grain]}`"
           :plural="missing.length"
           scope="global"
         >
           <template #count>
-            <strong>{{ t('dashboard.cards.trend.missing.count', { n: formatFull(missing.length) }, missing.length) }}</strong>
+            <strong>{{ t('dashboard.cards.days.missing.count', { n: formatFull(missing.length) }, missing.length) }}</strong>
           </template>
           <template #days><DayRuns :days="missing" /></template>
         </I18nT>
-        <template v-else>{{ t('dashboard.cards.trend.missing.none') }}</template>
+        <template v-else>{{ t('dashboard.cards.days.missing.none') }}</template>
       </p>
       <p v-if="flaggedShown > 0 && grain === 'day'">
-        <I18nT keypath="dashboard.cards.trend.flagged.byDay" scope="global">
+        <I18nT keypath="dashboard.cards.days.flagged.byDay" scope="global">
           <template #count>
-            <strong>{{ t('dashboard.cards.trend.flagged.days', { n: formatFull(flaggedShown) }, flaggedShown) }}</strong>
+            <strong>{{ t('dashboard.cards.days.flagged.days', { n: formatFull(flaggedShown) }, flaggedShown) }}</strong>
           </template>
         </I18nT>
       </p>
       <p v-else-if="flaggedShown > 0">
-        <I18nT :keypath="`dashboard.cards.trend.flagged.by${GRAIN_KEY[grain]}`" :plural="flaggedBuckets" scope="global">
+        <I18nT :keypath="`dashboard.cards.days.flagged.by${GRAIN_KEY[grain]}`" :plural="flaggedBuckets" scope="global">
           <template #count>
-            <strong>{{ t(`dashboard.cards.trend.flagged.${grain}s`, { n: formatFull(flaggedBuckets) }, flaggedBuckets) }}</strong>
+            <strong>{{ t(`dashboard.cards.days.flagged.${grain}s`, { n: formatFull(flaggedBuckets) }, flaggedBuckets) }}</strong>
           </template>
-          <template #days>{{ t('dashboard.cards.trend.flagged.dayCount', { n: formatFull(flaggedShown) }, flaggedShown) }}</template>
+          <template #days>{{ t('dashboard.cards.days.flagged.dayCount', { n: formatFull(flaggedShown) }, flaggedShown) }}</template>
         </I18nT>
       </p>
     </div>

@@ -134,13 +134,92 @@
       "axis": "models first seen",
       "label": "Models first seen per period"
     },
-    "trendLabel": "Active bindings over time"
+    "trendLabel": "Active bindings over time",
+    "feedTrend": {
+      "axisRate": "rate",
+      "axisRows": "rows",
+      "rows": "{n} row | {n} rows",
+      "fileRows": "{n} row in the file | {n} rows in the file",
+      "flagged": "flagged",
+      "labelRate": "Feed-quality rates per day",
+      "labelCount": "Feed-quality row counts per day"
+    }
   },
   "feedChecks": {
     "ShiftedImei": "IMEIs shifted by one digit",
     "MultiNumberSim": "SIMs with several numbers",
     "MalformedImei": "malformed IMEIs",
     "UnknownDevice": "unknown-device rows"
+  },
+  "qualityCategories": {
+    "missing_imei": {
+      "label": "Missing IMEI",
+      "meaning": "The handset's identity is the feed's '000000': the network did not know the device. Stored, and left out of every count."
+    },
+    "invalid_imei": {
+      "label": "Invalid IMEI",
+      "meaning": "The IMEI is neither 14 digits nor the '000000' sentinel - cut short, padded or not numeric."
+    },
+    "zero_imei": {
+      "label": "IMEI of fourteen zeros",
+      "meaning": "Fourteen zeros: a placeholder, not a handset."
+    },
+    "shifted_imei": {
+      "label": "Shifted IMEI",
+      "meaning": "The 15 September shape: the first digit dropped and a 0 added, so the TAC is not a real one."
+    },
+    "unknown_tac": {
+      "label": "Unknown TAC",
+      "meaning": "A well-formed IMEI whose TAC the active GSMA version does not know. Shifted IMEIs are not counted here."
+    },
+    "invalid_imsi": {
+      "label": "Invalid IMSI",
+      "meaning": "The SIM's IMSI is not 15 digits."
+    },
+    "invalid_msisdn": {
+      "label": "Invalid number",
+      "meaning": "The phone number (MSISDN) is not 10 digits; most are 4."
+    },
+    "redundant_add": {
+      "label": "Added while already held",
+      "meaning": "The feed added the binding when it already held it: an add with no remove since the last add."
+    },
+    "orphan_remove": {
+      "label": "Removed while not held",
+      "meaning": "The feed removed the binding when it did not hold it: a remove with no add before it, outside the initial dump."
+    },
+    "untouched_since_dump": {
+      "label": "Held since the initial dump, never changed",
+      "meaning": "Not yet removed, and no daily file has mentioned it: held since before 2026-01-26."
+    },
+    "period_same_day": {
+      "label": "Period: removed the day it was added",
+      "meaning": "An add and a remove on the same day."
+    },
+    "period_1_day": {
+      "label": "Period: one day",
+      "meaning": "Removed the day after it was added."
+    },
+    "period_2_7_days": {
+      "label": "Period: 2 to 7 days",
+      "meaning": "Removed 2 to 7 days after it was added."
+    },
+    "period_8_30_days": {
+      "label": "Period: 8 to 30 days",
+      "meaning": "Removed 8 to 30 days after it was added."
+    },
+    "period_31_90_days": {
+      "label": "Period: 31 to 90 days",
+      "meaning": "Removed 31 to 90 days after it was added."
+    },
+    "period_over_90_days": {
+      "label": "Period: over 90 days",
+      "meaning": "Removed more than 90 days after it was added."
+    },
+    "still_held": {
+      "label": "Still held",
+      "meaning": "The binding's last event is an add, or it came from the initial dump and was never removed."
+    }
   },
   "vendorMovement": {
     "new": "new",
@@ -1262,15 +1341,7 @@
         "shareOfBindings": "{share} of bindings",
         "shareOfRows": "{share} of active rows"
       },
-      "trend": {
-        "caption": "Active bindings - number + SIM + handset combinations, not subscribers. The line is the running total anchored to the population measured at the latest refreshed delivery and walked back by each day's net, so its last day matches the network-wide Active bindings figure.",
-        "coverage": {
-          "day": "{n} day, {dates}, by day. | {n} days, {dates}, by day.",
-          "week": "{n} day, {dates}, by ISO week (Monday to Sunday). | {n} days, {dates}, by ISO week (Monday to Sunday).",
-          "month": "{n} day, {dates}, by calendar month. | {n} days, {dates}, by calendar month."
-        },
-        "noFiles": "No daily files loaded yet.",
-        "noDay": "No delivered day in this date range.",
+      "days": {
         "missing": {
           "count": "{n} day is missing | {n} days are missing",
           "byDay": "{count} from the source and appears as a gap rather than an interpolated point: {days}. | {count} from the source and appear as gaps rather than interpolated points: {days}.",
@@ -1286,6 +1357,16 @@
           "dayCount": "{n} day | {n} days",
           "byWeek": "{count} contains {days} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted; hover a week for what was found. | {count} contain {days} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted; hover a week for what was found.",
           "byMonth": "{count} contains {days} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted; hover a month for what was found. | {count} contain {days} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted; hover a month for what was found."
+        },
+        "noFiles": "No daily files loaded yet.",
+        "noDay": "No delivered day in this date range."
+      },
+      "trend": {
+        "caption": "Active bindings - number + SIM + handset combinations, not subscribers. The line is the running total anchored to the population measured at the latest refreshed delivery and walked back by each day's net, so its last day matches the network-wide Active bindings figure.",
+        "coverage": {
+          "day": "{n} day, {dates}, by day. | {n} days, {dates}, by day.",
+          "week": "{n} day, {dates}, by ISO week (Monday to Sunday). | {n} days, {dates}, by ISO week (Monday to Sunday).",
+          "month": "{n} day, {dates}, by calendar month. | {n} days, {dates}, by calendar month."
         }
       },
       "top": {
@@ -1362,6 +1443,187 @@
           "known": "Known to GSMA"
         },
         "firstWeeks": "The first weeks after {date} are mostly models the initial dump's month happened to miss, not new arrivals."
+      },
+      "daily": {
+        "coverage": "{n} day, {dates}. | {n} days, {dates}.",
+        "reading": {
+          "bar": "Bars are the day's flow; the line is the running total.",
+          "line": "The thin lines are the day's flow; the line is the running total.",
+          "total": "The running total of active bindings.",
+          "flow": "The day's flow of bindings."
+        }
+      },
+      "simHandset": {
+        "caption": "Subscribers who moved to a different SIM or a different device, per day.",
+        "sameDay": "Same-day definition: the number has a remove carrying one SIM (or handset) and an add carrying another on the same date. A change spanning midnight is not counted, so these are a floor, not a total.",
+        "shaded": "Shaded days: the feed itself looked wrong. From 2026-07-27 SIMs began carrying several numbers a day, and from 2026-09-15 IMEIs arrived shifted by a digit; both show here as SIM and handset changes that did not happen."
+      },
+      "vendorMovement": {
+        "help": {
+          "movement": "Add and remove events in the window. Counts events, not devices — a SIM that moves between handsets repeatedly appears many times and changes the population by nothing.",
+          "share": "Active bindings now, as a share of the whole network. The figure to use for \"how big is this vendor\".",
+          "growth": "Population now against the first delivery, relative to the network. Shown in points of share gained or lost, because every absolute change is negative."
+        },
+        "column": {
+          "vendor": "Vendor",
+          "adds": "Adds",
+          "removes": "Removes",
+          "netShare": "Net, % of population",
+          "netEvents": "Net events",
+          "activeBindings": "Active bindings",
+          "share": "Share",
+          "change": "Change",
+          "vsNetwork": "vs network"
+        },
+        "network": "Network: {start} → {end} ({change}). Bars show each vendor's change {against} that, so positive means share gained even where the count fell.",
+        "against": "against",
+        "initialDump": "The starting point is the initial dump, which covers a 30-day window rather than an instant and averages 1.57 handsets per SIM — so part of the network's decline is that over-count being resolved, not devices leaving.",
+        "shareNote": "{n} active bindings across the network. A binding is one number + SIM + handset, so a subscriber with two handsets counts twice.",
+        "over": "Net events over {dates}.",
+        "allOf": "all of {dates}",
+        "allDays": "all available days",
+        "openRange": "{from} – {to}",
+        "normalisedNote": "Shown as a percentage of each vendor's own population, so a small vendor with a big swing is comparable to a large one.",
+        "eventsNote": "These are {events}, not devices — one SIM moving between handsets thirty times contributes thirty adds and thirty removes and changes the population by nothing. Switch to Growth for the population figure.",
+        "events": "events"
+      },
+      "periodComparison": {
+        "metric": {
+          "added": {
+            "label": "Bindings added",
+            "unit": "add events"
+          },
+          "removed": {
+            "label": "Bindings removed",
+            "unit": "remove events"
+          },
+          "net": {
+            "label": "Net change",
+            "unit": "bindings, added minus removed"
+          },
+          "simChanges": {
+            "label": "SIM changes",
+            "unit": "numbers that moved to another SIM (same-day definition)"
+          },
+          "deviceChanges": {
+            "label": "Handset changes",
+            "unit": "numbers that moved to another handset (same-day definition)"
+          },
+          "population": {
+            "label": "Active bindings",
+            "unit": "bindings - number + SIM + handset"
+          }
+        },
+        "value": {
+          "populationAverage": "average over the delivered days",
+          "populationLast": "on the last delivered day",
+          "flowAverage": "per delivered day, on average",
+          "flowTotal": "total over the delivered days"
+        },
+        "against": {
+          "previous": "the same number of days before it",
+          "custom": "a fixed baseline"
+        },
+        "caption": "{metric}, {value}: the dashboard's range against {baseline}. Network-wide.",
+        "days": "{n} day | {n} days",
+        "delivered": "{delivered} of {n} day delivered | {delivered} of {n} days delivered",
+        "baseline": "Baseline",
+        "change": "Change",
+        "changePercent": "Change, %",
+        "noPercent": "none - the baseline is zero",
+        "uneven": "The two periods have different numbers of delivered days, so their totals are not like for like. A missing day is never filled in; switch the widget to a daily average to compare them fairly.",
+        "unavailable": {
+          "noDates": "Set both baseline dates in the widget’s settings.",
+          "reversed": "The baseline starts after it ends.",
+          "beforeData": "The baseline ({range}) is before the first daily file, {day}.",
+          "noBaselineDay": "No day from {range} was delivered.",
+          "noCurrentDay": "No day in the dashboard’s range was delivered."
+        }
+      },
+      "enrichment": {
+        "caption": "Every active row, accounted for: what the dashboard counts, and what it leaves out.",
+        "rows": {
+          "enriched": {
+            "label": "Enriched from GSMA",
+            "note": "{share} of active bindings."
+          },
+          "unknown": {
+            "label": "Unknown device (000000)",
+            "note": "No handset: the source wrote 000000. Stored, and left out of every count."
+          },
+          "malformed": {
+            "label": "Malformed IMEI",
+            "note": "Numeric but not 14 digits, so no handset can be named. Left out of every count; worth raising with the source."
+          },
+          "invalid": {
+            "label": "Invalid IMEI",
+            "note": "14 digits no handset could carry: a zero TAC, a shifted IMEI, or a reporting body GSMA never had. Left out of every count."
+          },
+          "unregistered": {
+            "label": "Unregistered TAC",
+            "note": "Well-formed IMEI whose TAC is absent from the GSMA database."
+          }
+        },
+        "column": {
+          "category": "Category",
+          "bindings": "Bindings",
+          "share": "Share"
+        },
+        "footer": "The five figures sum to {total} active rows. The enrichment ceiling is set by unknown-device rows, not by gaps in the GSMA database."
+      },
+      "feedTrend": {
+        "caption": "Each daily file judged against the ordinary days ({dates}): a day is flagged when a rate is above {multiplier}× their median.",
+        "captionPlain": "Each daily file judged against the ordinary days.",
+        "countedInRows": "Counted in rows, including SIMs with several numbers.",
+        "noDays": "No day has been measured yet.",
+        "noDayInRange": "No measured day in this date range.",
+        "day": "Day",
+        "flagged": "(flagged)",
+        "footer": {
+          "table": "{flagged} of {n} measured day in this range was out of line. | {flagged} of {n} measured days in this range were out of line.",
+          "chart": "{flagged} of {n} measured day in this range was out of line (shaded). | {flagged} of {n} measured days in this range were out of line (shaded).",
+          "chartReference": "{flagged} of {n} measured day in this range was out of line (shaded); the dashed lines are where each check flags a day. | {flagged} of {n} measured days in this range were out of line (shaded); the dashed lines are where each check flags a day."
+        }
+      },
+      "flaggedDays": {
+        "caption": {
+          "flagged": "Days whose file looked unlike the ordinary days, newest first.",
+          "missing": "Days the source never delivered, newest first.",
+          "both": "Days whose file looked unlike the ordinary days, and days the source never delivered, newest first."
+        },
+        "empty": "Every day in this range was delivered and looked ordinary.",
+        "finding": "{check}: {rate} (ordinary {median})",
+        "neverDelivered": "Never delivered by the source.",
+        "outOfLine": "Out of line",
+        "missing": "Missing",
+        "rows": "{n} row | {n} rows",
+        "newest": "The newest {shown} of {n}.",
+        "files": "The files themselves are in the {link}.",
+        "importCenter": "Import Center"
+      },
+      "signals": {
+        "caption": "Facts about the feed and its identifiers, counted with each measures run. Nothing here is evidence about a subscriber.",
+        "captionAsOf": "Facts about the feed and its identifiers, counted with each measures run - data through {date}. Nothing here is evidence about a subscriber.",
+        "groups": {
+          "identifiers": "Identifiers - current state",
+          "sequences": "Sequences the history contradicts",
+          "lifetimes": "How long the feed held a binding"
+        },
+        "column": {
+          "category": "Category",
+          "bindings": "Bindings",
+          "numbers": "Numbers",
+          "sims": "SIMs, est.",
+          "imeis": "IMEIs, est.",
+          "share": "Share of bindings"
+        },
+        "unit": {
+          "bindings": "bindings",
+          "numbers": "numbers",
+          "sims": "SIMs, est.",
+          "imeis": "IMEIs, est."
+        },
+        "footer": "A binding can be in more than one category. SIMs and IMEIs are estimated (about 0.5%); bindings and numbers are exact. Shares are of the category's base: all bindings for identifiers, the history for sequences and periods."
       }
     }
   },

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useDailyChanges, useDailyChurn } from '@/api/dashboard'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -7,8 +8,8 @@ import { resolveRange } from '@/features/dashboard/composables/lens'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import { DASHBOARD_CONTEXT, type WidgetViewProps } from '@/features/dashboard/types/widget'
-import { formatFull, formatSignedDecimal } from '@/lib/format'
-import type { ComparisonMetric, PeriodComparisonConfig } from './config'
+import { formatDecimal, formatFull, formatSignedDecimal, formatSignedPercent } from '@/lib/format'
+import type { PeriodComparisonConfig } from './config'
 import { comparePeriods, usesChurn } from './periodComparison'
 import { lastDate } from '../overview/shared/series'
 import { useKept } from '../overview/shared/useKept'
@@ -21,21 +22,8 @@ import { useKept } from '../overview/shared/useKept'
  * adds is not bad, so a colour would assert a judgement the figure does not carry.
  */
 const props = defineProps<WidgetViewProps<PeriodComparisonConfig>>()
+const { t } = useI18n()
 type Snapshot = SnapshotData<'change.periodComparison'>
-
-interface MetricSpec {
-  label: string
-  unit: string
-}
-
-const METRICS: Record<ComparisonMetric, MetricSpec> = {
-  added: { label: 'Bindings added', unit: 'add events' },
-  removed: { label: 'Bindings removed', unit: 'remove events' },
-  net: { label: 'Net change', unit: 'bindings, added minus removed' },
-  simChanges: { label: 'SIM changes', unit: 'numbers that moved to another SIM (same-day definition)' },
-  deviceChanges: { label: 'Handset changes', unit: 'numbers that moved to another handset (same-day definition)' },
-  population: { label: 'Active bindings', unit: 'bindings - number + SIM + handset' },
-}
 
 const config = computed(() => props.instance.config)
 const active = useQueryActive(props)
@@ -73,31 +61,51 @@ const result = computed(() =>
       }),
 )
 
-const metric = computed(() => METRICS[config.value.metric])
+/** The figure's name and unit, in the reader's language. */
+const metric = computed(() => ({
+  label: t(`dashboard.cards.periodComparison.metric.${config.value.metric}.label`),
+  unit: t(`dashboard.cards.periodComparison.metric.${config.value.metric}.unit`),
+}))
 const average = computed(() => config.value.aggregate === 'dailyAverage')
 const digits = computed(() => (average.value ? 1 : 0))
 
 function figure(value: number | null): string {
   if (value === null) return '—'
-  return average.value ? formatSignedDecimal(value, 1).replace(/^\+/, '') : formatFull(value)
+  return average.value ? formatDecimal(value, 1) : formatFull(value)
 }
 
 function days(p: { deliveredDays: number; calendarDays: number }): string {
-  return p.deliveredDays === p.calendarDays ? `${p.calendarDays} days` : `${p.deliveredDays} of ${p.calendarDays} days delivered`
+  const n = formatFull(p.calendarDays)
+  return p.deliveredDays === p.calendarDays
+    ? t('dashboard.cards.periodComparison.days', { n }, p.calendarDays)
+    : t('dashboard.cards.periodComparison.delivered', { delivered: formatFull(p.deliveredDays), n }, p.calendarDays)
 }
 
+/** How the figure is taken, written in lower case where the sentence needs it: Persian has no case to lower. */
 const valueLabel = computed(() => {
-  if (config.value.metric === 'population') return average.value ? 'Average over the delivered days' : 'On the last delivered day'
-  return average.value ? 'Per delivered day, on average' : 'Total over the delivered days'
+  const key =
+    config.value.metric === 'population'
+      ? average.value
+        ? 'populationAverage'
+        : 'populationLast'
+      : average.value
+        ? 'flowAverage'
+        : 'flowTotal'
+  return t(`dashboard.cards.periodComparison.value.${key}`)
 })
+
+const caption = computed(() =>
+  t('dashboard.cards.periodComparison.caption', {
+    metric: metric.value.label,
+    value: valueLabel.value,
+    baseline: t(`dashboard.cards.periodComparison.against.${config.value.baseline === 'previous' ? 'previous' : 'custom'}`),
+  }),
+)
 </script>
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="kept.updating.value">
-    <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
-      {{ metric.label }}, {{ valueLabel.toLowerCase() }}: the dashboard's range against
-      {{ config.baseline === 'previous' ? 'the same number of days before it' : 'a fixed baseline' }}. Network-wide.
-    </p>
+    <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">{{ caption }}</p>
 
     <AsyncBoundary
       class="min-h-0 flex-1"
@@ -105,7 +113,7 @@ const valueLabel = computed(() => {
       :is-error="source.isError.value"
       :error="source.error.value"
       :is-empty="!kept.loading.value && rows.length === 0"
-      empty-message="No daily files loaded yet."
+      :empty-message="t('dashboard.cards.days.noFiles')"
       min-height="6rem"
       gap="none"
       @retry="source.refetch()"
@@ -120,20 +128,20 @@ const valueLabel = computed(() => {
         <p v-if="result.unavailable" class="text-xs text-[var(--c-text-secondary)]" role="status">{{ result.unavailable }}</p>
 
         <dl v-else-if="result.baseline" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-xs">
-          <dt class="text-[var(--c-text-muted)]">Baseline</dt>
+          <dt class="text-[var(--c-text-muted)]">{{ t('dashboard.cards.periodComparison.baseline') }}</dt>
           <dd class="tabular">
             {{ figure(result.baseline.value) }}
             <span class="block text-2xs text-[var(--c-text-muted)]"><DateText :value="result.baseline.from" :to="result.baseline.to" /> · {{ days(result.baseline) }}</span>
           </dd>
           <template v-if="config.change !== 'percent'">
-            <dt class="text-[var(--c-text-muted)]">Change</dt>
+            <dt class="text-[var(--c-text-muted)]">{{ t('dashboard.cards.periodComparison.change') }}</dt>
             <dd class="tabular font-medium">{{ result.absolute === null ? '—' : formatSignedDecimal(result.absolute, digits) }}</dd>
           </template>
           <template v-if="config.change !== 'absolute'">
-            <dt class="text-[var(--c-text-muted)]">Change, %</dt>
+            <dt class="text-[var(--c-text-muted)]">{{ t('dashboard.cards.periodComparison.changePercent') }}</dt>
             <dd class="tabular font-medium">
-              <template v-if="result.percent !== null">{{ formatSignedDecimal(result.percent, 1) }}%</template>
-              <span v-else class="font-normal text-[var(--c-text-muted)]">none - the baseline is zero</span>
+              <template v-if="result.percent !== null">{{ formatSignedPercent(result.percent, 1) }}</template>
+              <span v-else class="font-normal text-[var(--c-text-muted)]">{{ t('dashboard.cards.periodComparison.noPercent') }}</span>
             </dd>
           </template>
         </dl>
@@ -141,8 +149,7 @@ const valueLabel = computed(() => {
     </AsyncBoundary>
 
     <p v-if="result?.uneven" class="shrink-0 text-2xs text-[var(--c-warning-text)]">
-      The two periods have different numbers of delivered days, so their totals are not like for like. A missing day is
-      never filled in; switch the widget to a daily average to compare them fairly.
+      {{ t('dashboard.cards.periodComparison.uneven') }}
     </p>
   </div>
 </template>

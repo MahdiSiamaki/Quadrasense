@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useQualitySignals, type QualityGroup, type QualitySignal } from '@/api/quality'
+import { I18nT, useI18n } from 'vue-i18n'
+import { useQualitySignals, type QualitySignal } from '@/api/quality'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import BarChart from '@/design-system/BarChart.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -17,6 +18,7 @@ import { useKept } from '../overview/shared/useKept'
  * about the feed - nothing here is evidence about a subscriber.
  */
 const props = defineProps<WidgetViewProps<SignalsConfig>>()
+const { t, te } = useI18n()
 
 const config = computed(() => props.instance.config)
 const active = useQueryActive(props)
@@ -24,16 +26,19 @@ const query = useQualitySignals({ enabled: active })
 const signals = useWidgetData(props, query, (raw) => (raw as SnapshotData<'quality.signals'>).signals)
 const { value: data, loading, updating } = useKept(signals)
 
-const GROUP_TITLES: Record<QualityGroup, string> = {
-  identifiers: 'Identifiers - current state',
-  sequences: 'Sequences the history contradicts',
-  lifetimes: 'How long the feed held a binding',
+/**
+ * A category is named by its code, in the reader's language. One the page does not know yet keeps the API's own name
+ * and sentence, in English until the API's words are translated (doc 22, step 5).
+ */
+function named(c: QualitySignal): QualitySignal {
+  const key = `qualityCategories.${c.code}`
+  return te(`${key}.label`) ? { ...c, label: t(`${key}.label`), meaning: t(`${key}.meaning`) } : c
 }
 
-const UNIT_WORDS = { bindings: 'Bindings', numbers: 'Numbers', sims: 'SIMs, est.', imeis: 'IMEIs, est.' } as const
-
 const groups = computed(() =>
-  config.value.groups.map((g) => ({ group: g, rows: (data.value?.categories ?? []).filter((c) => c.group === g) })).filter((g) => g.rows.length > 0),
+  config.value.groups
+    .map((g) => ({ group: g, rows: (data.value?.categories ?? []).filter((c) => c.group === g).map(named) }))
+    .filter((g) => g.rows.length > 0),
 )
 
 function value(c: QualitySignal): number {
@@ -52,8 +57,10 @@ const bars = computed(() =>
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
     <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
-      Facts about the feed and its identifiers, counted with each measures run<template v-if="data?.available && data.asOf">
-        - data through <DateText :value="data.asOf" /></template>. Nothing here is evidence about a subscriber.
+      <I18nT v-if="data?.available && data.asOf" keypath="dashboard.cards.signals.captionAsOf" scope="global">
+        <template #date><DateText :value="data.asOf" /></template>
+      </I18nT>
+      <template v-else>{{ t('dashboard.cards.signals.caption') }}</template>
     </p>
     <AsyncBoundary
       :class="config.display === 'bar' ? 'shrink-0' : 'min-h-0 flex-1'"
@@ -69,41 +76,41 @@ const bars = computed(() =>
         class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-3 py-2 text-xs text-[var(--c-text-secondary)]"
         role="status"
       >
-        {{ data.reason }}
+        <bdi>{{ data.reason }}</bdi>
       </p>
       <div v-else-if="config.display === 'bar'" class="relative">
-        <BarChart :data="bars" :unit="UNIT_WORDS[config.unit].toLowerCase()" height="auto" :selectable="false" />
+        <BarChart :data="bars" :unit="t(`dashboard.cards.signals.unit.${config.unit}`)" height="auto" :selectable="false" />
       </div>
       <div v-else class="min-h-0 flex-1 overflow-auto">
         <table class="w-full text-xs">
-          <thead class="sticky top-0 z-[1] bg-[var(--c-surface-sunken)] text-left text-2xs text-[var(--c-text-muted)]">
+          <thead class="sticky top-0 z-[1] bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
             <tr>
-              <th scope="col" class="px-2 py-1.5 font-medium">Category</th>
-              <th scope="col" class="px-2 py-1.5 text-right font-medium">{{ UNIT_WORDS[config.unit] }}</th>
-              <th scope="col" class="px-2 py-1.5 text-right font-medium">Share of bindings</th>
+              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.signals.column.category') }}</th>
+              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t(`dashboard.cards.signals.column.${config.unit}`) }}</th>
+              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.signals.column.share') }}</th>
             </tr>
           </thead>
           <template v-for="g in groups" :key="g.group">
             <tbody>
               <tr class="border-t bg-[var(--c-surface-sunken)]">
-                <th scope="rowgroup" colspan="3" class="px-2 py-1 text-left text-2xs font-semibold text-[var(--c-text-secondary)]">{{ GROUP_TITLES[g.group] }}</th>
+                <th scope="rowgroup" colspan="3" class="px-2 py-1 text-start text-2xs font-semibold text-[var(--c-text-secondary)]">
+                  {{ t(`dashboard.cards.signals.groups.${g.group}`) }}
+                </th>
               </tr>
               <tr v-for="c in g.rows" :key="c.code" class="border-t align-top">
-                <th scope="row" class="px-2 py-1.5 text-left font-normal">
-                  <span class="font-medium">{{ c.label }}</span>
-                  <span class="block text-2xs text-[var(--c-text-muted)]">{{ c.meaning }}</span>
+                <!-- In <bdi>, so that a category named in the API's English keeps its own direction on a Persian page. -->
+                <th scope="row" class="px-2 py-1.5 text-start font-normal">
+                  <bdi class="font-medium">{{ c.label }}</bdi>
+                  <bdi class="block text-2xs text-[var(--c-text-muted)]">{{ c.meaning }}</bdi>
                 </th>
-                <td class="tabular px-2 py-1.5 text-right">{{ formatFull(value(c)) }}</td>
-                <td class="tabular px-2 py-1.5 text-right">{{ share(c) }}</td>
+                <td class="tabular px-2 py-1.5 text-end">{{ formatFull(value(c)) }}</td>
+                <td class="tabular px-2 py-1.5 text-end">{{ share(c) }}</td>
               </tr>
             </tbody>
           </template>
         </table>
       </div>
     </AsyncBoundary>
-    <p class="shrink-0 text-2xs text-[var(--c-text-muted)]">
-      A binding can be in more than one category. SIMs and IMEIs are estimated (about 0.5%); bindings and numbers are exact.
-      Shares are of the category's base: all bindings for identifiers, the history for sequences and periods.
-    </p>
+    <p class="shrink-0 text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.cards.signals.footer') }}</p>
   </div>
 </template>

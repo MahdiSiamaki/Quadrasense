@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import { CHECK_LABELS, useFeedQuality } from '@/api/quality'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -20,6 +21,7 @@ import { useKept } from '../overview/shared/useKept'
  * row counts. The data-quality page's day-by-day judgement, drawn over time.
  */
 const props = defineProps<WidgetViewProps<FeedTrendConfig>>()
+const { t } = useI18n()
 
 const config = computed(() => props.instance.config)
 const active = useQueryActive(props)
@@ -33,15 +35,24 @@ const window = computed(() => resolveRange(props.lens.range, context?.dataThroug
 const shown = computed(() => cutToWindow(all.value, window.value))
 const whole = computed(() => window.value.from === null && window.value.to === null)
 const flaggedShown = computed(() => shown.value.filter((d) => d.flagged).length)
+
+/** The note under the card: what the shading and the dashed lines are, where the chart draws them. */
+const footerKey = computed(() => {
+  const c = config.value
+  if (c.display !== 'chart') return 'table'
+  return c.measure === 'rate' && c.showReference ? 'chartReference' : 'chart'
+})
 </script>
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
     <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
-      Each daily file judged against the ordinary days<template v-if="data">
-        (<DateText :value="data.reference.from" :to="data.reference.to" />): a day is flagged when a rate is
-        above {{ data.reference.multiplier }}× their median</template>.
-      <template v-if="config.measure === 'count'"> Counted in rows, including SIMs with several numbers.</template>
+      <I18nT v-if="data" keypath="dashboard.cards.feedTrend.caption" scope="global">
+        <template #dates><DateText :value="data.reference.from" :to="data.reference.to" /></template>
+        <template #multiplier>{{ formatFull(data.reference.multiplier) }}</template>
+      </I18nT>
+      <template v-else>{{ t('dashboard.cards.feedTrend.captionPlain') }}</template>
+      <template v-if="config.measure === 'count'">{{ ' ' + t('dashboard.cards.feedTrend.countedInRows') }}</template>
     </p>
     <AsyncBoundary
       class="min-h-0 flex-1"
@@ -49,7 +60,7 @@ const flaggedShown = computed(() => shown.value.filter((d) => d.flagged).length)
       :is-error="feed.isError.value"
       :error="feed.error.value"
       :is-empty="!loading && shown.length === 0"
-      :empty-message="all.length === 0 ? 'No day has been measured yet.' : 'No measured day in this date range.'"
+      :empty-message="t(all.length === 0 ? 'dashboard.cards.feedTrend.noDays' : 'dashboard.cards.feedTrend.noDayInRange')"
       min-height="10rem"
       gap="none"
       @retry="feed.refetch()"
@@ -67,16 +78,18 @@ const flaggedShown = computed(() => shown.value.filter((d) => d.flagged).length)
       </div>
       <div v-else class="relative min-h-0 flex-1 overflow-auto">
         <table class="w-full text-xs">
-          <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-left text-2xs text-[var(--c-text-muted)]">
+          <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
             <tr>
-              <th scope="col" class="px-2 py-1.5 font-medium">Day</th>
-              <th v-for="c in config.checks" :key="c" scope="col" class="px-2 py-1.5 text-right font-medium">{{ CHECK_LABELS[c] }}</th>
+              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.feedTrend.day') }}</th>
+              <th v-for="c in config.checks" :key="c" scope="col" class="px-2 py-1.5 text-end font-medium">{{ CHECK_LABELS[c] }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="d in [...shown].reverse()" :key="d.date" class="border-t" :class="d.flagged ? 'bg-[var(--c-warning-subtle)]' : ''">
-              <td class="tabular px-2 py-1.5 whitespace-nowrap"><DateText :value="d.date" /><span v-if="d.flagged" class="sr-only"> (flagged)</span></td>
-              <td v-for="c in config.checks" :key="c" class="tabular px-2 py-1.5 text-right">
+              <td class="tabular px-2 py-1.5 whitespace-nowrap">
+                <DateText :value="d.date" /><span v-if="d.flagged" class="sr-only">{{ ' ' + t('dashboard.cards.feedTrend.flagged') }}</span>
+              </td>
+              <td v-for="c in config.checks" :key="c" class="tabular px-2 py-1.5 text-end">
                 <template v-if="config.measure === 'rate'">{{ checkRate(d, c) === null ? '—' : formatPercent(checkRate(d, c)! * 100, 2) }}</template>
                 <template v-else>{{ formatFull(checkCount(d, c)) }}</template>
               </td>
@@ -86,8 +99,7 @@ const flaggedShown = computed(() => shown.value.filter((d) => d.flagged).length)
       </div>
     </AsyncBoundary>
     <p v-if="shown.length" class="shrink-0 text-2xs text-[var(--c-text-muted)]">
-      {{ formatFull(flaggedShown) }} of {{ formatFull(shown.length) }} measured days in this range were out of line<template
-        v-if="config.display === 'chart'"> (shaded)</template><template v-if="config.display === 'chart' && config.measure === 'rate' && config.showReference">; the dashed lines are where each check flags a day</template>.
+      {{ t(`dashboard.cards.feedTrend.footer.${footerKey}`, { flagged: formatFull(flaggedShown), n: formatFull(shown.length) }, shown.length) }}
     </p>
   </div>
 </template>

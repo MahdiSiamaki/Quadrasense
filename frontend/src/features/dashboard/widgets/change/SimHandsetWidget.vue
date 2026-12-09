@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useDailyChurn } from '@/api/dashboard'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import ChurnTimeSeries from '@/design-system/ChurnTimeSeries.vue'
@@ -18,6 +19,7 @@ import { useKept } from '../overview/shared/useKept'
  * as changes that did not happen.
  */
 const props = defineProps<WidgetViewProps<SimHandsetConfig>>()
+const { t } = useI18n()
 type Snapshot = SnapshotData<'change.simHandset'>
 
 const config = computed(() => props.instance.config)
@@ -43,7 +45,7 @@ const flaggedShown = computed(() => shown.value.some((r) => feed.flagged.value.h
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
     <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
-      Subscribers who moved to a different SIM or a different device, per day.
+      {{ t('dashboard.cards.simHandset.caption') }}
     </p>
 
     <AsyncBoundary
@@ -52,7 +54,7 @@ const flaggedShown = computed(() => shown.value.some((r) => feed.flagged.value.h
       :is-error="churn.isError.value"
       :error="churn.error.value"
       :is-empty="!loading && shown.length === 0"
-      :empty-message="(rows?.length ?? 0) === 0 ? 'No daily files loaded yet.' : 'No delivered day in this date range.'"
+      :empty-message="t((rows?.length ?? 0) === 0 ? 'dashboard.cards.days.noFiles' : 'dashboard.cards.days.noDay')"
       min-height="12rem"
       gap="none"
       @retry="churn.refetch()"
@@ -70,14 +72,9 @@ const flaggedShown = computed(() => shown.value.some((r) => feed.flagged.value.h
     </AsyncBoundary>
 
     <div class="shrink-0 space-y-1.5 text-2xs text-[var(--c-text-muted)]">
-      <p>
-        Same-day definition: the number has a remove carrying one SIM (or handset) and an add carrying another on the
-        same date. A change spanning midnight is not counted, so these are a floor, not a total.
-      </p>
-      <p v-if="flaggedShown">
-        Shaded days: the feed itself looked wrong. From 2026-07-27 SIMs began carrying several numbers a day, and from
-        2026-09-15 IMEIs arrived shifted by a digit; both show here as SIM and handset changes that did not happen.
-      </p>
+      <p>{{ t('dashboard.cards.simHandset.sameDay') }}</p>
+      <!-- The two dates are fixed, so each message writes them: in Persian in Jalali, with the Gregorian beside it. -->
+      <p v-if="flaggedShown">{{ t('dashboard.cards.simHandset.shaded') }}</p>
     </div>
   </div>
 </template>
