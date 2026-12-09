@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { notifyManager, QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { api, ApiError } from '@/api/client'
+import { RULE_TITLES } from '@/api/risk'
 import { i18n } from '@/i18n'
 import type { DashboardDetail, DashboardGrants, DashboardList, DashboardSnapshot, DashboardSummary } from '@/api/dashboards'
 import DashboardPage from '@/features/dashboard/DashboardPage.vue'
@@ -23,6 +24,7 @@ import ReportView from '@/features/dashboard/components/ReportView.vue'
 import ShareDialog from '@/features/dashboard/components/ShareDialog.vue'
 import WidgetErrorBoundary from '@/features/dashboard/components/WidgetErrorBoundary.vue'
 import WidgetHost from '@/features/dashboard/components/WidgetHost.vue'
+import WidgetAbout from '@/features/dashboard/components/WidgetAbout.vue'
 import { allWidgets, getWidget } from '@/features/dashboard/registry'
 import { CONTRACT, defaultConfig } from '@/features/dashboard/registry/contract'
 import { TEMPLATES } from '@/features/dashboard/templates'
@@ -101,8 +103,9 @@ const THEIRS = [
   'The disk is full.', 'Internal Server Error', 'Too many widgets.', 'Needs risk.view', 'Unknown devices are hidden.',
   'Failed to fetch', 'Me', 'zzzz',
 ]
-/** Codes and names that are Latin in either language. */
-const CODES = /\b(?:[a-z]+(?:\.[a-zA-Z]+)+|MSISDN|IMSI|IMEI|TAC|SIM|GSMA|CSV|PNG|PDF|JSON|Ctrl|Z|Quadrasense)\b/g
+/** Codes and names that are Latin in either language (the glossary's "Kept in English", and products' own names). */
+const CODES =
+  /\b(?:[a-z]+(?:\.[a-zA-Z]+)+|MSISDN|IMSI|IMEI|TAC|SIM|eSIM|GSMA|LTE|VoLTE|IMS|IoT|iOS|ISO|SQM|HyperLogLog|Smartphone|Tablet|CSV|PNG|PDF|JSON|Ctrl|Z|Quadrasense)\b/g
 
 /** The Latin words on a Persian page that are neither a name nor a code. */
 function english(text: string): string[] {
@@ -703,6 +706,19 @@ describe('adding and configuring a card, in Persian', () => {
     }
   })
 
+  it("finds a widget by a word of its description, in either language", async () => {
+    i18n.global.locale.value = 'fa'
+    // "Modems" is only in the Device types preset's description, not in any name or group.
+    const shown = t('dashboard.titles.deviceTypes')
+    for (const query of ['مودم', 'modems']) {
+      const w = await dialog(AddWidgetDialog, props)
+      await w.find('input').setValue(query)
+      await settle()
+      expect(w.findAll('ul[aria-label] button .font-medium').map((n) => n.text()), query).toContain(shown)
+      w.unmount()
+    }
+  })
+
   it('says it found nothing in Persian', async () => {
     i18n.global.locale.value = 'fa'
     const w = await dialog(AddWidgetDialog, props)
@@ -711,7 +727,7 @@ describe('adding and configuring a card, in Persian', () => {
     expect(english(said()).filter((word) => word !== 'zzzz')).toEqual([])
   })
 
-  it('names the parts of the form in Persian; the widget names its own settings', async () => {
+  it("names the parts of the form in Persian, and the widget's own settings", async () => {
     i18n.global.locale.value = 'fa'
     const w = await put(ConfigForm, {
       definition: getWidget('device.top')!,
@@ -725,7 +741,52 @@ describe('adding and configuring a card, in Persian', () => {
     })
     const text = said(w.element)
     for (const key of ['dashboard.form.title', 'dashboard.form.subtitle', 'dashboard.form.view']) expect(text).toContain(t(key))
+    for (const key of ['dashboard.widget.labels.rankBy', 'dashboard.widget.options.vendor', 'dashboard.widget.help.recommendedForModels8']) {
+      expect(text).toContain(t(key))
+    }
+    expect(english(text)).toEqual([])
   })
+
+  it('describes every widget and preset in the catalogue in Persian', async () => {
+    i18n.global.locale.value = 'fa'
+    const w = await dialog(AddWidgetDialog, props)
+    const descriptions = w.findAll('ul[aria-label] button .line-clamp-2').map((d) => d.text())
+    expect(descriptions.length).toBeGreaterThan(40)
+    expect(english(descriptions.join(' '))).toEqual([])
+  })
+
+  // The Risk area's rule titles are its own words, and are translated with it (22-internationalization.md, Plan).
+  const ruleTitles = (text: string) => Object.values(RULE_TITLES).reduce((left, title) => left.split(title).join(' '), text)
+
+  for (const definition of allWidgets()) {
+    // The Explorer question's form draws Explorer's own editor, which is translated with Explorer.
+    if (definition.settings) continue
+    it(`names every setting of ${definition.type} in Persian`, async () => {
+      i18n.global.locale.value = 'fa'
+      const w = await put(ConfigForm, {
+        definition,
+        config: defaultConfig(definition.type),
+        title: '',
+        subtitle: '',
+        overrides: {},
+        dashboardView: {},
+        errors: [],
+        instance: widget(definition.type),
+      })
+      expect(english(ruleTitles(said(w.element)))).toEqual([])
+    })
+  }
+
+  for (const definition of allWidgets()) {
+    it(`says in Persian what ${definition.type} counts, over which days, and what to bear in mind`, async () => {
+      i18n.global.locale.value = 'fa'
+      const w = await put(WidgetAbout, { definition, filters: '', needs: [], missing: [] })
+      // The source is an address on the API, read as it is written.
+      const source = w.find('dd.font-mono').text()
+      expect(english(said(w.element).split(source).join(' '))).toEqual([])
+      for (const id of definition.caveats) expect(said(w.element)).toContain(t(`dashboard.widget.caveats.${id}`).replace(/[\u2066-\u2069]/g, ''))
+    })
+  }
 
   it("offers a preset's title in Persian, and adds the card under its English one", async () => {
     i18n.global.locale.value = 'fa'

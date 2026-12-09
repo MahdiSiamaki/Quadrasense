@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useExplorerCatalogue, type ExplorerDataset, type ExplorerField } from '@/api/explorer'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
@@ -9,6 +10,8 @@ import ShapeEditor from '@/features/explorer/ShapeEditor.vue'
 import { miniLabel } from '@/features/explorer/ui'
 import type { WidgetSettingsProps } from '@/features/dashboard/types/widget'
 import type { ExplorerAggregateConfig } from './config'
+
+const { t } = useI18n()
 
 /**
  * The Explorer aggregate's query, built with the Explorer's own condition tree and shape editor.
@@ -71,27 +74,26 @@ function switchDataset(dataset: ExplorerDataset) {
   >
     <div class="flex flex-col gap-4">
       <div>
-        <span :class="miniLabel">Data</span>
+        <span :class="miniLabel">{{ t('dashboard.explorerSettings.data') }}</span>
         <SegmentedControl
           :model-value="draft.dataset"
           class="mt-1"
           :options="(catalogue.data.value?.datasets ?? []).map((d) => ({ value: d.dataset, label: d.label }))"
-          label="Dataset"
+          :label="t('dashboard.explorerSettings.dataset')"
           @update:model-value="switchDataset"
         />
         <p v-if="draft.dataset === 'Events'" class="mt-1.5 text-2xs text-[var(--c-text-muted)]">
-          The event log needs a date range. Set “Last days of data” below - stored as a number of days and counted back
-          from the log’s last day each time it runs - or add a date condition here.
+          {{ t('dashboard.explorerSettings.eventsNote') }}
         </p>
       </div>
 
-      <section class="flex flex-col gap-2" aria-label="Which rows">
-        <span :class="miniLabel">Which rows</span>
+      <section class="flex flex-col gap-2" :aria-label="t('dashboard.explorerSettings.whichRows')">
+        <span :class="miniLabel">{{ t('dashboard.explorerSettings.whichRows') }}</span>
         <ConditionTree :node="draft.where" :fields="fields" :max-depth="MAX_DEPTH" :problems="noProblems" :allowed="allowed" />
       </section>
 
-      <section class="flex flex-col gap-2 border-t pt-3" aria-label="Groups and counts">
-        <span :class="miniLabel">Groups and counts</span>
+      <section class="flex flex-col gap-2 border-t pt-3" :aria-label="t('dashboard.explorerSettings.groupsAndCounts')">
+        <span :class="miniLabel">{{ t('dashboard.explorerSettings.groupsAndCounts') }}</span>
         <ShapeEditor
           :draft="draft"
           :fields="fields"
@@ -104,8 +106,7 @@ function switchDataset(dataset: ExplorerDataset) {
       </section>
 
       <p class="text-2xs text-[var(--c-text-muted)]">
-        Numbers, SIMs and handsets can be counted but not filtered, grouped or shown: a dashboard is shared, and its
-        definition never holds an identifier. The server checks the query again when the dashboard is saved.
+        {{ t('dashboard.explorerSettings.sharedNote') }}
       </p>
     </div>
   </AsyncBoundary>

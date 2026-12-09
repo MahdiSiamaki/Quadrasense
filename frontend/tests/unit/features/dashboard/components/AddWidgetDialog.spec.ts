@@ -165,6 +165,12 @@ describe('a list setting in the configure form', () => {
     expect((w.emitted('update:config')!.at(-1)![0] as { deviceTypes: string[] }).deviceTypes).toEqual(['Smartphone', 'Tablet'])
   })
 
+  it('takes the comma a Persian keyboard types as well as the Latin one', async () => {
+    const w = mountForm()
+    await deviceTypes(w).setValue('Smartphone، Tablet, Modem')
+    expect((w.emitted('update:config')!.at(-1)![0] as { deviceTypes: string[] }).deviceTypes).toEqual(['Smartphone', 'Tablet', 'Modem'])
+  })
+
   it('keeps a comma being typed instead of erasing it on the next redraw', async () => {
     const w = mountForm()
     await deviceTypes(w).setValue('Smartphone,')

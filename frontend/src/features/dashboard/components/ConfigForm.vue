@@ -116,14 +116,15 @@ function toggleListValue(row: Row, value: string, on: boolean) {
 }
 
 /**
- * A list of free-text values (a risk list's device types), typed as one comma-separated line. What was
- * typed is kept while it still means the saved list, so a comma or a space being typed is not erased.
+ * A list of free-text values (a risk list's device types), typed as one comma-separated line - the Latin
+ * comma or the Persian one (،) a Persian keyboard types. What was typed is kept while it still means the
+ * saved list, so a comma or a space being typed is not erased.
  */
 const listText = reactive<Record<string, string>>({})
 
 function parseList(raw: string): string[] {
   return raw
-    .split(',')
+    .split(/[,،]/)
     .map((v) => v.trim())
     .filter((v) => v !== '')
 }

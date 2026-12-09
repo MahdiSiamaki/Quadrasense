@@ -1183,14 +1183,6 @@
         "numbers": "Numbers",
         "simsEst": "SIMs (est.)",
         "imeisEst": "IMEIs (est.)",
-        "simsAddedToOne": "SIMs added to one IMEI, 30 days",
-        "numbersAddedToOne": "Numbers added to one IMEI, 30 days",
-        "simsEverOnOne": "SIMs ever on one IMEI",
-        "simsNotYetRemoved": "SIMs not yet removed from one IMEI",
-        "imeisOneSimWas": "IMEIs one SIM was added to, 30 days",
-        "imeisOneSimWasAdded": "IMEIs one SIM was added to, 7 days",
-        "imeisAndTacsOne": "IMEIs and TACs one SIM was added to, 20 days",
-        "daysWithSimChange": "Days with a SIM change on one number, 7 days",
         "tableWithLevels": "Table with levels",
         "cleanAndBeforeScreens": "Clean and before the screens",
         "cleanOnly": "Clean only",
@@ -1204,6 +1196,14 @@
         "relationshipExplorer": "Relationship explorer",
         "deviceTac": "Device (TAC)"
       }
+    },
+    "explorerSettings": {
+      "data": "Data",
+      "dataset": "Dataset",
+      "eventsNote": "The event log needs a date range. Set “Last days of data” below - stored as a number of days and counted back from the log’s last day each time it runs - or add a date condition here.",
+      "whichRows": "Which rows",
+      "groupsAndCounts": "Groups and counts",
+      "sharedNote": "Numbers, SIMs and handsets can be counted but not filtered, grouped or shown: a dashboard is shared, and its definition never holds an identifier. The server checks the query again when the dashboard is saved."
     }
   },
   "auth": {

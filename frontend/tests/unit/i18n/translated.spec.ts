@@ -13,6 +13,7 @@ const TRANSLATED = [
   '/src/features/auth/',
   '/src/features/dashboard/DashboardPage.vue',
   '/src/features/dashboard/components/',
+  '/src/features/dashboard/widgets/tools/ExplorerQuerySettings.vue',
   '/src/features/imports/UploadIndicator.vue',
   '/src/features/settings/AppearancePreview.vue',
   '/src/features/settings/AppearanceSettings.vue',
