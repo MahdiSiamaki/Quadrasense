@@ -252,6 +252,27 @@ Rejected: **following the browser's own language** - set once, by whoever instal
 leave a reader no way to change the page; **a full language control** - two languages need one word, and the account
 menu holds the control once someone is in.
 
+## Decision 12: a widget's words in the message files, by id (2026-12-09)
+
+A widget definition held its words in English, so the catalogue and the configure form stayed English on a Persian
+page. They move to the message files: a type's description, and each preset's, under the type
+(`dashboard.types.<type>.description`, `.presets.<key>`); every other phrase once, by an id, under `dashboard.widget` -
+units, time scopes, caveats, the labels, help and options of a widget's settings. The definition keeps the id, typed
+against the English file, so an id that file lacks is a type error. A phrase several types share is written, and
+translated, once: 305 messages for 33 types.
+
+- **A value another part of the product names already** is named by a function, in the contract's order: an import's
+  status (`statusLabel`) and a risk rule (`RULE_TITLES`, the Risk area's words, translated with it).
+- **Each KPI's definition** is its preset's description, read from the messages by the catalogue and the card's "i".
+- **A translated sentence is not isolated**: an isolate takes its direction from its first letter, and a Persian
+  sentence may open with "TAC".
+- **A comma-separated field takes the Persian comma** (،) as well as the Latin one: a list typed on a Persian keyboard
+  became a single value.
+
+Rejected: **the English kept in the definitions, the Persian in the message files** - two places for one sentence, and
+the message rules (Persian holds no key English lacks) broken by design; **a key for every word of every type** - the
+same phrase in many keys, each translated apart, and the same English drifting into different Persian.
+
 ## Rejected
 
 | Option | Why not |
@@ -327,6 +348,21 @@ near the window's edge opened past it, in both languages; on a Persian phone "MS
 too). Found there and not built (`backlog.md`): Edit sends a card that grew to its content to the bottom, on main too
 (built the same day: `gridTops` in the dashboard's `composables/layout.ts`); and with a classic scrollbar a card
 dragged on a Persian page sits the scrollbar's width from the pointer, by GridStack's own measure.
+
+**Decision 11**: four faults put back, each caught - the page's own language named, no `lang`, no `dir`, a click that
+sets the language the page is already in. In a real browser, with the API stubbed, the sign-in check of Decision 9 with
+the button added: 324 views in both languages, whose only finding was the button's own first box, 19px tall - 27 and
+28px now. The 240 views that show the button, clicking it included, were run again and none failed: its word ends where
+the form's fields end, it sits above the heading, it is marked as the other language, a click turns sign-in and
+recovery either way, and this browser keeps the choice.
+
+**Decision 12**: the English did not change - all 231 dashboard states read word for word as before the move, and every
+word of all 33 types resolves to exactly the English its definition held. Eleven faults put back, each caught - a
+Persian label missing; help, an option, a unit or a caveat shown by its id; a description, or a preset's, in English
+whatever the page; a description searched by its key; the Persian comma not taken; an id nothing names; a word written
+into the Explorer form. Every type's settings and About panel, and every catalogue description, are checked for English
+left on a Persian page. In a real browser, with the API stubbed, the dashboard's 152 views: none with a problem, once
+the configure dialog's preview card was counted as card content, as on the grid - what a card draws is the next slice.
 
 In a real browser, against the dev server with the API stubbed, switching to Persian measured: `lang="fa"`,
 `dir="rtl"`; the brand at the right edge and the controls at the left; Vazirmatn loaded and rendering;

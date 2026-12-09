@@ -15,7 +15,7 @@ rules live. The decision and its evidence are in
 | Export | `DashboardExportService.cs`, `DashboardWidgetDataLoader*.cs`, `Sqm.Api/Endpoints/DashboardExportEndpoints.cs` | Snapshot (PNG / print) and CSV, loaded per widget under the exporter's own permissions, audited `data.export`. |
 | Page | `frontend/src/features/dashboard/DashboardPage.vue` | Switcher, lens bar, grid, edit mode with draft / undo / redo / save / conflict, export and share dialogs. |
 | Grid | `components/DashboardGrid.vue` | GridStack 14 behind an adapter: 12 / 6 / 1 columns, drag handle in the card header, keyboard and menu moves. Cards read at a glance - KPI, KPI summary, Data freshness, Device class mix, Network & SIM capability, and the bar-chart and table widgets - are as tall as their content (definition `height: 'content'`) and never scroll; every card on a row ends with the tallest. GridStack counts in 10px sub-rows so a fitted card wastes at most 10px; layouts are stored in 40px rows, and a card starts where the cards above it end as drawn (`gridTops`), not at four times its row - written back as four times, the cards under a fitted card that grew covered it when Edit started, and GridStack moved it to the bottom (measured, 2026-12-05). A bar chart sizes itself, 30px per bar. |
-| Widgets | `widgets/<group>/` | One folder per catalogue group: `config.ts`, components, `index.ts` with `definitions`. |
+| Widgets | `widgets/<group>/` | One folder per catalogue group: `config.ts`, components, `index.ts` with `definitions`. A definition's words are in the message files, in English and Persian: its description under its type, its unit, time scope, caveats and its settings' labels, help and options by id (ADR-033, Decision 12). |
 
 ## Rules that hold for every widget
 
