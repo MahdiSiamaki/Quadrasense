@@ -30,5 +30,9 @@ export default defineConfig({
     include: ['tests/unit/**/*.spec.ts'],
     setupFiles: ['tests/unit/setup.ts'],
     restoreMocks: true,
+    // In the pipeline's image there is no transform cache, and a test that waits on a module the transform server is
+    // still compiling for another file can pass the 5 s default: tests in three files did, different ones in each of
+    // three runs of the whole suite on 2026-12-10, while main passed there. A test that hangs still fails, at 20 s.
+    testTimeout: 20_000,
   },
 })

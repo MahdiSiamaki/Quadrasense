@@ -197,7 +197,9 @@ function settings(type: string): [string, Record<string, unknown>][] {
       }
     }
   }
-  return all
+  // Each distinct setting once: several of the ways above arrive at the same one.
+  const seen = new Set<string>()
+  return all.filter(([, config]) => !seen.has(JSON.stringify(config)) && Boolean(seen.add(JSON.stringify(config))))
 }
 
 const COVERED = Object.keys(SNAPSHOTS)
@@ -213,20 +215,28 @@ afterAll(() => {
   delete (HTMLElement.prototype as { clientHeight?: number }).clientHeight
 })
 
+/** Which test is running: a sweep that ran out of time stops, rather than drawing on into the next test. */
+let generation = 0
+
 afterEach(() => {
+  generation++
   i18n.global.locale.value = 'en'
   document.body.innerHTML = ''
 })
 
 describe('in Persian, every covered card', () => {
-  it.each(COVERED)('%s says nothing in English but codes and stored names', async (type) => {
+  // A case draws every distinct setting of its type, up to a few hundred states: under a second here, and once past the
+  // 5 s default in the pipeline's image, with the rest of the suite running beside it (2026-12-10).
+  it.each(COVERED)('%s says nothing in English but codes and stored names', { timeout: 60_000 }, async (type) => {
     i18n.global.locale.value = 'fa'
+    const mine = generation
     const measures = (CONTRACT.types[type] as { measures?: string[] }).measures
     const english: string[] = []
     for (const mode of ['export', 'view'] as const)
       for (const includeUnknownDevice of [false, true])
         for (const countBy of measures?.length ? measures : ['bindings'])
           for (const [name, config] of settings(type)) {
+            if (generation !== mine) return
             const wrapper = await draw(type, { mode, includeUnknownDevice, countBy, config })
             const words = [cardText(wrapper.element), ...drawn.flatMap(chartWords)].flatMap((text) => englishLeft(type, text))
             if (words.length) english.push(`${mode}, unknown ${includeUnknownDevice}, ${countBy}, ${name}: ${[...new Set(words)].join(' ')}`)
