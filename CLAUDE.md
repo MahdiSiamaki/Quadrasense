@@ -247,6 +247,11 @@ When the work is committed, push the branch and open its pull request (or let th
 open one) - on the laptop as in the cloud. A branch stacked on another unmerged branch takes that
 branch as its base and says so.
 
+**Every pull request adds its own line to `CHANGELOG.md`** (the owner, 2026-12-10): in the month it is
+merged, under its kind of change, with its number and the link at the foot of the file. The number
+exists only once the pull request is open, so the line is a commit pushed after opening it and before
+the merge. `CONTRIBUTING.md` has the kinds; a pull request without its line is not finished.
+
 **On the laptop, then merge it** - the product owner's rule since 2026-10-26: `main` is the only
 branch that lasts, on GitHub, on the laptop and on the department's GitLab. Once the work is verified
 (tests green; a database-backed claim proven on the real stack), merge the pull request, delete the
