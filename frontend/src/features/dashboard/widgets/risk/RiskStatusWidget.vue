@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CHECK_LABELS, RULE_TITLES } from '@/api/risk'
+import { I18nT, useI18n } from 'vue-i18n'
+import { CHECK_LABELS, RULE_TITLES, RULE_UNITS } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
 import RiskLevelBadge from '@/features/risk/RiskLevelBadge.vue'
@@ -16,9 +17,15 @@ import { useRiskSource } from './shared'
  * what holds a rule at anomaly. Names nobody.
  */
 const props = defineProps<WidgetViewProps<RiskStatusConfig>>()
+const { t } = useI18n()
 
 const { status } = useRiskSource(props)
 const data = computed(() => status.data.value)
+
+/** The feed checks that hold a rule at anomaly, as a list in the reader's language. */
+function checks(codes: string[]): string {
+  return codes.map((c) => CHECK_LABELS[c] ?? c).join(t('lists.separator'))
+}
 </script>
 
 <template>
@@ -35,21 +42,28 @@ const data = computed(() => status.data.value)
       <template v-if="data">
         <div class="flex flex-wrap gap-2 text-xs text-[var(--c-text-secondary)]">
           <span v-if="data.dataThrough" class="tabular inline-flex items-center rounded-full border px-2.5 py-1 whitespace-nowrap">
-            <span>Data through <DateText :value="data.dataThrough" /></span>
+            <I18nT keypath="dashboard.cards.risk.status.dataThrough" tag="span" scope="global">
+              <template #date><DateText :value="data.dataThrough" /></template>
+            </I18nT>
           </span>
           <span
             v-if="data.run"
             class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 whitespace-nowrap"
-            :title="`Published ${formatDateTimeBoth(data.run.publishedAt)}`"
+            :title="t('dashboard.cards.risk.status.published', { time: formatDateTimeBoth(data.run.publishedAt) })"
           >
             <span class="size-1.5 shrink-0 rounded-full" :class="data.run.stale ? 'bg-[var(--c-warning)]' : 'bg-[var(--c-success)]'" aria-hidden="true" />
-            <span>Risk as of <DateText :value="data.run.asOf" /><template v-if="data.run.stale"> (stale)</template></span>
+            <I18nT :keypath="data.run.stale ? 'dashboard.cards.risk.status.asOfStale' : 'dashboard.cards.risk.status.asOf'" tag="span" scope="global">
+              <template #date><DateText :value="data.run.asOf" /></template>
+            </I18nT>
           </span>
-          <span class="tabular inline-flex items-center rounded-full border px-2.5 py-1 whitespace-nowrap" title="The rule set's version, quoted in every reason">
-            Rules {{ data.ruleSetVersion }}
+          <span class="tabular inline-flex items-center rounded-full border px-2.5 py-1 whitespace-nowrap" :title="t('dashboard.cards.risk.status.rulesTitle')">
+            <!-- A version is a code: it keeps its own direction. -->
+            <I18nT keypath="dashboard.cards.risk.status.rules" tag="span" scope="global">
+              <template #version><bdi>{{ data.ruleSetVersion }}</bdi></template>
+            </I18nT>
           </span>
           <span v-if="!data.calibrated" class="inline-flex items-center rounded-full border px-2.5 py-1">
-            Not calibrated: nothing is judged
+            {{ t('dashboard.cards.risk.status.notCalibrated') }}
           </span>
         </div>
 
@@ -57,40 +71,48 @@ const data = computed(() => status.data.value)
 
         <div v-if="instance.config.showRules && data.ready" class="min-h-0 flex-1 overflow-auto">
           <table class="w-full text-xs">
-            <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-left text-2xs text-[var(--c-text-muted)]">
+            <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
               <tr>
-                <th scope="col" class="px-2 py-1.5 font-medium">Rule</th>
-                <th scope="col" class="px-2 py-1.5 font-medium">Window</th>
-                <th scope="col" class="px-2 py-1.5 text-right font-medium">More than</th>
-                <th scope="col" class="px-2 py-1.5 font-medium">At most</th>
-                <th scope="col" class="px-2 py-1.5 font-medium">Held at anomaly by</th>
+                <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.status.column.rule') }}</th>
+                <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.status.column.window') }}</th>
+                <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.risk.status.column.moreThan') }}</th>
+                <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.status.column.atMost') }}</th>
+                <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.status.column.heldBy') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="r in data.rules" :key="r.rule" class="border-t align-top">
                 <td class="px-2 py-1.5">
                   <span class="font-medium text-[var(--c-text)]">{{ RULE_TITLES[r.rule] ?? r.rule }}</span>
-                  <span class="block text-2xs text-[var(--c-text-muted)]">{{ r.unit }}</span>
+                  <span class="block text-2xs text-[var(--c-text-muted)]">{{ RULE_UNITS[r.rule] ?? r.unit }}</span>
                 </td>
                 <td class="tabular px-2 py-1.5 whitespace-nowrap">
                   <template v-if="r.windowFrom">
-                    {{ r.windowDays }} days to <DateText :value="r.windowTo" />
-                    <span class="block text-2xs text-[var(--c-text-muted)]">{{ r.daysWithData }} of {{ r.windowDays }} with data</span>
+                    <I18nT keypath="dashboard.cards.risk.status.window" :plural="r.windowDays ?? 0" scope="global">
+                      <template #n>{{ formatFull(r.windowDays ?? 0) }}</template>
+                      <template #date><DateText :value="r.windowTo" /></template>
+                    </I18nT>
+                    <span class="block text-2xs text-[var(--c-text-muted)]">{{
+                      t('dashboard.cards.risk.status.withData', { withData: formatFull(r.daysWithData ?? 0), n: formatFull(r.windowDays ?? 0) })
+                    }}</span>
                   </template>
-                  <template v-else>All time</template>
+                  <template v-else>{{ t('dashboard.cards.risk.status.allTime') }}</template>
                 </td>
-                <td class="tabular px-2 py-1.5 text-right">
+                <td class="tabular px-2 py-1.5 text-end">
                   <template v-if="r.threshold !== null">
-                    {{ formatFull(r.threshold) }}<template v-if="r.tacsThreshold !== null"> / {{ formatFull(r.tacsThreshold) }} TACs</template>
+                    <template v-if="r.tacsThreshold !== null">{{
+                      t('dashboard.cards.risk.status.tacs', { threshold: formatFull(r.threshold), tacs: formatFull(r.tacsThreshold) })
+                    }}</template>
+                    <template v-else>{{ formatFull(r.threshold) }}</template>
                   </template>
-                  <span v-else class="text-[var(--c-text-muted)]">Not calibrated</span>
+                  <span v-else class="text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.status.notCalibratedShort') }}</span>
                 </td>
                 <td class="px-2 py-1.5"><RiskLevelBadge :level="r.ceiling" compact /></td>
                 <td class="px-2 py-1.5 text-2xs text-[var(--c-text-secondary)]">
-                  <template v-if="r.cappingChecks.length">
-                    {{ r.cappingChecks.map((c) => CHECK_LABELS[c] ?? c).join(', ') }}<template v-if="r.flaggedDays.length">
-                      — {{ r.flaggedDays.length }} flagged {{ r.flaggedDays.length === 1 ? 'day' : 'days' }} in the window</template>
-                  </template>
+                  <template v-if="r.cappingChecks.length && r.flaggedDays.length">{{
+                    t('dashboard.cards.risk.status.flagged', { checks: checks(r.cappingChecks), n: formatFull(r.flaggedDays.length) }, r.flaggedDays.length)
+                  }}</template>
+                  <template v-else-if="r.cappingChecks.length">{{ checks(r.cappingChecks) }}</template>
                   <template v-else>—</template>
                 </td>
               </tr>
@@ -99,8 +121,6 @@ const data = computed(() => status.data.value)
         </div>
       </template>
     </AsyncBoundary>
-    <p class="shrink-0 text-2xs text-[var(--c-text-muted)]">
-      Observed, not proven: a level states how strong the evidence is, never that anyone did anything.
-    </p>
+    <p class="shrink-0 text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.observedLevel') }}</p>
   </div>
 </template>

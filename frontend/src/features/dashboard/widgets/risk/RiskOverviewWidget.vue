@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { RULE_TITLES, useRiskOverview } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
@@ -21,6 +22,7 @@ import { useKept } from '../overview/shared/useKept'
  * nothing more; opening a list is the risk page's job, behind the lookup permissions.
  */
 const props = defineProps<WidgetViewProps<RiskOverviewConfig>>()
+const { t } = useI18n()
 type Snapshot = SnapshotData<'risk.overview'>
 
 const { active, status, ready } = useRiskSource(props)
@@ -44,7 +46,10 @@ const bars = computed(() => {
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
     <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
-      Entities listed by each rule at its configured threshold<template v-if="data">, as of <DateText :value="data.asOf" /></template>.
+      <I18nT v-if="data" keypath="dashboard.cards.risk.overview.captionAsOf" scope="global">
+        <template #date><DateText :value="data.asOf" /></template>
+      </I18nT>
+      <template v-else>{{ t('dashboard.cards.risk.overview.caption') }}</template>
     </p>
     <RiskNotice :status="status.data.value" />
     <AsyncBoundary
@@ -58,28 +63,28 @@ const bars = computed(() => {
       @retry="status.isError.value ? status.refetch() : overview.refetch()"
     >
       <div v-if="instance.config.display === 'bar'" class="relative">
-        <BarChart :data="bars" unit="entities listed" height="auto" :selectable="false" />
+        <BarChart :data="bars" :unit="t('dashboard.cards.risk.overview.unit')" height="auto" :selectable="false" />
       </div>
       <div v-else class="min-h-0 flex-1 overflow-auto">
         <table class="w-full text-xs">
-          <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-left text-2xs text-[var(--c-text-muted)]">
+          <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
             <tr>
-              <th scope="col" class="px-2 py-1.5 font-medium">Rule</th>
-              <th scope="col" class="px-2 py-1.5 text-right font-medium">Listed</th>
-              <th scope="col" class="px-2 py-1.5 font-medium">Level</th>
-              <th scope="col" class="px-2 py-1.5 text-right font-medium">Data quality (not risk)</th>
+              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.overview.column.rule') }}</th>
+              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.risk.overview.column.listed') }}</th>
+              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.overview.column.level') }}</th>
+              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.risk.overview.column.dataQuality') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="r in rules" :key="r.rule" class="border-t">
               <td class="px-2 py-1.5">{{ RULE_TITLES[r.rule] ?? r.rule }}</td>
               <template v-if="counts.get(r.rule)">
-                <td class="tabular px-2 py-1.5 text-right font-medium">{{ formatFull(counts.get(r.rule)!.listed) }}</td>
+                <td class="tabular px-2 py-1.5 text-end font-medium">{{ formatFull(counts.get(r.rule)!.listed) }}</td>
                 <td class="px-2 py-1.5"><RiskLevelBadge :level="counts.get(r.rule)!.level" :capped="counts.get(r.rule)!.capped" compact /></td>
-                <td class="tabular px-2 py-1.5 text-right text-[var(--c-text-secondary)]">{{ formatFull(counts.get(r.rule)!.dataQuality) }}</td>
+                <td class="tabular px-2 py-1.5 text-end text-[var(--c-text-secondary)]">{{ formatFull(counts.get(r.rule)!.dataQuality) }}</td>
               </template>
               <td v-else colspan="3" class="px-2 py-1.5 text-[var(--c-text-muted)]">
-                {{ r.threshold === null ? 'Not calibrated: nothing is judged.' : 'Not available.' }}
+                {{ t(r.threshold === null ? 'dashboard.cards.risk.overview.notCalibrated' : 'dashboard.cards.risk.overview.notAvailable') }}
               </td>
             </tr>
           </tbody>
@@ -87,8 +92,8 @@ const bars = computed(() => {
       </div>
     </AsyncBoundary>
     <p class="shrink-0 text-2xs text-[var(--c-text-muted)]">
-      Observed, not proven.
-      <RouterLink v-if="mode === 'view'" to="/risk" class="text-[var(--c-accent)] hover:underline">Open the lists →</RouterLink>
+      {{ t('dashboard.cards.risk.observed') }}
+      <RouterLink v-if="mode === 'view'" to="/risk" class="text-[var(--c-accent)] hover:underline">{{ t('dashboard.cards.risk.overview.open') }}</RouterLink>
     </p>
   </div>
 </template>

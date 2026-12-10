@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import { ApiError, saveFile } from '@/api/client'
-import { RULE_TITLES, useRiskExport, useRiskList, type RiskColumn, type RiskListRequest } from '@/api/risk'
+import { RULE_TITLES, columnLabel, useRiskExport, useRiskList, type RiskColumn, type RiskListRequest } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -11,7 +12,7 @@ import { Permission, useAuth } from '@/features/auth/useAuth'
 import RiskLevelBadge from '@/features/risk/RiskLevelBadge.vue'
 import RiskMeasure from '@/features/risk/RiskMeasure.vue'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
-import { formatFull } from '@/lib/format'
+import { formatFull, isolated } from '@/lib/format'
 import type { RiskListConfig } from './config'
 import EntityDialog from './EntityDialog.vue'
 import RiskNotice from './RiskNotice.vue'
@@ -28,6 +29,7 @@ import { thresholdProblem } from './threshold'
  * only and audited with it; the configured threshold is never changed from here.
  */
 const props = defineProps<WidgetViewProps<RiskListConfig>>()
+const { t } = useI18n()
 
 const { can } = useAuth()
 const { status, ready } = useRiskSource(props)
@@ -79,29 +81,41 @@ async function exportCsv() {
 const error = computed(() => {
   const e = list.error.value ?? exporter.error.value
   if (!e) return null
-  return e instanceof ApiError ? (e.problem?.detail ?? e.problem?.title ?? e.message) : 'The list could not be loaded.'
+  return e instanceof ApiError ? (e.problem?.detail ?? e.problem?.title ?? e.message) : t('dashboard.cards.risk.list.loadError')
 })
 
 /** The first three measures: a card is narrower than the risk page, and the reason carries the rest. */
 const columns = computed<RiskColumn[]>(() => (result.value?.columns ?? []).slice(0, 3))
 
-const kindLabel = computed(() => ({ msisdn: 'Number (MSISDN)', imsi: 'SIM (IMSI)', imei: 'IMEI' })[result.value?.kind ?? 'imsi'])
+const kindLabel = computed(() => t(`dashboard.cards.risk.list.kind.${result.value?.kind ?? 'imsi'}`))
 const opened = ref<string | null>(null)
 
 const settingsLine = computed(() => {
   const r = rule.value
   if (!r) return ''
-  const t = config.value.thresholdOverride
+  const override = config.value.thresholdOverride
   const parts = [
-    t === null
+    override === null
       ? r.threshold === null
-        ? 'not calibrated'
-        : `more than ${formatFull(r.threshold)} (configured)`
-      : `more than ${formatFull(t)} (for this widget only; configured ${r.threshold === null ? 'none' : formatFull(r.threshold)})`,
+        ? t('dashboard.cards.risk.list.settings.notCalibrated')
+        : t('dashboard.cards.risk.list.settings.configured', { n: formatFull(r.threshold) })
+      : t('dashboard.cards.risk.list.settings.override', {
+          n: formatFull(override),
+          configured: r.threshold === null ? t('dashboard.cards.risk.list.settings.none') : formatFull(r.threshold),
+        }),
   ]
-  if (config.value.view === 'dataQuality' && r.hasDataQualityView) parts.push('data-quality view (not risk)')
-  if (config.value.deviceTypes.length && r.list !== 'Numbers') parts.push(config.value.deviceTypes.join(', '))
+  if (config.value.view === 'dataQuality' && r.hasDataQualityView) parts.push(t('dashboard.cards.risk.list.settings.dataQualityView'))
+  // GSMA's device types are stored as it names them, and keep their own direction.
+  if (config.value.deviceTypes.length && r.list !== 'Numbers') parts.push(config.value.deviceTypes.map(isolated).join(t('lists.separator')))
   return parts.join(' · ')
+})
+
+/** The footer's threshold sentence: with the TAC threshold where the rule has one, and said when it is this widget's. */
+const thresholdKey = computed(() => {
+  const r = result.value
+  const tacs = r?.tacsThreshold !== null && r?.tacsThreshold !== undefined
+  const name = tacs ? (r?.overridden ? 'thresholdTacsOverride' : 'thresholdTacs') : r?.overridden ? 'thresholdOverride' : 'threshold'
+  return `dashboard.cards.risk.list.${name}`
 })
 </script>
 
@@ -121,8 +135,11 @@ const settingsLine = computed(() => {
     >
       <div class="flex flex-wrap items-start justify-between gap-2">
         <p class="min-w-0 text-xs text-[var(--c-text-secondary)]">
-          <span class="font-medium text-[var(--c-text)]">{{ RULE_TITLES[config.rule] ?? config.rule }}</span>
-          <template v-if="rule">: {{ settingsLine }}.</template>
+          <I18nT v-if="rule" keypath="dashboard.cards.risk.list.heading" scope="global">
+            <template #title><span class="font-medium text-[var(--c-text)]">{{ RULE_TITLES[config.rule] ?? config.rule }}</span></template>
+            <template #settings>{{ settingsLine }}</template>
+          </I18nT>
+          <span v-else class="font-medium text-[var(--c-text)]">{{ RULE_TITLES[config.rule] ?? config.rule }}</span>
         </p>
         <div class="flex shrink-0 items-center gap-2">
           <Button
@@ -133,43 +150,48 @@ const settingsLine = computed(() => {
             :disabled="result.total === 0 || exporter.isPending.value"
             @click="exportCsv"
           >
-            {{ exporter.isPending.value ? 'Exporting…' : 'Export CSV' }}
+            {{ t(exporter.isPending.value ? 'dashboard.cards.risk.list.exporting' : 'dashboard.cards.risk.list.export') }}
           </Button>
           <Button type="button" size="sm" :disabled="!canRun || list.isPending.value" @click="run(1)">
-            {{ list.isPending.value ? 'Running…' : result ? 'Run again' : 'Run' }}
+            {{ t(list.isPending.value ? 'dashboard.cards.risk.list.running' : result ? 'dashboard.cards.risk.list.runAgain' : 'dashboard.cards.risk.list.run') }}
           </Button>
         </div>
       </div>
 
       <p v-if="problem" class="text-xs text-[var(--c-danger-text)]" role="alert">{{ problem }}</p>
+      <!-- The API's refusal is its own sentence, English until the API's words are translated (doc 22, step 5). -->
       <p v-else-if="error" class="rounded-[var(--radius-md)] border px-3 py-2 text-xs text-[var(--c-text-secondary)]" role="alert">
-        {{ error }}
+        <bdi>{{ error }}</bdi>
       </p>
       <p v-else-if="!result && !list.isPending.value" class="py-6 text-center text-xs text-[var(--c-text-muted)]">
-        Lists identifiers, so it runs only when you press Run. Each run is audited.
+        {{ t('dashboard.cards.risk.list.prompt') }}
       </p>
 
       <div v-if="result" class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-md)] border">
         <div class="min-h-0 flex-1 overflow-auto">
           <table class="w-full text-xs" :aria-busy="list.isPending.value">
-            <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-left text-2xs text-[var(--c-text-muted)]">
+            <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
               <tr>
-                <th scope="col" class="px-2 py-1.5 font-medium">{{ result.view === 'risk' ? 'Level' : 'Status' }}</th>
-                <th scope="col" class="px-2 py-1.5 font-medium">{{ kindLabel }}</th>
-                <th v-for="c in columns" :key="c.name" scope="col" class="px-2 py-1.5 font-medium" :class="c.type === 'Number' ? 'text-right' : ''">
-                  {{ c.label }}
+                <th scope="col" class="px-2 py-1.5 font-medium">
+                  {{ t(result.view === 'risk' ? 'dashboard.cards.risk.list.column.level' : 'dashboard.cards.risk.list.column.status') }}
                 </th>
-                <th scope="col" class="min-w-[16rem] px-2 py-1.5 font-medium">Reason</th>
+                <th scope="col" class="px-2 py-1.5 font-medium">{{ kindLabel }}</th>
+                <th v-for="c in columns" :key="c.name" scope="col" class="px-2 py-1.5 font-medium" :class="c.type === 'Number' ? 'text-end' : ''">
+                  {{ columnLabel(c) }}
+                </th>
+                <th scope="col" class="min-w-[16rem] px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.list.column.reason') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="result.rows.length === 0">
-                <td :colspan="columns.length + 3" class="px-2 py-6 text-center text-[var(--c-text-muted)]">Nothing is over this threshold in this view.</td>
+                <td :colspan="columns.length + 3" class="px-2 py-6 text-center text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.list.nothing') }}</td>
               </tr>
               <tr v-for="row in result.rows" :key="row.key" class="border-t align-top">
                 <td class="px-2 py-1.5">
                   <RiskLevelBadge v-if="result.view === 'risk'" :level="row.level" compact />
-                  <span v-else class="text-2xs text-[var(--c-text-secondary)]">{{ row.assessable ? 'Over only before screens' : 'Mostly set aside' }}</span>
+                  <span v-else class="text-2xs text-[var(--c-text-secondary)]">{{
+                    t(row.assessable ? 'dashboard.cards.risk.list.overBeforeScreens' : 'dashboard.cards.risk.list.mostlySetAside')
+                  }}</span>
                 </td>
                 <td class="px-2 py-1.5">
                   <button
@@ -180,13 +202,14 @@ const settingsLine = computed(() => {
                   >
                     <IdentifierText :value="row.key" />
                   </button>
-                  <span v-else class="font-mono tabular" :title="row.drillable ? undefined : 'Masked: opening it needs identifier.reveal'"><IdentifierText :value="row.key" /></span>
+                  <span v-else class="font-mono tabular" :title="row.drillable ? undefined : t('dashboard.cards.risk.list.maskedTitle')"><IdentifierText :value="row.key" /></span>
                 </td>
-                <td v-for="c in columns" :key="c.name" class="px-2 py-1.5 whitespace-nowrap" :class="c.type === 'Number' ? 'tabular text-right' : ''">
+                <td v-for="c in columns" :key="c.name" class="px-2 py-1.5 whitespace-nowrap" :class="c.type === 'Number' ? 'tabular text-end' : ''">
                   <RiskMeasure :value="row.values[c.name]" :type="c.type" />
                 </td>
                 <td class="px-2 py-1.5 text-[var(--c-text-secondary)]">
-                  <p class="line-clamp-2" :title="row.reasons.map((r) => r.text).join('\n')">{{ row.reasons[0]?.text }}</p>
+                  <!-- A reason is the API's own sentence, English until the API's words are translated (doc 22, step 5). -->
+                  <p class="line-clamp-2" :title="row.reasons.map((r) => r.text).join('\n')"><bdi>{{ row.reasons[0]?.text }}</bdi></p>
                 </td>
               </tr>
             </tbody>
@@ -202,10 +225,22 @@ const settingsLine = computed(() => {
       </div>
 
       <p v-if="result" class="text-2xs text-[var(--c-text-muted)]">
-        {{ formatFull(result.total) }} listed<template v-if="result.total > result.reachable">, the first {{ formatFull(result.reachable) }} reachable</template>.
-        Threshold: more than {{ formatFull(result.threshold) }}<template v-if="result.tacsThreshold !== null"> and {{ formatFull(result.tacsThreshold) }} TACs</template><template v-if="result.overridden"> (for this widget only)</template>.
-        Rules {{ result.ruleSetVersion }}, as of <DateText :value="result.asOf" />.<template v-if="result.masked"> Identifiers are masked.</template>
-        Observed, not proven.
+        {{
+          result.total > result.reachable
+            ? t('dashboard.cards.risk.list.listedReachable', { n: formatFull(result.total), reachable: formatFull(result.reachable) })
+            : t('dashboard.cards.risk.list.listed', { n: formatFull(result.total) })
+        }}
+        {{
+          t(thresholdKey, {
+            n: formatFull(result.threshold),
+            tacs: result.tacsThreshold === null ? '' : formatFull(result.tacsThreshold),
+          })
+        }}
+        <I18nT keypath="dashboard.cards.risk.list.version" scope="global">
+          <template #version><bdi>{{ result.ruleSetVersion }}</bdi></template>
+          <template #date><DateText :value="result.asOf" /></template>
+        </I18nT><template v-if="result.masked">{{ ' ' + t('dashboard.cards.risk.list.masked') }}</template>
+        {{ t('dashboard.cards.risk.observed') }}
       </p>
     </AsyncBoundary>
 

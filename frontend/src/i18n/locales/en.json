@@ -143,6 +143,30 @@
       "flagged": "flagged",
       "labelRate": "Feed-quality rates per day",
       "labelCount": "Feed-quality row counts per day"
+    },
+    "riskDistribution": {
+      "listed": "listed: more than {n}",
+      "entities": "{n} entity, clean | {n} entities, clean",
+      "beforeScreens": "{n} before the screens",
+      "listedAtThreshold": "listed at the threshold",
+      "underThreshold": "under the threshold",
+      "axis": "entities (log scale)",
+      "before": "Before screens",
+      "clean": "Clean",
+      "orMore": "{n}+",
+      "label": "Distribution of {unit}",
+      "asTable": "As a table"
+    },
+    "riskDaily": {
+      "counted": "Counted",
+      "changed": "Numbers whose SIM changed",
+      "setAside": "Set aside as feed defects",
+      "noFile": "no file - no data",
+      "tooltipCounted": "counted",
+      "tooltipSetAside": "set aside",
+      "tooltipChanged": "numbers whose SIM changed",
+      "axis": "numbers whose SIM changed",
+      "label": "SIM changes per day, counted and set aside"
     }
   },
   "feedChecks": {
@@ -219,6 +243,86 @@
     "still_held": {
       "label": "Still held",
       "meaning": "The binding's last event is an add, or it came from the initial dump and was never removed."
+    }
+  },
+  "risk": {
+    "levels": {
+      "Observation": "Observation",
+      "Anomaly": "Anomaly",
+      "RiskSignal": "Risk signal",
+      "SuspiciousPattern": "Suspected pattern",
+      "ConfirmedFraud": "Confirmed (by a person)"
+    },
+    "heldByDefects": "{level} (held by feed defects)",
+    "rules": {
+      "SharedImeiSims30": {
+        "title": "SIMs added to one IMEI, 30 days",
+        "unit": "SIMs (IMSIs)"
+      },
+      "SharedImeiNumbers30": {
+        "title": "Numbers added to one IMEI, 30 days",
+        "unit": "numbers"
+      },
+      "SharedImeiSimsEver": {
+        "title": "SIMs ever on one IMEI",
+        "unit": "SIMs (IMSIs)"
+      },
+      "SharedImeiSimsNotRemoved": {
+        "title": "SIMs not yet removed from one IMEI",
+        "unit": "SIMs (IMSIs)"
+      },
+      "HighDeviceCount30": {
+        "title": "IMEIs one SIM was added to, 30 days",
+        "unit": "IMEIs"
+      },
+      "RapidDeviceChange7": {
+        "title": "IMEIs one SIM was added to, 7 days",
+        "unit": "IMEIs"
+      },
+      "Randomisation20": {
+        "title": "IMEIs and TACs one SIM was added to, 20 days",
+        "unit": "IMEIs"
+      },
+      "RepeatedSimChange7": {
+        "title": "Days with a SIM change on one number, 7 days",
+        "unit": "SIM changes"
+      }
+    },
+    "checks": {
+      "ShiftedImei": "shifted IMEIs",
+      "MultiNumberSim": "SIMs with several numbers",
+      "MalformedImei": "malformed IMEIs",
+      "UnknownDevice": "unknown devices"
+    },
+    "columns": {
+      "imeis30": "IMEIs added, 30 days",
+      "imeis30Raw": "IMEIs added, 30 days, before screens",
+      "imeis7": "IMEIs added, 7 days",
+      "imeis20": "IMEIs added, 20 days",
+      "tacs20": "TACs, 20 days",
+      "adds30": "Adds, 30 days",
+      "addsSetAside30": "Adds set aside as feed defects",
+      "maxImeisOneDay30": "Most IMEIs in one day",
+      "maxDay30": "On",
+      "topTacs20": "Top TACs, 20 days",
+      "changes7": "Days with a SIM change, 7 days",
+      "changes7Raw": "Days with a SIM change, before screens",
+      "lastChange": "Last SIM change",
+      "tac": "TAC",
+      "brand": "Brand",
+      "model": "Model",
+      "sims30": "SIMs added, 30 days",
+      "sims30Raw": "SIMs added, 30 days, before screens",
+      "numbers30": "Numbers added, 30 days",
+      "sims7": "SIMs added, 7 days",
+      "simsEver": "SIMs ever",
+      "numbersEver": "Numbers ever",
+      "notRemovedDated": "SIMs not yet removed by the feed",
+      "notRemovedDump": "SIMs known only from the initial dump"
+    },
+    "threshold": {
+      "notCalibrated": "This rule is not calibrated, so nothing is judged at its configured threshold.",
+      "belowFloor": "Values below {floor} are not stored, so a threshold under {least} cannot be listed. The Explorer can count smaller values from the history."
     }
   },
   "vendorMovement": {
@@ -1624,6 +1728,131 @@
           "imeis": "IMEIs, est."
         },
         "footer": "A binding can be in more than one category. SIMs and IMEIs are estimated (about 0.5%); bindings and numbers are exact. Shares are of the category's base: all bindings for identifiers, the history for sequences and periods."
+      },
+      "risk": {
+        "notBuilt": "The risk measures are not built yet.",
+        "staleUntil": "Until then, this is as of {date}.",
+        "observed": "Observed, not proven.",
+        "observedLevel": "Observed, not proven: a level states how strong the evidence is, never that anyone did anything.",
+        "status": {
+          "dataThrough": "Data through {date}",
+          "published": "Published {time}",
+          "asOf": "Risk as of {date}",
+          "asOfStale": "Risk as of {date} (stale)",
+          "rules": "Rules {version}",
+          "rulesTitle": "The rule set's version, quoted in every reason",
+          "notCalibrated": "Not calibrated: nothing is judged",
+          "column": {
+            "rule": "Rule",
+            "window": "Window",
+            "moreThan": "More than",
+            "atMost": "At most",
+            "heldBy": "Held at anomaly by"
+          },
+          "window": "{n} day to {date} | {n} days to {date}",
+          "withData": "{withData} of {n} with data",
+          "allTime": "All time",
+          "tacs": "{threshold} / {tacs} TACs",
+          "notCalibratedShort": "Not calibrated",
+          "flagged": "{checks} — {n} flagged day in the window | {checks} — {n} flagged days in the window"
+        },
+        "overview": {
+          "caption": "Entities listed by each rule at its configured threshold.",
+          "captionAsOf": "Entities listed by each rule at its configured threshold, as of {date}.",
+          "unit": "entities listed",
+          "column": {
+            "rule": "Rule",
+            "listed": "Listed",
+            "level": "Level",
+            "dataQuality": "Data quality (not risk)"
+          },
+          "notCalibrated": "Not calibrated: nothing is judged.",
+          "notAvailable": "Not available.",
+          "open": "Open the lists →"
+        },
+        "distribution": {
+          "caption": "{title}: every stored entity by its count; values under {floor} are not stored.",
+          "captionAsOf": "{title}: every stored entity by its count, as of {date}; values under {floor} are not stored.",
+          "noRaw": "This rule has no count before the screens, so only clean counts are drawn."
+        },
+        "deviceTypes": {
+          "caption": "{title}: listed at the configured threshold, by device type of the {basis}.",
+          "basis": {
+            "handset": "handset",
+            "frequentTac": "most frequent TAC in 20 days"
+          },
+          "empty": "Nothing is listed for this rule.",
+          "header": "Device type",
+          "unit": {
+            "sims": "SIMs",
+            "imeis": "IMEIs"
+          }
+        },
+        "simChangeEvidence": {
+          "caption": "Numbers whose SIM changed, by day: counted, and set aside because the feed listed one of their SIMs under several numbers.",
+          "shaded": "Shaded days were flagged by the feed-quality monitor.",
+          "noChanges": "No SIM changes recorded yet.",
+          "noDay": "No day in this date range."
+        },
+        "evidenceQuality": {
+          "caption": "Over the threshold on clean evidence, against over it only through feed defects.",
+          "captionAsOf": "Over the threshold on clean evidence, against over it only through feed defects, as of {date}.",
+          "column": {
+            "rule": "Rule",
+            "clean": "Clean evidence",
+            "defects": "Feed defects only",
+            "share": "Share set aside",
+            "flagged": "Flagged days in the window"
+          },
+          "na": "n/a",
+          "naTitle": "An all-time count has no raw count and no share set aside.",
+          "held": "{n} of {days} ({checks}) - held at anomaly",
+          "none": "None",
+          "footer": "Feed defects only: entities that cross the threshold only through rows matching known feed defects, or whose evidence was mostly set aside. They are listed under data quality, not as risk."
+        },
+        "list": {
+          "heading": "{title}: {settings}.",
+          "settings": {
+            "notCalibrated": "not calibrated",
+            "configured": "more than {n} (configured)",
+            "override": "more than {n} (for this widget only; configured {configured})",
+            "none": "none",
+            "dataQualityView": "data-quality view (not risk)"
+          },
+          "exporting": "Exporting…",
+          "export": "Export CSV",
+          "running": "Running…",
+          "runAgain": "Run again",
+          "run": "Run",
+          "loadError": "The list could not be loaded.",
+          "prompt": "Lists identifiers, so it runs only when you press Run. Each run is audited.",
+          "column": {
+            "level": "Level",
+            "status": "Status",
+            "reason": "Reason"
+          },
+          "kind": {
+            "msisdn": "Number (MSISDN)",
+            "imsi": "SIM (IMSI)",
+            "imei": "IMEI"
+          },
+          "nothing": "Nothing is over this threshold in this view.",
+          "overBeforeScreens": "Over only before screens",
+          "mostlySetAside": "Mostly set aside",
+          "maskedTitle": "Masked: opening it needs identifier.reveal",
+          "listed": "{n} listed.",
+          "listedReachable": "{n} listed, the first {reachable} reachable.",
+          "threshold": "Threshold: more than {n}.",
+          "thresholdTacs": "Threshold: more than {n} and {tacs} TACs.",
+          "thresholdOverride": "Threshold: more than {n} (for this widget only).",
+          "thresholdTacsOverride": "Threshold: more than {n} and {tacs} TACs (for this widget only).",
+          "version": "Rules {version}, as of {date}.",
+          "masked": "Identifiers are masked."
+        },
+        "entity": {
+          "timeline": "Timeline",
+          "entity": "Entity"
+        }
       }
     }
   },

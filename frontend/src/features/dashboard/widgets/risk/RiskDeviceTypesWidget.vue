@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RULE_TITLES, useRiskDeviceTypes } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import BarChart from '@/design-system/BarChart.vue'
@@ -17,6 +18,7 @@ import { useKept } from '../overview/shared/useKept'
  * most frequent TAC for SIM rules. Counts at the configured threshold; names nobody.
  */
 const props = defineProps<WidgetViewProps<RiskDeviceTypesConfig>>()
+const { t } = useI18n()
 type Snapshot = SnapshotData<'risk.deviceTypes'>
 
 const { active, status, ready } = useRiskSource(props)
@@ -24,7 +26,19 @@ const query = useRiskDeviceTypes(() => props.instance.config.rule, { enabled: ()
 const types = useWidgetData(props, query, (raw) => (raw as Snapshot).deviceTypes ?? undefined)
 const { value: data, loading, updating } = useKept(types)
 
-const unit = computed(() => (status.data.value?.rules.find((r) => r.rule === props.instance.config.rule)?.family === 'Sim' ? 'SIMs' : 'IMEIs'))
+const sim = computed(() => status.data.value?.rules.find((r) => r.rule === props.instance.config.rule)?.family === 'Sim')
+const unit = computed(() => t(sim.value ? 'dashboard.cards.risk.deviceTypes.unit.sims' : 'dashboard.cards.risk.deviceTypes.unit.imeis'))
+
+/**
+ * What each entity's device type is taken from, by the rule's family: the handset for IMEI rules, the SIM's most
+ * frequent TAC for SIM rules - the API's `basis`, in the reader's language.
+ */
+const caption = computed(() =>
+  t('dashboard.cards.risk.deviceTypes.caption', {
+    title: RULE_TITLES[props.instance.config.rule] ?? props.instance.config.rule,
+    basis: t(sim.value ? 'dashboard.cards.risk.deviceTypes.basis.frequentTac' : 'dashboard.cards.risk.deviceTypes.basis.handset'),
+  }),
+)
 
 /** Shares of everything listed, before the limit cuts the tail. */
 const rows = computed(() => {
@@ -36,10 +50,7 @@ const rows = computed(() => {
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
-    <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
-      {{ RULE_TITLES[instance.config.rule] ?? instance.config.rule }}: listed at the configured threshold, by device type of
-      the {{ data?.basis ?? 'handset' }}.
-    </p>
+    <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">{{ caption }}</p>
     <RiskNotice :status="status.data.value" />
     <AsyncBoundary
       v-if="!status.data.value || ready"
@@ -48,7 +59,7 @@ const rows = computed(() => {
       :is-error="status.isError.value || types.isError.value"
       :error="status.error.value ?? types.error.value"
       :is-empty="!loading && rows.length === 0"
-      empty-message="Nothing is listed for this rule."
+      :empty-message="t('dashboard.cards.risk.deviceTypes.empty')"
       min-height="8rem"
       gap="none"
       @retry="status.isError.value ? status.refetch() : types.refetch()"
@@ -57,7 +68,7 @@ const rows = computed(() => {
         <BarChart :data="rows" :unit="unit" height="auto" show-percent :selectable="false" />
       </div>
       <div v-else class="min-h-0 flex-1 overflow-auto">
-        <DimensionTable :rows="rows" header="Device type" :unit="unit" :selectable="false" />
+        <DimensionTable :rows="rows" :header="t('dashboard.cards.risk.deviceTypes.header')" :unit="unit" :selectable="false" />
       </div>
     </AsyncBoundary>
   </div>

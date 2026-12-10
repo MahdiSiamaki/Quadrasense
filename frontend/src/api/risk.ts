@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
+import { i18n } from '@/i18n'
 
 /*
   Risk signals. Mirrors Sqm.Contracts.Risk.
@@ -233,31 +234,47 @@ export function useRiskEntity() {
   })
 }
 
-/** Words for a level. "Suspected" is in the pattern's name because it is never more than that. */
-export const LEVEL_LABELS: Record<RiskLevel, string> = {
-  Observation: 'Observation',
-  Anomaly: 'Anomaly',
-  RiskSignal: 'Risk signal',
-  SuspiciousPattern: 'Suspected pattern',
-  ConfirmedFraud: 'Confirmed (by a person)',
+/**
+ * Words read from the messages each time one is read, so that a label held here follows the language. An unknown key
+ * reads `undefined`, so a caller's `?? code` still names a rule or check this file does not know.
+ */
+function messages<K extends string>(keys: readonly K[], key: (k: K) => string): Record<K, string> {
+  const out = {} as Record<K, string>
+  for (const k of keys) Object.defineProperty(out, k, { get: () => i18n.global.t(key(k)), enumerable: true })
+  return out
 }
+
+/** Words for a level. "Suspected" is in the pattern's name because it is never more than that. */
+export const LEVEL_LABELS: Record<RiskLevel, string> = messages(
+  ['Observation', 'Anomaly', 'RiskSignal', 'SuspiciousPattern', 'ConfirmedFraud'],
+  (level) => `risk.levels.${level}`,
+)
+
+const RULES = [
+  'SharedImeiSims30',
+  'SharedImeiNumbers30',
+  'SharedImeiSimsEver',
+  'SharedImeiSimsNotRemoved',
+  'HighDeviceCount30',
+  'RapidDeviceChange7',
+  'Randomisation20',
+  'RepeatedSimChange7',
+] as const
 
 /** Short titles for the rules, naming their unit. */
-export const RULE_TITLES: Record<string, string> = {
-  SharedImeiSims30: 'SIMs added to one IMEI, 30 days',
-  SharedImeiNumbers30: 'Numbers added to one IMEI, 30 days',
-  SharedImeiSimsEver: 'SIMs ever on one IMEI',
-  SharedImeiSimsNotRemoved: 'SIMs not yet removed from one IMEI',
-  HighDeviceCount30: 'IMEIs one SIM was added to, 30 days',
-  RapidDeviceChange7: 'IMEIs one SIM was added to, 7 days',
-  Randomisation20: 'IMEIs and TACs one SIM was added to, 20 days',
-  RepeatedSimChange7: 'Days with a SIM change on one number, 7 days',
-}
+export const RULE_TITLES: Record<string, string> = messages(RULES, (rule) => `risk.rules.${rule}.title`)
+
+/** The unit a rule counts, by its code; the API's own word stands for a rule this file does not know. */
+export const RULE_UNITS: Record<string, string> = messages(RULES, (rule) => `risk.rules.${rule}.unit`)
 
 /** Words for the feed-quality checks. */
-export const CHECK_LABELS: Record<string, string> = {
-  ShiftedImei: 'shifted IMEIs',
-  MultiNumberSim: 'SIMs with several numbers',
-  MalformedImei: 'malformed IMEIs',
-  UnknownDevice: 'unknown devices',
+export const CHECK_LABELS: Record<string, string> = messages(
+  ['ShiftedImei', 'MultiNumberSim', 'MalformedImei', 'UnknownDevice'],
+  (check) => `risk.checks.${check}`,
+)
+
+/** A list column's name, by its code; the API's own name stands for a column this file does not know. */
+export function columnLabel(column: RiskColumn): string {
+  const key = `risk.columns.${column.name}`
+  return i18n.global.te(key) ? i18n.global.t(key) : column.label
 }

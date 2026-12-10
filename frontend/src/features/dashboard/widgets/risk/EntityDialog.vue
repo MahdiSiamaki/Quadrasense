@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Modal from '@/design-system/Modal.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import EntityPanel from '@/features/explorer/EntityPanel.vue'
@@ -14,6 +15,7 @@ import TimelineView from '@/features/timeline/TimelineView.vue'
  */
 const props = defineProps<{ identifier: string | null; dataThrough: string | null }>()
 const emit = defineEmits<{ close: [] }>()
+const { t } = useI18n()
 
 const { can } = useAuth()
 const stack = ref<string[]>([])
@@ -42,7 +44,12 @@ function back() {
 </script>
 
 <template>
-  <Modal :open="current !== null" :title="timeline ? 'Timeline' : 'Entity'" size="lg" @close="emit('close')">
+  <Modal
+    :open="current !== null"
+    :title="t(timeline ? 'dashboard.cards.risk.entity.timeline' : 'dashboard.cards.risk.entity.entity')"
+    size="lg"
+    @close="emit('close')"
+  >
     <template v-if="current">
       <TimelineView v-if="timeline" :identifier="current" @drill="drill" @close="timeline = false" />
       <EntityPanel

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import { CHECK_LABELS, RULE_TITLES, useRiskOverview } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -18,6 +19,7 @@ import { useKept } from '../overview/shared/useKept'
  * days in the rule's window that hold it at anomaly. The figures behind "observed, not proven".
  */
 const props = defineProps<WidgetViewProps<EvidenceQualityConfig>>()
+const { t } = useI18n()
 type Snapshot = SnapshotData<'risk.evidenceQuality'>
 
 const { active, status, ready } = useRiskSource(props)
@@ -51,8 +53,10 @@ const rows = computed(() => {
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
     <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
-      Over the threshold on clean evidence, against over it only through feed defects<template v-if="data">, as of
-      <DateText :value="data.asOf" /></template>.
+      <I18nT v-if="data" keypath="dashboard.cards.risk.evidenceQuality.captionAsOf" scope="global">
+        <template #date><DateText :value="data.asOf" /></template>
+      </I18nT>
+      <template v-else>{{ t('dashboard.cards.risk.evidenceQuality.caption') }}</template>
     </p>
     <RiskNotice :status="status.data.value" />
     <AsyncBoundary
@@ -67,31 +71,37 @@ const rows = computed(() => {
     >
       <div class="min-h-0 flex-1 overflow-auto">
         <table class="w-full text-xs">
-          <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-left text-2xs text-[var(--c-text-muted)]">
+          <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
             <tr>
-              <th scope="col" class="px-2 py-1.5 font-medium">Rule</th>
-              <th scope="col" class="px-2 py-1.5 text-right font-medium">Clean evidence</th>
-              <th scope="col" class="px-2 py-1.5 text-right font-medium">Feed defects only</th>
-              <th scope="col" class="px-2 py-1.5 text-right font-medium">Share set aside</th>
-              <th scope="col" class="px-2 py-1.5 font-medium">Flagged days in the window</th>
+              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.rule') }}</th>
+              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.clean') }}</th>
+              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.defects') }}</th>
+              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.share') }}</th>
+              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.flagged') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="r in rows" :key="r.rule" class="border-t align-top">
               <td class="px-2 py-1.5">{{ RULE_TITLES[r.rule] ?? r.rule }}</td>
-              <td class="tabular px-2 py-1.5 text-right">{{ r.listed === null ? '—' : formatFull(r.listed) }}</td>
-              <td class="tabular px-2 py-1.5 text-right">
-                <template v-if="!r.hasView"><span class="text-[var(--c-text-muted)]" title="An all-time count has no raw count and no share set aside.">n/a</span></template>
+              <td class="tabular px-2 py-1.5 text-end">{{ r.listed === null ? '—' : formatFull(r.listed) }}</td>
+              <td class="tabular px-2 py-1.5 text-end">
+                <span v-if="!r.hasView" class="text-[var(--c-text-muted)]" :title="t('dashboard.cards.risk.evidenceQuality.naTitle')">{{
+                  t('dashboard.cards.risk.evidenceQuality.na')
+                }}</span>
                 <template v-else>{{ r.dataQuality === null ? '—' : formatFull(r.dataQuality) }}</template>
               </td>
-              <td class="tabular px-2 py-1.5 text-right">
+              <td class="tabular px-2 py-1.5 text-end">
                 {{ r.hasView && r.defectShare !== null ? formatPercent(r.defectShare) : '—' }}
               </td>
               <td class="px-2 py-1.5 text-2xs text-[var(--c-text-secondary)]">
-                <template v-if="r.flaggedDays > 0">
-                  {{ r.flaggedDays }} of {{ r.windowDays }} ({{ r.checks.join(', ') }}) - held at anomaly
-                </template>
-                <template v-else-if="r.checks.length">None</template>
+                <template v-if="r.flaggedDays > 0">{{
+                  t('dashboard.cards.risk.evidenceQuality.held', {
+                    n: formatFull(r.flaggedDays),
+                    days: r.windowDays === null ? '—' : formatFull(r.windowDays),
+                    checks: r.checks.join(t('lists.separator')),
+                  })
+                }}</template>
+                <template v-else-if="r.checks.length">{{ t('dashboard.cards.risk.evidenceQuality.none') }}</template>
                 <template v-else>—</template>
               </td>
             </tr>
@@ -99,9 +109,6 @@ const rows = computed(() => {
         </table>
       </div>
     </AsyncBoundary>
-    <p class="shrink-0 text-2xs text-[var(--c-text-muted)]">
-      Feed defects only: entities that cross the threshold only through rows matching known feed defects, or whose
-      evidence was mostly set aside. They are listed under data quality, not as risk.
-    </p>
+    <p class="shrink-0 text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.evidenceQuality.footer') }}</p>
   </div>
 </template>
