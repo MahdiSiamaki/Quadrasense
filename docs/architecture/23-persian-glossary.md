@@ -143,9 +143,43 @@ Where one needs explaining, a Persian tooltip carries it.
 | Daily marts · Pre-computed table | جدول‌های تجمیعی روزانه · جدول ازپیش‌محاسبه‌شده | |
 | Feed · Pipeline · Worker | داده ورودی · خط پردازش · پردازشگر | |
 | Measure (a figure) · Baseline · Threshold | سنجه · مبنا · آستانه | |
-| Screens (of feed defects) · Clean · Set aside | غربالگری · پاک · کنار گذاشته | Of risk evidence |
+| Screens (of feed defects) · Clean · Set aside | غربالگری · پاک · کنار گذاشته | Of risk evidence. The verb is two words (کنار گذاشته شد); the participle as an adjective is one, as ثبت‌نشده is: سهم کنارگذاشته |
 | Audited (a run) · Lookup | ممیزی می‌شود · جست‌وجو | |
 | Widget groups | نمای کلی و جمعیت · شناخت دستگاه‌ها · تغییر و جابه‌جایی · ریسک و بررسی · کیفیت داده · عملیات داده · ابزارهای تحلیلگر | Overview & Population to Analyst Tools |
+| Approx. | تقریبی | Of a figure; an estimated count (`uniq()`) is تخمینی |
+| Dormant · Replaced (counted in) | راکد · تعویض‌شده | "approx. · incl. dormant": تقریبی · با احتساب راکدها |
+| Device class | رده دستگاه | PI's own: گوشی هوشمند · گوشی ساده · تبلت · IoT / M2M · پوشیدنی · سایر (Smartphone, Feature phone, Tablet, IoT / M2M, Wearable, Other). A GSMA device type is stored, and shown as stored |
+| Device type · Operating system | نوع دستگاه · سیستم‌عامل | As GSMA records them |
+| Enriched from GSMA · TAC coverage | غنی‌شده از GSMA · پوشش TAC | |
+| Known to GSMA · Not in GSMA | شناخته‌شده در GSMA · ثبت‌نشده در GSMA | Of a TAC or a model |
+| Malformed IMEI | کد IMEI نادرست | IMEIهای نادرست as a feed check |
+| First seen · Network age · Launch date | اولین مشاهده · عمر در شبکه · تاریخ عرضه | Of a model in the daily files |
+| Brand | برند | GSMA's brand name |
+| Shaded · Gap · Interpolated (on a chart) | سایه‌خورده · شکاف · میان‌یابی‌شده | A flagged day, week or month; a day not delivered; what a gap is not |
+| Overlap (counts that) | هم‌پوشانی دارند | Subscribers counted under two groups |
+| Bar · Row (to click) | میله · ردیف | "Click a bar to filter": برای فیلتر کردن، روی یک میله کلیک کنید |
+| Feed checks | IMEIهای یک رقم جابه‌جاشده · سیم‌کارت‌های چندشماره‌ای · IMEIهای نادرست · ردیف‌های دستگاه ناشناس | IMEIs shifted by one digit, SIMs with several numbers, malformed IMEIs, unknown-device rows |
+| Band list · eUICC records | فهرست باندها · سوابق eUICC | Of the GSMA dataset |
+| Proxy (a figure standing in for another) | شاخص جایگزین | |
+| Unknown · At least (a duration) | نامعلوم · دست‌کم | |
+| Week of (a date) | هفته (تاریخ) | |
+| Risk levels | مشاهده · ناهنجاری · نشانه ریسک · الگوی مشکوک · تأییدشده (به دست یک نفر) | Observation, Anomaly, Risk signal, Suspected pattern, Confirmed (by a person) |
+| Held by feed defects (a level) | نگه‌داشته به سبب نقص داده ورودی | A level kept at anomaly because the feed's defects explain it |
+| Observed, not proven | مشاهده‌شده، نه اثبات‌شده | What every risk card says of what it lists |
+| Not calibrated (a rule) | تنظیم نشده | |
+| Before screens · Listed · Counted | پیش از غربالگری · فهرست‌شده · شمرده‌شده | Of risk evidence |
+| A rule's capping checks | IMEIهای جابه‌جاشده · سیم‌کارت‌های چندشماره‌ای · IMEIهای نادرست · دستگاه‌های ناشناس | Shorter than the feed checks' names, as the Risk page has them |
+| Entity · Timeline | مورد · خط زمانی | A number, a SIM or a handset on a risk list |
+| Most frequent TAC in 20 days | پرتکرارترین کد TAC در ۲۰ روز | What a SIM's device type is taken from; an IMEI's is its handset's |
+| n/a | ندارد | |
+| Out of line (a day) | غیرعادی | A feed check above three times its median |
+| Days not delivered | روزهای تحویل‌نشده | |
+| Stalled · Paused · Idle | متوقف · معلق · بیکار | Of the import workers |
+| File store | مخزن فایل‌ها | Where uploaded originals are kept |
+| Stale lease | اجاره کهنه | A job a worker stopped renewing |
+| Superseded (an import) | جایگزین‌شده | A day's file a later upload of the same day replaced |
+| A query's weight | سبک · متوسط · سنگین · ردشده | Light, moderate, heavy, refused: the Explorer's verdict on a plan |
+| Run · Run again · Export CSV | اجرا · اجرای دوباره · خروجی CSV | A card that runs on request |
 
 A name the product gave - a template's, a standard card's, a widget type's - is translated where it is read and
 stored in English, so that a dashboard reads the same to everyone who opens it (ADR-033, Decision 10). A name a person

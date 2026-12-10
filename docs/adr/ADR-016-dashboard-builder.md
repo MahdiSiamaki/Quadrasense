@@ -349,7 +349,10 @@ CSV - and measured from what the files contain, not from the live page.
   turns every scroll box off: html-to-image freezes each box at the size it measured, so a table that
   fitted its box exactly overflowed by a fraction of a pixel in the copy and drew a scrollbar, taking its
   last row and the end of every right-aligned figure with it. A name cut short with an ellipsis wraps
-  instead, because nothing in a report can be hovered.
+  instead, because nothing in a report can be hovered. A table too wide for its card lets its cells wrap
+  first, as far as their words allow (`wrapWideTables`, 2026-12-10): a Persian date in a report carries its
+  Gregorian one beside it, and the recent imports' table lost the end of its last column in every Persian
+  export. A table that fits is left as the page draws it.
 - **PNG pages are cut where the cards end**, measured on the rendered report, at most 7,000 CSS px - twice
   that in pixels, under the 16,384 a canvas may have, past which html-to-image shrinks the whole image.
   The height estimate that cut them before is gone. The tallest template is one 2400 × 6870 px image in

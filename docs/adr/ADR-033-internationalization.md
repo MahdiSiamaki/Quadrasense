@@ -273,6 +273,104 @@ Rejected: **the English kept in the definitions, the Persian in the message file
 the message rules (Persian holds no key English lacks) broken by design; **a key for every word of every type** - the
 same phrase in many keys, each translated apart, and the same English drifting into different Persian.
 
+## Decision 13: what a card draws, in the reader's language (2026-12-09, finished 2026-12-10)
+
+What a card draws - its caption, a table's headings, a note, a chart's series, axes, legend and tooltips, and what it
+says to a screen reader - moves to the message files (`dashboard.cards`, `charts`, `risk`), a group of widgets at a
+time, one commit each: the overview and the devices, change and quality, risk, and operations and tools. The four were
+proved together, once, as the owner asked on 2026-12-09.
+
+- **PI's own words are translated, stored ones are not.** A device class - Smartphone, Feature phone, Tablet, IoT / M2M,
+  Wearable, Other - is PI's word (`DeviceClassOf` makes it from GSMA's record), so it is named in the reader's language,
+  as `bucketLabel` names a group with no value. A GSMA device type, a vendor, a model and a brand are GSMA's or the
+  feed's, and shown as stored, though "Smartphone" is both. A capability is named as the configure form names it.
+- **A word kept in a constant is read each time it is used**: a KPI's label and qualifiers (`kpiMetrics.ts`) and a feed
+  check's name (`CHECK_LABELS`) are getters over the messages. A card reads them while it draws, so it follows a change
+  of language without being drawn again, and no caller changed.
+- **A sentence split around a figure is one message with plural forms**, the figure in a slot. Two English sentences
+  read wrong for one day alone and now agree: "1 day is missing from the source and appears as a gap rather than an
+  interpolated point" said "and appear as gaps rather than interpolated points", and "1 shaded week contains" said
+  "contain".
+- **A share is rounded once, as English rounds it** (`formatPercentPlain`). Persian went through `Intl`, which rounds the
+  shortest decimal, and English through `toFixed`, which rounds the binary value, so a share the API sends with two
+  decimals could read differently in the two languages: 88.55 was 88.5% in English and ۸۸٫۶٪ in Persian.
+- **A time chart's legend is placed by `legendPlace`**: the model arrivals' at the left, read from the right, while its
+  axis of time keeps left to right (Decision 7).
+- **A space between a component and what follows it is written out** (`{{ ' ' }}`): Vue drops a line break between two
+  components, so a sentence moved into `<I18nT>` ran into the link after it - "Oct 6, 2026.All new models".
+- **The API's words are named by their code; its sentences wait.** A quality category, a risk rule's unit, a risk list's
+  column, the Explorer's verdict on a plan and what a device type is of come from the API as English beside a code. The
+  card names the code in the reader's language and keeps the API's English for a code it does not know, so a category
+  the API adds shows rather than vanishes. A sentence that comes with no code - a risk list's reason, a run refused, an
+  Explorer error, the risk tables' "not ready" - is shown as sent, isolated, until the API's own words are translated
+  (doc 22, step 5).
+- **A risk level, a rule's title and unit, and a capping check are getters** (`api/risk.ts`), as the KPIs' words are.
+  The Risk page reads the same constants, so it names them in Persian already, ahead of the rest of that page.
+- **A chart with its axis title above the plot gives the title a row of its own in Persian**: the legend moves to the
+  left, where the title is (`grid.top` 52) - the feed's trend and the two risk charts, as the arrivals.
+- **A card an export leaves out is named by its status where the API words it the same every time** - one that runs
+  only on request, one with no data of its own (`NAMED_BY_STATUS`) - in the export dialog and on the report's card.
+  Both showed the API's sentence whenever there was one, which is always, so a Persian page said why in English and
+  its own words were never reached. A missing permission, a source not ready and a failure stay as sent, until step 5.
+- **A table too wide for its card wraps in an export** (`wrapWideTables`, ADR-016): a copy cannot scroll, and a Persian
+  date there carries its Gregorian one, so the recent imports' table lost the end of its last column in every Persian
+  export. Only a table that does not fit is touched: the English exports are what they were, pixel for pixel.
+- **English changed where it read wrong or disagreed with itself**, nowhere else: one of anything is one ("1 day behind
+  today", "1 TAC", "1 row read", "1 day to Oct 6", "1 flagged day"); the recent imports' caption names a state as its
+  badge does, "Partially completed" for "PartiallyCompleted"; the vendor table's minus sign is its chart's, where the
+  table alone wrote U+2212; the quality signals chart's unit is "IMEIs, est.", where `main` lower-cased the code ("imeis,
+  est."); a model's name is cut at its own end, and its TAC always shows; the export dialog says a card
+  "runs only on request: run it on the dashboard and export it from its own menu", or "has no data of its own", where
+  it gave the API's sentence, and the report's card for them says what its status says.
+
+**How it was proved**, the four parts together:
+
+- `cardWords.spec.ts` draws all 33 widget types in Persian - in an export and on the page, under every count, with
+  unknown devices shown and hidden, and under each way a card can be shown, every choice of each setting, each switch
+  flipped and each list of choices whole and one at a time; the risk list and the Explorer question are run, the quick
+  lookup typed into - and fails on any English left that is not a code, a stored name or the API's own sentence. Beside
+  it, what changed in English is asserted, and the legends' places in both directions.
+- **English compared with `main`'s in 1,648 states** - the same sweep, collected by a throwaway test run on both
+  checkouts. Equal but for three of the changes above: the vendor table's minus sign, the recent imports' state names
+  and the signals chart's unit. The comparison found two faults every Persian check had passed: a device type's basis
+  taken from the rule's family, which an export does not load, so a SIM list read "of the handset"; and the space before
+  a model's TAC, lost to the rule above. Each is fixed, with a test that fails without the fix.
+- **Faults put back one at a time**: 22 of 22 caught in part 1. In parts 2 to 4, 41 - a word in English, a chart's
+  series or legend, a getter returning a code, a column by the API's English, a count in Latin digits, a TAC in Persian
+  ones, a singular agreed as a plural, a reason worded once and kept - and 37 were caught at once. Three of the four
+  missed lived in states no test drew - the vendor table's points, which take two settings at once; a rule not
+  calibrated; the initial dump - and were caught once the sweep was widened to reach them. The fourth, an "n/a" on an
+  all-time count's row, is two single letters, which the checks pass by design - the "i" of an information button - and
+  the same row's hover text put back in English was caught.
+- **The guard on translated templates** (`translated.spec.ts`) now covers every widget and the risk charts. It reads a
+  `t(…)` call's first argument as what it is - a message's key, a key built from pieces, a code compared to choose one -
+  and anything else there as a word, so `t('Close')`, which vue-i18n prints as it stands, fails it too. Eight faults put
+  into templates it newly covers were caught.
+- **The suite, the build and the pipeline's job**, on the finished branch: 87 files, 1,217 tests passed and 1 skipped;
+  `vue-tsc -b` and `npm run build` clean. The frontend job, reproduced in its own image (`node:24.19.0-alpine`, from a
+  cold install, as the department's pipeline runs it), had failed in each of three runs - tests in three files ran past
+  their 5 s, or were upset by one that had, different ones each time - while `main` passed there. The sweep adds about
+  25 s of drawing to one worker. With 60 s for each of its cases, a stop for one that runs out, and 20 s for every other
+  test, the job passed three runs in a row on the final code, the first from a cold install in 130 s, and so did the
+  build. The backend, which this feature does not touch, was not run here: the pipeline runs it on the push.
+- **In a real browser** - Chrome, the built app, the API's answers served from fixtures: three boards holding all 33
+  widget types, in both languages, at 1440 and 390 px and in the dark theme; each board exported to PNG and printed to
+  PDF in both languages; and a change of language, with every chart redrawn. No English on a Persian page but codes,
+  stored names, a permission's name and the API's own sentences; Latin digits only in identifiers, a rule set's
+  version, a stored version label, the API's sentences and a Gregorian date beside a Jalali one; nothing drawn over
+  anything, past its card or cut off, no blank chart, no error in the console. It found two faults the tests had not,
+  both in Persian exports: why a card is left out, in English, and the recent imports' table cut at its card's edge in
+  every PNG and print. Each is fixed; put back, the first fails four and five tests, the second a test and the browser's
+  own measure of the print, which then finds the last column 190 px past its card. Two things it reported were its own
+  faults: a text measured past its own element's clip, and a menu that closed, as it should, on the scroll the check's
+  own click made.
+
+Rejected: **a GSMA device type translated too**, since several read like a class: it is a stored value, as GSMA wrote it,
+and the key a filter is made from; **the words kept in the constants and looked up by the caller** - every caller
+changed, and one that forgot would show English with nothing to catch it; **the API's sentences translated in the browser
+by matching their English** - a sentence the API rewords falls back to English with nothing to notice it, where step 5
+translates it where it is written.
+
 ## Rejected
 
 | Option | Why not |
