@@ -30,15 +30,18 @@ const sim = computed(() => status.data.value?.rules.find((r) => r.rule === props
 const unit = computed(() => t(sim.value ? 'dashboard.cards.risk.deviceTypes.unit.sims' : 'dashboard.cards.risk.deviceTypes.unit.imeis'))
 
 /**
- * What each entity's device type is taken from, by the rule's family: the handset for IMEI rules, the SIM's most
- * frequent TAC for SIM rules - the API's `basis`, in the reader's language.
+ * What each entity's device type is taken from - the handset for an IMEI list, the SIM's most frequent TAC for a SIM
+ * list - named by the API's own value, and that value itself for one this card does not know.
  */
-const caption = computed(() =>
-  t('dashboard.cards.risk.deviceTypes.caption', {
+const BASIS: Record<string, string> = { handset: 'handset', 'most frequent TAC in 20 days': 'frequentTac' }
+const caption = computed(() => {
+  const basis = data.value?.basis ?? 'handset'
+  const key = BASIS[basis]
+  return t('dashboard.cards.risk.deviceTypes.caption', {
     title: RULE_TITLES[props.instance.config.rule] ?? props.instance.config.rule,
-    basis: t(sim.value ? 'dashboard.cards.risk.deviceTypes.basis.frequentTac' : 'dashboard.cards.risk.deviceTypes.basis.handset'),
-  }),
-)
+    basis: key ? t(`dashboard.cards.risk.deviceTypes.basis.${key}`) : basis,
+  })
+})
 
 /** Shares of everything listed, before the limit cuts the tail. */
 const rows = computed(() => {

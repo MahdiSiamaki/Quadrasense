@@ -54,7 +54,8 @@ const name = computed(() => {
       -->
       <p v-if="config.showDetail" class="flex min-w-0 items-baseline gap-1 text-[var(--c-text-secondary)]" :title="name ?? undefined">
         <bdi class="truncate-name min-w-0">{{ name ?? (device.isPending.value ? '…' : t('dashboard.cards.modelNetworkAge.notInGsma')) }}</bdi>
-        <span class="tabular shrink-0 font-mono text-[var(--c-text-muted)]">· <IdentifierText :value="a.tac" /></span>
+        <!-- The gap draws the space; the space in the text keeps it when the line is copied or read aloud. -->
+        <span class="tabular shrink-0 font-mono text-[var(--c-text-muted)]">{{ ' · ' }}<IdentifierText :value="a.tac" /></span>
       </p>
       <p class="tabular text-lg font-semibold tracking-tight">{{ networkAgeText(a.networkAgeDays, a.atLeast) }}</p>
       <p class="text-[var(--c-text-secondary)]">
