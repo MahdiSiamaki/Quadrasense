@@ -21,6 +21,7 @@ import { readingOrder } from '../composables/layout'
 import { typeSpec } from '../registry/contract'
 import { cardTitle } from '../registry/words'
 import type { DashboardDefinition, DashboardLens, WidgetInstance } from '../types/definition'
+import { NAMED_BY_STATUS } from '../types/widget'
 import WidgetErrorBoundary from './WidgetErrorBoundary.vue'
 
 const props = defineProps<{
@@ -118,7 +119,7 @@ function height(widget: WidgetInstance) {
         -->
         <div class="flex-[1_0_auto] px-4 py-3" :style="{ height: height(widget) }" data-report-body>
           <p v-if="data!.status !== 'ok'" class="text-sm text-[var(--c-text-secondary)]">
-            <bdi v-if="data!.reason">{{ data!.reason }}</bdi>
+            <bdi v-if="data!.reason && !NAMED_BY_STATUS.has(data!.status)">{{ data!.reason }}</bdi>
             <template v-else>{{ t(`dashboard.report.status.${data!.status}`) }}</template>
           </p>
           <WidgetErrorBoundary v-else-if="getWidget(widget.type)">

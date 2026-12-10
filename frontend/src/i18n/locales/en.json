@@ -651,7 +651,8 @@
       "cannot": "These cannot be included as they are:",
       "reasons": {
         "forbidden": "needs a permission you do not have",
-        "interactive": "runs only on request",
+        "interactive": "runs only on request: run it on the dashboard and export it from its own menu",
+        "noData": "has no data of its own",
         "other": "not available"
       },
       "showUnavailable": "Show them as cards that say why, instead of leaving them out",
