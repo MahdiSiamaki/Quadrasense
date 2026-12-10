@@ -33,7 +33,10 @@ const TARGETS = {
 } as const
 
 const target = computed(() => TARGETS[props.instance.config.target])
-const words = (part: 'label' | 'placeholder' | 'hint') => t(`dashboard.cards.quickLookup.${props.instance.config.target}.${part}`)
+const words = computed(() => {
+  const key = `dashboard.cards.quickLookup.${props.instance.config.target}`
+  return { label: t(`${key}.label`), placeholder: t(`${key}.placeholder`), hint: t(`${key}.hint`) }
+})
 const value = ref('')
 const digits = computed(() => value.value.replace(/[\s-]/g, ''))
 const valid = computed(() => target.value.pattern.test(digits.value))
@@ -53,7 +56,7 @@ function open() {
 
 <template>
   <form class="flex h-full flex-col justify-center gap-1.5" @submit.prevent="open">
-    <label :for="id" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ words('label') }}</label>
+    <label :for="id" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ words.label }}</label>
     <div class="flex gap-2">
       <input
         :id="id"
@@ -63,7 +66,7 @@ function open() {
         inputmode="numeric"
         autocomplete="off"
         spellcheck="false"
-        :placeholder="words('placeholder')"
+        :placeholder="words.placeholder"
         :disabled="!live"
         :aria-invalid="value !== '' && !valid"
         :class="[control, 'tabular min-w-0 flex-1 font-mono']"
@@ -72,7 +75,7 @@ function open() {
     </div>
     <p class="text-2xs text-[var(--c-text-muted)]">
       <template v-if="!live">{{ t('dashboard.cards.quickLookup.notLive') }}</template>
-      <template v-else-if="value !== '' && !valid">{{ words('hint') }}</template>
+      <template v-else-if="value !== '' && !valid">{{ words.hint }}</template>
       <template v-else-if="instance.config.target === 'tac'">{{ t('dashboard.cards.quickLookup.tacNote') }}</template>
       <template v-else>{{ t('dashboard.cards.quickLookup.explorerNote') }}</template>
     </p>

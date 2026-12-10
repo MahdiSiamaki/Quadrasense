@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parse } from 'vue/compiler-sfc'
+import en from '@/i18n/locales/en.json'
 
 /*
   What has been translated stays translated (docs/architecture/22-internationalization.md): a template under these
@@ -13,11 +14,12 @@ const TRANSLATED = [
   '/src/features/auth/',
   '/src/features/dashboard/DashboardPage.vue',
   '/src/features/dashboard/components/',
-  '/src/features/dashboard/widgets/devices/',
-  '/src/features/dashboard/widgets/overview/',
-  '/src/features/dashboard/widgets/tools/ExplorerQuerySettings.vue',
+  '/src/features/dashboard/widgets/',
   '/src/features/devices/ModelArrivalsChart.vue',
   '/src/features/imports/UploadIndicator.vue',
+  '/src/features/risk/RiskDailyChart.vue',
+  '/src/features/risk/RiskDistributionChart.vue',
+  '/src/features/risk/RiskLevelBadge.vue',
   '/src/features/settings/AppearancePreview.vue',
   '/src/features/settings/AppearanceSettings.vue',
   '/src/features/settings/SettingsLayout.vue',
@@ -35,10 +37,68 @@ const NAMES = /\bQuadrasense\b/g
 /** Two letters or more: the "i" of an information button is a drawing, not a word. */
 const WORD = { test: (text: string) => /\p{L}{2,}/u.test(text.replace(NAMES, '')) }
 
-/** The string literals of an expression, less the keys it looks messages up by. */
+type Messages = { [key: string]: string | Messages }
+
+/** Every message's key. */
+const KEYS = new Set<string>()
+function collect(messages: Messages, prefix: string) {
+  for (const [name, value] of Object.entries(messages)) {
+    if (typeof value === 'string') KEYS.add(prefix + name)
+    else collect(value, `${prefix}${name}.`)
+  }
+}
+collect(en as Messages, '')
+
+/**
+ * Where each `t(…)` call's first argument lies in an expression: the key it looks a message up by, however the template
+ * chooses it - `t(open ? 'a.b' : 'c.d')`.
+ */
+function keyArguments(expression: string): Array<[number, number]> {
+  const found: Array<[number, number]> = []
+  for (const call of expression.matchAll(/\bt\(/g)) {
+    const start = call.index + call[0].length
+    let depth = 0
+    let end = start
+    for (; end < expression.length; end++) {
+      const c = expression[end]!
+      if (c === "'" || c === '"' || c === '`') {
+        const close = expression.indexOf(c, end + 1)
+        end = close < 0 ? expression.length : close
+      } else if ('([{'.includes(c)) depth++
+      else if (')]}'.includes(c)) {
+        if (depth === 0) break
+        depth--
+      } else if (c === ',' && depth === 0) break
+    }
+    found.push([start, end])
+  }
+  return found
+}
+
+/**
+ * A literal naming a message, or a key built from pieces whose fixed start begins one. Anything else is a word even as a
+ * key: vue-i18n prints a key it does not have as it stands, so `t('Close')` writes English on a Persian page.
+ */
+function namesMessage(text: string): boolean {
+  const hole = text.indexOf('${')
+  if (hole < 0) return KEYS.has(text)
+  const start = text.slice(0, hole)
+  return start.includes('.') && [...KEYS].some((key) => key.startsWith(start))
+}
+
+/**
+ * The string literals of an expression that write words: less the keys it looks messages up by, and the codes it
+ * compares (`status === 'FAILED'`), which are tested, never written.
+ */
 function literalsOf(expression: string): string[] {
-  const withoutKeys = expression.replace(/\bt\(\s*(['"`])(?:(?!\1).)*\1/g, '')
-  return [...withoutKeys.matchAll(/(['"`])((?:(?!\1).)*)\1/g)]
+  const keys = keyArguments(expression)
+  return [...expression.matchAll(/(['"`])((?:(?!\1).)*)\1/g)]
+    .filter((match) => {
+      const start = match.index
+      const end = start + match[0].length
+      if (/[!=]==\s*$/.test(expression.slice(0, start)) || /^\s*[!=]==/.test(expression.slice(end))) return false
+      return !(keys.some(([from, to]) => from <= start && end <= to) && namesMessage(match[2]!))
+    })
     .map((match) => match[2]!.replace(/\$\{[^}]*\}/g, ''))
     .filter((text) => WORD.test(text))
 }
@@ -91,6 +151,16 @@ describe('translated pages and components', () => {
     expect(template('<p :title="`About ${label}`">{{ value }}</p>')).toEqual(['About '])
 
     expect(template(`<p :title="t('kpi.about', { label })">{{ t('common.close') }} · {{ label }}</p>`)).toEqual([])
+    expect(template(`<p>{{ t(open ? 'common.close' : 'common.share') }}</p>`)).toEqual([])
+    expect(template(`<p :title="t(status === 'FAILED' ? 'common.on' : 'common.off', { n })">{{ n }}</p>`)).toEqual([])
+    expect(template('<p>{{ t(`nav.${key}`) }}</p>')).toEqual([])
+
+    // A key is a key only if it names a message; written out, it is shown as it stands.
+    expect(template(`<p>{{ t('Close') }}</p>`)).toEqual(['Close'])
+    expect(template(`<p>{{ t(open ? 'Hide' : 'common.close') }}</p>`)).toEqual(['Hide'])
+    expect(template('<p>{{ t(`Hello ${name}`) }}</p>')).toEqual(['Hello '])
+    expect(template(`<p>{{ 'common.close' }}</p>`)).toEqual(['common.close'])
+    expect(template(`<p>{{ t('common.close', { what: open ? 'Hide' : 'common.share' }) }}</p>`)).toEqual(['Hide', 'common.share'])
     expect(template('<svg class="size-4" aria-hidden="true"><path d="M4 4l16 16" /></svg>')).toEqual([])
   })
 })
