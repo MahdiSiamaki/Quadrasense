@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import { useTopDimension, type Dimension } from '@/api/dashboard'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import BarChart from '@/design-system/BarChart.vue'
@@ -23,6 +24,7 @@ import { useKept } from '../overview/shared/useKept'
  * the absence of one.
  */
 const props = defineProps<WidgetViewProps<TopConfig>>()
+const { t } = useI18n()
 
 const config = computed(() => props.instance.config)
 const active = useQueryActive(props)
@@ -53,17 +55,13 @@ const drillable = computed(() => DRILL[config.value.dimension] !== null && canDr
 
 const caption = computed(() => {
   const parts = [countedBy(countBy.value)]
-  if (config.value.excludeUnknownBucket && props.lens.includeUnknownDevice) parts.push('Excludes unknown devices.')
-  if (drillable.value) parts.push(config.value.display === 'bar' ? 'Click a bar to filter.' : 'Click a row to filter.')
+  if (config.value.excludeUnknownBucket && props.lens.includeUnknownDevice) parts.push(t('dashboard.cards.excludesUnknown'))
+  if (drillable.value) parts.push(t(config.value.display === 'bar' ? 'dashboard.cards.clickBar' : 'dashboard.cards.clickRow'))
   return parts.join(' ')
 })
 
-const HEADERS: Record<TopConfig['dimension'], string> = {
-  vendorCanonical: 'Vendor',
-  manufacturer: 'Manufacturer',
-  marketingName: 'Model',
-  tac: 'TAC',
-}
+/** The table's first heading: what the rows are. */
+const header = computed(() => t(`dashboard.cards.top.headers.${config.value.dimension}`))
 
 const isVendorLike = computed(() => config.value.dimension === 'vendorCanonical' || config.value.dimension === 'manufacturer')
 
@@ -100,7 +98,7 @@ function select(value: string) {
       <div v-else class="min-h-0 flex-1 overflow-auto">
         <DimensionTable
           :rows="sorted"
-          :header="HEADERS[config.dimension]"
+          :header="header"
           :unit="countUnit(countBy)"
           :show-count="config.showValues"
           :show-share="config.showPercent"
@@ -112,17 +110,21 @@ function select(value: string) {
 
     <div v-if="isVendorLike" class="shrink-0 text-2xs text-[var(--c-text-muted)]">
       <p v-if="countBy === 'bindings'">
-        <strong>Bindings</strong> are number + SIM + handset combinations. A dual-SIM phone serving two numbers counts
-        twice, so this runs higher than the handset count for the same vendor. Switch to Handsets to compare.
+        <I18nT keypath="dashboard.cards.top.notes.bindings" scope="global">
+          <template #term><strong>{{ t('dashboard.cards.top.notes.bindingsTerm') }}</strong></template>
+        </I18nT>
       </p>
       <p v-else-if="countBy === 'subscribers'">
-        <strong>Subscribers</strong> are distinct phone numbers, and these values <strong>overlap</strong>: someone owning
-        a Samsung and an Apple handset is counted under both. The percentages therefore sum to more than 100%.
+        <I18nT keypath="dashboard.cards.top.notes.subscribers" scope="global">
+          <template #term><strong>{{ t('dashboard.cards.top.notes.subscribersTerm') }}</strong></template>
+          <template #overlap><strong>{{ t('dashboard.cards.top.notes.overlap') }}</strong></template>
+        </I18nT>
       </p>
       <p v-else>
-        <strong>Handsets</strong> are distinct IMEIs. These do not overlap &mdash; a handset belongs to exactly one vendor
-        &mdash; so the values add up. Excludes the <code class="font-mono">000000</code> population, which has no handset
-        to count.
+        <I18nT keypath="dashboard.cards.top.notes.handsets" scope="global">
+          <template #term><strong>{{ t('dashboard.cards.top.notes.handsetsTerm') }}</strong></template>
+          <template #code><code class="font-mono">000000</code></template>
+        </I18nT>
       </p>
     </div>
   </div>

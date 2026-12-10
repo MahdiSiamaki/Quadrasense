@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import { useDailyChanges } from '@/api/dashboard'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import ChangeTimeSeries from '@/design-system/ChangeTimeSeries.vue'
@@ -24,6 +25,7 @@ import { useKept } from '../overview/shared/useKept'
  * without evidence.
  */
 const props = defineProps<WidgetViewProps<ChangeDailyConfig>>()
+const { t } = useI18n()
 type Snapshot = SnapshotData<'change.daily'>
 
 const config = computed(() => props.instance.config)
@@ -62,22 +64,27 @@ const drawsTotal = computed(() => config.value.series.includes('cumulative'))
 const drawsFlow = computed(() => config.value.series.some((s) => s !== 'cumulative'))
 
 const reading = computed(() =>
-  drawsFlow.value && drawsTotal.value
-    ? `${config.value.chart === 'bar' ? 'Bars are' : 'The thin lines are'} the day's flow; the line is the running total.`
-    : drawsTotal.value
-      ? 'The running total of active bindings.'
-      : "The day's flow of bindings.",
+  t(
+    drawsFlow.value && drawsTotal.value
+      ? `dashboard.cards.daily.reading.${config.value.chart === 'bar' ? 'bar' : 'line'}`
+      : drawsTotal.value
+        ? 'dashboard.cards.daily.reading.total'
+        : 'dashboard.cards.daily.reading.flow',
+  ),
 )
 </script>
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
     <!--
-      The space after the dates' full stop is inside the first fragment: one that opens with a space loses it, which
-      printed "2026-10-06.Bars are the day's flow".
+      The space after the dates' full stop is written out: one that opens the next fragment is lost, which printed
+      "2026-10-06.Bars are the day's flow".
     -->
     <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
-      <template v-if="coverage">{{ formatFull(coverage.days) }} {{ coverage.days === 1 ? 'day' : 'days' }}, <DateText :value="coverage.from" :to="coverage.to" />. </template>{{ reading }}
+      <template v-if="coverage"><I18nT keypath="dashboard.cards.daily.coverage" :plural="coverage.days" scope="global">
+          <template #n>{{ formatFull(coverage.days) }}</template>
+          <template #dates><DateText :value="coverage.from" :to="coverage.to" /></template>
+        </I18nT>{{ ' ' }}</template>{{ reading }}
     </p>
 
     <AsyncBoundary
@@ -86,7 +93,7 @@ const reading = computed(() =>
       :is-error="changes.isError.value"
       :error="changes.error.value"
       :is-empty="!loading && shown.length === 0"
-      :empty-message="(rows?.length ?? 0) === 0 ? 'No daily files loaded yet.' : 'No delivered day in this date range.'"
+      :empty-message="t((rows?.length ?? 0) === 0 ? 'dashboard.cards.days.noFiles' : 'dashboard.cards.days.noDay')"
       min-height="12rem"
       gap="none"
       @retry="changes.refetch()"
@@ -105,16 +112,20 @@ const reading = computed(() =>
 
     <div v-if="coverage && (missing !== null || flaggedShown > 0)" class="shrink-0 space-y-1.5 text-2xs text-[var(--c-text-muted)]">
       <p v-if="missing !== null">
-        <template v-if="missing.length">
-          <strong>{{ formatFull(missing.length) }} {{ missing.length === 1 ? 'day is' : 'days are' }} missing</strong>
-          from the source and appear as gaps rather than interpolated points: <DayRuns :days="missing" />.
-        </template>
-        <template v-else>Every expected day in this range was delivered and imported.</template>
+        <I18nT v-if="missing.length" keypath="dashboard.cards.days.missing.byDay" :plural="missing.length" scope="global">
+          <template #count>
+            <strong>{{ t('dashboard.cards.days.missing.count', { n: formatFull(missing.length) }, missing.length) }}</strong>
+          </template>
+          <template #days><DayRuns :days="missing" /></template>
+        </I18nT>
+        <template v-else>{{ t('dashboard.cards.days.missing.none') }}</template>
       </p>
       <p v-if="flaggedShown > 0">
-        <strong>{{ formatFull(flaggedShown) }} shaded {{ flaggedShown === 1 ? 'day is one' : 'days are ones' }}</strong>
-        whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their
-        figures may be distorted; hover a day for what was found.
+        <I18nT keypath="dashboard.cards.days.flagged.byDay" scope="global">
+          <template #count>
+            <strong>{{ t('dashboard.cards.days.flagged.days', { n: formatFull(flaggedShown) }, flaggedShown) }}</strong>
+          </template>
+        </I18nT>
       </p>
     </div>
   </div>

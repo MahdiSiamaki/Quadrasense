@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as echarts from 'echarts/core'
 import { BarChart } from 'echarts/charts'
 import { GridComponent, LegendComponent, MarkAreaComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
-import type { RiskDistribution } from '@/api/risk'
+import { RULE_UNITS, type RiskDistribution } from '@/api/risk'
 import { chartColor } from '@/lib/chart-colors'
+import { legendPlace } from '@/lib/chart-legend'
 import { formatCompact, formatFull } from '@/lib/format'
 import { useChartRevision } from '@/lib/appearance'
 import { reportInitOptions, useReportMode } from '@/lib/report-mode'
@@ -34,6 +36,7 @@ const props = withDefaults(
   { height: '16rem', values: 'both', showThreshold: true },
 )
 
+const { t } = useI18n()
 const container = ref<HTMLElement | null>(null)
 const chart = shallowRef<echarts.ECharts | null>(null)
 const revision = useChartRevision()
@@ -42,14 +45,21 @@ const report = useReportMode()
 
 const labels = computed(() =>
   props.data.buckets.map((b) =>
-    b.to === null ? `${formatFull(b.from)}+` : b.to - b.from === 1 ? formatFull(b.from) : `${formatFull(b.from)}–${formatFull(b.to - 1)}`,
+    b.to === null
+      ? t('charts.riskDistribution.orMore', { n: formatFull(b.from) })
+      : b.to - b.from === 1
+        ? formatFull(b.from)
+        : `${formatFull(b.from)}–${formatFull(b.to - 1)}`,
   ),
 )
 
+/** What the rule counts, by its code; the API's own word for a rule this page does not know. */
+const unit = computed(() => RULE_UNITS[props.data.rule] ?? props.data.unit)
+
 /** The first bucket wholly above the threshold. */
 const firstListed = computed(() => {
-  const t = props.data.threshold
-  return t === null || !props.showThreshold ? -1 : props.data.buckets.findIndex((b) => b.from > t)
+  const threshold = props.data.threshold
+  return threshold === null || !props.showThreshold ? -1 : props.data.buckets.findIndex((b) => b.from > threshold)
 })
 
 /** Whether each series is drawn: raw only where the rule has it. */
@@ -62,10 +72,10 @@ function render() {
   const muted = chartColor('--c-text-muted')
   const border = chartColor('--c-border')
   const clean = chartColor('--viz-1')
-  const before = chartColor('--viz-null')
+  const grey = chartColor('--viz-null')
   const hasRaw = drawRaw.value
   const both = hasRaw && drawClean.value
-  const t = props.data.threshold
+  const threshold = props.data.threshold
   // The listed range, shaded, with the threshold as its label: a category axis has no position
   // between two bars for a line to stand on.
   const listed =
@@ -76,7 +86,7 @@ function render() {
           label: {
             show: true,
             position: 'insideTop',
-            formatter: `listed: more than ${formatFull(t ?? 0)}`,
+            formatter: t('charts.riskDistribution.listed', { n: formatFull(threshold ?? 0) }),
             color: chartColor('--c-text-secondary'),
             fontSize: 10,
           },
@@ -84,14 +94,20 @@ function render() {
         }
       : undefined
 
+  const before = t('charts.riskDistribution.before')
+  const cleanName = t('charts.riskDistribution.clean')
+  const legend = legendPlace([{ name: before }, { name: cleanName }])
+
   setThemedOption(
     chart.value,
     {
       animation: false,
       legend: both
-        ? { top: 0, right: 0, textStyle: { color: chartColor('--c-text-secondary'), fontSize: 11 }, itemWidth: 10, itemHeight: 10 }
+        ? { ...legend, textStyle: { color: chartColor('--c-text-secondary'), fontSize: 11 }, itemWidth: 10, itemHeight: 10 }
         : undefined,
-      grid: { left: 8, right: 8, top: both ? 28 : 12, bottom: 8 },
+      // The axis title is drawn above the plot at its left. In Persian the legend is there too, so the title gets a
+      // row of its own, as in ChangeTimeSeries.
+      grid: { left: 8, right: 8, top: both ? ('left' in legend ? 52 : 28) : 12, bottom: 8 },
       tooltip: {
         ...tooltipBounds,
         trigger: 'axis',
@@ -103,16 +119,21 @@ function render() {
           const i = params[0]?.dataIndex ?? 0
           const b = props.data.buckets[i]
           if (!b) return ''
-          const lines = [`<strong>${labels.value[i]} ${props.data.unit}</strong>`, `${formatFull(b.clean)} entities, clean`]
-          if (b.raw !== null) lines.push(`${formatFull(b.raw)} before the screens`)
-          if (t !== null) lines.push(b.from > t ? '<em>listed at the threshold</em>' : '<em>under the threshold</em>')
+          const lines = [
+            `<strong>${labels.value[i]} ${unit.value}</strong>`,
+            t('charts.riskDistribution.entities', { n: formatFull(b.clean) }, b.clean),
+          ]
+          if (b.raw !== null) lines.push(t('charts.riskDistribution.beforeScreens', { n: formatFull(b.raw) }))
+          if (threshold !== null) {
+            lines.push(`<em>${t(b.from > threshold ? 'charts.riskDistribution.listedAtThreshold' : 'charts.riskDistribution.underThreshold')}</em>`)
+          }
           return lines.join('<br/>')
         },
       },
       xAxis: {
         type: 'category',
         data: labels.value,
-        name: props.data.unit,
+        name: unit.value,
         nameLocation: 'middle',
         nameGap: 28,
         nameTextStyle: { color: muted, fontSize: 10 },
@@ -123,7 +144,7 @@ function render() {
         type: 'log',
         logBase: 10,
         min: 1,
-        name: 'entities (log scale)',
+        name: t('charts.riskDistribution.axis'),
         nameTextStyle: { color: muted, fontSize: 10, align: 'left' },
         axisLabel: { color: muted, fontSize: 10, formatter: (v: number) => formatCompact(v) },
         splitLine: { lineStyle: { color: border, type: 'dashed' } },
@@ -132,10 +153,10 @@ function render() {
         ...(hasRaw
           ? [
               {
-                name: 'Before screens',
+                name: before,
                 type: 'bar',
                 data: props.data.buckets.map((b) => (b.raw ? b.raw : null)),
-                itemStyle: { color: before, borderRadius: [4, 4, 0, 0] },
+                itemStyle: { color: grey, borderRadius: [4, 4, 0, 0] },
                 barMaxWidth: 14,
                 barGap: '15%',
                 markArea: drawClean.value ? undefined : listed,
@@ -145,7 +166,7 @@ function render() {
         ...(drawClean.value
           ? [
               {
-                name: 'Clean',
+                name: cleanName,
                 type: 'bar',
                 data: props.data.buckets.map((b, i) => ({
                   value: b.clean ? b.clean : null,
@@ -186,23 +207,25 @@ watch(revision, () => requestAnimationFrame(render))
 
 <template>
   <div>
-    <div ref="container" :style="{ height }" class="w-full" role="img" :aria-label="`Distribution of ${data.unit}`" />
+    <div ref="container" :style="{ height }" class="w-full" role="img" :aria-label="t('charts.riskDistribution.label', { unit })" />
     <!-- The same figures as a table, for screen readers and for reading exact values. -->
     <details class="mt-1 text-2xs text-[var(--c-text-muted)]">
-      <summary class="cursor-pointer">As a table</summary>
+      <summary class="cursor-pointer">{{ t('charts.riskDistribution.asTable') }}</summary>
       <table class="mt-1 w-full">
         <thead>
-          <tr class="text-left">
-            <th scope="col" class="py-0.5 font-medium">{{ data.unit }}</th>
-            <th scope="col" class="py-0.5 text-right font-medium">Clean</th>
-            <th v-if="data.buckets.some((b) => b.raw !== null)" scope="col" class="py-0.5 text-right font-medium">Before screens</th>
+          <tr class="text-start">
+            <th scope="col" class="py-0.5 font-medium">{{ unit }}</th>
+            <th scope="col" class="py-0.5 text-end font-medium">{{ t('charts.riskDistribution.clean') }}</th>
+            <th v-if="data.buckets.some((b) => b.raw !== null)" scope="col" class="py-0.5 text-end font-medium">
+              {{ t('charts.riskDistribution.before') }}
+            </th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(b, i) in data.buckets" :key="b.from">
             <td class="tabular py-0.5">{{ labels[i] }}</td>
-            <td class="tabular py-0.5 text-right">{{ formatFull(b.clean) }}</td>
-            <td v-if="b.raw !== null" class="tabular py-0.5 text-right">{{ formatFull(b.raw) }}</td>
+            <td class="tabular py-0.5 text-end">{{ formatFull(b.clean) }}</td>
+            <td v-if="b.raw !== null" class="tabular py-0.5 text-end">{{ formatFull(b.raw) }}</td>
           </tr>
         </tbody>
       </table>

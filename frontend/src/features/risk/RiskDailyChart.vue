@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as echarts from 'echarts/core'
 import { BarChart } from 'echarts/charts'
 import { DataZoomComponent, GridComponent, LegendComponent, MarkAreaComponent, TooltipComponent } from 'echarts/components'
@@ -8,6 +9,7 @@ import { CHECK_LABELS, type RiskChangeDay } from '@/api/risk'
 import { fillCalendar, isMissing } from '@/lib/calendar'
 import { edgeDateLabels } from '@/lib/chart-axis'
 import { chartColor, withAlpha } from '@/lib/chart-colors'
+import { legendPlace } from '@/lib/chart-legend'
 import { feedQualityMarkArea, feedQualityTooltip } from '@/lib/feed-quality-bands'
 import { axisDay, formatCompact, formatFull, plainDay } from '@/lib/format'
 import { useChartRevision } from '@/lib/appearance'
@@ -43,6 +45,7 @@ const props = withDefaults(
   { height: '18rem', series: () => ['changes', 'setAside'], showFlagged: true, zoomStart: 50 },
 )
 
+const { t } = useI18n()
 const container = ref<HTMLElement | null>(null)
 const chart = shallowRef<echarts.ECharts | null>(null)
 const revision = useChartRevision()
@@ -50,7 +53,10 @@ const revision = useChartRevision()
 const report = useReportMode()
 
 const flagged = computed(
-  () => new Map(props.days.filter((d) => d.flagged.length).map((d) => [d.date, d.flagged.map((c) => CHECK_LABELS[c] ?? c).join(', ')])),
+  () =>
+    new Map(
+      props.days.filter((d) => d.flagged.length).map((d) => [d.date, d.flagged.map((c) => CHECK_LABELS[c] ?? c).join(t('lists.separator'))]),
+    ),
 )
 
 /** The bars for the chosen series; the shading rides on the first. */
@@ -59,12 +65,12 @@ function drawn(days: ReturnType<typeof fillCalendar<RiskChangeDay>>, dates: stri
   const both = props.series.includes('changes') && props.series.includes('setAside')
   const bars = [
     both
-      ? { name: 'Counted', value: (d: RiskChangeDay) => d.changes - d.setAside, color: chartColor('--viz-1') }
+      ? { name: t('charts.riskDaily.counted'), value: (d: RiskChangeDay) => d.changes - d.setAside, color: chartColor('--viz-1') }
       : props.series.includes('changes')
-        ? { name: 'Numbers whose SIM changed', value: (d: RiskChangeDay) => d.changes, color: chartColor('--viz-1') }
+        ? { name: t('charts.riskDaily.changed'), value: (d: RiskChangeDay) => d.changes, color: chartColor('--viz-1') }
         : null,
     props.series.includes('setAside')
-      ? { name: 'Set aside as feed defects', value: (d: RiskChangeDay) => d.setAside, color: chartColor('--viz-null') }
+      ? { name: t('charts.riskDaily.setAside'), value: (d: RiskChangeDay) => d.setAside, color: chartColor('--viz-null') }
       : null,
   ].filter((b) => b !== null)
   return bars.map((b, i) => ({
@@ -85,13 +91,17 @@ function render() {
   const border = chartColor('--c-border')
   const days = fillCalendar(props.days)
   const dates = days.map((d) => d.date)
+  const series = drawn(days, dates)
+  const legend = legendPlace(series)
 
   setThemedOption(
     chart.value,
     {
       animation: false,
-      legend: { top: 0, right: 0, textStyle: { color: chartColor('--c-text-secondary'), fontSize: 11 }, itemWidth: 10, itemHeight: 10 },
-      grid: { left: 8, right: 8, top: 32, bottom: report ? 24 : 46 },
+      legend: { ...legend, textStyle: { color: chartColor('--c-text-secondary'), fontSize: 11 }, itemWidth: 10, itemHeight: 10 },
+      // The axis title is drawn above the plot at its left. In Persian the legend is there too, so the title gets a
+      // row of its own, as in ChangeTimeSeries.
+      grid: { left: 8, right: 8, top: 'left' in legend ? 52 : 32, bottom: report ? 24 : 46 },
       tooltip: {
         ...tooltipBounds,
         trigger: 'axis',
@@ -102,13 +112,15 @@ function render() {
         formatter: (params: Array<{ dataIndex: number }>) => {
           const row = days[params[0]?.dataIndex ?? 0]
           if (!row) return ''
-          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>no file - no data`
-          return [
-            `<strong>${plainDay(row.date)}</strong>`,
-            `counted &nbsp; ${formatFull(row.changes - row.setAside)}`,
-            `set aside &nbsp; ${formatFull(row.setAside)}`,
-            `numbers whose SIM changed &nbsp; <strong>${formatFull(row.changes)}</strong>`,
-          ].join('<br/>') + (props.showFlagged ? feedQualityTooltip(row.date, flagged.value) : '')
+          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>${t('charts.riskDaily.noFile')}`
+          return (
+            [
+              `<strong>${plainDay(row.date)}</strong>`,
+              `${t('charts.riskDaily.tooltipCounted')} &nbsp; ${formatFull(row.changes - row.setAside)}`,
+              `${t('charts.riskDaily.tooltipSetAside')} &nbsp; ${formatFull(row.setAside)}`,
+              `${t('charts.riskDaily.tooltipChanged')} &nbsp; <strong>${formatFull(row.changes)}</strong>`,
+            ].join('<br/>') + (props.showFlagged ? feedQualityTooltip(row.date, flagged.value) : '')
+          )
         },
       },
       xAxis: {
@@ -120,7 +132,7 @@ function render() {
       },
       yAxis: {
         type: 'value',
-        name: 'numbers whose SIM changed',
+        name: t('charts.riskDaily.axis'),
         nameTextStyle: { color: muted, fontSize: 10, align: 'left' },
         axisLabel: { color: muted, fontSize: 10, formatter: (v: number) => formatCompact(v) },
         splitLine: { lineStyle: { color: border, type: 'dashed' } },
@@ -140,7 +152,7 @@ function render() {
           labelFormatter: (_: number, day: string) => axisDay(day),
         },
       ],
-      series: drawn(days, dates),
+      series,
     },
     { notMerge: true },
   )
@@ -168,5 +180,5 @@ watch(revision, () => requestAnimationFrame(render))
 </script>
 
 <template>
-  <div ref="container" :style="{ height }" class="w-full" role="img" aria-label="SIM changes per day, counted and set aside" />
+  <div ref="container" :style="{ height }" class="w-full" role="img" :aria-label="t('charts.riskDaily.label')" />
 </template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { useKpiSummary } from '@/api/dashboard'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
@@ -11,6 +12,7 @@ import type { WidgetViewProps } from '@/features/dashboard/types/widget'
 import { useFreshness, useWorkerHealth } from '@/features/imports/useImportQueries'
 import { useTacVersions } from '@/features/imports/useTacVersions'
 import { dayRuns } from '@/lib/calendar'
+import { formatFull } from '@/lib/format'
 import type { FreshnessConfig } from './config'
 
 /**
@@ -28,6 +30,7 @@ import type { FreshnessConfig } from './config'
  * cache entry with the page.
  */
 const props = defineProps<WidgetViewProps<FreshnessConfig>>()
+const { t } = useI18n()
 type Snapshot = SnapshotData<'ops.freshness'>
 
 const config = computed(() => props.instance.config)
@@ -87,64 +90,81 @@ const link = computed(() => props.mode === 'view')
   >
     <dl class="grid h-full content-start gap-x-8 gap-y-4 overflow-auto sm:grid-cols-2 lg:grid-cols-4">
       <div>
-        <dt class="text-xs text-[var(--c-text-muted)]">Data through</dt>
+        <dt class="text-xs text-[var(--c-text-muted)]">{{ t('dashboard.cards.freshness.dataThrough') }}</dt>
         <dd class="tabular mt-1 text-lg font-semibold tracking-tight"><DateText :value="sqm?.latestBusinessDate" /></dd>
         <dd class="mt-0.5 text-xs" :style="{ color: lagTone }">
-          <template v-if="sqm?.daysBehind !== null && sqm?.daysBehind !== undefined">{{ sqm.daysBehind }} days behind today</template>
-          <template v-else>no successful import yet</template>
+          <template v-if="sqm?.daysBehind !== null && sqm?.daysBehind !== undefined">{{
+            t('dashboard.cards.freshness.behind', { n: formatFull(sqm.daysBehind) }, sqm.daysBehind)
+          }}</template>
+          <template v-else>{{ t('dashboard.cards.freshness.noImport') }}</template>
         </dd>
-        <dd v-if="martBehind" class="mt-1 text-xs text-[var(--c-warning-text)]" title="The marts are being rebuilt. Figures are from the last complete delivery.">
-          figures are from <DateText :value="martBehind.served" empty="the initial dump" />
+        <dd v-if="martBehind" class="mt-1 text-xs text-[var(--c-warning-text)]" :title="t('dashboard.cards.freshness.rebuildingTitle')">
+          <I18nT keypath="dashboard.cards.freshness.figuresFrom" scope="global">
+            <template #date><DateText :value="martBehind.served" :empty="t('dashboard.cards.freshness.initialDump')" /></template>
+          </I18nT>
         </dd>
         <dd v-if="sqm?.dashboardPendingSince" class="mt-1 text-xs text-[var(--c-warning-text)]">
-          figures update once the queued files have landed
-          <span class="text-[var(--c-text-muted)]">(pending since <DateText :value="sqm.dashboardPendingSince" as="datetime" />)</span>
+          {{ t('dashboard.cards.freshness.pending') }}
+          <span class="text-[var(--c-text-muted)]"><I18nT keypath="dashboard.cards.freshness.pendingSince" scope="global">
+            <template #time><DateText :value="sqm.dashboardPendingSince" as="datetime" /></template>
+          </I18nT></span>
         </dd>
       </div>
 
       <div>
-        <dt class="text-xs text-[var(--c-text-muted)]">Days not delivered</dt>
+        <dt class="text-xs text-[var(--c-text-muted)]">{{ t('dashboard.cards.freshness.notDelivered') }}</dt>
         <dd class="tabular mt-1 text-lg font-semibold tracking-tight" :style="{ color: missing.length ? 'var(--c-warning-text)' : 'var(--c-success-text)' }">
-          {{ missing.length }}
+          {{ formatFull(missing.length) }}
         </dd>
         <dd class="mt-0.5 text-xs text-[var(--c-text-secondary)]">
-          <template v-if="missing.length">
-            <DayRuns :days="missing" :limit="showAllRuns ? undefined : RUNS_SHOWN" /><template v-if="hiddenRuns && !showAllRuns">
-              and
+          <I18nT
+            v-if="missing.length"
+            :keypath="hiddenRuns > 0 && !showAllRuns ? 'dashboard.cards.freshness.gapsMore' : 'dashboard.cards.freshness.gaps'"
+            scope="global"
+          >
+            <template #runs><DayRuns :days="missing" :limit="showAllRuns ? undefined : RUNS_SHOWN" /></template>
+            <template #more>
               <button type="button" class="font-medium text-[var(--c-accent)] hover:underline" @click="showAllRuns = true">
-                {{ hiddenRuns }} more {{ hiddenRuns === 1 ? 'period' : 'periods' }}
-              </button></template>. Charts show gaps, never interpolated points.
-          </template>
-          <template v-else>Every expected day is present.</template>
+                {{ t('dashboard.cards.freshness.morePeriods', { n: formatFull(hiddenRuns) }, hiddenRuns) }}
+              </button>
+            </template>
+          </I18nT>
+          <template v-else>{{ t('dashboard.cards.freshness.allPresent') }}</template>
         </dd>
       </div>
 
       <div v-if="config.showTac">
-        <dt class="text-xs text-[var(--c-text-muted)]">Device database</dt>
-        <dd class="mt-1 text-lg font-semibold tracking-tight">{{ activeTac?.versionLabel ?? (tacVersions.isPending.value ? '…' : 'none active') }}</dd>
+        <dt class="text-xs text-[var(--c-text-muted)]">{{ t('dashboard.cards.freshness.deviceDatabase') }}</dt>
+        <dd class="mt-1 text-lg font-semibold tracking-tight">
+          <!-- A version's label is a name, and keeps its own direction. -->
+          <bdi v-if="activeTac">{{ activeTac.versionLabel }}</bdi>
+          <template v-else>{{ tacVersions.isPending.value ? '…' : t('dashboard.cards.freshness.noneActive') }}</template>
+        </dd>
         <dd class="mt-0.5 text-xs text-[var(--c-text-secondary)]">
           <template v-if="pendingTac.length">
             <component :is="link ? RouterLink : 'span'" :to="link ? '/imports' : undefined" class="font-medium text-[var(--c-warning-text)]" :class="link ? 'hover:underline' : ''">
-              {{ pendingTac.length }} {{ pendingTac.length === 1 ? 'version' : 'versions' }} waiting for activation
+              {{ t('dashboard.cards.ops.versionsWaiting', { n: formatFull(pendingTac.length) }, pendingTac.length) }}
             </component>
           </template>
-          <template v-else-if="activeTac?.activatedAt">
-            activated <DateText :value="activeTac.activatedAt" as="relative" />
-          </template>
-          <template v-else>GSMA manufacturer and model mapping.</template>
+          <I18nT v-else-if="activeTac?.activatedAt" keypath="dashboard.cards.ops.activated" scope="global">
+            <template #time><DateText :value="activeTac.activatedAt" as="relative" /></template>
+          </I18nT>
+          <template v-else>{{ t('dashboard.cards.freshness.mapping') }}</template>
         </dd>
       </div>
 
       <div v-if="config.showPipeline">
-        <dt class="text-xs text-[var(--c-text-muted)]">Import pipeline</dt>
+        <dt class="text-xs text-[var(--c-text-muted)]">{{ t('dashboard.cards.freshness.pipeline') }}</dt>
         <dd class="mt-1 text-lg font-semibold tracking-tight" :style="{ color: (sqm?.failedLast7Days ?? 0) > 0 ? 'var(--c-danger-text)' : 'var(--c-text)' }">
-          <template v-if="(health.data.value?.running ?? 0) > 0">{{ health.data.value?.running }} running</template>
-          <template v-else-if="(sqm?.failedLast7Days ?? 0) > 0">{{ sqm?.failedLast7Days }} failed</template>
-          <template v-else>idle</template>
+          <template v-if="(health.data.value?.running ?? 0) > 0">{{
+            t('dashboard.cards.ops.running', { n: formatFull(health.data.value?.running ?? 0) })
+          }}</template>
+          <template v-else-if="(sqm?.failedLast7Days ?? 0) > 0">{{ t('dashboard.cards.ops.failed', { n: formatFull(sqm?.failedLast7Days ?? 0) }) }}</template>
+          <template v-else>{{ t('dashboard.cards.ops.idle') }}</template>
         </dd>
         <dd class="mt-0.5 text-xs text-[var(--c-text-secondary)]">
           <component :is="link ? RouterLink : 'span'" :to="link ? '/imports' : undefined" :class="link ? 'hover:text-[var(--c-text)] hover:underline' : ''">
-            {{ health.data.value?.queued ?? 0 }} queued<template v-if="link"> · open the Import Center</template>
+            {{ t(link ? 'dashboard.cards.freshness.queuedOpen' : 'dashboard.cards.ops.queued', { n: formatFull(health.data.value?.queued ?? 0) }) }}
           </component>
         </dd>
       </div>

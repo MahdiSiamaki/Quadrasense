@@ -85,6 +85,20 @@ describe('in Persian', () => {
     expect(formatTimeLeft(4 * 60_000)).toBe('حدود ۴ دقیقه مانده')
   })
 
+  it('rounds a percentage as English does, so a share reads the same in both languages', () => {
+    // The API's shares have two decimals; one in ten ends in 5. Intl rounded 88.55 up and toFixed down, so the same
+    // share was 88.5% in English and ۸۸٫۶٪ in Persian. Rounded once, the same way, Persian only changes the digits.
+    const shares = [88.55, 1.45, 0.15, 12.25, 7.59, 99.685]
+    const english = shares.map((share) => {
+      i18n.global.locale.value = 'en'
+      return formatPercent(share)
+    })
+    i18n.global.locale.value = 'fa'
+    const persian = shares.map((share) => formatPercent(share))
+    expect(english).toEqual(['88.5%', '1.4%', '0.1%', '12.3%', '7.6%', '99.7%'])
+    expect(persian).toEqual(['۸۸٫۵٪', '۱٫۴٪', '۰٫۱٪', '۱۲٫۳٪', '۷٫۶٪', '۹۹٫۷٪'])
+  })
+
   it('leaves identifiers in Latin digits', () => {
     expect(formatImei('35123456789012')).toBe('35123456 789012')
     expect(formatMsisdn('9140257910')).toBe('0914 025 7910')

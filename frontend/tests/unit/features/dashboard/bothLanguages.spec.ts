@@ -100,7 +100,10 @@ function said(root: Node = document.body): string {
 const THEIRS = [
   'What the night shift watches', 'Operations', 'Night shift', 'Risk review', 'Finance', 'Sam Rivers', 'Ana Ruiz',
   'ana.ruiz', 's.rivers', 'Analysts', 'Supervisors', 'Samsung', 'Apple', 'Android', 'Smartphone', 'My vendors',
-  'The disk is full.', 'Internal Server Error', 'Too many widgets.', 'Needs risk.view', 'Unknown devices are hidden.',
+  'The disk is full.', 'Internal Server Error', 'Too many widgets.', 'Unknown devices are hidden.',
+  // What only the API can say - which permission, why not ready, what failed - shown as sent until step 5.
+  'Needs the risk.view permission, which you do not have.', 'Risk signals are not available.',
+  'The server could not prepare this widget.',
   'Failed to fetch', 'Me', 'zzzz',
 ]
 /** Codes and names that are Latin in either language (the glossary's "Kept in English", and products' own names). */
@@ -572,6 +575,15 @@ describe('sharing, in Persian', () => {
 
 // ---------------------------------------------------------------------------------------------- exports
 
+/** Why a card is not in an export, as the API words it (DashboardWidgetDataLoader, DashboardExportService). */
+const API_REASONS = {
+  forbidden: 'Needs the risk.view permission, which you do not have.',
+  notReady: 'Risk signals are not available.',
+  error: 'The server could not prepare this widget.',
+  noData: 'A lookup box: it has no data of its own.',
+  interactive: 'Runs only on request, through its own audited endpoint: run it on the dashboard and export it from its own menu.',
+} as const
+
 function snapshotOf(def: DashboardDefinition, lens: object = { countBy: 'subscribers', range: 'last30', vendor: 'Samsung' }): DashboardSnapshot {
   const statuses = ['forbidden', 'notReady', 'error', 'noData', 'interactive'] as const
   return {
@@ -583,7 +595,8 @@ function snapshotOf(def: DashboardDefinition, lens: object = { countBy: 'subscri
       id: w.id,
       type: w.type,
       status: statuses[i % statuses.length]!,
-      reason: i % 2 ? 'Needs risk.view' : null,
+      // Each status with the API's own sentence the first time round, and with none the second.
+      reason: Math.floor(i / statuses.length) % 2 ? null : API_REASONS[statuses[i % statuses.length]!],
       data: null,
       asOf: i % 3 ? '2026-11-30' : null,
       notes: i === 0 ? ['Unknown devices are hidden.'] : [],
@@ -639,6 +652,30 @@ describe('exports, in Persian', () => {
   inPersian('the report of a dashboard that sets nothing', () =>
     put(ReportView, { ...report, definition: { ...definition, defaults: {} }, snapshot: snapshotOf(definition, {}), urlLens: {} }),
   )
+
+  // The API words a card that runs on request, and one with no data of its own, the same every time: the page names
+  // those by their status, in either language. Which permission is missing only the API can say.
+  it.each(['fa', 'en'] as const)('names a card left out by its status where the API always words it alike (%s)', async (locale) => {
+    i18n.global.locale.value = locale
+    vi.spyOn(api, 'post').mockResolvedValue(snapshotOf(definition) as never)
+    const chosen = await dialog(ExportDialog, { ...props, kind: 'png' })
+    await prepare(chosen)
+    let text = said()
+    expect(text).toContain(i18n.global.t('dashboard.exporting.reasons.interactive'))
+    expect(text).toContain(i18n.global.t('dashboard.exporting.reasons.noData'))
+    expect(text).toContain(API_REASONS.forbidden)
+    expect(text).not.toContain(API_REASONS.interactive)
+    expect(text).not.toContain(API_REASONS.noData)
+    chosen.unmount()
+
+    await put(ReportView, report)
+    text = said()
+    expect(text).toContain(i18n.global.t('dashboard.report.status.interactive'))
+    expect(text).toContain(i18n.global.t('dashboard.report.status.noData'))
+    expect(text).toContain(API_REASONS.forbidden)
+    expect(text).not.toContain(API_REASONS.interactive)
+    expect(text).not.toContain(API_REASONS.noData)
+  })
 })
 
 // ---------------------------------------------------------------------------------------------- a card's frame

@@ -3,6 +3,8 @@
  * `registry/widget-contract.json` declares them. Type aliases, not interfaces: an interface has no
  * implicit index signature and would not satisfy `WidgetConfig`.
  */
+import type { OptionId } from '@/features/dashboard/types/widget'
+
 export type TopDimension = 'vendorCanonical' | 'manufacturer' | 'marketingName' | 'tac'
 
 /** device.top */
@@ -32,6 +34,14 @@ export type ClassMixConfig = {
 }
 
 export type Capability = 'LTE' | '5G' | 'eSIM' | 'IMS emergency calling'
+
+/** Each capability's name in the person's language: in the configure form, and on the card. */
+export const CAPABILITY_OPTIONS: Record<Capability, OptionId> = {
+  LTE: 'lte',
+  '5G': 'n5g',
+  eSIM: 'esim',
+  'IMS emergency calling': 'imsEmergencyCalling',
+}
 
 /** device.capabilities */
 export type CapabilitiesConfig = {

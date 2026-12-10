@@ -145,8 +145,9 @@ that computes it from the stylesheet. And the language: Persian, right to left, 
 dates to read, type and pick (the Gregorian one on hover), Persian digits, and identifiers that always read
 left to right - a preview that grows page by page: the sign-in pages, which offer the other language by its
 own name, then the dashboard's frame, whose grid runs from the right and whose cards are stored under one name
-whoever reads them, and its catalogue of 33 widgets with every setting they take. Theme and language are one
-menu away on every page, at the foot of the sidebar.
+whoever reads them, its catalogue of 33 widgets with every setting they take, and everything those 33 draw -
+captions, tables, charts, legends and tooltips - checked under every setting by a test that fails on a word of
+English left on a Persian page. Theme and language are one menu away on every page, at the foot of the sidebar.
 
 [UI design system](docs/architecture/16-ui-design-system.md) · [ADR-023](docs/adr/ADR-023-appearance-settings.md) · [ADR-034](docs/adr/ADR-034-sidebar-navigation.md) · [Persian](docs/architecture/22-internationalization.md)
 

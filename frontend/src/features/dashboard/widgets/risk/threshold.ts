@@ -7,13 +7,15 @@
  * silently leaves out everything between T + 1 and the floor.
  */
 import type { RiskRule } from '@/api/risk'
+import { i18n } from '@/i18n'
+import { formatFull } from '@/lib/format'
 
 export function thresholdProblem(rule: Pick<RiskRule, 'floor' | 'threshold'>, override: number | null): string | null {
   if (override === null) {
-    return rule.threshold === null ? 'This rule is not calibrated, so nothing is judged at its configured threshold.' : null
+    return rule.threshold === null ? i18n.global.t('risk.threshold.notCalibrated') : null
   }
   if (override + 1 < rule.floor) {
-    return `Values below ${rule.floor} are not stored, so a threshold under ${rule.floor - 1} cannot be listed. The Explorer can count smaller values from the history.`
+    return i18n.global.t('risk.threshold.belowFloor', { floor: formatFull(rule.floor), least: formatFull(rule.floor - 1) })
   }
   return null
 }

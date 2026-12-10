@@ -28,6 +28,7 @@ import { cardTitle } from '../registry/words'
 import { readingOrder } from '../composables/layout'
 import { csvMessage, fitReport, measureRows, splitRows } from '../composables/reportFit'
 import type { DashboardDefinition, DashboardLens } from '../types/definition'
+import { NAMED_BY_STATUS } from '../types/widget'
 import { problemText } from './apiProblem'
 import ReportView from './ReportView.vue'
 
@@ -330,9 +331,9 @@ const words = computed(() => {
             <li v-for="w in unavailable" :key="w.id">
               <strong><bdi>{{ title(w.id) }}</bdi></strong>
               -
-              <bdi v-if="w.reason">{{ w.reason }}</bdi>
+              <template v-if="NAMED_BY_STATUS.has(w.status)">{{ t(`dashboard.exporting.reasons.${w.status}`) }}</template>
+              <bdi v-else-if="w.reason">{{ w.reason }}</bdi>
               <template v-else-if="w.status === 'forbidden'">{{ t('dashboard.exporting.reasons.forbidden') }}</template>
-              <template v-else-if="w.status === 'interactive'">{{ t('dashboard.exporting.reasons.interactive') }}</template>
               <template v-else>{{ t('dashboard.exporting.reasons.other') }}</template>
             </li>
           </ul>

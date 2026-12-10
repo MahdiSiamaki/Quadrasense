@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import { RULE_TITLES, useRiskDistribution } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -7,6 +8,7 @@ import RiskDistributionChart from '@/features/risk/RiskDistributionChart.vue'
 import { useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
+import { formatFull } from '@/lib/format'
 import type { RiskDistributionConfig } from './config'
 import RiskNotice from './RiskNotice.vue'
 import { useRiskSource } from './shared'
@@ -17,6 +19,7 @@ import { useKept } from '../overview/shared/useKept'
  * range shaded. The risk page's own chart. Names nobody.
  */
 const props = defineProps<WidgetViewProps<RiskDistributionConfig>>()
+const { t } = useI18n()
 type Snapshot = SnapshotData<'risk.distribution'>
 
 const { active, status, ready } = useRiskSource(props)
@@ -26,13 +29,20 @@ const { value: data, loading, updating } = useKept(distribution)
 
 const rule = computed(() => status.data.value?.rules.find((r) => r.rule === props.instance.config.rule) ?? null)
 const hasRaw = computed(() => data.value?.buckets.some((b) => b.raw !== null) ?? false)
+const floor = computed(() => {
+  const f = data.value?.floor ?? rule.value?.floor
+  return f === undefined ? '…' : formatFull(f)
+})
 </script>
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
     <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
-      {{ RULE_TITLES[instance.config.rule] ?? instance.config.rule }}: every stored entity by its count<template v-if="data">,
-      as of <DateText :value="data.asOf" /></template>; values under {{ data?.floor ?? rule?.floor ?? '…' }} are not stored.
+      <I18nT :keypath="data ? 'dashboard.cards.risk.distribution.captionAsOf' : 'dashboard.cards.risk.distribution.caption'" scope="global">
+        <template #title>{{ RULE_TITLES[instance.config.rule] ?? instance.config.rule }}</template>
+        <template #date><DateText v-if="data" :value="data.asOf" /></template>
+        <template #floor>{{ floor }}</template>
+      </I18nT>
     </p>
     <RiskNotice :status="status.data.value" />
     <AsyncBoundary
@@ -50,7 +60,7 @@ const hasRaw = computed(() => data.value?.buckets.some((b) => b.raw !== null) ??
       </div>
     </AsyncBoundary>
     <p v-if="data && instance.config.values !== 'clean' && !hasRaw" class="shrink-0 text-2xs text-[var(--c-text-muted)]">
-      This rule has no count before the screens, so only clean counts are drawn.
+      {{ t('dashboard.cards.risk.distribution.noRaw') }}
     </p>
   </div>
 </template>

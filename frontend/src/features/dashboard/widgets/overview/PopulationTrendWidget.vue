@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import { useDailyChanges } from '@/api/dashboard'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -25,6 +26,7 @@ import { useRefresh } from './shared/useRefresh'
  * apply (the frame says so on the card). The date range does.
  */
 const props = defineProps<WidgetViewProps<PopulationTrendConfig>>()
+const { t } = useI18n()
 type Snapshot = SnapshotData<'population.trend'>
 
 const active = useQueryActive(props)
@@ -53,7 +55,8 @@ const coverage = computed(() => {
   return r.length ? { from: r[0]!.date, to: r[r.length - 1]!.date, days: r.length } : null
 })
 
-const GRAIN_WORDS = { day: 'by day', week: 'by ISO week (Monday to Sunday)', month: 'by calendar month' } as const
+/** The messages for a grain: `missing.byDay`, `flagged.byWeek`. */
+const GRAIN_KEY = { day: 'Day', week: 'Week', month: 'Month' } as const
 
 /**
  * Days missing inside what is drawn: from the import calendar when the reader may see it, otherwise
@@ -74,13 +77,11 @@ const flaggedBuckets = computed(() => buckets.value.filter((b) => b.flaggedDays.
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
     <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
-      Active bindings - number + SIM + handset combinations, not subscribers. The line is the running
-      total anchored to the population measured at the latest refreshed delivery and walked back by each
-      day's net, so its last day matches the network-wide Active bindings figure.
-      <template v-if="coverage">
-        {{ formatFull(coverage.days) }} {{ coverage.days === 1 ? 'day' : 'days' }},
-        <DateText :value="coverage.from" :to="coverage.to" />, {{ GRAIN_WORDS[grain] }}.
-      </template>
+      {{ t('dashboard.cards.trend.caption') }}
+      <I18nT v-if="coverage" :keypath="`dashboard.cards.trend.coverage.${grain}`" :plural="coverage.days" scope="global">
+        <template #n>{{ formatFull(coverage.days) }}</template>
+        <template #dates><DateText :value="coverage.from" :to="coverage.to" /></template>
+      </I18nT>
     </p>
 
     <AsyncBoundary
@@ -89,7 +90,7 @@ const flaggedBuckets = computed(() => buckets.value.filter((b) => b.flaggedDays.
       :is-error="changes.isError.value"
       :error="changes.error.value"
       :is-empty="!loading && shown.length === 0"
-      :empty-message="(rows?.length ?? 0) === 0 ? 'No daily files loaded yet.' : 'No delivered day in this date range.'"
+      :empty-message="t((rows?.length ?? 0) === 0 ? 'dashboard.cards.days.noFiles' : 'dashboard.cards.days.noDay')"
       min-height="12rem"
       gap="none"
       @retry="changes.refetch()"
@@ -110,27 +111,33 @@ const flaggedBuckets = computed(() => buckets.value.filter((b) => b.flaggedDays.
       class="shrink-0 space-y-1.5 text-2xs text-[var(--c-text-muted)]"
     >
       <p v-if="missing !== null">
-        <template v-if="missing.length && grain === 'day'">
-          <strong>{{ formatFull(missing.length) }} {{ missing.length === 1 ? 'day is' : 'days are' }} missing</strong>
-          from the source and appear as gaps rather than interpolated points: <DayRuns :days="missing" />.
-        </template>
-        <template v-else-if="missing.length">
-          <strong>{{ formatFull(missing.length) }} {{ missing.length === 1 ? 'day is' : 'days are' }} missing</strong>
-          from the source: <DayRuns :days="missing" />. A {{ grain }} with no delivered day is a gap; any other
-          {{ grain }} shows its last delivered day.
-        </template>
-        <template v-else>Every expected day in this range was delivered and imported.</template>
+        <I18nT
+          v-if="missing.length"
+          :keypath="`dashboard.cards.days.missing.by${GRAIN_KEY[grain]}`"
+          :plural="missing.length"
+          scope="global"
+        >
+          <template #count>
+            <strong>{{ t('dashboard.cards.days.missing.count', { n: formatFull(missing.length) }, missing.length) }}</strong>
+          </template>
+          <template #days><DayRuns :days="missing" /></template>
+        </I18nT>
+        <template v-else>{{ t('dashboard.cards.days.missing.none') }}</template>
       </p>
       <p v-if="flaggedShown > 0 && grain === 'day'">
-        <strong>{{ formatFull(flaggedShown) }} shaded {{ flaggedShown === 1 ? 'day is one' : 'days are ones' }}</strong>
-        whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several
-        numbers. Their figures may be distorted; hover a day for what was found.
+        <I18nT keypath="dashboard.cards.days.flagged.byDay" scope="global">
+          <template #count>
+            <strong>{{ t('dashboard.cards.days.flagged.days', { n: formatFull(flaggedShown) }, flaggedShown) }}</strong>
+          </template>
+        </I18nT>
       </p>
       <p v-else-if="flaggedShown > 0">
-        <strong>{{ formatFull(flaggedBuckets) }} shaded {{ flaggedBuckets === 1 ? grain : `${grain}s` }}</strong>
-        contain {{ formatFull(flaggedShown) }} {{ flaggedShown === 1 ? 'day' : 'days' }} whose file looked unlike
-        the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be
-        distorted; hover a {{ grain }} for what was found.
+        <I18nT :keypath="`dashboard.cards.days.flagged.by${GRAIN_KEY[grain]}`" :plural="flaggedBuckets" scope="global">
+          <template #count>
+            <strong>{{ t(`dashboard.cards.days.flagged.${grain}s`, { n: formatFull(flaggedBuckets) }, flaggedBuckets) }}</strong>
+          </template>
+          <template #days>{{ t('dashboard.cards.days.flagged.dayCount', { n: formatFull(flaggedShown) }, flaggedShown) }}</template>
+        </I18nT>
       </p>
     </div>
   </div>

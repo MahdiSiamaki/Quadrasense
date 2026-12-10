@@ -61,6 +61,36 @@ describe('fitting a report for a copy that cannot scroll', () => {
 
     expect(document.querySelector<HTMLElement>('[data-report-body]')!.style.height).toBe('400px')
   })
+
+  /** A card whose table scrolls sideways in a box `clientWidth` wide, holding `scrollWidth` of table. */
+  function wideTable(scrollWidth: number, clientWidth: number) {
+    document.body.innerHTML =
+      '<div id="r"><div data-report-body><div class="box" style="overflow-x: auto"><table><tr>' +
+      '<td class="day" style="white-space: nowrap">۱۴ مهر ۱۴۰۵ (<bdi style="white-space: nowrap">2026-10-06</bdi>)</td>' +
+      '<td class="file">SQM_252.csv.gz</td>' +
+      '</tr></table></div></div></div>'
+    const box = document.querySelector<HTMLElement>('.box')!
+    Object.defineProperty(box, 'scrollWidth', { configurable: true, get: () => scrollWidth })
+    Object.defineProperty(box, 'clientWidth', { configurable: true, get: () => clientWidth })
+    measured(document.querySelector<HTMLElement>('[data-report-body]')!, { scrollHeight: 100, clientHeight: 100, height: 100 })
+    fitReport(document.getElementById('r')!)
+    return { day: document.querySelector<HTMLElement>('.day')!, gregorian: document.querySelector<HTMLElement>('bdi')! }
+  }
+
+  it('lets a table too wide for its card wrap its cells, and keeps whole what must stay whole', () => {
+    // A Persian export: each date carries its Gregorian one, and the recent imports' table was 160 px past its card.
+    const { day, gregorian } = wideTable(720, 560)
+
+    expect(day.style.whiteSpace).toBe('normal')
+    // At a line's end a Gregorian date would part at its hyphens, "2026-" and "10-06": it keeps its own rule.
+    expect(gregorian.style.whiteSpace).toBe('nowrap')
+  })
+
+  it('leaves the cells of a table that fits on one line each, as the page draws them', () => {
+    const { day } = wideTable(560, 560)
+
+    expect(day.style.whiteSpace).toBe('nowrap')
+  })
 })
 
 describe('cutting an image into pages', () => {

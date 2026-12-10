@@ -9,6 +9,12 @@ import type { KpiSummary } from '@/api/dashboard'
 import { formatPercent } from '@/lib/format'
 import type { OptionId } from '@/features/dashboard/types/widget'
 import { presetDescription } from '@/features/dashboard/registry/words'
+import { i18n } from '@/i18n'
+
+/** A KPI card's words, in the person's language. */
+function word(key: string, values: Record<string, string> = {}): string {
+  return i18n.global.t(`dashboard.cards.kpi.${key}`, values)
+}
 
 export const KPI_METRICS = [
   'activeBindings',
@@ -69,19 +75,21 @@ export function unregisteredTacBindings(kpi: KpiSummary): number {
 /** "7.6% of bindings", from exact counts; nothing when there are no bindings to be a share of. */
 export function shareOfBindings(count: number, kpi: KpiSummary, precision: number): string | undefined {
   if (!kpi.activeBindings) return undefined
-  return `${formatPercent((count / kpi.activeBindings) * 100, precision)} of bindings`
+  return word('shareOfBindings', { share: formatPercent((count / kpi.activeBindings) * 100, precision) })
 }
 
 /** "4.6% of active rows": for the rows with no handset, which are not a share of what is counted. */
 export function shareOfRows(count: number, kpi: KpiSummary, precision: number): string | undefined {
   const rows = activeRows(kpi)
   if (!rows) return undefined
-  return `${formatPercent((count / rows) * 100, precision)} of active rows`
+  return word('shareOfRows', { share: formatPercent((count / rows) * 100, precision) })
 }
 
 export const KPI_METRIC_SPECS: Record<KpiMetric, KpiMetricSpec> = {
   activeBindings: {
-    label: 'Active bindings',
+    get label() {
+      return word('labels.activeBindings')
+    },
     option: 'activeBindings',
     identifier: 'MSISDN + IMSI + IMEI',
     qualifier: undefined,
@@ -99,10 +107,14 @@ export const KPI_METRIC_SPECS: Record<KpiMetric, KpiMetricSpec> = {
     last 30 days. "still counted" is the honest short form.
   */
   distinctSubscribers: {
-    label: 'Subscribers',
+    get label() {
+      return word('labels.distinctSubscribers')
+    },
     option: 'subscribersEstimated',
     identifier: 'MSISDN',
-    qualifier: 'approx. · incl. dormant',
+    get qualifier() {
+      return word('dormant')
+    },
     get definition() {
       return presetDescription('metric.kpi', 'distinctSubscribers')
     },
@@ -111,10 +123,14 @@ export const KPI_METRIC_SPECS: Record<KpiMetric, KpiMetricSpec> = {
     value: (k) => k.distinctSubscribers,
   },
   distinctSims: {
-    label: 'SIM cards',
+    get label() {
+      return word('labels.distinctSims')
+    },
     option: 'simCardsEstimated',
     identifier: 'IMSI',
-    qualifier: 'approx. · incl. dormant',
+    get qualifier() {
+      return word('dormant')
+    },
     get definition() {
       return presetDescription('metric.kpi', 'distinctSims')
     },
@@ -137,10 +153,14 @@ export const KPI_METRIC_SPECS: Record<KpiMetric, KpiMetricSpec> = {
     misreading that prompted this.
   */
   distinctDevices: {
-    label: 'Handsets',
+    get label() {
+      return word('labels.distinctDevices')
+    },
     option: 'handsetsEstimated',
     identifier: 'IMEI',
-    qualifier: 'approx. · includes replaced',
+    get qualifier() {
+      return word('replaced')
+    },
     get definition() {
       return presetDescription('metric.kpi', 'distinctDevices')
     },
@@ -149,7 +169,9 @@ export const KPI_METRIC_SPECS: Record<KpiMetric, KpiMetricSpec> = {
     value: (k) => k.distinctDevices,
   },
   unknownDeviceBindings: {
-    label: 'Unknown device',
+    get label() {
+      return word('labels.unknownDeviceBindings')
+    },
     option: 'unknownDeviceBindings',
     identifier: 'IMEI = 000000',
     qualifier: (k, precision) => shareOfRows(k.unknownDeviceBindings, k, precision),
@@ -161,9 +183,13 @@ export const KPI_METRIC_SPECS: Record<KpiMetric, KpiMetricSpec> = {
     value: (k) => k.unknownDeviceBindings,
   },
   malformedImeiBindings: {
-    label: 'Malformed IMEI',
+    get label() {
+      return word('labels.malformedImeiBindings')
+    },
     option: 'malformedImeiBindings',
-    identifier: 'IMEI ≠ 14 digits',
+    get identifier() {
+      return word('malformedImei')
+    },
     qualifier: (k, precision) => shareOfRows(k.malformedImeiBindings, k, precision),
     get definition() {
       return presetDescription('metric.kpi', 'malformedImeiBindings')
@@ -173,7 +199,9 @@ export const KPI_METRIC_SPECS: Record<KpiMetric, KpiMetricSpec> = {
     value: (k) => k.malformedImeiBindings,
   },
   tacMatchedBindings: {
-    label: 'Enriched from GSMA',
+    get label() {
+      return word('labels.tacMatchedBindings')
+    },
     option: 'enrichedFromGsmaBindings',
     identifier: 'TAC',
     qualifier: (k, precision) => shareOfBindings(k.tacMatchedBindings, k, precision),
@@ -185,7 +213,9 @@ export const KPI_METRIC_SPECS: Record<KpiMetric, KpiMetricSpec> = {
     value: (k) => k.tacMatchedBindings,
   },
   unregisteredTacBindings: {
-    label: 'Unregistered TAC',
+    get label() {
+      return word('labels.unregisteredTacBindings')
+    },
     option: 'unregisteredTacBindings',
     identifier: 'TAC',
     qualifier: (k, precision) => shareOfBindings(unregisteredTacBindings(k), k, precision),
@@ -197,10 +227,14 @@ export const KPI_METRIC_SPECS: Record<KpiMetric, KpiMetricSpec> = {
     value: unregisteredTacBindings,
   },
   tacCoveragePercent: {
-    label: 'TAC coverage',
+    get label() {
+      return word('labels.tacCoveragePercent')
+    },
     option: 'tacCoverageOfBindings',
     identifier: 'TAC',
-    qualifier: 'of bindings',
+    get qualifier() {
+      return word('ofBindings')
+    },
     get definition() {
       return presetDescription('metric.kpi', 'tacCoveragePercent')
     },

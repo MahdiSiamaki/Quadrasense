@@ -80,8 +80,11 @@ export function formatPercent(value: number, digits = 1): string {
 
 /** "12.3%", rounded and nothing more: for progress, a change, a figure whose zero is a zero. */
 export function formatPercentPlain(value: number, digits = 1): string {
-  if (!persian()) return `${value.toFixed(digits)}%`
-  return `${numbers({ minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)}٪`
+  // Rounded once, the same way in both languages. Intl rounds the shortest decimal and toFixed the binary value, so
+  // 88.55 was 88.5% in English and ۸۸٫۶٪ in Persian - one share in ten, the API's having two decimals.
+  const rounded = value.toFixed(digits)
+  if (!persian()) return `${rounded}%`
+  return `${numbers({ minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(rounded))}٪`
 }
 
 /** "+12.34%", "-9.30%", "0.00%": `formatSignedDecimal` as a percentage. */
@@ -99,6 +102,19 @@ export function formatSignedDecimal(value: number, digits: number): string {
     maximumFractionDigits: digits,
     signDisplay: 'exceptZero',
   }).format(value)
+}
+
+/**
+ * A decimal that is not a change: "12.3", "-4.5", "1,234.5". `formatSignedDecimal` without its plus sign - and, in
+ * Persian, without the direction mark Intl puts before the sign - so it rounds the same way and never reads "-0.0".
+ */
+export function formatDecimal(value: number, digits: number): string {
+  const parts = numbers({ minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: 'exceptZero' }).formatToParts(value)
+  const plus = parts.findIndex((p) => p.type === 'plusSign')
+  return parts
+    .slice(plus + 1)
+    .map((p) => p.value)
+    .join('')
 }
 
 /** Signed, for net-change figures where direction carries the meaning. */

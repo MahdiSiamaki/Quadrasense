@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRiskDaily, type RiskChangeDay } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import RiskDailyChart from '@/features/risk/RiskDailyChart.vue'
@@ -19,6 +20,7 @@ import { useKept } from '../overview/shared/useKept'
  * SIM-change rule, in the dashboard's date range. Names nobody.
  */
 const props = defineProps<WidgetViewProps<SimChangeEvidenceConfig>>()
+const { t } = useI18n()
 type Snapshot = SnapshotData<'risk.simChangeEvidence'>
 
 const { active, status, ready } = useRiskSource(props)
@@ -36,8 +38,9 @@ const whole = computed(() => window.value.from === null && window.value.to === n
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
     <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
-      Numbers whose SIM changed, by day: counted, and set aside because the feed listed one of their SIMs under several
-      numbers.<template v-if="instance.config.showFlagged"> Shaded days were flagged by the feed-quality monitor.</template>
+      {{ t('dashboard.cards.risk.simChangeEvidence.caption') }}<template v-if="instance.config.showFlagged">{{
+        ' ' + t('dashboard.cards.risk.simChangeEvidence.shaded')
+      }}</template>
     </p>
     <RiskNotice :status="status.data.value" />
     <AsyncBoundary
@@ -47,7 +50,7 @@ const whole = computed(() => window.value.from === null && window.value.to === n
       :is-error="status.isError.value || daily.isError.value"
       :error="status.error.value ?? daily.error.value"
       :is-empty="!loading && shown.length === 0"
-      :empty-message="days.length === 0 ? 'No SIM changes recorded yet.' : 'No day in this date range.'"
+      :empty-message="t(days.length === 0 ? 'dashboard.cards.risk.simChangeEvidence.noChanges' : 'dashboard.cards.risk.simChangeEvidence.noDay')"
       min-height="10rem"
       gap="none"
       @retry="status.isError.value ? status.refetch() : daily.refetch()"

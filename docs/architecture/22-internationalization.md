@@ -70,7 +70,7 @@ data people entered.
 | 1 | Foundations: the library, the language setting, `lang`/`dir`, Vazirmatn in every stack, the switch in Appearance (marked *preview* until coverage is real), message-file checks, the guard against physical direction classes | **Done** 2026-12-02 (ADR-033) |
 | 2 | The shell and navigation (after the sidebar decision), the sign-in pages | The shell **done** 2026-12-02 (the sidebar, the bar above the page, the account menu with theme and language - ADR-034); the sign-in pages **done** 2026-12-03 (ADR-033, Decision 9) |
 | 3 | Shared components and formats (after the calendar and digits decisions) | The formats **done** 2026-12-02 (`lib/format.ts`); **dates and identifiers done** 2026-12-02, on every page, chart and export (ADR-033, Decision 6). The shared components' own words and sides **done** 2026-12-03 (ADR-033, Decision 7). The date field **done** 2026-12-03: a Jalali date, typed or picked (ADR-033, Decision 8) |
-| 4 | Pages, one area at a time: Dashboard and its widgets, Explorer, Devices, Risk, Planning, Imports, Data quality, Settings, Help, Profile | The dashboard's frame **done** 2026-12-05: the page, its dialogs, the lens bar, the switcher, a card's frame, menu and grid, and the report an export draws (ADR-033, Decision 10). The catalogue and a widget's settings **done** 2026-12-09: every description, unit, time scope and caveat, and every label, help and option (Decision 12). Next, what each widget draws. The other pages not started |
+| 4 | Pages, one area at a time: Dashboard and its widgets, Explorer, Devices, Risk, Planning, Imports, Data quality, Settings, Help, Profile | The dashboard's frame **done** 2026-12-05: the page, its dialogs, the lens bar, the switcher, a card's frame, menu and grid, and the report an export draws (ADR-033, Decision 10). The catalogue and a widget's settings **done** 2026-12-09: every description, unit, time scope and caveat, and every label, help and option (Decision 12). What each widget draws **done** 2026-12-10, in four parts: the overview and devices, change and quality, risk, and operations and tools (Decision 13). The other pages not started |
 | 5 | Text the API produces for people: messages shown on pages, e-mail and SMS, exports | Not started |
 | 6 | Both languages checked end to end: layout, overflow, keyboard, contrast, charts, both themes, phone to desktop | Not started |
 
@@ -92,9 +92,10 @@ Updated with each step.
 | Settings: its menu and groups | Yes | Yes |
 | Appearance, with its preview | Yes | Yes |
 | Shared components (`src/design-system/`): the four states, paging, dialogs, text fields, switches, choices, progress, an import's timeline and statuses, figures, ranked tables, the shared charts | Yes | Yes |
-| The dashboard's frame: the page, its dialogs, sharing, the lens bar, the switcher, a card's frame and menu, the grid, the report an export draws | Yes; the names the product gives - templates, standard cards, widget types, groups - in either language, stored in English. What a card draws is English until the next step | Yes; the grid runs from the right and resizes by the bottom-left corner |
-| The catalogue (Add widget) and a widget's settings (Configure): descriptions, units, time scopes, caveats, labels, help, options | Yes, searched in either language. The risk rules' titles are the Risk area's and the Explorer question's condition editor is Explorer's: both wait for their areas | Yes |
-| Everything else | No: English, inside a right-to-left page | 64 files hold 305 physical sides (the guard's baseline) |
+| The dashboard's frame: the page, its dialogs, sharing, the lens bar, the switcher, a card's frame and menu, the grid, the report an export draws | Yes; the names the product gives - templates, standard cards, widget types, groups - in either language, stored in English. What a card draws: below | Yes; the grid runs from the right and resizes by the bottom-left corner |
+| The catalogue (Add widget) and a widget's settings (Configure): descriptions, units, time scopes, caveats, labels, help, options | Yes, searched in either language. The Explorer question's condition editor is Explorer's, and waits for that area; the risk rules' titles are in the messages since the risk cards | Yes |
+| What a card draws, in an export and on the page: every card - the overview's, the devices', change, quality, risk, operations and tools | Yes; a vendor, a model, a brand, a GSMA device type, a source and a file as stored. A sentence the API sends with no code to name it by - a risk list's reasons, a run refused, an Explorer error, why an export leaves a card out when only the API knows (a missing permission, a source not ready) - is English, isolated, until step 5 | Yes; ranked bars turn round, a chart of time keeps left to right, a legend sits where a line is read from; a table too wide for its card wraps in an export, where it cannot scroll |
+| Everything else | No: English, inside a right-to-left page. The Risk page names rules, levels and checks from the risk cards' messages, so those are in Persian there already | 50 files hold 232 physical sides (the guard's baseline) |
 
 ![The Appearance page in Persian, right to left](../assets/persian-preview-appearance.png)
 
@@ -190,6 +191,35 @@ Updated with each step.
   names already (an import's status) is named by a function instead.
 - **A translated sentence is not isolated.** An isolate takes its direction from its first letter, and a Persian
   sentence may open with "TAC"; `<bdi>` is for a name or a code, never for the page's own words.
+- **PI's own words are translated, what is stored is shown as stored** (ADR-033, Decision 13). A device class is PI's
+  (`DeviceClassOf`); a GSMA device type, a vendor, a model and a brand are GSMA's or the feed's. A capability is named as
+  a widget's settings name it (`widgetWords.option`).
+- **A word kept in a constant object is a getter** over the messages (`get label() { return word(...) }`), so whatever
+  reads it while drawing follows the language: a KPI's label, a feed check's name, and a risk level, rule, unit and
+  check (`api/risk.ts`). A word read once, when a component starts, stays in the language the page had then.
+- **The API's words are named by their code** (Decision 13): a quality category, a risk rule's unit, a risk list's
+  column, the Explorer's verdict on a plan and what a device type is of are looked up by the code the API sends with
+  them, and shown as the API wrote them where the code is new to the page. A sentence the API sends with no code - a
+  risk list's reason, a run refused, an Explorer error - is shown as sent, in `<bdi>`, until step 5. So is why an
+  export leaves a card out, unless its status says it all: a card that runs only on request, and one with no data of
+  its own, are named by their status (`NAMED_BY_STATUS`); a missing permission or a source not ready only the API can
+  name.
+- **A figure in a sentence is a slot**, and the sentence one message with plural forms (`<I18nT :plural>`), never words
+  joined around a figure in a template. English chose a verb by the figure in some sentences and not in others.
+- **Vue drops a line break between two components**: a sentence in `<I18nT>` and a link after it need `{{ ' ' }}`
+  between them, or they run together. So does text that a gap separates on screen: the gap is not in the text that is
+  copied or read aloud - "Galaxy A26· 35672854".
+- **A chart with its axis title above the plot** gives the title a row of its own in Persian (`grid.top` 52), since
+  the legend moves to the left, where the title is. An arrow is part of its message and points the way the language
+  reads: "Open the lists →", "باز کردن فهرست‌ها ←".
+- **`translated.spec.ts` reads a `t(…)` call's first argument as a key** - a message's key, a key built from pieces
+  whose start begins one, or a code compared to choose one (`t(open ? 'a.b' : 'c.d')`). Anything else there is a word:
+  vue-i18n prints a key it lacks as it stands, so `t('Close')` writes English on a Persian page.
+- **`cardWords.spec.ts` draws every card** from `cardFixtures.ts` - in an export and on the page, under every count,
+  with unknown devices shown and hidden, and every choice of its settings; a card that runs on request is run, and the
+  quick lookup is typed into - and fails on English left on a Persian page: a word, a chart's name, a tooltip. The
+  fixtures word the API's categories as the API does, so a category named by its English shows. A new widget type adds
+  its figures to the fixtures.
 - **A fixed date in a sentence** is written in Jalali with the Gregorian beside it, both in Persian digits - "۵ مرداد
   ۱۴۰۵ (۲۷ ژوئیهٔ ۲۰۲۶)" - since a sentence has no hover; take both from `Intl` (`fa-IR-u-ca-persian`), never by hand.
 - **Check it in a browser in both directions** before calling it done (`21-design-governance.md`, Quality bar).

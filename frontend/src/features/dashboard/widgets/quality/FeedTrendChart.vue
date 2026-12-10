@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as echarts from 'echarts/core'
 import { LineChart } from 'echarts/charts'
 import { DataZoomComponent, GridComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, TooltipComponent } from 'echarts/components'
@@ -8,6 +9,7 @@ import { CHECK_LABELS, flaggedDays, type FeedQualityCheck, type FeedQualityDay, 
 import { fillCalendar, isMissing } from '@/lib/calendar'
 import { edgeDateLabels } from '@/lib/chart-axis'
 import { chartColor } from '@/lib/chart-colors'
+import { legendPlace } from '@/lib/chart-legend'
 import { tooltipBounds } from '@/lib/chart-tooltip'
 import { leaveWheelToPage } from '@/lib/chart-zoom'
 import { feedQualityMarkArea } from '@/lib/feed-quality-bands'
@@ -36,6 +38,7 @@ const props = withDefaults(
   { height: '18rem', zoomStart: 0 },
 )
 
+const { t } = useI18n()
 const container = ref<HTMLElement | null>(null)
 const chart = shallowRef<echarts.ECharts | null>(null)
 const revision = useChartRevision()
@@ -75,12 +78,16 @@ function render() {
     }
   })
 
+  const legend = legendPlace(series)
+
   setThemedOption(
     chart.value,
     {
       animation: false,
-      legend: { top: 0, right: 0, textStyle: { color: chartColor('--c-text-secondary'), fontSize: 11 }, itemWidth: 10, itemHeight: 10 },
-      grid: { left: 8, right: 8, top: 30, bottom: 24 },
+      legend: { ...legend, textStyle: { color: chartColor('--c-text-secondary'), fontSize: 11 }, itemWidth: 10, itemHeight: 10 },
+      // The axis title is drawn above the plot at its left. In English the legend is in the other corner; in Persian it
+      // is at the left too, so the title gets a row of its own, as in ChangeTimeSeries.
+      grid: { left: 8, right: 8, top: 'left' in legend ? 52 : 30, bottom: 24 },
       tooltip: {
         ...tooltipBounds,
         trigger: 'axis',
@@ -90,13 +97,15 @@ function render() {
         formatter: (params: Array<{ dataIndex: number }>) => {
           const row = days[params[0]?.dataIndex ?? 0]
           if (!row) return ''
-          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>not delivered - no data`
+          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>${t('charts.notDelivered')}`
           const lines = props.checks.map((c) => {
             const finding = row.findings.find((f) => f.check === c)
-            const value = rate ? (finding ? formatPercent(finding.rate * 100, 2) : '—') : `${formatFull(checkCount(row, c))} rows`
-            return `${CHECK_LABELS[c]} &nbsp; ${value}${finding?.flagged ? ' <em>flagged</em>' : ''}`
+            const count = checkCount(row, c)
+            const value = rate ? (finding ? formatPercent(finding.rate * 100, 2) : '—') : t('charts.feedTrend.rows', { n: formatFull(count) }, count)
+            return `${CHECK_LABELS[c]} &nbsp; ${value}${finding?.flagged ? ` <em>${t('charts.feedTrend.flagged')}</em>` : ''}`
           })
-          return [`<strong>${plainDay(row.date)}</strong>`, `${formatFull(row.rows)} rows in the file`, ...lines].join('<br/>')
+          const file = t('charts.feedTrend.fileRows', { n: formatFull(row.rows) }, row.rows)
+          return [`<strong>${plainDay(row.date)}</strong>`, file, ...lines].join('<br/>')
         },
       },
       xAxis: {
@@ -107,7 +116,7 @@ function render() {
       },
       yAxis: {
         type: 'value',
-        name: rate ? 'rate' : 'rows',
+        name: t(rate ? 'charts.feedTrend.axisRate' : 'charts.feedTrend.axisRows'),
         nameTextStyle: { color: muted, fontSize: 10, align: 'left' },
         axisLabel: { color: muted, fontSize: 10, formatter: (v: number) => (rate ? formatPercent(v * 100, v < 0.01 ? 2 : 0) : formatCompact(v)) },
         splitLine: { lineStyle: { color: border, type: 'dashed' } },
@@ -141,5 +150,11 @@ watch(revision, () => requestAnimationFrame(render))
 </script>
 
 <template>
-  <div ref="container" :style="{ height }" class="w-full" role="img" :aria-label="`Feed-quality ${measure === 'rate' ? 'rates' : 'row counts'} per day`" />
+  <div
+    ref="container"
+    :style="{ height }"
+    class="w-full"
+    role="img"
+    :aria-label="t(measure === 'rate' ? 'charts.feedTrend.labelRate' : 'charts.feedTrend.labelCount')"
+  />
 </template>
