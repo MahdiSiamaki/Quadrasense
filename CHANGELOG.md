@@ -1,0 +1,332 @@
+# Changelog
+
+Every notable change to Quadrasense, newest first, each with the pull request that made it. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with one kind of change added to its six:
+**Documentation**, for the record of what was decided and measured rather than the system itself.
+
+Quadrasense has no version numbers. `main` is deployed to the department's VM each time a finished feature
+reaches the department's GitLab ([Deploying](README.md#deploying)), so the changelog is kept by month. A
+pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
+
+## 2026-12
+
+### Added
+
+- A licence (all rights reserved), this changelog and a guide to contributing ([#114])
+- Persian: what every dashboard card draws ([#113])
+- Persian: the dashboard's catalogue and every widget's settings ([#112])
+- Sign-in: offer the other language, by its own name ([#111])
+- Persian: the dashboard's frame, right to left ([#109])
+- Persian: the sign-in pages, and every tab named in the page's language ([#108])
+- Persian: the shared components, and a Jalali date field ([#107])
+- Persian: Jalali dates with the Gregorian on hover, and identifiers that read left to right ([#106])
+- The groundwork for Persian with right to left: vue-i18n, the language as an appearance setting, the shell,
+  Settings and Appearance in Persian, and Vazirmatn for every Persian word ([#104])
+
+### Changed
+
+- The approved sidebar in place of the top bar, theme and language in the account menu, and Persian dates and
+  digits ([#105])
+
+### Fixed
+
+- Dashboard: a card that grew to its content keeps its place when Edit starts ([#110])
+
+### Documentation
+
+- The owner's UI/UX brief as standing rules: the design direction, Persian, and what needs approval first
+  ([#104])
+
+## 2026-11
+
+### Added
+
+- SMS through MCI's Bulk Sender, and its four documents summarised ([#102])
+- Help in the main menu: guides, and the integration API's reference ([#94])
+- Settings: API clients - register a system, change it, issue a secret shown once ([#92])
+- Imports: a CSV packed as GZ, ZIP or RAR, a date for every file, and two faults the TAC catalogue found
+  ([#91])
+- Integration API: IMEI forms, handset facts, the guide's contract; an empty timeline; the TAC diff from the
+  mart ([#90])
+- Integration API: how the estate's systems reach PI, ADR-024 ([#87])
+- Recovery: send codes through an SMSC over SMPP ([#86])
+- Appearance settings for each person, on every page and chart ([#83])
+- Sign-in redesign, account recovery and two-step sign-in ([#82])
+- Worker: a run gives way to people ([#80])
+- Worker: run what does not conflict in lanes, sized by what the engine reports ([#78])
+- Planning: narrowed lists of any class, the band view written at publication, the lifecycle CSV ([#66])
+
+### Changed
+
+- CI: the image scan off until Trivy is in Nexus ([#100])
+- CI: a scanner Nexus cannot serve is "not scanned", not a stopped release ([#99])
+- Images: publish the backend for Linux x64 only ([#96])
+- Explorer: a number or a SIM leaves out rows with no handset ([#74])
+- Rows no handset could carry leave the counts, and Planning and Explorer follow ([#72])
+- Refresh: read current state once, merge every mart from it ([#71])
+- Rows with no handset out of the counts (ADR-020), the page keeps the wheel, and the name Quadrasense ([#70])
+- Planning numbers page: read the page, then name its models ([#64])
+
+### Fixed
+
+- Tests: the real-data tests pass in a full run ([#101])
+- File-name dates: a busy machine no longer reads as a hostile name ([#97])
+- Tables that scroll sideways keep their hidden labels inside the box ([#93])
+- Dashboard exports: PNG, print and CSV checked end to end, and fixed ([#89])
+- Integration tests: pass where there is no database, and on Linux ([#88])
+- Image: copy the appearance contract the backend embeds ([#85])
+- API: start with the file store away ([#79])
+- Dashboard: a filter on the per-model mart stops asking for an IMEI ([#76])
+- Risk and Planning: build a doubled chunk again, do not lose the run ([#73])
+- Import: wait for a store that has left, recover a file with no job; planning read over its cap ([#69])
+
+### Security
+
+- Security parity with Ganjineh, red lines first, ADR-027 to ADR-031 ([#98])
+- The Persian captcha, to MCI's red line, ADR-026 ([#95])
+
+### Documentation
+
+- Delivery reports from the Bulk Sender wait for the first real code ([#103])
+- MCI's documents come first; the Persian captcha is decided ([#84])
+- What the lanes left for later ([#81])
+- What two runs side by side measured, and what the next Planning run moved ([#77])
+- README: a front door rather than a manual ([#75])
+- October on the laptop: the defect that ended, the second E: failure, the real D: margin ([#68])
+- Planning definition 3 as measured on the department VM ([#67])
+- The estate around Quadrasense, and PI's place in it ([#65])
+
+## 2026-10
+
+### Added
+
+- Network planning: handset lifecycle (N4), with two fixes found on the department VM ([#62])
+- Network planning: 2G/3G sunset, bands and 5G, eSIM, IoT fleet and satellite views, with controlled campaign
+  lists ([#61])
+- Uploads resume after a broken connection: tus, ADR-018 ([#58])
+- Imports: the dashboard rebuild counts its statements on the import page ([#57])
+- Imports: stages, step progress and time left for a running import ([#55])
+- Imports: uploads show speed and time left, can be cancelled, outlive the page ([#53])
+- The ICCID derived from the IMSI: search, display, exports ([#49])
+- The initial dump in the Import Center; the VM's dashboard refresh fits; the statement memory cap is a setting
+  ([#46])
+- Department CI/CD: kaniko builds on the instance runner, deploys by a group shell runner ([#43])
+- Worker: `--load-dump`, the initial dump's way in on a new system ([#41])
+- Stage 1: the empty system running on the department VM ([#40])
+- Deployment: containers that run as OpenShift runs them, ADR-007; the department VM and MCI OpenShift plans
+  ([#39])
+- Data quality: every category with real examples from the newest files ([#37])
+- The dashboard builder, ADR-016: dashboards of one's own from a catalogue of widgets, arranged in Edit,
+  shared by grant, exported as an image, a printout or CSV, with four templates ([#33])
+- Phase 5: new models, network age, data-quality signals, ADR-015; TAC review figures fixed ([#27])
+- Phase 4 follow-up: M5, M6, M10-M12 measured; risk lists filter by device type ([#26])
+- Phase 4: risk signals, ADR-014 - measured, judged when read, nothing judged before calibration ([#25])
+- The Explorer, ADR-012: a query builder with templates and saved queries, run within a budget of rows and
+  time; and each day's file measured against the ordinary days, its defects shaded on the daily charts ([#23],
+  which brought #18 to #21 into `main`)
+- Dependabot's configuration ([`a717b6d`])
+
+### Changed
+
+- CI: .NET base images from Nexus, and a retry on builds ([#51])
+- Department pipeline: safe unattended deploys ([#50])
+- Filter-population marts look the value up by TAC instead of joining the states ([#47])
+- Deployment under /opt/quadrasense; update.sh runs the script it pulled ([#45])
+- Builds take their base images and package sources from the department's Nexus, and the server pulls and
+  builds ([#42])
+- Explorer: Simple and Advanced modes replace the three lookup pages, and a search by IMEI finds its dual-SIM
+  pair ([#35])
+- Filtered dashboard views read population marts, ADR-017; a refresh sends each query once; abandoned
+  ClickHouse reads are killed ([#34])
+- Design audit, Phase 3: motion - press, entrances, one-frame theme switch, fades-only reduced motion ([#31])
+- Design audit, Phase 2: readable status text, one segmented control, keyboard and focus ([#30])
+- After the backfill: the source files on E:, a tool that compacts Docker's data disk, ADR-013 measured ([#24])
+
+### Fixed
+
+- Planning lifecycle: a run built before it says so, not zero changes ([#63])
+- A resumed upload's speed counts only what it sends ([#60])
+- A cancelled resumable upload no longer leaves its owner record ([#59])
+- Imports: Cancel works until loading ends, and is refused after ([#54])
+- Deploy runner: remove the runner user's .bash_logout ([#52])
+- update.sh writes the deployed tag through a linked .env, not over it; the runner's install reuses a
+  downloaded binary ([#44])
+- The UI review of 2026-10-20: the TAC card shows its snapshot's date, risk lists' headings fit one line, bar
+  charts no longer draw over the note below them, Add widget's descriptions clamp to two lines ([#36])
+- Design audit, Phase 1: wrong figures, a frozen sweep, the border cascade, and smaller defects ([#29])
+- Layout fixes across the product, a curated device-image import for review, measures runs publishing again
+  ([#28])
+- Early August imports: a busy number no longer fails a day, one day per source at a time ([#17])
+
+### Documentation
+
+- The pipeline's first deploys, the laptop's re-imported days, and a stale CI note ([#56])
+- The VM's fifth session; four days the first machine is missing ([#48])
+- Copied and shifted IMEIs: what the risk rules can and cannot see ([#34])
+- Research: new features and improvements, with international references ([#38])
+- Why handset changes rose from 15 September ([#32])
+
+## 2026-09
+
+### Added
+
+- Days not delivered: the real runs listed, and the gaps shown in the daily charts ([#11])
+- A Settings section, and a sun and moon theme icon ([#13])
+- The API can be started from the preview launcher ([#3])
+
+### Changed
+
+- The dashboard snapshot is rebuilt once per run of files, not once per file ([#16])
+- Every calendar day is expected, so a gap after June is reported ([#12])
+
+### Fixed
+
+- A late or corrected day is folded in MSISDN ranges, because in one statement it failed ([#15])
+- Partially completed means rows were rejected, not that some were warned ([#14])
+- An API started by a test runs no import worker ([#10])
+- Audit fixes: API input, ingestion, analytics, frontend, tools ([#9])
+- Audit fixes: image review race, import queue integrity, dashboard crashes, frontend recovery ([#8])
+- The daily-change legend's overlap, and the TAC column's alignment ([#5])
+- Signing in shows the navigation without a reload ([#4])
+
+### Security
+
+- Audit fixes: lockout overflow, subscriber exposure, whole-or-nothing daily loads ([#7])
+- Audit fixes: late days, privilege escalation, dead session cookie ([#6])
+
+### Documentation
+
+- A cloud session commits and pushes every change ([#1])
+
+### Before pull requests
+
+The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. What they built:
+
+- **Discovery**: the data profiled, the dated daily files that resolved the project's largest unknown, the first
+  architecture decisions and the domain's foundation.
+- **The analytics store** on ClickHouse (ADR-003) and the dashboard API, verified against 126 million real rows;
+  a mart layer, filters in the URL, and a count unit - bindings, subscribers or handsets - on every widget.
+- **The interface**: a Vue 3 design system (ADR-005), the dashboard, and a subscriber lookup that accepts a
+  number written any of the ways people write one.
+- **The import platform**: the dated daily files ingested, a migrator and a worker, the Import Center, TAC
+  catalogue versions and their review, incremental folding into daily partitions, a gigabyte uploaded without
+  being written twice, and a delivery served only once its marts are complete.
+- **ClickHouse's memory**, bounded and then explained: the gap was merges.
+- **Identity and access** (ADR-006): permissions as data, an append-only audit, Argon2id with measured
+  parameters, every endpoint under a permission and proven against the running service; sign-in, profile and
+  administration; masking as a permission.
+- **Search by IMSI** (ADR-008) and by IMEI; the devices catalogue and a page per model (ADR-009); the
+  relationship explorer - number, SIM and handset, in any direction - with dual-SIM pairing that knows
+  Xiaomi's scheme and Samsung's.
+- **Device images**, proposed and reviewed, never applied automatically (ADR-010, ADR-011).
+- **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
+
+[`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#114]: https://github.com/MahdiSiamaki/Quadrasense/pull/114
+[#113]: https://github.com/MahdiSiamaki/Quadrasense/pull/113
+[#112]: https://github.com/MahdiSiamaki/Quadrasense/pull/112
+[#111]: https://github.com/MahdiSiamaki/Quadrasense/pull/111
+[#110]: https://github.com/MahdiSiamaki/Quadrasense/pull/110
+[#109]: https://github.com/MahdiSiamaki/Quadrasense/pull/109
+[#108]: https://github.com/MahdiSiamaki/Quadrasense/pull/108
+[#107]: https://github.com/MahdiSiamaki/Quadrasense/pull/107
+[#106]: https://github.com/MahdiSiamaki/Quadrasense/pull/106
+[#105]: https://github.com/MahdiSiamaki/Quadrasense/pull/105
+[#104]: https://github.com/MahdiSiamaki/Quadrasense/pull/104
+[#103]: https://github.com/MahdiSiamaki/Quadrasense/pull/103
+[#102]: https://github.com/MahdiSiamaki/Quadrasense/pull/102
+[#101]: https://github.com/MahdiSiamaki/Quadrasense/pull/101
+[#100]: https://github.com/MahdiSiamaki/Quadrasense/pull/100
+[#99]: https://github.com/MahdiSiamaki/Quadrasense/pull/99
+[#98]: https://github.com/MahdiSiamaki/Quadrasense/pull/98
+[#97]: https://github.com/MahdiSiamaki/Quadrasense/pull/97
+[#96]: https://github.com/MahdiSiamaki/Quadrasense/pull/96
+[#95]: https://github.com/MahdiSiamaki/Quadrasense/pull/95
+[#94]: https://github.com/MahdiSiamaki/Quadrasense/pull/94
+[#93]: https://github.com/MahdiSiamaki/Quadrasense/pull/93
+[#92]: https://github.com/MahdiSiamaki/Quadrasense/pull/92
+[#91]: https://github.com/MahdiSiamaki/Quadrasense/pull/91
+[#90]: https://github.com/MahdiSiamaki/Quadrasense/pull/90
+[#89]: https://github.com/MahdiSiamaki/Quadrasense/pull/89
+[#88]: https://github.com/MahdiSiamaki/Quadrasense/pull/88
+[#87]: https://github.com/MahdiSiamaki/Quadrasense/pull/87
+[#86]: https://github.com/MahdiSiamaki/Quadrasense/pull/86
+[#85]: https://github.com/MahdiSiamaki/Quadrasense/pull/85
+[#84]: https://github.com/MahdiSiamaki/Quadrasense/pull/84
+[#83]: https://github.com/MahdiSiamaki/Quadrasense/pull/83
+[#82]: https://github.com/MahdiSiamaki/Quadrasense/pull/82
+[#81]: https://github.com/MahdiSiamaki/Quadrasense/pull/81
+[#80]: https://github.com/MahdiSiamaki/Quadrasense/pull/80
+[#79]: https://github.com/MahdiSiamaki/Quadrasense/pull/79
+[#78]: https://github.com/MahdiSiamaki/Quadrasense/pull/78
+[#77]: https://github.com/MahdiSiamaki/Quadrasense/pull/77
+[#76]: https://github.com/MahdiSiamaki/Quadrasense/pull/76
+[#75]: https://github.com/MahdiSiamaki/Quadrasense/pull/75
+[#74]: https://github.com/MahdiSiamaki/Quadrasense/pull/74
+[#73]: https://github.com/MahdiSiamaki/Quadrasense/pull/73
+[#72]: https://github.com/MahdiSiamaki/Quadrasense/pull/72
+[#71]: https://github.com/MahdiSiamaki/Quadrasense/pull/71
+[#70]: https://github.com/MahdiSiamaki/Quadrasense/pull/70
+[#69]: https://github.com/MahdiSiamaki/Quadrasense/pull/69
+[#68]: https://github.com/MahdiSiamaki/Quadrasense/pull/68
+[#67]: https://github.com/MahdiSiamaki/Quadrasense/pull/67
+[#66]: https://github.com/MahdiSiamaki/Quadrasense/pull/66
+[#65]: https://github.com/MahdiSiamaki/Quadrasense/pull/65
+[#64]: https://github.com/MahdiSiamaki/Quadrasense/pull/64
+[#63]: https://github.com/MahdiSiamaki/Quadrasense/pull/63
+[#62]: https://github.com/MahdiSiamaki/Quadrasense/pull/62
+[#61]: https://github.com/MahdiSiamaki/Quadrasense/pull/61
+[#60]: https://github.com/MahdiSiamaki/Quadrasense/pull/60
+[#59]: https://github.com/MahdiSiamaki/Quadrasense/pull/59
+[#58]: https://github.com/MahdiSiamaki/Quadrasense/pull/58
+[#57]: https://github.com/MahdiSiamaki/Quadrasense/pull/57
+[#56]: https://github.com/MahdiSiamaki/Quadrasense/pull/56
+[#55]: https://github.com/MahdiSiamaki/Quadrasense/pull/55
+[#54]: https://github.com/MahdiSiamaki/Quadrasense/pull/54
+[#53]: https://github.com/MahdiSiamaki/Quadrasense/pull/53
+[#52]: https://github.com/MahdiSiamaki/Quadrasense/pull/52
+[#51]: https://github.com/MahdiSiamaki/Quadrasense/pull/51
+[#50]: https://github.com/MahdiSiamaki/Quadrasense/pull/50
+[#49]: https://github.com/MahdiSiamaki/Quadrasense/pull/49
+[#48]: https://github.com/MahdiSiamaki/Quadrasense/pull/48
+[#47]: https://github.com/MahdiSiamaki/Quadrasense/pull/47
+[#46]: https://github.com/MahdiSiamaki/Quadrasense/pull/46
+[#45]: https://github.com/MahdiSiamaki/Quadrasense/pull/45
+[#44]: https://github.com/MahdiSiamaki/Quadrasense/pull/44
+[#43]: https://github.com/MahdiSiamaki/Quadrasense/pull/43
+[#42]: https://github.com/MahdiSiamaki/Quadrasense/pull/42
+[#41]: https://github.com/MahdiSiamaki/Quadrasense/pull/41
+[#40]: https://github.com/MahdiSiamaki/Quadrasense/pull/40
+[#39]: https://github.com/MahdiSiamaki/Quadrasense/pull/39
+[#38]: https://github.com/MahdiSiamaki/Quadrasense/pull/38
+[#37]: https://github.com/MahdiSiamaki/Quadrasense/pull/37
+[#36]: https://github.com/MahdiSiamaki/Quadrasense/pull/36
+[#35]: https://github.com/MahdiSiamaki/Quadrasense/pull/35
+[#34]: https://github.com/MahdiSiamaki/Quadrasense/pull/34
+[#33]: https://github.com/MahdiSiamaki/Quadrasense/pull/33
+[#32]: https://github.com/MahdiSiamaki/Quadrasense/pull/32
+[#31]: https://github.com/MahdiSiamaki/Quadrasense/pull/31
+[#30]: https://github.com/MahdiSiamaki/Quadrasense/pull/30
+[#29]: https://github.com/MahdiSiamaki/Quadrasense/pull/29
+[#28]: https://github.com/MahdiSiamaki/Quadrasense/pull/28
+[#27]: https://github.com/MahdiSiamaki/Quadrasense/pull/27
+[#26]: https://github.com/MahdiSiamaki/Quadrasense/pull/26
+[#25]: https://github.com/MahdiSiamaki/Quadrasense/pull/25
+[#24]: https://github.com/MahdiSiamaki/Quadrasense/pull/24
+[#23]: https://github.com/MahdiSiamaki/Quadrasense/pull/23
+[#17]: https://github.com/MahdiSiamaki/Quadrasense/pull/17
+[#16]: https://github.com/MahdiSiamaki/Quadrasense/pull/16
+[#15]: https://github.com/MahdiSiamaki/Quadrasense/pull/15
+[#14]: https://github.com/MahdiSiamaki/Quadrasense/pull/14
+[#13]: https://github.com/MahdiSiamaki/Quadrasense/pull/13
+[#12]: https://github.com/MahdiSiamaki/Quadrasense/pull/12
+[#11]: https://github.com/MahdiSiamaki/Quadrasense/pull/11
+[#10]: https://github.com/MahdiSiamaki/Quadrasense/pull/10
+[#9]: https://github.com/MahdiSiamaki/Quadrasense/pull/9
+[#8]: https://github.com/MahdiSiamaki/Quadrasense/pull/8
+[#7]: https://github.com/MahdiSiamaki/Quadrasense/pull/7
+[#6]: https://github.com/MahdiSiamaki/Quadrasense/pull/6
+[#5]: https://github.com/MahdiSiamaki/Quadrasense/pull/5
+[#4]: https://github.com/MahdiSiamaki/Quadrasense/pull/4
+[#3]: https://github.com/MahdiSiamaki/Quadrasense/pull/3
+[#1]: https://github.com/MahdiSiamaki/Quadrasense/pull/1

@@ -314,7 +314,7 @@ how the tests behave.
 
 ```bash
 dotnet test backend/Sqm.slnx    # 1,399: Domain 259, Ingestion 201, Application 246, Integration 693
-cd frontend && npm test         # 445, in 50 files
+cd frontend && npm test         # 1,218, in 87 files
 ```
 
 Integration tests run against a real PostgreSQL and ClickHouse, connected as the least-privileged
@@ -337,8 +337,9 @@ grants as jobs that run on every start and do nothing when nothing changed.
 
 1. **Through a pull request.** Work is done on a branch and merged into `main` on GitHub, and the branch is
    deleted: `main` is the only branch that lasts.
-2. **Pushed to the department's GitLab.** Over HTTPS from the development machine after each merge. The
-   red lines let developers push and servers only pull, so no server pushes to another.
+2. **Pushed to the department's GitLab.** Over HTTPS from the development machine, once a whole feature is
+   complete: a feature built in several pull requests goes once, after its last. The red lines let developers
+   push and servers only pull, so no server pushes to another.
 3. **The push deploys.** The pipeline tests, builds the four images with kaniko and deploys them to the VM. A Trivy
    scan between build and deploy is built and switched off until Trivy is in the department's Nexus.
    `deploy/compose/update.sh` remains the way to do it by hand.
@@ -373,6 +374,8 @@ chosen because of that is [listed](docs/operations/dedicated-hardware.md), to re
 | [Deployment](docs/operations/deployment/) | the containers, the department VM, MCI's OpenShift, the red lines, CI/CD |
 | [Integration](docs/integration/) | the API the estate's systems use: catalogue, matrix and gap analysis, architecture, OpenAPI; and MCI's Bulk Sender, which PI sends its SMS through |
 | [Backlog](docs/backlog.md) | suggestions not built yet, with their evidence and cost |
+| [Contributing](CONTRIBUTING.md) | how work on it is done: branches, proofs, both languages, what never enters the repository |
+| [Changelog](CHANGELOG.md) | every change, month by month, with the pull request that made it |
 
 <details>
 <summary><b>Architecture decisions</b>: thirty-four ADRs, each with the evidence in it</summary>
@@ -503,4 +506,6 @@ tools/
 
 <div align="center">
 <sub>Every figure on this page comes from a real run on the real dataset.</sub>
+<br>
+<sub>© 2026 Mahdi Siamaki. All rights reserved: the source is public to be read, not licensed for use (<a href="LICENSE">LICENSE</a>).</sub>
 </div>
