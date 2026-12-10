@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -15,6 +16,7 @@ import type { BlockagesConfig } from './config'
  * how many days wait behind it. Empty is the good state, and says so.
  */
 const props = defineProps<WidgetViewProps<BlockagesConfig>>()
+const { t } = useI18n()
 
 const active = useQueryActive(props)
 const query = useBlockages({ enabled: active })
@@ -32,7 +34,7 @@ const total = computed(() => blockages.data.value?.length ?? 0)
       :is-error="blockages.isError.value"
       :error="blockages.error.value"
       :is-empty="!blockages.isPending.value && total === 0"
-      empty-message="Nothing is blocked: every failed day has been imported again or has nothing waiting behind it."
+      :empty-message="t('dashboard.cards.blockages.empty')"
       min-height="4rem"
       gap="none"
       @retry="blockages.refetch()"
@@ -41,13 +43,17 @@ const total = computed(() => blockages.data.value?.length ?? 0)
         <li v-for="b in rows" :key="`${b.sourceCode}:${b.businessDate}`" class="flex items-baseline gap-3 py-1.5">
           <span class="tabular w-28 shrink-0 font-medium"><DateText :value="b.businessDate" /></span>
           <span class="min-w-0 flex-1 text-[var(--c-text-secondary)]">
-            {{ b.sourceCode }} · {{ b.status === 'FAILED' ? 'failed' : 'cancelled' }} ·
-            <span class="text-[var(--c-warning-text)]">{{ formatFull(b.waiting) }} later {{ b.waiting === 1 ? 'day waits' : 'days wait' }}</span>
+            <bdi>{{ b.sourceCode }}</bdi> · {{ t(b.status === 'FAILED' ? 'dashboard.cards.blockages.failed' : 'dashboard.cards.blockages.cancelled') }} ·
+            <span class="text-[var(--c-warning-text)]">{{ t('dashboard.cards.blockages.waiting', { n: formatFull(b.waiting) }, b.waiting) }}</span>
           </span>
-          <RouterLink v-if="mode === 'view'" :to="`/imports/${b.jobId}`" class="shrink-0 text-[var(--c-accent)] hover:underline">Open job</RouterLink>
+          <RouterLink v-if="mode === 'view'" :to="`/imports/${b.jobId}`" class="shrink-0 text-[var(--c-accent)] hover:underline">{{
+            t('dashboard.cards.blockages.open')
+          }}</RouterLink>
         </li>
       </ul>
     </AsyncBoundary>
-    <p v-if="total > rows.length" class="shrink-0 text-2xs text-[var(--c-text-muted)]">The first {{ rows.length }} of {{ formatFull(total) }}.</p>
+    <p v-if="total > rows.length" class="shrink-0 text-2xs text-[var(--c-text-muted)]">
+      {{ t('dashboard.cards.blockages.firstOf', { shown: formatFull(rows.length), n: formatFull(total) }) }}
+    </p>
   </div>
 </template>

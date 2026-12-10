@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { useDevice } from '@/api/devices'
 import { networkAgeText, useModelNetworkAge } from '@/api/modelArrivals'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
@@ -16,6 +18,7 @@ import type { ModelNetworkAgeConfig } from './config'
  * Not the age of any handset, and a lower bound for a model the initial dump already listed.
  */
 const props = defineProps<WidgetViewProps<ModelNetworkAgeConfig>>()
+const { t } = useI18n()
 type Snapshot = SnapshotData<'tools.modelNetworkAge'>
 
 const config = computed(() => props.instance.config)
@@ -45,18 +48,32 @@ const name = computed(() => {
     @retry="age.refetch()"
   >
     <div v-if="a" class="flex h-full flex-col gap-1 overflow-auto text-xs">
-      <p v-if="config.showDetail" class="truncate text-[var(--c-text-secondary)]" :title="name ?? undefined">
-        {{ name ?? (device.isPending.value ? '…' : 'Model not in GSMA') }}
-        <span class="tabular font-mono text-[var(--c-text-muted)]"> · {{ a.tac }}</span>
+      <!--
+        The name is GSMA's, cut at its own end in either language, and the TAC always shows: `truncate` on the line
+        would cut an English name's start on a Persian page.
+      -->
+      <p v-if="config.showDetail" class="flex min-w-0 items-baseline gap-1 text-[var(--c-text-secondary)]" :title="name ?? undefined">
+        <bdi class="truncate-name min-w-0">{{ name ?? (device.isPending.value ? '…' : t('dashboard.cards.modelNetworkAge.notInGsma')) }}</bdi>
+        <span class="tabular shrink-0 font-mono text-[var(--c-text-muted)]">· <IdentifierText :value="a.tac" /></span>
       </p>
       <p class="tabular text-lg font-semibold tracking-tight">{{ networkAgeText(a.networkAgeDays, a.atLeast) }}</p>
       <p class="text-[var(--c-text-secondary)]">
-        <template v-if="a.firstSeen">First seen <DateText :value="a.firstSeen" /><template v-if="a.inDump"> (in the initial dump)</template>, named on {{ formatFull(a.daysSeen) }} {{ a.daysSeen === 1 ? 'day' : 'days' }}.</template>
-        <template v-else>Never seen in this data.</template>
+        <I18nT
+          v-if="a.firstSeen"
+          :keypath="a.inDump ? 'dashboard.cards.modelNetworkAge.firstSeenDump' : 'dashboard.cards.modelNetworkAge.firstSeen'"
+          :plural="a.daysSeen"
+          scope="global"
+        >
+          <template #date><DateText :value="a.firstSeen" /></template>
+          <template #n>{{ formatFull(a.daysSeen) }}</template>
+        </I18nT>
+        <template v-else>{{ t('dashboard.cards.modelNetworkAge.never') }}</template>
       </p>
       <p class="text-2xs text-[var(--c-text-muted)]">
-        Days since the feed first named one of its handsets - not the age of any handset.
-        <RouterLink v-if="mode === 'view'" :to="`/devices/${a.tac}`" class="text-[var(--c-accent)] hover:underline">Open the device →</RouterLink>
+        {{ t('dashboard.cards.modelNetworkAge.note') }}
+        <RouterLink v-if="mode === 'view'" :to="`/devices/${a.tac}`" class="text-[var(--c-accent)] hover:underline">{{
+          t('dashboard.cards.modelNetworkAge.open')
+        }}</RouterLink>
       </p>
     </div>
   </AsyncBoundary>

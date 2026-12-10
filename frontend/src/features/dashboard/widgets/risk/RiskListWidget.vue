@@ -150,10 +150,10 @@ const thresholdKey = computed(() => {
             :disabled="result.total === 0 || exporter.isPending.value"
             @click="exportCsv"
           >
-            {{ t(exporter.isPending.value ? 'dashboard.cards.risk.list.exporting' : 'dashboard.cards.risk.list.export') }}
+            {{ t(exporter.isPending.value ? 'dashboard.cards.run.exporting' : 'dashboard.cards.run.export') }}
           </Button>
           <Button type="button" size="sm" :disabled="!canRun || list.isPending.value" @click="run(1)">
-            {{ t(list.isPending.value ? 'dashboard.cards.risk.list.running' : result ? 'dashboard.cards.risk.list.runAgain' : 'dashboard.cards.risk.list.run') }}
+            {{ t(list.isPending.value ? 'dashboard.cards.run.running' : result ? 'dashboard.cards.run.runAgain' : 'dashboard.cards.run.run') }}
           </Button>
         </div>
       </div>

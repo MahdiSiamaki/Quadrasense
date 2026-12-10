@@ -1819,11 +1819,6 @@
             "none": "none",
             "dataQualityView": "data-quality view (not risk)"
           },
-          "exporting": "Exporting…",
-          "export": "Export CSV",
-          "running": "Running…",
-          "runAgain": "Run again",
-          "run": "Run",
           "loadError": "The list could not be loaded.",
           "prompt": "Lists identifiers, so it runs only when you press Run. Each run is audited.",
           "column": {
@@ -1853,6 +1848,144 @@
           "timeline": "Timeline",
           "entity": "Entity"
         }
+      },
+      "run": {
+        "export": "Export CSV",
+        "exporting": "Exporting…",
+        "run": "Run",
+        "runAgain": "Run again",
+        "running": "Running…"
+      },
+      "ops": {
+        "running": "{n} running",
+        "queued": "{n} queued",
+        "retrying": "{n} retrying",
+        "failed": "{n} failed",
+        "failedDay": "{n} failed in 24 hours",
+        "idle": "idle",
+        "versionsWaiting": "{n} version waiting for activation | {n} versions waiting for activation",
+        "activated": "activated {time}",
+        "importCenter": "Open the Import Center →"
+      },
+      "blockages": {
+        "empty": "Nothing is blocked: every failed day has been imported again or has nothing waiting behind it.",
+        "failed": "failed",
+        "cancelled": "cancelled",
+        "waiting": "{n} later day waits | {n} later days wait",
+        "open": "Open job",
+        "firstOf": "The first {shown} of {n}."
+      },
+      "freshness": {
+        "dataThrough": "Data through",
+        "behind": "{n} day behind today | {n} days behind today",
+        "noImport": "no successful import yet",
+        "rebuildingTitle": "The marts are being rebuilt. Figures are from the last complete delivery.",
+        "figuresFrom": "figures are from {date}",
+        "initialDump": "the initial dump",
+        "pending": "figures update once the queued files have landed",
+        "pendingSince": "(pending since {time})",
+        "notDelivered": "Days not delivered",
+        "gaps": "{runs}. Charts show gaps, never interpolated points.",
+        "gapsMore": "{runs} and {more}. Charts show gaps, never interpolated points.",
+        "morePeriods": "{n} more period | {n} more periods",
+        "allPresent": "Every expected day is present.",
+        "deviceDatabase": "Device database",
+        "noneActive": "none active",
+        "mapping": "GSMA manufacturer and model mapping.",
+        "pipeline": "Import pipeline",
+        "queuedOpen": "{n} queued · open the Import Center"
+      },
+      "importStatus": {
+        "stalled": "Stalled",
+        "idle": "Idle",
+        "stalledNote": "Work is waiting and no worker is alive to take it.",
+        "lastFile": "Last daily file landed {time}."
+      },
+      "workerHealth": {
+        "alive": "{n} worker alive | {n} workers alive",
+        "stalled": "Stalled: work is waiting and nothing is alive to take it.",
+        "paused": "Paused: the file store cannot be reached.",
+        "oldest": "(oldest {time})",
+        "staleLeases": "{n} stale lease: a job a worker stopped renewing. | {n} stale leases: a job a worker stopped renewing.",
+        "inApi": "A worker runs inside the API process: restarting the API stops its import.",
+        "pendingRebuild": "Dashboard figures wait for the queued files (since {time})."
+      },
+      "tacVersion": {
+        "noneActive": "None active",
+        "tacs": "{n} TAC | {n} TACs",
+        "dataset": "dataset of {date}",
+        "withoutActive": "Without an active version, manufacturer and model are unknown everywhere."
+      },
+      "recentImports": {
+        "everySource": "Every source",
+        "sourceFiles": "{source} files",
+        "inStates": "{source} in state {states} | {source} in states {states}",
+        "caption": "{what}, newest first.",
+        "empty": "No import matches.",
+        "column": {
+          "file": "File",
+          "day": "Day",
+          "status": "Status",
+          "rowsIn": "Rows in",
+          "finished": "Finished"
+        },
+        "superseded": "superseded",
+        "shown": "{shown} of {n}."
+      },
+      "explorer": {
+        "dataset": {
+          "events": "The event log",
+          "bindings": "Current bindings"
+        },
+        "heading": "{dataset}.",
+        "headingRange": "{dataset}, {range}.",
+        "noQuery": "No query yet: build one in the widget’s settings.",
+        "loadError": "The query could not be run.",
+        "prompt": "Runs only when you press Run: each run is audited and counts against the Explorer’s budget.",
+        "nothing": "Nothing matches.",
+        "groups": "{shown} of {n} group. | {shown} of {n} groups.",
+        "groupsAsTable": "{shown} of {n} group - drawn as a table: a bar chart needs exactly one group column and a count. | {shown} of {n} groups - drawn as a table: a bar chart needs exactly one group column and a count.",
+        "exact": "Counts are exact. {n} row read in {time} ({verdict}). | Counts are exact. {n} rows read in {time} ({verdict}).",
+        "verdict": {
+          "Light": "light",
+          "Moderate": "moderate",
+          "Heavy": "heavy",
+          "Refused": "refused"
+        }
+      },
+      "modelNetworkAge": {
+        "notInGsma": "Model not in GSMA",
+        "firstSeen": "First seen {date}, named on {n} day. | First seen {date}, named on {n} days.",
+        "firstSeenDump": "First seen {date} (in the initial dump), named on {n} day. | First seen {date} (in the initial dump), named on {n} days.",
+        "never": "Never seen in this data.",
+        "note": "Days since the feed first named one of its handsets - not the age of any handset.",
+        "open": "Open the device →"
+      },
+      "quickLookup": {
+        "msisdn": {
+          "label": "Subscriber number",
+          "placeholder": "e.g. 9121234567",
+          "hint": "A 10-digit number."
+        },
+        "imsi": {
+          "label": "IMSI or prefix",
+          "placeholder": "15 digits, or the first few",
+          "hint": "Five to fifteen digits."
+        },
+        "relationships": {
+          "label": "Number, SIM or handset",
+          "placeholder": "10, 14 or 15 digits",
+          "hint": "A number (10 digits), a handset (14) or a SIM (15)."
+        },
+        "tac": {
+          "label": "TAC",
+          "placeholder": "8 digits",
+          "hint": "The first 8 digits of an IMEI."
+        },
+        "open": "Open",
+        "notLive": "Works on the dashboard; not in a preview.",
+        "tacNote": "Opens the device page.",
+        "explorerNote": "Opens the Explorer with this filled in. Not saved with the dashboard."
       }
     }
   },

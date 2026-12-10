@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
@@ -14,6 +15,7 @@ import type { WorkerHealthConfig } from './config'
  * optionally - whether the dashboard's figures are waiting for a run of queued files to land.
  */
 const props = defineProps<WidgetViewProps<WorkerHealthConfig>>()
+const { t } = useI18n()
 type Snapshot = SnapshotData<'ops.workerHealth'>
 
 const active = useQueryActive(props)
@@ -43,20 +45,24 @@ const pendingSince = computed(() => freshness.data.value?.find((f) => f.sourceCo
           :class="h.stalled ? 'bg-[var(--c-danger)]' : h.activeWorkers > 0 ? 'bg-[var(--c-success)]' : 'bg-[var(--c-text-muted)]'"
           aria-hidden="true"
         />
-        {{ formatFull(h.activeWorkers) }} {{ h.activeWorkers === 1 ? 'worker' : 'workers' }} alive
+        <span>{{ t('dashboard.cards.workerHealth.alive', { n: formatFull(h.activeWorkers) }, h.activeWorkers) }}</span>
       </p>
-      <p v-if="h.stalled" class="text-[var(--c-danger-text)]" role="status">Stalled: work is waiting and nothing is alive to take it.</p>
-      <p v-if="h.storeReachable === false" class="text-[var(--c-warning-text)]" role="status">Paused: the file store cannot be reached.</p>
+      <p v-if="h.stalled" class="text-[var(--c-danger-text)]" role="status">{{ t('dashboard.cards.workerHealth.stalled') }}</p>
+      <p v-if="h.storeReachable === false" class="text-[var(--c-warning-text)]" role="status">{{ t('dashboard.cards.workerHealth.paused') }}</p>
       <p class="tabular text-[var(--c-text-secondary)]">
-        {{ formatFull(h.running) }} running · {{ formatFull(h.queued) }} queued<template v-if="h.oldestQueuedAt">
-          (oldest <DateText :value="h.oldestQueuedAt" as="relative" />)</template>
+        {{ t('dashboard.cards.ops.running', { n: formatFull(h.running) }) }} · {{ t('dashboard.cards.ops.queued', { n: formatFull(h.queued) }) }}
+        <I18nT v-if="h.oldestQueuedAt" keypath="dashboard.cards.workerHealth.oldest" scope="global">
+          <template #time><DateText :value="h.oldestQueuedAt" as="relative" /></template>
+        </I18nT>
       </p>
       <p v-if="h.staleLeases > 0" class="text-[var(--c-warning-text)]">
-        {{ formatFull(h.staleLeases) }} stale {{ h.staleLeases === 1 ? 'lease' : 'leases' }}: a job a worker stopped renewing.
+        {{ t('dashboard.cards.workerHealth.staleLeases', { n: formatFull(h.staleLeases) }, h.staleLeases) }}
       </p>
-      <p v-if="h.workerHostedInApi" class="text-2xs text-[var(--c-text-muted)]">A worker runs inside the API process: restarting the API stops its import.</p>
+      <p v-if="h.workerHostedInApi" class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.cards.workerHealth.inApi') }}</p>
       <p v-if="instance.config.showPendingRebuild && pendingSince" class="text-[var(--c-warning-text)]">
-        Dashboard figures wait for the queued files (since <DateText :value="pendingSince" as="datetime" />).
+        <I18nT keypath="dashboard.cards.workerHealth.pendingRebuild" scope="global">
+          <template #time><DateText :value="pendingSince" as="datetime" /></template>
+        </I18nT>
       </p>
     </div>
   </AsyncBoundary>

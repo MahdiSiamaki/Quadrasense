@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import { ApiError, saveFile } from '@/api/client'
-import { useExplorerCatalogue, useExplorerExport, useExplorerRun, type ExplorerFilter, type ExplorerQueryRequest, type ExplorerValue } from '@/api/explorer'
+import {
+  useExplorerCatalogue,
+  useExplorerExport,
+  useExplorerRun,
+  type ExplorerFilter,
+  type ExplorerQueryRequest,
+  type ExplorerValue,
+  type PlanVerdict,
+} from '@/api/explorer'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import BarChart from '@/design-system/BarChart.vue'
 import Button from '@/design-system/Button.vue'
@@ -24,6 +33,7 @@ import type { ExplorerAggregateConfig } from './config'
  * every relative range on a dashboard counts back from the data, never from today.
  */
 const props = defineProps<WidgetViewProps<ExplorerAggregateConfig>>()
+const { t, te } = useI18n()
 
 const { can } = useAuth()
 const config = computed(() => props.instance.config)
@@ -73,7 +83,7 @@ const error = computed(() => {
   const e = run.error.value ?? exporter.error.value
   if (!e) return null
   if (e instanceof ApiError) return e.fieldErrors[0]?.message ?? e.problem?.detail ?? e.problem?.title ?? e.message
-  return 'The query could not be run.'
+  return t('dashboard.cards.explorer.loadError')
 })
 
 const measureNames = computed(() => new Set((config.value.query?.measures ?? []).map((m) => m.name)))
@@ -99,15 +109,25 @@ const bars = computed(() => {
   return { unit: measure.c.label, rows: rows.map((x) => ({ ...x, percent: (100 * x.count) / total })) }
 })
 
-const dataset = computed(() => (config.value.query?.dataset === 'Events' ? 'The event log' : 'Current bindings'))
+const dataset = computed(() => t(config.value.query?.dataset === 'Events' ? 'dashboard.cards.explorer.dataset.events' : 'dashboard.cards.explorer.dataset.bindings'))
+
+/** How heavy the query was, by the plan's code; the code itself for one this card does not know. */
+function verdict(code: PlanVerdict): string {
+  const key = `dashboard.cards.explorer.verdict.${code}`
+  return te(key) ? t(key) : String(code).toLowerCase()
+}
 </script>
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3">
     <div class="flex flex-wrap items-start justify-between gap-2">
       <p class="min-w-0 text-xs text-[var(--c-text-secondary)]">
-        <template v-if="config.query">{{ dataset }}<template v-if="window">, <DateText :value="window.from" :to="window.to" /></template>.</template>
-        <template v-else>No query yet: build one in the widget’s settings.</template>
+        <I18nT v-if="config.query && window" keypath="dashboard.cards.explorer.headingRange" scope="global">
+          <template #dataset>{{ dataset }}</template>
+          <template #range><DateText :value="window.from" :to="window.to" /></template>
+        </I18nT>
+        <template v-else-if="config.query">{{ t('dashboard.cards.explorer.heading', { dataset }) }}</template>
+        <template v-else>{{ t('dashboard.cards.explorer.noQuery') }}</template>
       </p>
       <div class="flex shrink-0 gap-2">
         <Button
@@ -118,17 +138,18 @@ const dataset = computed(() => (config.value.query?.dataset === 'Events' ? 'The 
           :disabled="exporter.isPending.value || result.total === 0"
           @click="exportCsv"
         >
-          {{ exporter.isPending.value ? 'Exporting…' : 'Export CSV' }}
+          {{ t(exporter.isPending.value ? 'dashboard.cards.run.exporting' : 'dashboard.cards.run.export') }}
         </Button>
         <Button type="button" size="sm" :disabled="!canRun || run.isPending.value" @click="go">
-          {{ run.isPending.value ? 'Running…' : result ? 'Run again' : 'Run' }}
+          {{ t(run.isPending.value ? 'dashboard.cards.run.running' : result ? 'dashboard.cards.run.runAgain' : 'dashboard.cards.run.run') }}
         </Button>
       </div>
     </div>
 
-    <p v-if="error" class="rounded-[var(--radius-md)] border px-3 py-2 text-xs text-[var(--c-text-secondary)]" role="alert">{{ error }}</p>
+    <!-- The API's refusal is its own sentence, English until the API's words are translated (doc 22, step 5). -->
+    <p v-if="error" class="rounded-[var(--radius-md)] border px-3 py-2 text-xs text-[var(--c-text-secondary)]" role="alert"><bdi>{{ error }}</bdi></p>
     <p v-else-if="!result && !run.isPending.value && config.query" class="py-6 text-center text-xs text-[var(--c-text-muted)]">
-      Runs only when you press Run: each run is audited and counts against the Explorer’s budget.
+      {{ t('dashboard.cards.explorer.prompt') }}
     </p>
 
     <AsyncBoundary v-if="result || run.isPending.value" :class="bars ? 'shrink-0' : 'min-h-0 flex-1'" :is-loading="run.isPending.value && !result" :is-error="false" min-height="6rem" gap="none">
@@ -137,20 +158,22 @@ const dataset = computed(() => (config.value.query?.dataset === 'Events' ? 'The 
       </div>
       <div v-else-if="result" class="min-h-0 flex-1 overflow-auto rounded-[var(--radius-md)] border">
         <table class="w-full text-xs" :aria-busy="run.isPending.value">
-          <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-left text-2xs text-[var(--c-text-muted)]">
+          <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
             <tr>
-              <th v-for="c in result.columns" :key="c.name" scope="col" class="px-2 py-1.5 font-medium" :class="measureNames.has(c.name) ? 'text-right' : ''">
-                {{ c.label }}
+              <!-- A column is a measure a person named or a field the catalogue names, in its own direction. -->
+              <th v-for="c in result.columns" :key="c.name" scope="col" class="px-2 py-1.5 font-medium" :class="measureNames.has(c.name) ? 'text-end' : ''">
+                <bdi>{{ c.label }}</bdi>
               </th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="result.rows.length === 0">
-              <td :colspan="result.columns.length" class="px-2 py-6 text-center text-[var(--c-text-muted)]">Nothing matches.</td>
+              <td :colspan="result.columns.length" class="px-2 py-6 text-center text-[var(--c-text-muted)]">{{ t('dashboard.cards.explorer.nothing') }}</td>
             </tr>
             <tr v-for="(row, i) in result.rows" :key="i" class="border-t">
-              <td v-for="(c, j) in result.columns" :key="c.name" class="px-2 py-1.5" :class="measureNames.has(c.name) ? 'tabular text-right' : ''">
+              <td v-for="(c, j) in result.columns" :key="c.name" class="px-2 py-1.5" :class="measureNames.has(c.name) ? 'tabular text-end' : ''">
                 <DateText v-if="c.type === 'Date' && typeof row[j] === 'string'" :value="row[j] as string" />
+                <bdi v-else-if="typeof row[j] === 'string'">{{ cell(row[j] ?? null, c.type) }}</bdi>
                 <template v-else>{{ cell(row[j] ?? null, c.type) }}</template>
               </td>
             </tr>
@@ -160,10 +183,23 @@ const dataset = computed(() => (config.value.query?.dataset === 'Events' ? 'The 
     </AsyncBoundary>
 
     <p v-if="result" class="shrink-0 text-2xs text-[var(--c-text-muted)]">
-      {{ formatFull(result.rows.length) }} of {{ formatFull(result.total) }} {{ result.total === 1 ? 'group' : 'groups' }}<template v-if="config.display === 'bar' && !bars">
-        - drawn as a table: a bar chart needs exactly one group column and a count</template>.
-      Counts are exact. {{ formatFull(result.rowsRead) }} rows read in {{ formatFull(result.elapsedMs) }} ms ({{ result.plan.verdict.toLowerCase() }}).
-      <template v-if="dataThrough">Data through <DateText :value="dataThrough" />.</template>
+      {{
+        t(
+          config.display === 'bar' && !bars ? 'dashboard.cards.explorer.groupsAsTable' : 'dashboard.cards.explorer.groups',
+          { shown: formatFull(result.rows.length), n: formatFull(result.total) },
+          result.total,
+        )
+      }}
+      {{
+        t(
+          'dashboard.cards.explorer.exact',
+          { n: formatFull(result.rowsRead), time: t('duration.ms', { n: formatFull(result.elapsedMs) }), verdict: verdict(result.plan.verdict) },
+          result.rowsRead,
+        )
+      }}
+      <I18nT v-if="dataThrough" keypath="dashboard.page.dataThrough" scope="global">
+        <template #date><DateText :value="dataThrough" /></template>
+      </I18nT>
     </p>
   </div>
 </template>
