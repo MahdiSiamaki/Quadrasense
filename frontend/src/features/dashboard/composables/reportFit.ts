@@ -7,10 +7,11 @@
  * line of the table and the end of every right-aligned figure with it (2026-11-09: every template's image).
  *
  * So, before anything is captured:
- *  1. each card body grows until nothing inside it overflows - a body whose height came from the dashboard's
+ *  1. a table too wide for its card lets its cells wrap, as far as their words allow;
+ *  2. each card body grows until nothing inside it overflows - a body whose height came from the dashboard's
  *     grid keeps it unless its content needs more;
- *  2. every scroll box then stops scrolling, so a fraction of a pixel in the copy draws nothing;
- *  3. an image is split into pages by the heights the cards really have, not by an estimate.
+ *  3. every scroll box then stops scrolling, so a fraction of a pixel in the copy draws nothing;
+ *  4. an image is split into pages by the heights the cards really have, not by an estimate.
  */
 
 import { i18n } from '@/i18n'
@@ -30,10 +31,29 @@ export function verticalOverflow(body: HTMLElement): number {
 }
 
 /**
- * Grows each card body of a report (`[data-report-body]`) until nothing in it overflows, then turns every scroll
- * box off. A few passes, because growing a body can let a chart beside a table take some of the room.
+ * Lets a table that is too wide for its box wrap its cells, as far as their words allow. A copy cannot scroll
+ * sideways: what a scroll box holds past its end is cut at the card's edge. A cell kept on one line on the page
+ * (`whitespace-nowrap`) may break between its words here; what must stay whole inside it - a Gregorian date, a
+ * badge - keeps its own rule. In a Persian export a date carries its Gregorian one beside it, and the recent
+ * imports' table lost the end of its last column in every one (2026-12-10). A box that fits is left alone, so a
+ * table that fits keeps every line as the page draws it.
+ */
+export function wrapWideTables(root: HTMLElement): void {
+  for (const box of root.querySelectorAll<HTMLElement>('*')) {
+    if (!SCROLLS.has(getComputedStyle(box).overflowX) || box.scrollWidth <= box.clientWidth + 1) continue
+    for (const cell of box.querySelectorAll<HTMLElement>('td, th')) {
+      if (getComputedStyle(cell).whiteSpace === 'nowrap') cell.style.whiteSpace = 'normal'
+    }
+  }
+}
+
+/**
+ * Wraps a table too wide for its card (`wrapWideTables`), grows each card body of a report (`[data-report-body]`)
+ * until nothing in it overflows, then turns every scroll box off. A few passes, because growing a body can let a
+ * chart beside a table take some of the room.
  */
 export function fitReport(root: HTMLElement, passes = 6): void {
+  wrapWideTables(root)
   for (const body of root.querySelectorAll<HTMLElement>('[data-report-body]')) {
     for (let pass = 0; pass < passes; pass++) {
       const need = verticalOverflow(body)
