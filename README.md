@@ -182,7 +182,7 @@ themselves audited. A system inventory gives every version in service - runtime,
 databases, libraries - as a file for the system's own documentation. Memory is read as `docker stats` reads it: after a
 900 MB upload into a 512 MB container the raw counter said 100%, where 4% was in use.
 
-[Monitoring](docs/operations/monitoring.md)
+[Monitoring](docs/operations/monitoring.md) · [ADR-035](docs/adr/ADR-035-monitoring-history.md)
 
 </td>
 </tr>
@@ -436,6 +436,7 @@ chosen because of that is [listed](docs/operations/dedicated-hardware.md), to re
 | [ADR-032](docs/adr/ADR-032-sms-through-mci-bulk-sender.md) | SMS through MCI's Bulk Sender, which carries PI's short code: one shared OAuth2 sign-in, and a refusal read from inside a 200 | Accepted |
 | [ADR-033](docs/adr/ADR-033-internationalization.md) | Persian and English: vue-i18n, the language as an appearance setting that follows the account, Vazirmatn first in every stack, right to left by logical properties | Accepted |
 | [ADR-034](docs/adr/ADR-034-sidebar-navigation.md) | A sidebar in place of the top bar: a rail below 1440 px, a drawer on phones; theme and language in the account menu | Accepted |
+| [ADR-035](docs/adr/ADR-035-monitoring-history.md) | Monitoring history kept for good in PostgreSQL, about 1 GB a year for an API's readings; 90 days of any chart in about a second | Accepted |
 
 Every one of these was decided against measurement on the real dataset, not on reputation. Where a claim
 appears in these documents, the number behind it is there too.
