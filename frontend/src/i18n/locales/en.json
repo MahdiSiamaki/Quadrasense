@@ -491,6 +491,7 @@
     "cancelled": "Client disconnected"
   },
   "nav": {
+    "monitoring": "Monitoring",
     "main": "Main",
     "home": "Quadrasense home",
     "dashboard": "Dashboard",

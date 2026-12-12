@@ -491,6 +491,7 @@
     "cancelled": "ارتباط کارخواه قطع شد"
   },
   "nav": {
+    "monitoring": "مانیتورینگ",
     "main": "اصلی",
     "home": "صفحه اصلی Quadrasense",
     "dashboard": "داشبورد",

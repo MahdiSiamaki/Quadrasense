@@ -47,14 +47,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     anyOf: [Permission.RoleView],
   },
   {
-    to: '/settings/audit',
-    key: 'audit',
-    label: 'Audit log',
-    description: 'Sign-ins, changes, imports and every refused request.',
-    group: 'Oversight',
-    anyOf: [Permission.AuditView],
-  },
-  {
     to: '/settings/security',
     key: 'security',
     label: 'Security',

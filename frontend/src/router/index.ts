@@ -6,6 +6,7 @@ import { api, ApiError, setUnauthenticatedHandler } from '@/api/client'
 import { Permission } from '@/features/auth/useAuth'
 import { i18n } from '@/i18n'
 import { sectionsFor } from '@/features/settings/sections'
+import { monitorSections } from '@/features/monitoring/sections'
 import { pageTitle } from './pageTitle'
 
 /*
@@ -143,6 +144,31 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/features/profile/ProfilePage.vue'),
     meta: { titleKey: 'userMenu.profile' },
   },
+  { path: '/settings/audit', redirect: { name: 'audit' } },
+  {
+    path: '/monitoring',
+    component: () => import('@/features/monitoring/MonitoringLayout.vue'),
+    meta: { titleKey: 'nav.monitoring', anyPermission: [Permission.SystemAdmin, Permission.AuditView] },
+    children: [
+      {
+        path: '',
+        name: 'monitoring',
+        meta: { titleKey: 'nav.monitoring' },
+        component: () => import('@/features/monitoring/MonitoringLayout.vue'),
+        beforeEnter: () => {
+          const user = queryClient.getQueryData<CurrentUser>(CURRENT_USER_KEY)
+          const first = monitorSections.find(s => user?.permissions.includes(s.permission))
+          return first ? '/monitoring/' + first.path : { name: 'no-access' }
+        },
+      },
+      ...monitorSections.map(s => ({
+        path: s.path,
+        name: s.path === 'audit' ? 'audit' : 'monitoring-' + s.path,
+        component: s.component,
+        meta: { titleKey: s.title, permission: s.permission },
+      })),
+    ],
+  },
   /*
     Settings: everything that configures the system rather than uses it, under one frame whose
     side menu lists the sections this user may open. Each page keeps its own permission; the
@@ -200,12 +226,6 @@ const routes: RouteRecordRaw[] = [
         name: 'role-detail',
         component: () => import('@/features/admin/roles/RoleDetailPage.vue'),
         meta: { titleKey: 'pages.role', permission: Permission.RoleView },
-      },
-      {
-        path: 'audit',
-        name: 'audit',
-        component: () => import('@/features/admin/audit/AuditLogPage.vue'),
-        meta: { titleKey: 'settings.sections.audit', permission: Permission.AuditView },
       },
       {
         path: 'security',

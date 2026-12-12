@@ -1,0 +1,61 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CURRENT_USER_KEY, type CurrentUser } from '@/api/auth'
+import { queryClient } from '@/lib/queryClient'
+import { router } from '@/router'
+import { groupsFor } from '@/features/shell/navigation'
+import { sectionsFor } from '@/features/settings/sections'
+import { dayRange } from '@/features/monitoring/logFilters'
+import { percent, severity, stats } from '@/features/monitoring/monitor'
+
+afterEach(() => {
+  queryClient.clear()
+  vi.unstubAllGlobals()
+})
+
+function signIn(permissions: string[]) {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 404 })))
+  queryClient.setQueryData(CURRENT_USER_KEY, {
+    id: 8, username: 'operator', permissions, roles: [], mustChangePassword: false, mustSetUpTwoStep: false,
+  } as unknown as CurrentUser)
+}
+
+describe('monitoring navigation', () => {
+  it('moves audit out of Settings without stranding readers or old bookmarks', async () => {
+    signIn(['audit.view'])
+    expect(sectionsFor(['audit.view']).some(s => s.key === 'audit')).toBe(false)
+    expect(groupsFor(['audit.view']).flatMap(g => g.items).map(i => i.key)).toContain('monitoring')
+    await router.push('/monitoring')
+    expect(router.currentRoute.value.path).toBe('/monitoring/audit')
+    await router.push('/settings/audit?request=reference')
+    expect(router.currentRoute.value.fullPath).toBe('/monitoring/audit?request=reference')
+    await router.push('/monitoring/system')
+    expect(router.currentRoute.value.name).toBe('no-access')
+  })
+
+  it('keeps audit and infrastructure permissions independent', async () => {
+    signIn(['system.admin'])
+    await router.push('/monitoring')
+    expect(router.currentRoute.value.path).toBe('/monitoring/health')
+    await router.push('/monitoring/audit')
+    expect(router.currentRoute.value.name).toBe('no-access')
+    expect(groupsFor(['import.view']).flatMap(g => g.items).map(i => i.key)).not.toContain('monitoring')
+  })
+})
+
+describe('interpretation of readings and log dates', () => {
+  it('uses the following local midnight even across a year boundary', () => {
+    expect(dayRange('2026-12-30', '2026-12-31')).toEqual({
+      from: new Date(2026, 11, 30).toISOString(), to: new Date(2027, 0, 1).toISOString(),
+    })
+    expect(dayRange('', '')).toEqual({ from: undefined, to: undefined })
+  })
+  it('does not count missing samples as zero and retains real zeros', () => {
+    expect(stats([null, Number.NaN])).toBeNull()
+    expect(stats([0, null, 2, 4])).toEqual({ min: 0, max: 4, mean: 2, p95: 4 })
+    expect(stats(Array.from({ length: 100 }, (_, i) => i + 1))?.p95).toBe(95)
+  })
+  it('uses available space and reports pressure at the documented thresholds', () => {
+    expect(percent({ totalBytes: 100, availableBytes: 15 })).toBe(85)
+    expect([null, 84.9, 85, 95].map(severity)).toEqual(['unknown', 'normal', 'warning', 'critical'])
+  })
+})
