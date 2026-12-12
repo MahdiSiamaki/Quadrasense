@@ -62,7 +62,14 @@ public static partial class DashboardExportEndpoints
         var result = await service.CsvAsync(CurrentUser.Require(http), request, CurrentUser.Context(http), ct).ConfigureAwait(false);
         return DashboardBuilderEndpoints.ToResult(result, export =>
         {
-            var file = DashboardCsvWriter.Write(export);
+            // The SPA sends its selected language for downloads. CSV keys and values never change.
+            var language = http.Request.GetTypedHeaders().AcceptLanguage?
+                .Where(item => item.Quality is null or > 0)
+                .OrderByDescending(item => item.Quality ?? 1)
+                .FirstOrDefault()?.Value.Value;
+            var persian = string.Equals(language, "fa", StringComparison.OrdinalIgnoreCase)
+                || language?.StartsWith("fa-", StringComparison.OrdinalIgnoreCase) == true;
+            var file = DashboardCsvWriter.Write(export, persian);
             http.Response.Headers[ScopeHeader] = file.Scope;
             http.Response.Headers[IncludedHeader] = export.Parts.Count(p => p.Table is not null).ToString(System.Globalization.CultureInfo.InvariantCulture);
             http.Response.Headers[RequestedHeader] = export.Parts.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
