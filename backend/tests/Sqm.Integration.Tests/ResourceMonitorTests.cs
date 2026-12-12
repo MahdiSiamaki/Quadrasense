@@ -38,11 +38,22 @@ public sealed class ResourceMonitorTests
     public void AContainerUsesItsOwnLimitAndUsageIncludingWhenItIsFull()
     {
         string[] host = ["MemTotal:  8192 kB", "MemAvailable:  5120 kB"];
-        Assert.Equal(("cgroup", new Capacity(2000, 900)), SystemCapacity.LinuxMemory(host, 2000, 1100));
-        Assert.Equal(("cgroup", new Capacity(2000, 0)), SystemCapacity.LinuxMemory(host, 2000, 2001));
-        Assert.Null(SystemCapacity.LinuxMemory(host, 2000, null).Memory);
-        Assert.Equal(("os", new Capacity(8388608, 5242880)), SystemCapacity.LinuxMemory(host, long.MaxValue, 123));
-        Assert.Null(SystemCapacity.LinuxMemory(["MemTotal: 7 kB"], null, null).Memory);
+        Assert.Equal(("cgroup", new Capacity(2000, 900)), SystemCapacity.LinuxMemory(host, 2000, 1100, []));
+        Assert.Equal(("cgroup", new Capacity(2000, 0)), SystemCapacity.LinuxMemory(host, 2000, 2001, []));
+        Assert.Null(SystemCapacity.LinuxMemory(host, 2000, null, []).Memory);
+        Assert.Equal(("os", new Capacity(8388608, 5242880)), SystemCapacity.LinuxMemory(host, long.MaxValue, 123, []));
+        Assert.Null(SystemCapacity.LinuxMemory(["MemTotal: 7 kB"], null, null, []).Memory);
+    }
+
+    [Fact]
+    public void FilesAContainerHasWrittenAreNotMemoryInUse()
+    {
+        // Measured 2026-12-12: a 512 MB container read 99% full after writing a 900 MB file, 3% without its cache.
+        string[] v2 = ["anon 400", "file 1500", "inactive_file 1500", "active_file 0"];
+        string[] v1 = ["inactive_file 7", "total_inactive_file 1500"];
+        Assert.Equal(("cgroup", new Capacity(2000, 1600)), SystemCapacity.LinuxMemory([], 2000, 1900, v2));
+        Assert.Equal(("cgroup", new Capacity(2000, 1600)), SystemCapacity.LinuxMemory([], 2000, 1900, v1));
+        Assert.Equal(("cgroup", new Capacity(2000, 2000)), SystemCapacity.LinuxMemory([], 2000, 1400, v2));
     }
 
     [Fact]

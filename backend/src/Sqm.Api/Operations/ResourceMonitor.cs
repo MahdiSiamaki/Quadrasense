@@ -122,21 +122,28 @@ public static class SystemCapacity
         if (!OperatingSystem.IsLinux()) return ("os", null);
         var limit = ReadNumber("/sys/fs/cgroup/memory.max") ?? ReadNumber("/sys/fs/cgroup/memory/memory.limit_in_bytes");
         var used = ReadNumber("/sys/fs/cgroup/memory.current") ?? ReadNumber("/sys/fs/cgroup/memory/memory.usage_in_bytes");
+        var stat = TryRead(() => File.ReadAllLines("/sys/fs/cgroup/memory.stat"))
+            ?? TryRead(() => File.ReadAllLines("/sys/fs/cgroup/memory/memory.stat")) ?? [];
         var info = TryRead(() => File.ReadAllLines("/proc/meminfo")) ?? [];
-        return LinuxMemory(info, limit, used);
+        return LinuxMemory(info, limit, used, stat);
     }
 
-    public static (string Scope, Capacity? Memory) LinuxMemory(string[] info, long? limit, long? used)
+    public static (string Scope, Capacity? Memory) LinuxMemory(string[] info, long? limit, long? used, string[] stat)
     {
-        long? Bytes(string field)
-        {
-            var value = info.FirstOrDefault(line => line.StartsWith(field, StringComparison.Ordinal))?
-                .Split(' ', StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1);
-            return long.TryParse(value, CultureInfo.InvariantCulture, out var kb) ? kb * 1024 : null;
-        }
+        static long? Field(string[] lines, string name) =>
+            long.TryParse(lines.FirstOrDefault(line => line.StartsWith(name + " ", StringComparison.Ordinal))?
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1),
+                CultureInfo.InvariantCulture, out var value) ? value : null;
+        long? Bytes(string name) => Field(info, name) * 1024;
         var total = Bytes("MemTotal:");
         if (limit is > 0 and < (1L << 60) && (total is null || limit <= total))
-            return ("cgroup", used is >= 0 ? new(limit.Value, Math.Max(0, limit.Value - used.Value)) : null);
+        {
+            // A written file stays in the container's cache until something needs the room, so every
+            // upload fills it. The kernel gives that part back first; docker stats leaves it out too.
+            var cache = Field(stat, "total_inactive_file") ?? Field(stat, "inactive_file") ?? 0;
+            return ("cgroup", used is >= 0
+                ? new(limit.Value, Math.Clamp(limit.Value - used.Value + cache, 0, limit.Value)) : null);
+        }
         var free = Bytes("MemAvailable:");
         return ("os", total is > 0 && free is >= 0 && free <= total ? new(total.Value, free.Value) : null);
     }

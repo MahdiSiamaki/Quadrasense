@@ -28,8 +28,9 @@ and checks the databases again. A hidden tab does not need to poll.
   bytes are an estimate without forcing a collection.
 - Windows supplies available physical memory. Linux uses the visible memory
   controller limit and current usage when constrained, otherwise MemTotal and
-  MemAvailable. A container's usage can include reclaimable cache. The GC
-  budget is a separate runtime figure.
+  MemAvailable. File cache the kernel can take back (`inactive_file`) is not
+  counted as used, as in `docker stats`: an upload fills it, and counting it
+  read 99% on a container using 3%. The GC budget is a separate runtime figure.
 - The API directory and original-file root may share one volume. Windows also
   lists local fixed drives. Linux reports the relevant visible mounts. A
   configured but missing originals directory gives no reading. Used capacity
