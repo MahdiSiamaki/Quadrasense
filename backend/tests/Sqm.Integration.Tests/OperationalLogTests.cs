@@ -39,8 +39,8 @@ public sealed class OperationalLogTests
         using var log = new OperationalLog(TimeProvider.System);
         var logger = log.CreateLogger("Sqm.Api.Example");
         for (var i = 0; i <= 250; i++)
-            logger.LogWarning(new EventId(i), "warning");
-        logger.LogInformation("ignored");
+            logger.Log(LogLevel.Warning, new EventId(i), "warning", null, static (s, _) => s);
+        logger.Log(LogLevel.Information, new EventId(251), "ignored", null, static (s, _) => s);
         var entries = log.Recent();
         Assert.Equal(250, entries.Length);
         Assert.DoesNotContain(entries, e => e.EventCode == 0);
