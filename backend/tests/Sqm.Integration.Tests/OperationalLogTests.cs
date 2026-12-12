@@ -12,7 +12,7 @@ public sealed class OperationalLogTests
     [Fact]
     public async Task TemplatesAndExceptionTypesSurviveButValuesAndMessagesDoNot()
     {
-        using var log = new OperationalLog(TimeProvider.System);
+        using var log = new OperationalLog(TimeProvider.System, new MonitoringBuffer());
         var http = new DefaultHttpContext();
         http.Request.Method = "GET";
         http.Request.Path = "/api/v1/example/privateValue";
@@ -36,7 +36,7 @@ public sealed class OperationalLogTests
     [Fact]
     public void WarningBufferEvictsOldestAndSkipsLowSeverityEvents()
     {
-        using var log = new OperationalLog(TimeProvider.System);
+        using var log = new OperationalLog(TimeProvider.System, new MonitoringBuffer());
         var logger = log.CreateLogger("Sqm.Api.Example");
         for (var i = 0; i <= 250; i++)
             logger.Log(LogLevel.Warning, new EventId(i), "warning", null, static (s, _) => s);

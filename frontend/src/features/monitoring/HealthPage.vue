@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import Card from '@/design-system/Card.vue'
+import DateText from '@/design-system/DateText.vue'
 import { formatBytes, formatDuration, formatFull, formatPercent } from '@/lib/format'
 import CapacityRow from './CapacityRow.vue'
+import RecordingState from './RecordingState.vue'
 import SnapshotPanel from './SnapshotPanel.vue'
 import { health } from './monitor'
 
@@ -62,5 +64,31 @@ const { t } = useI18n()
         </div>
       </Card>
     </div>
+    <Card v-if="s.recording" :title="t('archive.storage')" :subtitle="t('archive.storageHint')">
+      <template #actions><RecordingState :recording="s.recording" /></template>
+      <table v-if="s.archive?.length" class="w-full text-start text-sm">
+        <thead class="text-xs text-[var(--c-text-secondary)]">
+          <tr>
+            <th scope="col" class="pb-2 text-start font-medium">{{ t('logs.source') }}</th>
+            <th scope="col" class="pb-2 text-start font-medium">{{ t('archive.bytes') }}</th>
+            <th scope="col" class="pb-2 text-start font-medium">{{ t('archive.first') }}</th>
+            <th scope="col" class="pb-2 text-start font-medium">{{ t('archive.last') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in s.archive" :key="row.kind" class="border-t">
+            <th scope="row" class="py-2 text-start font-medium">
+              <RouterLink class="text-[var(--c-accent)] hover:underline" :to="row.kind === 'events' ? '/monitoring/events' : '/monitoring/analysis'">
+                {{ row.kind === 'events' ? t('monitor.events') : t('archive.samples') }}
+              </RouterLink>
+            </th>
+            <td class="tabular"><bdi>{{ formatBytes(row.bytes) }}</bdi></td>
+            <td><DateText :value="row.firstAt" as="datetime" /></td>
+            <td><DateText :value="row.lastAt" as="datetime" /></td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-else role="status" class="text-sm text-[var(--c-warning-text)]">{{ t('archive.unavailable') }}</p>
+    </Card>
   </SnapshotPanel>
 </template>

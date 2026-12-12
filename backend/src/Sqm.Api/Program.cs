@@ -184,6 +184,17 @@ builder.Services.AddSingleton<IImportFileStore, DirectoryImportFileStore>();
 builder.Services.AddSingleton<ImportArrivals>();
 builder.Services.AddSingleton<ITacVersionStore, ClickHouseTacVersionStore>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<Sqm.Api.Operations.MonitoringBuffer>();
+builder.Services.AddSingleton<Sqm.Infrastructure.Operations.PostgresMonitoringStore>();
+builder.Services.AddSingleton<Sqm.Application.Operations.IMonitoringWriter>(sp =>
+    sp.GetRequiredService<Sqm.Infrastructure.Operations.PostgresMonitoringStore>());
+
+// On unless a setting says otherwise. The tests' hosts do: they share the development database.
+if (builder.Configuration.GetValue("Monitoring:RecordingEnabled", true))
+{
+    builder.Services.AddHostedService<Sqm.Api.Operations.MonitoringWriter>();
+}
+
 builder.Services.AddSingleton<Sqm.Api.Operations.OperationalLog>();
 builder.Services.AddSingleton<ILoggerProvider>(sp => sp.GetRequiredService<Sqm.Api.Operations.OperationalLog>());
 builder.Services.AddSingleton<Sqm.Api.Operations.ResourceMonitor>();

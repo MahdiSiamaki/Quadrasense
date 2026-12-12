@@ -1,14 +1,11 @@
 using System.Diagnostics;
 using Sqm.Api.Infrastructure;
+using Sqm.Application.Operations;
 
 namespace Sqm.Api.Operations;
 
-public sealed record OperationalEvent(Guid Id, DateTimeOffset At, string Kind, string Level, string Source,
-    string? Method = null, int? Status = null, long? ElapsedMs = null, string? RequestId = null,
-    string? CorrelationId = null, int? EventCode = null, string? ExceptionType = null);
-
-/// <summary>Short-lived diagnostics, never the audit trail or the durable stdout log.</summary>
-public sealed class OperationalLog(TimeProvider clock) : ILoggerProvider
+/// <summary>Capture safe event fields and keep a small live tail during database outages.</summary>
+public sealed class OperationalLog(TimeProvider clock, MonitoringBuffer buffer) : ILoggerProvider
 {
     private readonly Queue<OperationalEvent> _requests = new();
     private readonly Queue<OperationalEvent> _warnings = new();
@@ -22,6 +19,7 @@ public sealed class OperationalLog(TimeProvider clock) : ILoggerProvider
 
     private void Append(OperationalEvent entry)
     {
+        buffer.Add(entry);
         lock (_gate)
         {
             // Reserve room for service faults even when request volume is high.
@@ -69,6 +67,7 @@ public sealed class OperationalLog(TimeProvider clock) : ILoggerProvider
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
         public bool IsEnabled(LogLevel logLevel) => logLevel is >= LogLevel.Warning and < LogLevel.None &&
+            category != typeof(MonitoringWriter).FullName &&
             (category.StartsWith("Sqm.", StringComparison.Ordinal) ||
              category.StartsWith("Microsoft.AspNetCore.Diagnostics.", StringComparison.Ordinal));
 

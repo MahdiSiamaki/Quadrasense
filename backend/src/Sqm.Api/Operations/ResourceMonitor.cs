@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Options;
+using Sqm.Application.Operations;
 using Sqm.Infrastructure.DataImport;
 
 namespace Sqm.Api.Operations;
@@ -16,13 +17,14 @@ public sealed record RuntimeInfo(string Os, string OsArchitecture, string Archit
     string Runtime, string? AspNet, string? Sdk, string? Target, string? CSharp, string? TargetCSharp,
     string? Build, bool ServerGc, long GcBudget, DateTimeOffset StartedAt, bool WorkerInProcess);
 
-/// <summary>One hour per API instance. No disk writes, database polls or cluster privileges.</summary>
+/// <summary>Keep a local live tail and archive every sample independently of the browser.</summary>
 public sealed partial class ResourceMonitor : BackgroundService
 {
     [LoggerMessage(EventId = 4940, Level = LogLevel.Warning, Message = "API resource counters unavailable")]
     private partial void LogCountersUnavailable(Exception exception);
 
     private readonly ILogger<ResourceMonitor> _logger;
+    private readonly MonitoringBuffer _buffer;
     private volatile bool _unavailable;
     private readonly Queue<Sample> _history = new();
     private readonly Lock _gate = new();
@@ -33,10 +35,11 @@ public sealed partial class ResourceMonitor : BackgroundService
     private long? _stamp;
 
     public ResourceMonitor(TimeProvider clock, IOptions<ImportStorageOptions> storage, IConfiguration config,
-        IHostEnvironment environment, ILogger<ResourceMonitor> logger)
+        IHostEnvironment environment, ILogger<ResourceMonitor> logger, MonitoringBuffer buffer)
     {
         ArgumentNullException.ThrowIfNull(storage);
         _logger = logger;
+        _buffer = buffer;
         _clock = clock;
         _originals = storage.Value.RootPath;
         using var process = Process.GetCurrentProcess();
@@ -91,6 +94,10 @@ public sealed partial class ResourceMonitor : BackgroundService
         var (scope, memory) = SystemCapacity.Memory();
         var point = new Sample(_clock.GetUtcNow(), percent, process.WorkingSet64, GC.GetTotalMemory(false),
             process.Threads.Count, scope, memory);
+        var disks = SystemCapacity.Volumes(_originals).Where(v => v.Space != null)
+            .Select(v => new DiskReading(v.Role, v.Drive, v.Space!.TotalBytes, v.Space.AvailableBytes)).ToArray();
+        _buffer.Add(new ResourceReading(Guid.NewGuid(), point.At, percent, point.WorkingSet, point.ManagedBytes,
+            point.Threads, scope, memory?.TotalBytes, memory?.AvailableBytes, disks));
         lock (_gate)
         {
             _history.Enqueue(point);

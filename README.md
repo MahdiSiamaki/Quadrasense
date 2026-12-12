@@ -174,14 +174,15 @@ running server generates - so it is the API as it runs - beside guides to import
 
 #### Monitoring
 
-Health, performance, logs and versions in one section, in both languages. Memory, disks and both databases against
-their warning levels; the API's own processor and memory use over the last hour; its recent requests and faults, kept without a
-request value, a message or a stack trace; and the audit trail, filtered by person, day, address or request and
-exported as CSV or JSON, the export itself recorded. A system inventory gives every version in service - runtime,
+Health, performance, logs and versions in one section, in both languages. Check memory, disks and both databases
+against their warning levels. PostgreSQL keeps API resource history and operational events across restarts.
+Select a time range to compare averages and peaks or investigate slow requests and faults. Only diagnostic
+metadata is archived. Filter the audit trail by person, day, address or request. CSV and JSON exports are
+themselves audited. A system inventory gives every version in service - runtime,
 databases, libraries - as a file for the system's own documentation. Memory is read as `docker stats` reads it: after a
 900 MB upload into a 512 MB container the raw counter said 100%, where 4% was in use.
 
-[Monitoring](docs/operations/monitoring.md)
+[Monitoring](docs/operations/monitoring.md) · [ADR-035](docs/adr/ADR-035-monitoring-history.md)
 
 </td>
 </tr>
@@ -328,8 +329,8 @@ Before the first sign-in come the grants, the seed and the first administrator.
 how the tests behave.
 
 ```bash
-dotnet test backend/Sqm.slnx    # 1,657 tests (259 Domain, 208 Ingestion, 316 Application, 874 Integration)
-cd frontend && npm test         # 1,237 tests in 92 files, including one intentional skip
+dotnet test backend/Sqm.slnx    # 1,667 tests (259 Domain, 208 Ingestion, 316 Application, 884 Integration)
+cd frontend && npm test         # 1,242 tests in 93 files, including one intentional skip
 ```
 
 Integration tests run against a real PostgreSQL and ClickHouse, connected as the least-privileged
@@ -435,6 +436,7 @@ chosen because of that is [listed](docs/operations/dedicated-hardware.md), to re
 | [ADR-032](docs/adr/ADR-032-sms-through-mci-bulk-sender.md) | SMS through MCI's Bulk Sender, which carries PI's short code: one shared OAuth2 sign-in, and a refusal read from inside a 200 | Accepted |
 | [ADR-033](docs/adr/ADR-033-internationalization.md) | Persian and English: vue-i18n, the language as an appearance setting that follows the account, Vazirmatn first in every stack, right to left by logical properties | Accepted |
 | [ADR-034](docs/adr/ADR-034-sidebar-navigation.md) | A sidebar in place of the top bar: a rail below 1440 px, a drawer on phones; theme and language in the account menu | Accepted |
+| [ADR-035](docs/adr/ADR-035-monitoring-history.md) | Monitoring history kept for good in PostgreSQL, about 1 GB a year for an API's readings; 90 days of any chart in about a second | Accepted |
 
 Every one of these was decided against measurement on the real dataset, not on reputation. Where a claim
 appears in these documents, the number behind it is there too.

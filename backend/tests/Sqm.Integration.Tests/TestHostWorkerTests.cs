@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Sqm.Api.Operations;
 using Sqm.Ingestion;
 
 namespace Sqm.Integration.Tests;
@@ -24,4 +25,8 @@ public sealed class TestHostWorkerTests(WebApplicationFactory<Program> factory)
         Assert.DoesNotContain(hosted, s => s is ImportWorker);
         Assert.DoesNotContain(hosted, s => s is LeaseRecoveryService);
     }
+
+    [Fact]
+    public void An_API_started_by_a_test_records_nothing_in_the_monitoring_archive() =>
+        Assert.DoesNotContain(factory.Services.GetServices<IHostedService>(), s => s is MonitoringWriter);
 }
