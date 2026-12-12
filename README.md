@@ -312,8 +312,8 @@ Before the first sign-in come the grants, the seed and the first administrator.
 how the tests behave.
 
 ```bash
-dotnet test backend/Sqm.slnx    # 1,399: Domain 259, Ingestion 201, Application 246, Integration 693
-cd frontend && npm test         # 1,218, in 87 files
+dotnet test backend/Sqm.slnx    # 1,648: Domain 259, Ingestion 208, Application 316, Integration 865
+cd frontend && npm test         # 1,225, in 89 files
 ```
 
 Integration tests run against a real PostgreSQL and ClickHouse, connected as the least-privileged
