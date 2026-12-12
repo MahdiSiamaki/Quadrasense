@@ -22,6 +22,11 @@ one pooled handler (8953c0e); with them the syslog client's close (3a61210) and 
 
 Removed on 2026-12-12: a Persian dashboard name lost in its CSV's file name, built by 0b794a3, and measuring the suite again with no database, done in CLAUDE.md by d1dcd7b.
 
+Removed later that day, on `feature/persian-qa-polish`: the dragged card beside a scrollbar (a384e76), an
+identifier that wraps (53c6aa4), the guard on names cut with `truncate` (6dc9251), the guard on the API
+sentences the page translates (9c8de8a, 39e2086) and the database test for the language of account messages
+(d407143). A chart's height on a phone was dropped, not built, with the desktop-only scope (89e5cc9).
+
 Collected on 2026-10-20 from this session and from the "not built" and "known limitations" sections
 of `docs/`. Suggestions made in earlier sessions and never written into `docs/` may be missing.
 
