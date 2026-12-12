@@ -81,10 +81,11 @@ the answer.
 
 ## Quality bar
 
-Every change is verified before it is called done: type check, build, unit tests, and for anything visible a
-real browser in **both languages and both directions**, light and dark, at 320, 390 and 1920 px, with the
-keyboard, against the twelve traps. A layout claim is proven from the DOM, as `16-ui-design-system.md` says,
-not from a screenshot.
+The product is for desktop browsers only (owner, 2026-12-12). Run the type check, build and unit tests.
+For visible changes, exercise **both languages and both directions** in a desktop browser, in light and
+dark themes, including keyboard use. Check narrower and wider windows on both sides of the sidebar
+breakpoint. The December pass used 1280, 1440 and 1920 px. Measure layout in the DOM as described in
+`16-ui-design-system.md`. Mobile layouts are outside the acceptance criteria.
 
 ## The tools
 
