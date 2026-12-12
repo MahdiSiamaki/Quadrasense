@@ -47,6 +47,9 @@ public sealed class MonitoringArchiveTests(IdentityFixture fixture) : IClassFixt
         Assert.Single((await reader.SearchAsync(query with { Slow = true, Method = "POST", Status = 500 }, instance, Ct)).Items);
         Assert.Empty((await reader.SearchAsync(query with { Range = range with { CurrentOnly = true } }, Guid.NewGuid(), Ct)).Items);
         Assert.Equal(3, (await reader.FindAsync([.. events.Select(e => e.Id)], Ct)).Count);
+        var table = Assert.Single(await reader.ArchiveAsync(Ct), t => t.Kind == "events");
+        Assert.True(table.Bytes > 0);
+        Assert.True(table.FirstAt <= events[0].At && table.LastAt >= events[1].At);
     }
 
     [Fact]
@@ -71,6 +74,9 @@ public sealed class MonitoringArchiveTests(IdentityFixture fixture) : IClassFixt
         Assert.Equal(31, history.Summary.PreviousMean);
         Assert.Equal(80, history.Summary.P95);
         Assert.Equal(2, history.Points.Count);
+        var table = Assert.Single(await store.ArchiveAsync(Ct), t => t.Kind == "samples");
+        Assert.True(table.Bytes > 0);
+        Assert.True(table.FirstAt <= range.From && table.LastAt >= range.To);
         Assert.Equal(5, history.Points[0].Mean);
         Assert.Equal(70, (await store.MetricsAsync(new MetricQuery(range, "ram"), instance, Ct)).Summary.Mean);
         Assert.Equal(90, (await store.MetricsAsync(new MetricQuery(range, "disk"), instance, Ct)).Summary.Mean);

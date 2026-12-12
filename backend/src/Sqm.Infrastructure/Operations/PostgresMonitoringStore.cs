@@ -5,9 +5,37 @@ using Sqm.Infrastructure.Identity;
 
 namespace Sqm.Infrastructure.Operations;
 
+public sealed record ArchiveTable(string Kind, long Bytes, DateTimeOffset? FirstAt, DateTimeOffset? LastAt);
+
 public sealed partial class PostgresMonitoringStore(IdentityDataSource db) : IMonitoringWriter
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
+
+    public async Task<IReadOnlyList<ArchiveTable>> ArchiveAsync(CancellationToken ct)
+    {
+        // Timestamp indexes supply the endpoints without a count over the whole archive.
+        const string sql = """
+            SELECT 'events' AS Kind, pg_total_relation_size('ops.monitor_event') AS Bytes,
+                   min(observed_at) AS FirstAt, max(observed_at) AS LastAt FROM ops.monitor_event
+            UNION ALL
+            SELECT 'samples', pg_total_relation_size('ops.monitor_sample'),
+                   min(observed_at), max(observed_at) FROM ops.monitor_sample
+            """;
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        budget.CancelAfter(TimeSpan.FromSeconds(3));
+        try
+        {
+            await using var connection = await db.OpenAsync(budget.Token).ConfigureAwait(false);
+            var rows = await connection.QueryAsync<ArchiveTable>(new CommandDefinition(sql,
+                commandTimeout: 2, cancellationToken: budget.Token)).ConfigureAwait(false);
+            return rows.AsList();
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            // Health must still show live resource pressure if the archive cannot be read.
+            return [];
+        }
+    }
 
     public async Task AppendAsync(Guid instance, IReadOnlyList<OperationalEvent> events,
         IReadOnlyList<ResourceReading> samples, CancellationToken ct)

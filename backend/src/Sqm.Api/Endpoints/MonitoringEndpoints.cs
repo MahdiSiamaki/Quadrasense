@@ -60,11 +60,13 @@ public static class MonitoringEndpoints
     }
 
     private static async Task<IResult> SnapshotAsync(HttpContext http, ResourceMonitor monitor, MonitoringBuffer buffer,
-        DatabaseMonitor databases, TimeProvider clock, CancellationToken ct)
+        DatabaseMonitor databases, PostgresMonitoringStore store, TimeProvider clock, CancellationToken ct)
     {
         http.Response.Headers.CacheControl = "private, no-store";
+        var archiveTask = store.ArchiveAsync(ct);
         var stores = await databases.ReadAsync(ct).ConfigureAwait(false);
+        var archive = await archiveTask.ConfigureAwait(false);
         var (runtime, history, volumes) = monitor.Read();
-        return Results.Ok(new { at = clock.GetUtcNow(), runtime, history, volumes, databases = stores, recording = buffer.Status() });
+        return Results.Ok(new { at = clock.GetUtcNow(), runtime, history, volumes, databases = stores, recording = buffer.Status(), archive });
     }
 }
