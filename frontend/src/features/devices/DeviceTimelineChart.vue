@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import DateText from '@/design-system/DateText.vue'
 import { formatDateBoth, formatFull } from '@/lib/format'
 import type { DeviceTimelinePoint } from '@/api/devices'
+
+const { t } = useI18n()
 
 /**
  * One device model's daily adds and removes, as a diverging column chart.
@@ -43,7 +46,7 @@ const totals = computed(() => ({
 <template>
   <div v-if="points.length === 0" class="grid h-40 place-items-center">
     <p class="text-sm text-[var(--c-text-muted)]">
-      No daily file changed a binding of this model in this range.
+      {{ t('screens.devices.noDailyFileChangedABindingOf') }}
     </p>
   </div>
 
@@ -51,14 +54,14 @@ const totals = computed(() => ({
     <div class="flex items-center gap-4 text-2xs">
       <span class="flex items-center gap-1.5">
         <span class="size-2 rounded-[1px]" :style="{ backgroundColor: 'var(--viz-3)' }" />
-        <span class="tabular">{{ formatFull(totals.added) }} added</span>
+        <span class="tabular">{{ formatFull(totals.added) }} {{ t('charts.tooltip.added') }}</span>
       </span>
       <span class="flex items-center gap-1.5">
         <span class="size-2 rounded-[1px]" :style="{ backgroundColor: 'var(--viz-6)' }" />
-        <span class="tabular">{{ formatFull(totals.removed) }} removed</span>
+        <span class="tabular">{{ formatFull(totals.removed) }} {{ t('charts.tooltip.removed') }}</span>
       </span>
-      <span class="tabular ml-auto text-[var(--c-text-muted)]">
-        net {{ totals.added - totals.removed >= 0 ? '+' : ''
+      <span class="tabular ms-auto text-[var(--c-text-muted)]">
+        {{ t('charts.tooltip.net') }} {{ totals.added - totals.removed >= 0 ? '+' : ''
         }}{{ formatFull(totals.added - totals.removed) }}
       </span>
     </div>
@@ -69,12 +72,12 @@ const totals = computed(() => ({
       picture; for one with gaps it compresses them, which the caption below says out loud rather
       than letting the reader assume otherwise.
     -->
-    <div class="flex h-40 items-stretch gap-px" role="img" aria-label="Daily adds and removes">
+    <div dir="ltr" class="flex h-40 items-stretch gap-px" role="img" :aria-label="t('screens.devices.dailyAddsAndRemoves')">
       <div
         v-for="bar in bars"
         :key="bar.date"
         class="group relative flex min-w-0 flex-1 flex-col"
-        :title="`${formatDateBoth(bar.date)}\n+${formatFull(bar.added)} added\n−${formatFull(bar.removed)} removed\nnet ${bar.net >= 0 ? '+' : ''}${formatFull(bar.net)}`"
+        :title="t('screens.devices.addedRemovedNet', { v0: formatDateBoth(bar.date), v1: formatFull(bar.added), v2: formatFull(bar.removed), v3: bar.net >= 0 ? '+' : '', v4: formatFull(bar.net) })"
       >
         <div class="flex flex-1 items-end">
           <div
@@ -94,7 +97,7 @@ const totals = computed(() => ({
 
     <div class="tabular flex justify-between text-2xs text-[var(--c-text-muted)]">
       <span><DateText :value="bars[0]!.date" /></span>
-      <span>{{ bars.length }} day{{ bars.length === 1 ? '' : 's' }} with movement</span>
+      <span>{{ formatFull(bars.length) }} {{ t('screens.devices.day', bars.length) }} {{ t('screens.devices.withMovement') }}</span>
       <span><DateText :value="bars[bars.length - 1]!.date" /></span>
     </div>
   </div>

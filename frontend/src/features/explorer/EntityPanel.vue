@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useEntitySummary, type ExplorerQueryRequest } from '@/api/explorer'
@@ -14,6 +15,8 @@ import { formatDateBoth, formatFull } from '@/lib/format'
 import { INITIAL_DUMP } from '@/lib/initial-dump'
 import { daysBefore } from './model'
 import PlanSummary from './PlanSummary.vue'
+
+const { t } = useI18n()
 
 /**
  * One number, SIM, handset or TAC, summarised beside the results.
@@ -60,25 +63,25 @@ watch(
 
 const data = computed(() => summary.data.value ?? null)
 
-const KIND: Record<string, string> = { msisdn: 'Number', imsi: 'SIM', imei: 'Handset (IMEI)', tac: 'Model (TAC)' }
+const KIND: Record<string, string> = { get msisdn() { return t('screens.devices.number') }, get imsi() { return t('screens.explorer.sim') }, get imei() { return t('screens.explorer.handsetIMEI') }, get tac() { return t('screens.explorer.modelTAC') } }
 
-const title = computed(() => KIND[data.value?.kind ?? ''] ?? 'Identifier')
+const title = computed(() => KIND[data.value?.kind ?? ''] ?? t('screens.explorer.identifier'))
 
 /**
  * The same thing in a sentence. Not title.toLowerCase(): that printed "this handset (imei)" and
  * "this sim" - the acronyms are names and keep their case.
  */
-const NOUN: Record<string, string> = { msisdn: 'number', imsi: 'SIM', imei: 'handset (IMEI)', tac: 'model (TAC)' }
-const noun = computed(() => NOUN[data.value?.kind ?? ''] ?? 'identifier')
+const NOUN: Record<string, string> = { get msisdn() { return t('screens.planning.number') }, get imsi() { return t('screens.explorer.sim') }, get imei() { return t('screens.explorer.handsetIMEI2') }, get tac() { return t('screens.explorer.modelTAC2') } }
+const noun = computed(() => NOUN[data.value?.kind ?? ''] ?? t('phrases.identifier'))
 
 const rows = computed(() => {
   const d = data.value
   if (!d) return []
   return [
-    { label: 'Bindings', total: d.bindings, active: d.activeBindings, show: true },
-    { label: 'Numbers', total: d.numbers, active: d.activeNumbers, show: d.kind !== 'msisdn' },
-    { label: 'SIMs', total: d.sims, active: d.activeSims, show: d.kind !== 'imsi' },
-    { label: 'Handsets (IMEIs)', total: d.handsets, active: d.activeHandsets, show: d.kind !== 'imei' },
+    { get label() { return t('dashboard.lens.units.bindings') }, total: d.bindings, active: d.activeBindings, show: true },
+    { get label() { return t('dashboard.widget.options.numbers') }, total: d.numbers, active: d.activeNumbers, show: d.kind !== 'msisdn' },
+    { get label() { return t('dashboard.cards.risk.deviceTypes.unit.sims') }, total: d.sims, active: d.activeSims, show: d.kind !== 'imsi' },
+    { get label() { return t('screens.explorer.handsetsIMEIs') }, total: d.handsets, active: d.activeHandsets, show: d.kind !== 'imei' },
   ].filter((r) => r.show)
 })
 
@@ -126,12 +129,12 @@ function history() {
     <template #subtitle><IdentifierText :value="data?.identifier ?? identifier" :kind="data?.kind" /></template>
     <template #actions>
       <div class="flex items-center gap-1">
-        <Button v-if="depth > 1" size="sm" variant="ghost" @click="emit('back')">← Back</Button>
+        <Button v-if="depth > 1" size="sm" variant="ghost" @click="emit('back')">{{ t('screens.explorer.back') }}</Button>
         <button
           v-if="closable"
           type="button"
           class="grid size-7 place-items-center rounded-[var(--radius-md)] text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
-          aria-label="Close summary"
+          :aria-label="t('screens.explorer.closeSummary')"
           @click="emit('close')"
         >
           <span aria-hidden="true" class="text-lg leading-none">&times;</span>
@@ -144,7 +147,7 @@ function history() {
       :is-error="summary.isError.value"
       :error="summary.error.value"
       :is-empty="data !== null && !data.found"
-      :empty-message="`No binding holds this ${noun}.`"
+      :empty-message="t('screens.explorer.noBindingHoldsThis', { v0: noun })"
       min-height="10rem"
       @retry="summary.mutate(identifier)"
     >
@@ -155,38 +158,38 @@ function history() {
             <dd class="tabular text-lg font-semibold">
               {{ formatFull(row.total) }}
               <span class="text-xs font-normal text-[var(--c-text-secondary)]">
-                {{ formatFull(row.active) }} active
+                {{ formatFull(row.active) }} {{ t('charts.tooltip.active') }}
               </span>
             </dd>
           </div>
           <div v-if="data.firstSeen">
-            <dt class="text-2xs text-[var(--c-text-muted)]">First seen</dt>
+            <dt class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.cards.newModels.headers.firstSeen') }}</dt>
             <dd class="tabular text-sm font-medium">
               <template v-if="data.firstSeenIsDumpWindow">
-                <span :title="`Seen at some point between ${formatDateBoth(INITIAL_DUMP.start)} and ${formatDateBoth(INITIAL_DUMP.end)}`">
-                  Initial dump
+                <span :title="t('screens.explorer.seenAtSomePointBetweenAnd', { v0: formatDateBoth(INITIAL_DUMP.start), v1: formatDateBoth(INITIAL_DUMP.end) })">
+                  {{ t('screens.explorer.initialDump') }}
                 </span>
               </template>
               <template v-else><DateText :value="data.firstSeen" /></template>
               <span
                 v-if="data.networkAgeDays !== null"
                 class="block text-2xs font-normal text-[var(--c-text-muted)]"
-                title="Days since first seen in this data. Not the age of the handset, SIM or number."
+                :title="t('screens.explorer.daysSinceFirstSeenInThisData')"
               >
-                network age {{ networkAgeText(data.networkAgeDays, data.firstSeenIsDumpWindow) }}
+                {{ t('screens.explorer.networkAge') }} {{ networkAgeText(data.networkAgeDays, data.firstSeenIsDumpWindow) }}
               </span>
             </dd>
           </div>
           <div>
-            <dt class="text-2xs text-[var(--c-text-muted)]">Last change</dt>
+            <dt class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.devices.lastChange') }}</dt>
             <dd class="tabular text-sm font-medium">
               <template v-if="data.lastChange"><DateText :value="data.lastChange" /></template>
               <span
                 v-else
                 class="text-[var(--c-text-muted)]"
-                title="No daily file has mentioned it: only the initial dump listed it."
+                :title="t('screens.explorer.noDailyFileHasMentionedItOnly')"
               >
-                dump only
+                {{ t('screens.devices.dumpOnly') }}
               </span>
             </dd>
           </div>
@@ -194,15 +197,15 @@ function history() {
 
         <div v-if="data.tac" class="rounded-[var(--radius-md)] bg-[var(--c-surface-sunken)] px-3 py-2">
           <p class="text-sm font-medium">
-            {{ data.model ?? 'Model not in the GSMA database' }}
+            {{ data.model ?? t('screens.explorer.modelNotInTheGSMADatabase') }}
             <span v-if="data.brand" class="font-normal text-[var(--c-text-secondary)]">· {{ data.brand }}</span>
           </p>
           <p class="text-2xs text-[var(--c-text-muted)]">
-            TAC <span class="tabular font-mono">{{ data.tac }}</span>
+            {{ t('risk.columns.tac') }} <span class="tabular font-mono">{{ data.tac }}</span>
             <template v-if="canOpenDevice">
               ·
               <RouterLink :to="`/devices/${data.tac}`" class="text-[var(--c-accent)] hover:underline">
-                device page
+                {{ t('screens.explorer.devicePage') }}
               </RouterLink>
             </template>
           </p>
@@ -210,10 +213,10 @@ function history() {
 
         <div class="flex flex-wrap gap-2">
           <Button v-if="canExplore" size="sm" variant="primary" @click="listBindings">
-            {{ data.kind === 'tac' ? 'Its handsets, by SIM count' : 'List its bindings' }}
+            {{ data.kind === 'tac' ? t('screens.explorer.itsHandsetsBySIMCount') : t('screens.explorer.listItsBindings') }}
           </Button>
-          <Button v-if="data.kind !== 'tac'" size="sm" @click="emit('timeline')">Timeline</Button>
-          <Button v-if="canExplore && data.kind !== 'tac' && dataThrough" size="sm" variant="ghost" @click="history">Events, last 90 days</Button>
+          <Button v-if="data.kind !== 'tac'" size="sm" @click="emit('timeline')">{{ t('dashboard.cards.risk.entity.timeline') }}</Button>
+          <Button v-if="canExplore && data.kind !== 'tac' && dataThrough" size="sm" variant="ghost" @click="history">{{ t('screens.explorer.eventsLast90Days') }}</Button>
         </div>
 
         <!-- Risk verdicts, for those who may see them. The server judges; this only shows. -->
@@ -222,13 +225,13 @@ function history() {
         </div>
 
         <!-- What the numbers above are not; said where they are read. -->
-        <ul class="flex list-disc flex-col gap-0.5 pl-4 text-2xs text-[var(--c-text-muted)]">
-          <li>Active means the feed has not yet removed the binding, not that the SIM is in the handset today.</li>
-          <li>Handsets are counted by IMEI, and a dual-SIM phone has two - so this is not a count of phones.</li>
+        <ul class="flex list-disc flex-col gap-0.5 ps-4 text-2xs text-[var(--c-text-muted)]">
+          <li>{{ t('screens.explorer.activeMeansTheFeedHasNotYet') }}</li>
+          <li>{{ t('screens.explorer.handsetsAreCountedByIMEIAndA') }}</li>
         </ul>
 
         <details class="text-2xs text-[var(--c-text-muted)]">
-          <summary class="cursor-pointer">What this cost</summary>
+          <summary class="cursor-pointer">{{ t('screens.explorer.whatThisCost') }}</summary>
           <div class="mt-2"><PlanSummary :plan="data.plan" compact /></div>
         </details>
       </div>

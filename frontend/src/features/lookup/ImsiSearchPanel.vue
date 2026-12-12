@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
 import DateField from '@/design-system/DateField.vue'
@@ -20,6 +21,8 @@ import {
 import { useTopDimension, useDistribution } from '@/api/dashboard'
 import { ApiError } from '@/api/client'
 import { formatFull } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * Search by IMSI.
@@ -66,9 +69,9 @@ const problem = computed(() => {
   const error = search.error.value
   if (!error) return null
   if (error instanceof ApiError) {
-    return error.fieldErrors[0]?.message ?? error.problem?.title ?? `Server responded ${error.status}.`
+    return error.fieldErrors[0]?.message ?? error.problem?.title ?? t('screens.roles.serverResponded', { v0: error.status })
   }
-  return 'Could not reach the server.'
+  return t('dashboard.errors.unreachable')
 })
 
 /** The IMSI whose history is open, if any. Only ever a complete one. */
@@ -141,18 +144,17 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
           <span v-if="problem" class="text-[var(--c-danger-text)]">{{ problem }}</span>
 
           <span v-else-if="term.digits.length === 0" class="text-[var(--c-text-muted)]">
-            Every IMSI here begins <code class="font-mono">{{ IMSI_CONSTANT_PREFIX }}</code> — MCC 432,
-            MNC 11 — so the first five digits narrow nothing. Enter at least
+            {{ t('screens.lookup.everyIMSIHereBegins') }} <code dir="ltr" class="font-mono">{{ IMSI_CONSTANT_PREFIX }}</code> {{ t('screens.lookup.mcc432MNC11SoTheFirst') }}
             {{ MIN_IMSI_PREFIX }}.
           </span>
 
           <span v-else-if="term.isExact" class="text-[var(--c-success-text)]">
-            {{ term.digits.length }} digits — a complete IMSI.
+            {{ formatFull(term.digits.length) }} {{ t('screens.lookup.digitsACompleteIMSI') }}
           </span>
 
           <span v-else class="text-[var(--c-text-secondary)]">
-            {{ term.digits.length }} digits — a prefix covering up to
-            <span class="tabular font-medium">{{ formatFull(breadth) }}</span> possible SIMs.
+            {{ formatFull(term.digits.length) }} {{ t('screens.lookup.digitsAPrefixCoveringUpTo') }}
+            <span class="tabular font-medium">{{ formatFull(breadth) }}</span> {{ t('screens.lookup.possibleSIMs') }}
           </span>
         </p>
 
@@ -160,19 +162,19 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
         <div v-if="searched" class="flex flex-wrap items-end gap-3 border-t pt-3">
           <label class="flex items-center gap-2 text-xs">
             <input v-model="activeOnly" type="checkbox" />
-            Active bindings only
+            {{ t('screens.lookup.activeBindingsOnly') }}
           </label>
 
           <div>
             <label for="f-type" class="block text-2xs text-[var(--c-text-muted)]">
-              Device type
+              {{ t('dashboard.lens.filters.deviceType') }}
             </label>
             <select
               id="f-type"
               v-model="deviceType"
               class="mt-0.5 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
             >
-              <option value="">Any</option>
+              <option value="">{{ t('dashboard.widget.options.any') }}</option>
               <option v-for="d in deviceTypes.data.value ?? []" :key="d.key" :value="d.key">
                 {{ d.key }}
               </option>
@@ -181,14 +183,14 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
 
           <div>
             <label for="f-vendor" class="block text-2xs text-[var(--c-text-muted)]">
-              Manufacturer
+              {{ t('dashboard.cards.top.headers.manufacturer') }}
             </label>
             <select
               id="f-vendor"
               v-model="manufacturer"
               class="mt-0.5 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
             >
-              <option value="">Any</option>
+              <option value="">{{ t('dashboard.widget.options.any') }}</option>
               <option v-for="v in vendors.data.value ?? []" :key="v.key" :value="v.key">
                 {{ v.key }}
               </option>
@@ -197,7 +199,7 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
 
           <div>
             <label for="f-from" class="block text-2xs text-[var(--c-text-muted)]">
-              Changed from
+              {{ t('screens.devices.changedFrom') }}
             </label>
             <DateField
               id="f-from"
@@ -208,7 +210,7 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
 
           <div>
             <label for="f-to" class="block text-2xs text-[var(--c-text-muted)]">
-              to
+              {{ t('screens.lookup.to') }}
             </label>
             <DateField
               id="f-to"
@@ -226,8 +228,7 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
             v-if="from || to"
             class="basis-full text-2xs text-[var(--c-warning-text)]"
           >
-            A date filter excludes bindings no daily file has ever mentioned — they have no change
-            date at all, not a date outside the range.
+            {{ t('screens.lookup.aDateFilterExcludesBindingsNoDaily') }}
           </p>
         </div>
       </form>
@@ -244,9 +245,8 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
           color: 'var(--c-warning-text)',
         }"
       >
-        Identifiers are shown masked. Your account does not hold
-        <code class="font-mono">identifier.reveal</code>, so the server redacted them before
-        sending — the complete values are not in this page.
+        {{ t('screens.lookup.identifiersAreShownMaskedYourAccountDoes') }}
+        <code dir="ltr" class="font-mono">identifier.reveal</code>{{ t('screens.lookup.soTheServerRedactedThemBeforeSending') }}
       </p>
 
       <p
@@ -258,8 +258,7 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
           color: 'var(--c-warning-text)',
         }"
       >
-        {{ result.term.length }} digits — an IMSI is {{ IMSI_LENGTH }}. Shown for review: 28 rows in
-        the dataset are 16 or 17 digits.
+        {{ formatFull(result.term.length) }} {{ t('screens.lookup.digitsAnIMSIIs') }} {{ IMSI_LENGTH }}{{ t('screens.lookup.shownForReview28RowsInThe') }}
       </p>
 
       <ImsiSummaryCard v-if="result.summary" :summary="result.summary" :imsi="result.term" />
@@ -272,33 +271,33 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
             and hides the difference.
           -->
           <span class="tabular text-2xs text-[var(--c-text-muted)]">
-            {{ result.timing.elapsedMs }} ms ·
-            {{ formatFull(result.timing.rowsExamined) }} rows examined
+            {{ formatFull(result.timing.elapsedMs) }} {{ t('screens.devices.ms2') }}
+            {{ formatFull(result.timing.rowsExamined) }} {{ t('screens.lookup.rowsExamined') }}
           </span>
         </template>
 
         <div v-if="result.items.length === 0" class="px-4 py-10 text-center">
           <p class="text-sm text-[var(--c-text-secondary)]">
-            No binding matches
-            <code class="font-mono"><IdentifierText :value="result.isExact ? result.term : `${result.term}…`" /></code>.
+            {{ t('screens.lookup.noBindingMatches') }}
+            <code dir="ltr" class="font-mono"><IdentifierText :value="result.isExact ? result.term : `${result.term}…`" /></code>.
           </p>
           <p class="mt-1 text-xs text-[var(--c-text-muted)]">
-            {{ result.leftOut ? 'This SIM holds no handset.' : 'The SIM may not be on this network, or the filters may exclude it.' }}
+            {{ result.leftOut ? t('screens.lookup.thisSIMHoldsNoHandset') : t('screens.lookup.theSIMMayNotBeOnThis') }}
           </p>
         </div>
 
         <div v-else class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
+          <table class="w-full text-start text-sm">
             <thead
               class="border-b text-2xs tracking-wide text-[var(--c-text-muted)] uppercase"
             >
               <tr>
-                <th scope="col" class="px-4 py-2 font-medium">IMSI</th>
-                <th scope="col" class="px-4 py-2 font-medium">Number</th>
-                <th scope="col" class="px-4 py-2 font-medium">Handset</th>
-                <th scope="col" class="px-4 py-2 font-medium">Device</th>
-                <th scope="col" class="px-4 py-2 font-medium">State</th>
-                <th scope="col" class="px-4 py-2 font-medium">Last change</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.devices.imsi') }}</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.devices.number') }}</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.explorer.handset') }}</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('pages.device') }}</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.security.state') }}</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.devices.lastChange') }}</th>
               </tr>
             </thead>
 
@@ -345,7 +344,7 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
                     with no handset at all never reaches this table.
                   -->
                   <span v-else class="text-xs text-[var(--c-text-muted)]">
-                    TAC {{ match.tac }} not in the database
+                    {{ t('risk.columns.tac') }} {{ match.tac }} {{ t('screens.lookup.notInTheDatabase') }}
                   </span>
                 </td>
 
@@ -365,7 +364,7 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
                       }"
                       aria-hidden="true"
                     />
-                    {{ match.isActive ? 'Active' : 'Ended' }}
+                    {{ match.isActive ? t('screens.users.active2') : t('screens.explorer.ended2') }}
                   </span>
                 </td>
 
@@ -376,9 +375,9 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
                   <span
                     v-else
                     class="text-[var(--c-text-muted)]"
-                    title="No daily file has ever mentioned this binding. It exists because the initial dump listed it."
+                    :title="t('screens.lookup.noDailyFileHasEverMentionedThis')"
                   >
-                    dump only
+                    {{ t('screens.devices.dumpOnly') }}
                   </span>
                 </td>
               </tr>
@@ -403,27 +402,26 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
     <Card v-else-if="!search.isPending.value">
       <div class="py-8 text-center">
         <p class="text-sm text-[var(--c-text-secondary)]">
-          Enter an IMSI to see the numbers and handsets bound to that SIM.
+          {{ t('screens.lookup.enterAnIMSIToSeeTheNumbers') }}
         </p>
         <dl
           class="tabular mx-auto mt-5 grid max-w-md grid-cols-3 gap-4 text-xs"
         >
           <div>
-            <dt class="text-[var(--c-text-muted)]">5 digits</dt>
-            <dd class="font-medium">every SIM</dd>
+            <dt class="text-[var(--c-text-muted)]">{{ t('screens.lookup.label5Digits') }}</dt>
+            <dd class="font-medium">{{ t('screens.lookup.everySIM') }}</dd>
           </div>
           <div>
-            <dt class="text-[var(--c-text-muted)]">10 digits</dt>
-            <dd class="font-medium">~78,000 rows</dd>
+            <dt class="text-[var(--c-text-muted)]">{{ t('screens.lookup.label10Digits') }}</dt>
+            <dd class="font-medium">{{ t('screens.lookup.label78000Rows') }}</dd>
           </div>
           <div>
-            <dt class="text-[var(--c-text-muted)]">15 digits</dt>
-            <dd class="font-medium">one SIM</dd>
+            <dt class="text-[var(--c-text-muted)]">{{ t('screens.lookup.label15Digits') }}</dt>
+            <dd class="font-medium">{{ t('screens.lookup.oneSIM') }}</dd>
           </div>
         </dl>
         <p class="mx-auto mt-3 max-w-md text-2xs text-[var(--c-text-muted)]">
-          Measured over 295,013,916 bindings. Searches are recorded in the audit log — who and how
-          many results, never the IMSI itself.
+          {{ t('screens.lookup.measuredOver295013916BindingsSearches') }}
         </p>
       </div>
     </Card>

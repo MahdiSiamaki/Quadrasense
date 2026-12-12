@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Card from '@/design-system/Card.vue'
@@ -13,6 +14,8 @@ import { useDevice, useDeviceTimeline } from '@/api/devices'
 import { networkAgeText, useModelNetworkAge } from '@/api/modelArrivals'
 import { useAuth, Permission } from '@/features/auth/useAuth'
 import { formatFull, formatSignedDecimal } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * One device model.
@@ -41,8 +44,8 @@ const timeline = useDeviceTimeline(tac, range)
 
 const title = computed(() => {
   const d = detail.value
-  if (!d) return 'Device'
-  return d.marketingName || d.model || d.brand || `TAC ${d.tac}`
+  if (!d) return t('pages.device')
+  return d.marketingName || d.model || d.brand || t('screens.devices.tac', { v0: d.tac })
 })
 
 /** The GSMA fields worth a row each, with the blanks dropped rather than rendered as dashes. */
@@ -51,22 +54,22 @@ const specification = computed(() => {
   if (!d) return []
 
   return [
-    { label: 'Manufacturer', value: d.manufacturer },
-    { label: 'Vendor (curated)', value: d.vendor !== d.manufacturer ? d.vendor : null },
-    { label: 'Brand', value: d.brand },
-    { label: 'Model', value: d.model },
-    { label: 'Marketing name', value: d.marketingName },
-    { label: 'Device type', value: d.deviceType },
-    { label: 'Operating system', value: d.operatingSystem },
-    { label: 'OEM', value: d.oem },
-    { label: 'Organisation ID', value: d.organisationId },
-    { label: 'Allocated', value: d.allocationDate },
-    { label: 'GSMA record updated', value: d.lastUpdatedDate },
-    { label: 'SIM slots', value: d.simSlots },
-    { label: 'IMEIs per device', value: d.imeiQuantity },
-    { label: 'Bluetooth', value: d.bluetooth },
-    { label: 'NFC', value: d.nfc },
-    { label: 'WLAN', value: d.wlan },
+    { get label() { return t('dashboard.cards.top.headers.manufacturer') }, value: d.manufacturer },
+    { get label() { return t('screens.devices.vendorCurated') }, value: d.vendor !== d.manufacturer ? d.vendor : null },
+    { get label() { return t('risk.columns.brand') }, value: d.brand },
+    { get label() { return t('risk.columns.model') }, value: d.model },
+    { get label() { return t('screens.devices.marketingName') }, value: d.marketingName },
+    { get label() { return t('dashboard.lens.filters.deviceType') }, value: d.deviceType },
+    { get label() { return t('dashboard.form.filters.operatingSystem') }, value: d.operatingSystem },
+    { get label() { return t('screens.devices.oem') }, value: d.oem },
+    { get label() { return t('screens.devices.organisationID') }, value: d.organisationId },
+    { get label() { return t('screens.devices.allocated') }, value: d.allocationDate },
+    { get label() { return t('screens.devices.gsmaRecordUpdated') }, value: d.lastUpdatedDate },
+    { get label() { return t('screens.devices.simSlots') }, value: d.simSlots },
+    { get label() { return t('screens.devices.imeisPerDevice') }, value: d.imeiQuantity },
+    { get label() { return t('screens.devices.bluetooth') }, value: d.bluetooth },
+    { get label() { return t('screens.devices.nfc') }, value: d.nfc },
+    { get label() { return t('screens.devices.wlan') }, value: d.wlan },
   ].filter((row) => row.value !== null && row.value !== '')
 })
 
@@ -82,10 +85,10 @@ const capabilities = computed(() => {
   const c = detail.value?.capabilities
   if (!c) return []
   return [
-    { label: 'LTE', state: c.lte },
+    { get label() { return t('dashboard.widget.options.lte') }, state: c.lte },
     { label: '5G', state: c.fiveG },
-    { label: 'eSIM', state: c.esim },
-    { label: 'IMS emergency', state: c.imsEmergency },
+    { get label() { return t('dashboard.widget.options.esim') }, state: c.esim },
+    { get label() { return t('screens.devices.imsEmergency') }, state: c.imsEmergency },
   ]
 })
 
@@ -95,7 +98,7 @@ const bandsOpen = ref(false)
 <template>
   <div class="flex flex-col gap-5">
     <nav class="text-xs text-[var(--c-text-muted)]">
-      <RouterLink to="/devices" class="hover:text-[var(--c-text)]">Devices</RouterLink>
+      <RouterLink to="/devices" class="hover:text-[var(--c-text)]">{{ t('nav.devices') }}</RouterLink>
       <span aria-hidden="true"> / </span>
       <span class="tabular">{{ tac }}</span>
     </nav>
@@ -125,7 +128,7 @@ const bandsOpen = ref(false)
               <div class="min-w-0 flex-1">
                 <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
                 <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-                  {{ detail.vendor ?? detail.manufacturer ?? 'Unknown manufacturer' }}
+                  {{ detail.vendor ?? detail.manufacturer ?? t('screens.devices.unknownManufacturer') }}
                   <template v-if="detail.deviceType"> · {{ detail.deviceType }}</template>
                   <template v-if="detail.operatingSystem"> · {{ detail.operatingSystem }}</template>
                 </p>
@@ -134,12 +137,12 @@ const bandsOpen = ref(false)
                   <span
                     class="tabular rounded-[var(--radius-sm)] bg-[var(--c-surface-sunken)] px-2 py-0.5 text-xs"
                   >
-                    TAC {{ detail.tac }}
+                    {{ t('risk.columns.tac') }} {{ detail.tac }}
                   </span>
                   <span
                     class="rounded-[var(--radius-sm)] bg-[var(--c-surface-sunken)] px-2 py-0.5 text-2xs text-[var(--c-text-muted)]"
                   >
-                    GSMA snapshot v{{ detail.tacVersionId }}
+                    {{ t('screens.devices.gsmaSnapshotV') }}{{ detail.tacVersionId }}
                   </span>
                 </div>
 
@@ -153,9 +156,7 @@ const bandsOpen = ref(false)
                   v-if="!detail.knownToGsma"
                   class="mt-2 rounded-[var(--radius-md)] border border-[var(--c-warning)] px-2.5 py-1.5 text-xs"
                 >
-                  This code appears in subscriber data but is <strong>not in the active GSMA
-                  snapshot</strong>, so there is no manufacturer or capability information for it.
-                  The population figures below are still exact.
+                  {{ t('screens.devices.thisCodeAppearsInSubscriberDataBut') }} <strong>{{ t('screens.devices.notInTheActiveGSMASnapshot') }}</strong>{{ t('screens.devices.soThereIsNoManufacturerOrCapability') }}
                 </p>
               </div>
 
@@ -173,39 +174,39 @@ const bandsOpen = ref(false)
           <!-- Population. -->
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Card>
-              <p class="text-2xs text-[var(--c-text-muted)]">Active bindings</p>
+              <p class="text-2xs text-[var(--c-text-muted)]">{{ t('charts.activeBindings') }}</p>
               <p class="tabular mt-1 text-xl font-semibold">
                 {{ formatFull(detail.population.bindings) }}
               </p>
               <p class="mt-0.5 text-2xs text-[var(--c-text-muted)]">
-                number + SIM + handset
+                {{ t('screens.devices.numberSIMHandset') }}
               </p>
             </Card>
             <Card>
-              <p class="text-2xs text-[var(--c-text-muted)]">Handsets</p>
+              <p class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.lens.units.handsets') }}</p>
               <p class="tabular mt-1 text-xl font-semibold">
                 {{ formatFull(detail.population.handsets) }}
               </p>
               <p class="mt-0.5 text-2xs text-[var(--c-text-muted)]">
-                distinct IMEIs, estimated
+                {{ t('screens.devices.distinctIMEIsEstimated') }}
               </p>
             </Card>
             <Card>
-              <p class="text-2xs text-[var(--c-text-muted)]">SIMs</p>
+              <p class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.deviceTypes.unit.sims') }}</p>
               <p class="tabular mt-1 text-xl font-semibold">
                 {{ formatFull(detail.population.sims) }}
               </p>
               <p class="mt-0.5 text-2xs text-[var(--c-text-muted)]">
-                distinct IMSIs, estimated
+                {{ t('screens.devices.distinctIMSIsEstimated') }}
               </p>
             </Card>
             <Card>
-              <p class="text-2xs text-[var(--c-text-muted)]">Numbers</p>
+              <p class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.widget.options.numbers') }}</p>
               <p class="tabular mt-1 text-xl font-semibold">
                 {{ formatFull(detail.population.subscribers) }}
               </p>
               <p class="mt-0.5 text-2xs text-[var(--c-text-muted)]">
-                distinct MSISDNs, estimated
+                {{ t('screens.devices.distinctMSISDNsEstimated') }}
               </p>
             </Card>
           </div>
@@ -213,19 +214,19 @@ const bandsOpen = ref(false)
           <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
             <div class="flex flex-col gap-5">
               <!-- Movement. -->
-              <Card title="Daily movement" subtitle="Add and remove events, not devices.">
+              <Card :title="t('screens.devices.dailyMovement')" :subtitle="t('screens.devices.addAndRemoveEventsNotDevices')">
                 <template #actions>
                   <div class="flex flex-wrap items-end gap-2">
                     <DateField
                       v-model="from"
-                      label="From"
+                      :label="t('screens.users.from')"
                       :min="timeline.data.value?.earliestAvailable ?? undefined"
                       :max="timeline.data.value?.latestAvailable ?? undefined"
                       class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
                     />
                     <DateField
                       v-model="to"
-                      label="To"
+                      :label="t('screens.devices.to')"
                       :min="timeline.data.value?.earliestAvailable ?? undefined"
                       :max="timeline.data.value?.latestAvailable ?? undefined"
                       class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
@@ -236,7 +237,7 @@ const bandsOpen = ref(false)
                       class="rounded-[var(--radius-md)] px-1.5 py-1 text-2xs text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)]"
                       @click="from = ''; to = ''"
                     >
-                      clear
+                      {{ t('screens.devices.clear') }}
                     </button>
                   </div>
                 </template>
@@ -255,11 +256,9 @@ const bandsOpen = ref(false)
                 </AsyncBoundary>
 
                 <p class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]">
-                  These are <em>events</em>. One SIM moving between two handsets of this model
-                  contributes one add and one remove and changes the population by nothing. The
-                  population figures are above.
+                  {{ t('screens.devices.theseAre') }} <em>{{ t('dashboard.cards.vendorMovement.events') }}</em>{{ t('screens.devices.oneSIMMovingBetweenTwoHandsetsOf') }}
                   <span v-if="timeline.data.value">
-                    Query cost {{ formatFull(timeline.data.value.timing.elapsedMs) }} ms.
+                    {{ t('screens.devices.queryCost') }} {{ formatFull(timeline.data.value.timing.elapsedMs) }} {{ t('screens.devices.ms') }}
                   </span>
                 </p>
               </Card>
@@ -269,40 +268,39 @@ const bandsOpen = ref(false)
                 :tac="detail.tac"
               />
 
-              <Card v-else title="Identifiers">
+              <Card v-else :title="t('dashboard.widget.options.identifiers')">
                 <p class="text-sm text-[var(--c-text-secondary)]">
-                  Listing the IMEIs, SIMs and numbers bound to this model needs the
-                  <code class="text-xs">device.identifiers</code> permission. It is
-                  separate from the per-handset lookup because it is bulk: this model covers
-                  {{ formatFull(detail.population.handsets) }} handsets.
+                  {{ t('screens.devices.listingTheIMEIsSIMsAndNumbersBound') }}
+                  <code dir="ltr" class="text-xs">device.identifiers</code> {{ t('screens.devices.permissionItIsSeparateFromThePer') }}
+                  {{ formatFull(detail.population.handsets) }} {{ t('screens.devices.handsets') }}
                 </p>
               </Card>
             </div>
 
             <div class="flex flex-col gap-5">
               <!-- Growth, relative to the network. -->
-              <Card title="Population change" subtitle="Against the first delivery.">
+              <Card :title="t('screens.devices.populationChange')" :subtitle="t('screens.devices.againstTheFirstDelivery')">
                 <dl class="flex flex-col gap-2 text-sm">
                   <div class="flex items-baseline justify-between gap-3">
-                    <dt class="text-[var(--c-text-secondary)]">At first delivery</dt>
+                    <dt class="text-[var(--c-text-secondary)]">{{ t('screens.devices.atFirstDelivery') }}</dt>
                     <dd class="tabular font-medium">
                       {{ formatFull(detail.population.bindingsAtStart) }}
                     </dd>
                   </div>
                   <div class="flex items-baseline justify-between gap-3">
-                    <dt class="text-[var(--c-text-secondary)]">Now</dt>
+                    <dt class="text-[var(--c-text-secondary)]">{{ t('screens.devices.now') }}</dt>
                     <dd class="tabular font-medium">
                       {{ formatFull(detail.population.bindings) }}
                     </dd>
                   </div>
                   <div class="flex items-baseline justify-between gap-3 border-t pt-2">
-                    <dt class="text-[var(--c-text-secondary)]">Change</dt>
+                    <dt class="text-[var(--c-text-secondary)]">{{ t('dashboard.cards.vendorMovement.column.change') }}</dt>
                     <!-- No bindings at the start: there is no percentage of zero to show or compare. -->
                     <dd
                       v-if="detail.population.changePercent === null"
-                      class="text-right text-xs text-[var(--c-text-muted)]"
+                      class="text-end text-xs text-[var(--c-text-muted)]"
                     >
-                      New since the first delivery
+                      {{ t('screens.devices.newSinceTheFirstDelivery') }}
                     </dd>
                     <dd
                       v-else
@@ -321,7 +319,7 @@ const bandsOpen = ref(false)
                     v-if="detail.population.vsNetworkPoints !== null"
                     class="flex items-baseline justify-between gap-3"
                   >
-                    <dt class="text-[var(--c-text-secondary)]">Against the network</dt>
+                    <dt class="text-[var(--c-text-secondary)]">{{ t('screens.devices.againstTheNetwork') }}</dt>
                     <dd
                       class="tabular font-medium"
                       :style="{
@@ -331,7 +329,7 @@ const bandsOpen = ref(false)
                             : 'var(--viz-6)',
                       }"
                     >
-                      {{ formatSignedDecimal(detail.population.vsNetworkPoints, 1) }} pts
+                      {{ formatSignedDecimal(detail.population.vsNetworkPoints, 1) }} {{ t('screens.devices.pts') }}
                     </dd>
                   </div>
                 </dl>
@@ -340,18 +338,15 @@ const bandsOpen = ref(false)
                   v-if="detail.population.vsNetworkPoints !== null"
                   class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]"
                 >
-                  The whole active population fell over this span, so almost every model's absolute
-                  change is negative. The second figure is the one that says whether this model
-                  gained or lost <em>share</em>.
+                  {{ t('screens.devices.theWholeActivePopulationFellOverThis') }} <em>{{ t('screens.devices.share') }}</em>.
                 </p>
                 <p v-else class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]">
-                  This model had no bindings at the first delivery, so there is no change to
-                  measure or to compare with the network's.
+                  {{ t('screens.devices.thisModelHadNoBindingsAtThe') }}
                 </p>
               </Card>
 
               <!-- Capability. -->
-              <Card title="Capability" subtitle="As the GSMA record states it.">
+              <Card :title="t('screens.devices.capability')" :subtitle="t('screens.devices.asTheGSMARecordStatesIt')">
                 <ul class="flex flex-col gap-1.5 text-sm">
                   <li
                     v-for="c in capabilities"
@@ -369,19 +364,17 @@ const bandsOpen = ref(false)
                             : 'bg-[var(--c-surface-sunken)] text-[var(--c-text-muted)]'
                       "
                     >
-                      {{ c.state === true ? 'Yes' : c.state === false ? 'No' : 'Not stated' }}
+                      {{ c.state === true ? t('screens.devices.yes') : c.state === false ? t('screens.devices.no') : t('screens.devices.notStated') }}
                     </span>
                   </li>
                 </ul>
                 <p class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]">
-                  “Not stated” is the GSMA record saying nothing, not the device saying no — it
-                  covers 94% of TACs for IMS emergency. VoLTE is absent because the dataset does
-                  not contain it.
+                  {{ t('screens.devices.notStatedIsTheGSMARecordSaying') }}
                 </p>
               </Card>
 
               <!-- Everything else the record says. -->
-              <Card title="GSMA record">
+              <Card :title="t('screens.devices.gsmaRecord')">
                 <dl class="flex flex-col gap-1.5 text-sm">
                   <div
                     v-for="row in specification"
@@ -391,7 +384,7 @@ const bandsOpen = ref(false)
                     <dt class="shrink-0 text-xs text-[var(--c-text-secondary)]">
                       {{ row.label }}
                     </dt>
-                    <dd class="min-w-0 truncate text-right" :title="row.value ?? undefined">
+                    <dd class="min-w-0 truncate text-end" :title="row.value ?? undefined">
                       {{ row.value }}
                     </dd>
                   </div>
@@ -403,7 +396,7 @@ const bandsOpen = ref(false)
                     class="text-xs text-[var(--c-accent)] hover:underline"
                     @click="bandsOpen = !bandsOpen"
                   >
-                    {{ bandsOpen ? 'Hide' : 'Show' }} radio bands
+                    {{ bandsOpen ? t('dashboard.form.hideUnknown') : t('dashboard.catalogue.show') }} {{ t('screens.devices.radioBands') }}
                   </button>
                   <!-- Behind a disclosure because this field runs to several hundred characters. -->
                   <p
@@ -416,30 +409,30 @@ const bandsOpen = ref(false)
               </Card>
 
               <!-- Where to go next. -->
-              <Card title="Related">
+              <Card :title="t('screens.devices.related')">
                 <ul class="flex flex-col gap-1.5 text-sm">
                   <li v-if="can(Permission.LookupImsi)">
                     <RouterLink to="/explorer?kind=imsi" class="text-[var(--c-accent)] hover:underline">
-                      Search by IMSI
+                      {{ t('screens.devices.searchByIMSI') }}
                     </RouterLink>
                     <span class="text-2xs text-[var(--c-text-muted)]">
-                      — one SIM's handsets and history
+                      {{ t('screens.devices.oneSIMSHandsetsAndHistory') }}
                     </span>
                   </li>
                   <li v-if="can(Permission.LookupSubscriber)">
                     <RouterLink to="/explorer?kind=msisdn" class="text-[var(--c-accent)] hover:underline">
-                      Subscriber lookup
+                      {{ t('screens.devices.subscriberLookup') }}
                     </RouterLink>
                     <span class="text-2xs text-[var(--c-text-muted)]">
-                      — one number's SIMs and handsets
+                      {{ t('screens.devices.oneNumberSSIMsAndHandsets') }}
                     </span>
                   </li>
                   <li v-if="can(Permission.ImportView)">
                     <RouterLink to="/imports" class="text-[var(--c-accent)] hover:underline">
-                      Import Center
+                      {{ t('pages.importCenter') }}
                     </RouterLink>
                     <span class="text-2xs text-[var(--c-text-muted)]">
-                      — where GSMA snapshot v{{ detail.tacVersionId }} came from
+                      {{ t('screens.devices.whereGSMASnapshotV') }}{{ detail.tacVersionId }} {{ t('screens.devices.cameFrom') }}
                     </span>
                   </li>
                 </ul>
@@ -449,25 +442,24 @@ const bandsOpen = ref(false)
                      makes a model whose early bindings were replaced look newer than it is. -->
                 <p v-if="age.data.value" class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]">
                   <template v-if="age.data.value.inDump">
-                    Seen in the initial dump, before the first daily file: network age
+                    {{ t('screens.devices.seenInTheInitialDumpBeforeThe') }}
                     {{ networkAgeText(age.data.value.networkAgeDays, true) }}.
                   </template>
                   <template v-else>
-                    First seen in the daily file of <DateText :value="age.data.value.firstSeen" />: network age
+                    {{ t('screens.devices.firstSeenInTheDailyFileOf') }} <DateText :value="age.data.value.firstSeen" />{{ t('screens.devices.networkAge') }}
                     {{ networkAgeText(age.data.value.networkAgeDays, false) }}.
                   </template>
-                  Network age is time in this data, not the age of any handset.
-                  <template v-if="detail.population.lastSeen"> Last named <DateText :value="detail.population.lastSeen" />.</template>
+                  {{ t('screens.devices.networkAgeIsTimeInThisData') }}
+                  <template v-if="detail.population.lastSeen"> {{ t('screens.devices.lastNamed') }} <DateText :value="detail.population.lastSeen" />.</template>
                 </p>
                 <p
                   v-else-if="detail.population.firstSeen || detail.population.lastSeen"
                   class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]"
                 >
-                  Daily files last named this model on <DateText :value="detail.population.lastSeen" />.
+                  {{ t('screens.devices.dailyFilesLastNamedThisModelOn') }} <DateText :value="detail.population.lastSeen" />.
                 </p>
                 <p v-else class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]">
-                  No daily file has ever named a binding of this model. It is present because the
-                  initial dump listed it.
+                  {{ t('screens.devices.noDailyFileHasEverNamedA') }}
                 </p>
               </Card>
             </div>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { serviceText } from '@/i18n/service'
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useEsim, useIot, usePlanningStatus, useSunset, type PlanningClass, type PlanningFilter, type PlanningModelTrendPoint, type PlanningTrendPoint } from '@/api/planning'
@@ -20,6 +22,8 @@ import DeliveryText from './DeliveryText.vue'
 import PlanningTrendChart from './PlanningTrendChart.vue'
 import { trendPoint, type TrendPoint } from './trend'
 
+const { t } = useI18n()
+
 /**
  * Network and product planning: what the devices on the network can do, counted by the numbers that
  * hold them (docs/architecture/19-network-planning.md).
@@ -35,12 +39,12 @@ const router = useRouter()
 
 type Tab = 'sunset' | 'bands' | 'esim' | 'lifecycle' | 'iot' | 'ntn'
 const TABS: { value: Tab; label: string }[] = [
-  { value: 'sunset', label: '2G/3G sunset' },
-  { value: 'bands', label: 'Bands and 5G' },
-  { value: 'esim', label: 'eSIM' },
-  { value: 'lifecycle', label: 'Lifecycle' },
-  { value: 'iot', label: 'IoT fleet' },
-  { value: 'ntn', label: 'Satellite' },
+  { value: 'sunset', get label() { return t('screens.planning.label2g3GSunset') } },
+  { value: 'bands', get label() { return t('screens.planning.bandsAnd5G') } },
+  { value: 'esim', get label() { return t('dashboard.widget.options.esim') } },
+  { value: 'lifecycle', get label() { return t('screens.planning.lifecycle') } },
+  { value: 'iot', get label() { return t('screens.planning.iotFleet') } },
+  { value: 'ntn', get label() { return t('screens.planning.satellite') } },
 ]
 
 const tab = computed<Tab>(() => (TABS.some((t) => t.value === route.query['tab']) ? (route.query['tab'] as Tab) : 'sunset'))
@@ -92,7 +96,7 @@ const SUNSET_COLORS: Record<string, string> = {
 const ESIM_COLORS: Record<string, string> = { capable: '--viz-1', 'not-capable': '--viz-5', 'not-stated': '--viz-null' }
 
 function series(classes: PlanningClass[] | undefined, colors: Record<string, string>) {
-  return (classes ?? []).map((c) => ({ key: c.class, label: c.label, color: colors[c.class] ?? '--viz-null' }))
+  return (classes ?? []).map((c) => ({ key: c.class, label: serviceText(c.label), color: colors[c.class] ?? '--viz-null' }))
 }
 
 function trendPoints(points: PlanningTrendPoint[] | undefined) {
@@ -129,16 +133,14 @@ const narrowable = (view: 'sunset' | 'esim', planningClass: string) =>
   (view === 'sunset' && ['ready-lpwan', 'exposed', 'not-assessable'].includes(planningClass))
 const canCampaign = computed(() => can(Permission.CampaignExport) && can(Permission.LookupSubscriber))
 const requesting = ref<'sunset' | 'esim' | null>(null)
-const NOT_NARROWABLE =
-  "This delivery's run was built before every number's models were kept: a list narrowed by vendor, model or device type is " +
-  'kept for its exposed, LTE-M / NB-IoT-only and not-assessable classes only. Clear the filter, or choose a newer delivery.'
+const NOT_NARROWABLE = computed(() => t('phrases.olderDelivery'))
 
 
 
 const requestLabel = computed(() => {
-  if (requesting.value === 'esim') return esim.data.value?.classes.find((c) => c.class === chosen.value.esim)?.label ?? ''
-  const label = sunset.data.value?.classes.find((c) => c.class === chosen.value.sunset)?.label ?? ''
-  const why = sunset.data.value?.notAssessable.find((r) => r.class === reason.value)?.label
+  if (requesting.value === 'esim') return serviceText(esim.data.value?.classes.find((c) => c.class === chosen.value.esim)?.label)
+  const label = serviceText(sunset.data.value?.classes.find((c) => c.class === chosen.value.sunset)?.label)
+  const why = serviceText(sunset.data.value?.notAssessable.find((r) => r.class === reason.value)?.label)
   return why ? `${label}: ${why}` : label
 })
 </script>
@@ -147,20 +149,17 @@ const requestLabel = computed(() => {
   <div class="flex flex-col gap-5">
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="text-xl font-semibold tracking-tight">Network planning</h1>
+        <h1 class="text-xl font-semibold tracking-tight">{{ t('pages.planning') }}</h1>
         <p class="mt-0.5 max-w-3xl text-sm text-[var(--c-text-secondary)]">
-          What the handsets on the network can use, counted by the numbers that hold them: who a 2G/3G switch-off
-          strands, which bands and 5G modes they support, who has an eSIM-capable or satellite-capable handset, and how the IoT
-          fleet stands. From the GSMA catalogue's own
-          statements - what a record does not state is counted as unknown, never as “no”.
+          {{ t('screens.planning.whatTheHandsetsOnTheNetworkCan') }}
         </p>
       </div>
       <div v-if="data?.catalogue" class="flex flex-wrap gap-2 text-xs text-[var(--c-text-secondary)]">
         <span
           class="tabular inline-flex items-center rounded-full border px-2.5 py-1"
-          :title="`${formatFull(data.catalogue.unparsedModels)} models carry a band entry no rule recognises; they are kept as written, not guessed.`"
+          :title="t('screens.planning.modelsCarryABandEntryNoRule', { v0: formatFull(data.catalogue.unparsedModels) })"
         >
-          GSMA version {{ data.catalogue.tacVersionId }} · {{ formatFull(data.catalogue.models) }} models
+          {{ t('dashboard.titles.gsmaVersion') }} {{ data.catalogue.tacVersionId }} · {{ formatFull(data.catalogue.models) }} {{ t('screens.devices.models') }}
         </span>
       </div>
     </header>
@@ -178,13 +177,13 @@ const requestLabel = computed(() => {
           class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-sm text-[var(--c-text-secondary)]"
           role="status"
         >
-          <template v-if="!data.deployed">The planning tables are not installed yet (analytics migrations 029 and 030).</template>
+          <template v-if="!data.deployed">{{ t('screens.planning.thePlanningTablesAreNotInstalledYet') }}</template>
           <template v-else-if="data.running">
-            The first planning run is being built for delivery
+            {{ t('screens.planning.theFirstPlanningRunIsBeingBuilt') }}
             <DeliveryText :sequence="data.running.asOfSequence" :date="data.running.asOfDate" />:
-            {{ data.running.chunksDone }} of {{ data.running.chunksTotal }} parts written. The import worker builds it while idle.
+            {{ formatFull(data.running.chunksDone) }} {{ t('screens.security.of') }} {{ formatFull(data.running.chunksTotal) }} {{ t('screens.planning.partsWrittenTheImportWorkerBuildsIt') }}
           </template>
-          <template v-else>No planning run is published yet. The import worker builds one while it is idle.</template>
+          <template v-else>{{ t('screens.planning.noPlanningRunIsPublishedYetThe') }}</template>
         </p>
 
         <template v-if="run">
@@ -198,22 +197,22 @@ const requestLabel = computed(() => {
 
           <div class="flex flex-wrap items-end gap-3">
             <label class="flex flex-col gap-1 text-xs text-[var(--c-text-secondary)]">
-              Delivery
+              {{ t('screens.planning.delivery') }}
               <select
                 class="h-9 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm text-[var(--c-text)]"
                 :value="run.runId"
                 @change="runId = Number(($event.target as HTMLSelectElement).value)"
               >
                 <option v-for="r in runs" :key="r.runId" :value="r.runId">
-                  {{ formatSequenceBoth(r.asOfSequence, r.asOfDate) }}{{ r.hasNumbers ? '' : ' (figures only)' }}
+                  {{ formatSequenceBoth(r.asOfSequence, r.asOfDate) }}{{ r.hasNumbers ? '' : t('screens.planning.figuresOnly') }}
                 </option>
               </select>
             </label>
-            <TextField v-model="draft.vendor" label="Vendor" placeholder="Any" class="w-40" />
-            <TextField v-model="draft.model" label="Model" placeholder="Any" class="w-48" />
-            <TextField v-model="draft.deviceType" label="Device type" placeholder="Any" class="w-40" />
-            <Button size="sm" @click="applyFilter">Apply</Button>
-            <Button v-if="filter.vendor || filter.model || filter.deviceType" size="sm" variant="ghost" @click="clearFilter">Clear</Button>
+            <TextField v-model="draft.vendor" :label="t('dashboard.lens.filters.vendor')" :placeholder="t('dashboard.widget.options.any')" class="w-40" />
+            <TextField v-model="draft.model" :label="t('risk.columns.model')" :placeholder="t('dashboard.widget.options.any')" class="w-48" />
+            <TextField v-model="draft.deviceType" :label="t('dashboard.lens.filters.deviceType')" :placeholder="t('dashboard.widget.options.any')" class="w-40" />
+            <Button size="sm" @click="applyFilter">{{ t('actions.apply') }}</Button>
+            <Button v-if="filter.vendor || filter.model || filter.deviceType" size="sm" variant="ghost" @click="clearFilter">{{ t('dateField.clear') }}</Button>
           </div>
 
           <SegmentedControl
@@ -222,106 +221,105 @@ const requestLabel = computed(() => {
             tabs
             panel-id="planning-panel"
             :options="TABS"
-            label="Planning view"
+            :label="t('screens.planning.planningView')"
             @update:model-value="(next) => setQuery({ tab: next })"
           />
 
           <section id="planning-panel" role="tabpanel" :aria-labelledby="tabId('planning-panel', TABS.findIndex((t) => t.value === tab))" class="flex flex-col gap-4">
             <!-- ====================================================== N1 -->
             <template v-if="tab === 'sunset'">
-              <p v-if="sunset.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">Not available.</p>
+              <p v-if="sunset.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
               <template v-else-if="sunset.data.value">
                 <p v-if="sunset.data.value.filtered" class="text-xs text-[var(--c-text-secondary)]">
-                  Narrowed to numbers holding such a handset: their class is still decided by all their handsets, and the figures are
-                  estimated.
+                  {{ t('screens.planning.narrowedToNumbersHoldingSuchAHandset') }}
                 </p>
                 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   <button
                     v-for="c in sunset.data.value.classes"
                     :key="c.class"
                     type="button"
-                    class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4 text-left transition-colors hover:border-[var(--c-border-strong)]"
+                    class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4 text-start transition-colors hover:border-[var(--c-border-strong)]"
                     :class="chosen.sunset === c.class ? 'border-[var(--c-accent)] ring-1 ring-[var(--c-accent)]' : ''"
                     :aria-pressed="chosen.sunset === c.class"
                     @click="chosen.sunset = c.class; reason = null"
                   >
                     <p class="flex items-center gap-2 text-xs text-[var(--c-text-secondary)]">
                       <span class="size-2 rounded-full" :style="{ background: `var(${SUNSET_COLORS[c.class]})` }" aria-hidden="true" />
-                      {{ c.label }}
+                      {{ serviceText(c.label) }}
                     </p>
                     <p class="tabular mt-1 text-2xl font-semibold">{{ formatFull(c.numbers) }}</p>
                     <p class="tabular text-2xs text-[var(--c-text-muted)]">
-                      {{ formatPercent(c.sharePercent) }} of numbers · {{ formatFull(c.bindings) }} bindings · ~{{ formatFull(c.handsets) }} handsets
+                      {{ formatPercent(c.sharePercent) }} {{ t('screens.planning.ofNumbers') }} {{ formatFull(c.bindings) }} {{ t('screens.planning.bindings') }}{{ formatFull(c.handsets) }} {{ t('dashboard.form.units.handsets') }}
                     </p>
                   </button>
                 </div>
 
                 <div class="grid gap-3 lg:grid-cols-2">
-                  <Card title="Not assessable, by reason" subtitle="The first reason that applies to each number. None of these is counted as exposed or ready.">
+                  <Card :title="t('screens.planning.notAssessableByReason')" :subtitle="t('screens.planning.theFirstReasonThatAppliesToEach')">
                     <table class="w-full text-xs">
                       <tbody>
                         <tr v-for="r in sunset.data.value.notAssessable" :key="r.class" class="border-t first:border-t-0">
-                          <td class="py-1.5 pr-2">
+                          <td class="py-1.5 pe-2">
                             <button
                               type="button"
-                              class="text-left hover:underline"
+                              class="text-start hover:underline"
                               :class="reason === r.class ? 'font-medium text-[var(--c-accent)]' : ''"
                               @click="chosen.sunset = 'not-assessable'; reason = r.class"
                             >
-                              {{ r.label }}
+                              {{ serviceText(r.label) }}
                             </button>
                           </td>
-                          <td class="tabular py-1.5 text-right">{{ formatFull(r.numbers) }}</td>
-                          <td class="tabular py-1.5 pl-2 text-right text-[var(--c-text-muted)]">{{ formatPercent(r.sharePercent) }}</td>
+                          <td class="tabular py-1.5 text-end">{{ formatFull(r.numbers) }}</td>
+                          <td class="tabular py-1.5 ps-2 text-end text-[var(--c-text-muted)]">{{ formatPercent(r.sharePercent) }}</td>
                         </tr>
                       </tbody>
                     </table>
                   </Card>
-                  <Card title="Inside the exposed class">
+                  <Card :title="t('screens.planning.insideTheExposedClass')">
                     <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-xs">
-                      <dt class="text-[var(--c-text-secondary)]">GSM (2G) only - stranded by a 2G switch-off too</dt>
-                      <dd class="tabular text-right">{{ formatFull(sunset.data.value.exposedGsmOnly) }}</dd>
-                      <dt class="text-[var(--c-text-secondary)]">Holding an IoT / M2M device</dt>
-                      <dd class="tabular text-right">{{ formatFull(sunset.data.value.exposedIot) }}</dd>
+                      <dt class="text-[var(--c-text-secondary)]">{{ t('screens.planning.gsm2GOnlyStrandedByA2G') }}</dt>
+                      <dd class="tabular text-end">{{ formatFull(sunset.data.value.exposedGsmOnly) }}</dd>
+                      <dt class="text-[var(--c-text-secondary)]">{{ t('screens.planning.holdingAnIoTM2MDevice') }}</dt>
+                      <dd class="tabular text-end">{{ formatFull(sunset.data.value.exposedIot) }}</dd>
                       <template v-if="!sunset.data.value.filtered">
-                        <dt class="text-[var(--c-text-secondary)]" title="Same TAC and a serial one apart, or a TAC 100 apart and the same serial, on the same number">
-                          Handsets assessed through their dual-SIM partner, every class
+                        <dt class="text-[var(--c-text-secondary)]" :title="t('screens.planning.sameTACAndASerialOneApart')">
+                          {{ t('screens.planning.handsetsAssessedThroughTheirDualSIMPartner') }}
                         </dt>
-                        <dd class="tabular text-right">{{ formatFull(sunset.data.value.paired) }}</dd>
+                        <dd class="tabular text-end">{{ formatFull(sunset.data.value.paired) }}</dd>
                       </template>
                     </dl>
                     <div v-for="n in sunset.data.value.noData" :key="n.topic" class="mt-3 border-t pt-3 text-xs">
-                      <p class="font-medium">{{ n.topic }}: no data</p>
-                      <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ n.reason }}</p>
+                      <p class="font-medium">{{ serviceText(n.topic) }}{{ t('screens.planning.noData') }}</p>
+                      <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ serviceText(n.reason) }}</p>
                     </div>
                   </Card>
                 </div>
 
                 <div class="grid gap-3 lg:grid-cols-2">
-                  <Card title="Numbers by class, per planning run" subtitle="One point per delivery a run was built for; they begin with the first run.">
+                  <Card :title="t('screens.planning.numbersByClassPerPlanningRun')" :subtitle="t('screens.planning.onePointPerDeliveryARunWas')">
                     <PlanningTrendChart
                       v-if="!sunset.data.value.filtered && sunset.data.value.trend.length"
                       :points="trendPoints(sunset.data.value.trend)"
                       :series="series(sunset.data.value.classes, SUNSET_COLORS)"
-                      unit="numbers"
+                      :unit="t('risk.rules.SharedImeiNumbers30.unit')"
                     />
                     <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">
-                      {{ sunset.data.value.filtered ? 'The trend is unfiltered only: older runs keep their totals, not their models.' : 'No run yet.' }}
+                      {{ sunset.data.value.filtered ? t('screens.planning.theTrendIsUnfilteredOnlyOlderRuns') : t('screens.planning.noRunYet') }}
                     </p>
                   </Card>
                   <Card
-                    title="Bindings on each model class, per delivery"
-                    subtitle="Per model, from the dashboard's own mart, under today's catalogue - bindings, not numbers."
+                    :title="t('screens.planning.bindingsOnEachModelClassPerDelivery')"
+                    :subtitle="t('screens.planning.perModelFromTheDashboardSOwn')"
                   >
                     <PlanningTrendChart
                       :points="modelPoints(sunset.data.value.modelTrend)"
                       :series="series(sunset.data.value.classes, SUNSET_COLORS)"
-                      unit="bindings"
+                      :unit="t('units.bindings')"
                     />
                   </Card>
                 </div>
 
-                <Card :title="`Who holds what: ${sunset.data.value.classes.find((c) => c.class === chosen.sunset)?.label}`">
+                <Card :title="t('screens.planning.whoHoldsWhat', { v0: serviceText(sunset.data.value.classes.find((c) => c.class === chosen.sunset)?.label) })">
                   <PlanningBreakdown
                     view="sunset"
                     :planning-class="chosen.sunset"
@@ -332,75 +330,74 @@ const requestLabel = computed(() => {
                   />
                 </Card>
 
-                <Card v-if="canNumbers && run.hasNumbers" title="The numbers">
+                <Card v-if="canNumbers && run.hasNumbers" :title="t('screens.planning.theNumbers')">
                   <template v-if="narrowable('sunset', chosen.sunset)">
                     <div v-if="canCampaign" class="mb-2 flex justify-end">
-                      <Button size="sm" variant="secondary" @click="requesting = 'sunset'">Request a campaign list</Button>
+                      <Button size="sm" variant="secondary" @click="requesting = 'sunset'">{{ t('screens.planning.requestACampaignList') }}</Button>
                     </div>
                     <PlanningNumbers view="sunset" :planning-class="chosen.sunset" :reason="reason" :run="run.runId" :filter="filter" />
                   </template>
                   <p v-else class="text-xs text-[var(--c-text-secondary)]">{{ NOT_NARROWABLE }}</p>
                 </Card>
               </template>
-              <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">Loading…</p>
+              <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
             </template>
 
             <!-- ====================================================== N3 -->
             <template v-else-if="tab === 'esim'">
-              <p v-if="esim.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">Not available.</p>
+              <p v-if="esim.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
               <template v-else-if="esim.data.value">
                 <div class="grid gap-3 sm:grid-cols-3">
                   <button
                     v-for="c in esim.data.value.classes"
                     :key="c.class"
                     type="button"
-                    class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4 text-left transition-colors hover:border-[var(--c-border-strong)]"
+                    class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4 text-start transition-colors hover:border-[var(--c-border-strong)]"
                     :class="chosen.esim === c.class ? 'border-[var(--c-accent)] ring-1 ring-[var(--c-accent)]' : ''"
                     :aria-pressed="chosen.esim === c.class"
                     @click="chosen.esim = c.class"
                   >
                     <p class="flex items-center gap-2 text-xs text-[var(--c-text-secondary)]">
                       <span class="size-2 rounded-full" :style="{ background: `var(${ESIM_COLORS[c.class]})` }" aria-hidden="true" />
-                      {{ c.label }}
+                      {{ serviceText(c.label) }}
                     </p>
                     <p class="tabular mt-1 text-2xl font-semibold">{{ formatFull(c.numbers) }}</p>
                     <p class="tabular text-2xs text-[var(--c-text-muted)]">
-                      {{ formatPercent(c.sharePercent) }} of numbers · {{ formatFull(c.bindings) }} bindings · ~{{ formatFull(c.handsets) }} handsets
+                      {{ formatPercent(c.sharePercent) }} {{ t('screens.planning.ofNumbers') }} {{ formatFull(c.bindings) }} {{ t('screens.planning.bindings') }}{{ formatFull(c.handsets) }} {{ t('dashboard.form.units.handsets') }}
                     </p>
                   </button>
                 </div>
                 <p class="text-2xs text-[var(--c-text-muted)]">
-                  “Not stated” is mostly older handsets: GSMA records allocated before 2019 carry “00” in the eUICC fields, which says
-                  nothing - it is not read as “no eSIM”.
+                  {{ t('screens.planning.notStatedIsMostlyOlderHandsetsGSMA') }}
                 </p>
 
                 <div v-for="n in esim.data.value.noData" :key="n.topic" class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-xs">
-                  <p class="font-medium">{{ n.topic }}: no data</p>
-                  <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ n.reason }}</p>
+                  <p class="font-medium">{{ serviceText(n.topic) }}{{ t('screens.planning.noData') }}</p>
+                  <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ serviceText(n.reason) }}</p>
                 </div>
 
                 <div class="grid gap-3 lg:grid-cols-2">
-                  <Card title="Numbers by class, per planning run">
+                  <Card :title="t('screens.planning.numbersByClassPerPlanningRun')">
                     <PlanningTrendChart
                       v-if="!esim.data.value.filtered && esim.data.value.trend.length"
                       :points="trendPoints(esim.data.value.trend)"
                       :series="series(esim.data.value.classes, ESIM_COLORS)"
-                      unit="numbers"
+                      :unit="t('risk.rules.SharedImeiNumbers30.unit')"
                     />
                     <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">
-                      {{ esim.data.value.filtered ? 'The trend is unfiltered only.' : 'No run yet.' }}
+                      {{ esim.data.value.filtered ? t('screens.planning.theTrendIsUnfilteredOnly') : t('screens.planning.noRunYet') }}
                     </p>
                   </Card>
-                  <Card title="Bindings on eSIM-capable models, per delivery" subtitle="Per model, under today's catalogue - bindings, not numbers.">
+                  <Card :title="t('screens.planning.bindingsOnESIMCapableModelsPerDelivery')" :subtitle="t('screens.planning.perModelUnderTodaySCatalogueBindings')">
                     <PlanningTrendChart
                       :points="modelPoints(esim.data.value.modelTrend)"
                       :series="series(esim.data.value.classes, ESIM_COLORS)"
-                      unit="bindings"
+                      :unit="t('units.bindings')"
                     />
                   </Card>
                 </div>
 
-                <Card :title="`Who holds what: ${esim.data.value.classes.find((c) => c.class === chosen.esim)?.label}`">
+                <Card :title="t('screens.planning.whoHoldsWhat', { v0: serviceText(esim.data.value.classes.find((c) => c.class === chosen.esim)?.label) })">
                   <PlanningBreakdown
                     view="esim"
                     :planning-class="chosen.esim"
@@ -411,17 +408,17 @@ const requestLabel = computed(() => {
                   />
                 </Card>
 
-                <Card v-if="canNumbers && run.hasNumbers" title="The numbers">
+                <Card v-if="canNumbers && run.hasNumbers" :title="t('screens.planning.theNumbers')">
                   <template v-if="narrowable('esim', chosen.esim)">
                     <div v-if="canCampaign" class="mb-2 flex justify-end">
-                      <Button size="sm" variant="secondary" @click="requesting = 'esim'">Request a campaign list</Button>
+                      <Button size="sm" variant="secondary" @click="requesting = 'esim'">{{ t('screens.planning.requestACampaignList') }}</Button>
                     </div>
                     <PlanningNumbers view="esim" :planning-class="chosen.esim" :run="run.runId" :filter="filter" />
                   </template>
                   <p v-else class="text-xs text-[var(--c-text-secondary)]">{{ NOT_NARROWABLE }}</p>
                 </Card>
               </template>
-              <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">Loading…</p>
+              <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
             </template>
 
             <!-- ====================================================== N2 -->
@@ -437,7 +434,7 @@ const requestLabel = computed(() => {
             <template v-else-if="tab === 'lifecycle'">
               <PlanningLifecycleView v-if="run.hasNumbers" :run="run.runId" :filter="filter" :can-export="can(Permission.DataExport)" />
               <p v-else class="py-10 text-center text-xs text-[var(--c-text-secondary)]">
-                The lifecycle figures are kept for the two newest runs only. Choose a current delivery.
+                {{ t('screens.planning.theLifecycleFiguresAreKeptForThe') }}
               </p>
             </template>
 
@@ -452,52 +449,51 @@ const requestLabel = computed(() => {
 
             <!-- ====================================================== N5 -->
             <template v-else>
-              <p v-if="iot.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">Not available.</p>
+              <p v-if="iot.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
               <template v-else-if="iot.data.value">
                 <div class="grid gap-3 sm:grid-cols-2">
-                  <Card :title="iot.data.value.devices.label" subtitle="Modules, modems, dongles, routers, IoT devices and vehicle units, by the GSMA device type">
-                    <p class="tabular text-2xl font-semibold">~{{ formatFull(iot.data.value.devices.handsets) }} <span class="text-sm font-normal text-[var(--c-text-secondary)]">devices</span></p>
+                  <Card :title="serviceText(iot.data.value.devices.label)" :subtitle="t('screens.planning.modulesModemsDonglesRoutersIoTDevicesAnd')">
+                    <p class="tabular text-2xl font-semibold">~{{ formatFull(iot.data.value.devices.handsets) }} <span class="text-sm font-normal text-[var(--c-text-secondary)]">{{ t('screens.planning.devices') }}</span></p>
                     <p class="tabular text-2xs text-[var(--c-text-muted)]">
-                      ~{{ formatFull(iot.data.value.devices.numbers) }} numbers ({{ formatPercent(iot.data.value.devices.sharePercent) }} of numbers) ·
-                      {{ formatFull(iot.data.value.devices.bindings) }} bindings
+                      ~{{ formatFull(iot.data.value.devices.numbers) }} {{ t('screens.planning.numbers2') }}{{ formatPercent(iot.data.value.devices.sharePercent) }} {{ t('screens.planning.ofNumbers2') }}
+                      {{ formatFull(iot.data.value.devices.bindings) }} {{ t('units.bindings') }}
                     </p>
                   </Card>
-                  <Card :title="iot.data.value.notClassified.label">
-                    <p class="tabular text-2xl font-semibold">{{ formatFull(iot.data.value.notClassified.bindings) }} <span class="text-sm font-normal text-[var(--c-text-secondary)]">bindings</span></p>
-                    <p class="text-2xs text-[var(--c-text-muted)]">Neither phone nor IoT can be said of these: they are left out of both, not guessed.</p>
+                  <Card :title="serviceText(iot.data.value.notClassified.label)">
+                    <p class="tabular text-2xl font-semibold">{{ formatFull(iot.data.value.notClassified.bindings) }} <span class="text-sm font-normal text-[var(--c-text-secondary)]">{{ t('units.bindings') }}</span></p>
+                    <p class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.planning.neitherPhoneNorIoTCanBeSaid') }}</p>
                   </Card>
                 </div>
 
                 <div class="grid gap-3 lg:grid-cols-3">
                   <Card v-for="block in [
-                    { title: 'By device type', rows: iot.data.value.byDeviceType, unit: 'Devices' },
-                    { title: '2G and 2G/3G exposure', rows: iot.data.value.exposure, unit: 'Devices' },
-                    { title: 'SIMs carried, all time', rows: iot.data.value.simRotation, unit: 'Devices' },
+                    { title: t('phrases.iotType'), rows: iot.data.value.byDeviceType, count: 'handsets', stored: true },
+                    { title: t('phrases.iotExposure'), rows: iot.data.value.exposure, count: 'handsets', stored: false },
+                    { title: t('phrases.iotSims'), rows: iot.data.value.simRotation, count: 'numbers', stored: false },
                   ]" :key="block.title" :title="block.title" flush>
                     <table class="w-full text-xs">
                       <tbody>
                         <tr v-for="r in block.rows" :key="r.key" class="border-t first:border-t-0">
-                          <td class="px-4 py-1.5">{{ r.label }}</td>
-                          <td class="tabular px-4 py-1.5 text-right">
-                            {{ formatFull(block.title === 'SIMs carried, all time' ? r.numbers : r.handsets) }}
+                          <td class="px-4 py-1.5">{{ block.stored ? r.label : serviceText(r.label) }}</td>
+                          <td class="tabular px-4 py-1.5 text-end">
+                            {{ formatFull(block.count === 'numbers' ? r.numbers : r.handsets) }}
                           </td>
                         </tr>
-                        <tr v-if="!block.rows.length"><td class="px-4 py-3 text-[var(--c-text-muted)]">Not available.</td></tr>
+                        <tr v-if="!block.rows.length"><td class="px-4 py-3 text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.overview.notAvailable') }}</td></tr>
                       </tbody>
                     </table>
                   </Card>
                 </div>
                 <p class="text-2xs text-[var(--c-text-muted)]">
-                  Devices are distinct IMEIs, estimated. SIMs carried counts, for each device active now, every SIM its bindings have
-                  had since the initial dump, from the binding history; shifted IMEIs are not counted as devices.
+                  {{ t('screens.planning.devicesAreDistinctIMEIsEstimatedSIMsCarried') }}
                 </p>
 
                 <div v-for="n in iot.data.value.noData" :key="n.topic" class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-xs">
-                  <p class="font-medium">{{ n.topic }}: no data</p>
-                  <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ n.reason }}</p>
+                  <p class="font-medium">{{ serviceText(n.topic) }}{{ t('screens.planning.noData') }}</p>
+                  <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ serviceText(n.reason) }}</p>
                 </div>
 
-                <Card title="IoT / M2M devices by vendor, model and type" subtitle="Module makers - Quectel, SIMCom, Fibocom and others - are the vendor here">
+                <Card :title="t('screens.planning.iotM2MDevicesByVendorModelAnd')" :subtitle="t('screens.planning.moduleMakersQuectelSIMComFibocomAndOthers')">
                   <PlanningBreakdown
                     view="iot"
                     planning-class="iot"
@@ -508,7 +504,7 @@ const requestLabel = computed(() => {
                   />
                 </Card>
               </template>
-              <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">Loading…</p>
+              <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
             </template>
           </section>
 
@@ -525,15 +521,15 @@ const requestLabel = computed(() => {
           />
 
           <details class="rounded-[var(--radius-md)] border px-4 py-3 text-xs text-[var(--c-text-secondary)]">
-            <summary class="cursor-pointer font-medium text-[var(--c-text)]">How these are counted</summary>
-            <ul class="mt-2 list-disc space-y-1 pl-5">
-              <li>A <strong>number</strong> is an MSISDN; a <strong>binding</strong> is one number, one SIM and one handset together; a
-                <strong>handset</strong> is an IMEI - a dual-SIM phone has two.</li>
-              <li><strong>Active</strong> means the operator's last event for the binding, up to this delivery, was an add.</li>
-              <li>Every share is of the numbers holding a handset at this delivery: {{ formatFull(sunset.data.value?.totalNumbers ?? esim.data.value?.totalNumbers ?? 0) }}.</li>
-              <li>A number's class is decided by all its active handsets at once. One handset with LTE or 5G makes it ready.</li>
-              <li>Handsets are distinct IMEIs counted with HyperLogLog (~0.5% error), so they are marked as estimated.</li>
-              <li>Published <DateText :value="run.publishedAt" as="datetime" />, for delivery <DeliveryText :sequence="run.asOfSequence" :date="run.asOfDate" /><template v-if="run.asOfDate">
+            <summary class="cursor-pointer font-medium text-[var(--c-text)]">{{ t('screens.planning.howTheseAreCounted') }}</summary>
+            <ul class="mt-2 list-disc space-y-1 ps-5">
+              <li><strong>{{ t('screens.planning.aNumber') }}</strong> {{ t('screens.planning.isAnMSISDNA') }} <strong>{{ t('dashboard.page.bindingTerm') }}</strong> {{ t('screens.planning.isOneNumberOneSIMAndOne') }}
+                <strong>{{ t('dashboard.cards.risk.deviceTypes.basis.handset') }}</strong> {{ t('screens.planning.isAnIMEIADualSIMPhone') }}</li>
+              <li><strong>{{ t('screens.users.active2') }}</strong> {{ t('screens.planning.meansTheOperatorSLastEventFor') }}</li>
+              <li>{{ t('screens.planning.everyShareIsOfTheNumbersHolding') }} {{ formatFull(sunset.data.value?.totalNumbers ?? esim.data.value?.totalNumbers ?? 0) }}.</li>
+              <li>{{ t('screens.planning.aNumberSClassIsDecidedBy') }}</li>
+              <li>{{ t('screens.planning.handsetsAreDistinctIMEIsCountedWithHyperLogLog') }}</li>
+              <li>{{ t('screens.planning.published') }} <DateText :value="run.publishedAt" as="datetime" />{{ t('screens.planning.forDelivery') }} <DeliveryText :sequence="run.asOfSequence" :date="run.asOfDate" /><template v-if="run.asOfDate">
                 (<DateText :value="run.asOfDate" />)</template>.</li>
             </ul>
           </details>

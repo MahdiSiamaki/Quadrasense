@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import { serviceText } from '@/i18n/service'
+import { useI18n } from 'vue-i18n'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import ProgressBar from '@/design-system/ProgressBar.vue'
 import type { ImportJobSummary, ImportProgress, StageDuration } from '@/api/imports'
 import { estimateImport, stageLabel } from '@/lib/import-estimate'
-import { formatBytes, formatDuration, formatTimeLeft } from '@/lib/format'
+import { formatFull, formatBytes, formatDuration, formatTimeLeft } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * Where a running import is, and roughly how long it has left.
@@ -39,41 +43,39 @@ const bar = computed(() => {
   if (p.step && p.stepIndex && p.stepCount) {
     return {
       percent: p.percent,
-      label: `Step ${p.stepIndex} of ${p.stepCount}: ${p.step}`,
+      label: t('screens.imports.stepOf', { v0: formatFull(p.stepIndex), v1: formatFull(p.stepCount), v2: serviceText(p.step) }),
       // The dashboard rebuild counts its statements: the step's own progress, beside the stage's.
       detail:
         p.stepTotal !== null && p.stepDone !== null
-          ? `${p.stepDone} of ${p.stepTotal} ${p.stepUnit ?? ''}`.trim()
+          ? t('screens.imports.of', { v0: formatFull(p.stepDone), v1: formatFull(p.stepTotal), v2: serviceText(p.stepUnit) }).trim()
           : undefined,
     }
   }
   return {
     percent: p.percent,
     label: stageLabel(stage),
-    detail: `${formatBytes(p.bytesProcessed)} of ${p.bytesExpected ? formatBytes(p.bytesExpected) : 'unknown'} read`,
+    get detail() { return t('screens.imports.ofRead', { v0: formatBytes(p.bytesProcessed), v1: p.bytesExpected ? formatBytes(p.bytesExpected) : t('phrases.unknown') }) },
   }
 })
 
 const line = computed(() => {
   const e = estimate.value
   if (!e) return null
-  const basis = `from the last ${e.basedOn} ${e.basedOn === 1 ? 'import' : 'imports'}`
+  const basis = t('screens.imports.fromTheLast', { v0: formatFull(e.basedOn), v1: e.basedOn === 1 ? t('screens.imports.import') : t('phrases.manyImports') })
   if (e.overdue) {
     const usual = e.stages.find((s) => s.state === 'current')?.typicalMs ?? 0
     const after = formatTimeLeft(e.msLeft)
-    return `Taking longer than usual: this stage usually takes ${formatDuration(usual)} (${basis}).${
-      after && (e.msLeft ?? 0) >= 60_000 ? ` After it, ${after.replace(' left', '')} more.` : ''
-    }`
+    return t('screens.imports.takingLongerThanUsualThisStageUsually', { v0: formatDuration(usual), v1: basis, v2: after && (e.msLeft ?? 0) >= 60_000 ? t('phrases.after', { span: after.replace(' left', '') }) : '' })
   }
   const left = formatTimeLeft(e.msLeft)
   if (!left) return null
-  return e.waiting ? `Once it starts: ${left.replace(' left', '')} (${basis})` : `${left[0]!.toUpperCase()}${left.slice(1)}, estimated ${basis}`
+  return e.waiting ? t('screens.imports.onceItStarts', { v0: left.replace(' left', ''), v1: basis }) : t('screens.imports.estimated', { v0: left[0]!.toUpperCase(), v1: left.slice(1), v2: basis })
 })
 </script>
 
 <template>
   <div class="space-y-4">
-    <ol v-if="estimate" class="flex flex-wrap gap-x-5 gap-y-2" aria-label="Stages">
+    <ol v-if="estimate" class="flex flex-wrap gap-x-5 gap-y-2" :aria-label="t('screens.imports.stages')">
       <li
         v-for="s in estimate.stages"
         :key="s.stage"
@@ -97,7 +99,7 @@ const line = computed(() => {
           {{ stageLabel(s.stage) }}
         </span>
         <span v-if="s.state === 'current' && s.elapsedMs !== null" class="tabular text-[var(--c-text-muted)]">
-          {{ formatDuration(s.elapsedMs) }}<template v-if="s.typicalMs"> of usually {{ formatDuration(s.typicalMs) }}</template>
+          {{ formatDuration(s.elapsedMs) }}<template v-if="s.typicalMs"> {{ t('screens.imports.ofUsually') }} {{ formatDuration(s.typicalMs) }}</template>
         </span>
         <span v-else-if="s.state === 'upcoming' && s.typicalMs" class="tabular text-[var(--c-text-muted)]">
           ~{{ formatDuration(s.typicalMs) }}
@@ -109,7 +111,7 @@ const line = computed(() => {
 
     <p v-if="line" class="text-xs text-[var(--c-text-secondary)]" aria-live="polite">{{ line }}</p>
     <p v-else-if="!typicals?.length" class="text-xs text-[var(--c-text-muted)]">
-      No time estimate yet: it needs this source's earlier imports to go by.
+      {{ t('screens.imports.noTimeEstimateYetItNeedsThis') }}
     </p>
   </div>
 </template>

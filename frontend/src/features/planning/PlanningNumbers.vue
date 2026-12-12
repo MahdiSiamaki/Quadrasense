@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
 import { usePlanningNumbers, type PlanningFilter, type PlanningNumberPage } from '@/api/planning'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import { formatFull } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * A page of the numbers in one class. POSTed and audited - with its class and filters, never the
@@ -46,32 +49,30 @@ watch(() => [props.view, props.planningClass, props.reason, props.run, props.fil
 <template>
   <div class="flex flex-col gap-2">
     <p v-if="load.isError.value" class="text-xs text-[var(--c-danger-text)]" role="alert">
-      {{ (load.error.value as Error | null)?.message ?? 'Not available.' }}
+      {{ (load.error.value as Error | null)?.message ?? t('dashboard.cards.risk.overview.notAvailable') }}
     </p>
 
     <template v-else-if="result">
       <p class="text-2xs text-[var(--c-text-muted)]">
-        {{ formatFull(result.total) }} number{{ result.total === 1 ? '' : 's' }} in this class<template v-if="result.masked">,
-        masked</template>. Pages reach the first 10,000; the whole class, as a campaign list, is a request with a
-        reason and a second person's approval.
+        {{ formatFull(result.total) }} {{ t('screens.planning.number', result.total) }} {{ t('screens.planning.inThisClass') }}<template v-if="result.masked">{{ t('screens.planning.masked') }}</template>{{ t('screens.planning.pagesReachTheFirst10000The') }}
       </p>
       <div class="overflow-x-auto">
         <table class="w-full text-xs">
-          <thead class="bg-[var(--c-surface-sunken)] text-left text-2xs text-[var(--c-text-muted)]">
+          <thead class="bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
             <tr>
-              <th scope="col" class="px-3 py-2 font-medium">Number</th>
-              <th v-if="planningClass === 'not-assessable'" scope="col" class="px-3 py-2 font-medium">Why not assessable</th>
-              <th scope="col" class="px-3 py-2 text-right font-medium">Handsets</th>
-              <th scope="col" class="px-3 py-2 text-right font-medium">Active bindings</th>
-              <th scope="col" class="px-3 py-2 font-medium">Models held</th>
+              <th scope="col" class="px-3 py-2 font-medium">{{ t('screens.devices.number') }}</th>
+              <th v-if="planningClass === 'not-assessable'" scope="col" class="px-3 py-2 font-medium">{{ t('screens.planning.whyNotAssessable') }}</th>
+              <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('dashboard.lens.units.handsets') }}</th>
+              <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('charts.activeBindings') }}</th>
+              <th scope="col" class="px-3 py-2 font-medium">{{ t('screens.planning.modelsHeld') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="r in result.rows" :key="r.msisdn" class="border-t align-top">
               <td class="tabular px-3 py-1.5 whitespace-nowrap"><IdentifierText :value="r.msisdn" /></td>
               <td v-if="planningClass === 'not-assessable'" class="px-3 py-1.5 text-[var(--c-text-secondary)]">{{ r.reason ?? '—' }}</td>
-              <td class="tabular px-3 py-1.5 text-right">{{ r.handsets }}</td>
-              <td class="tabular px-3 py-1.5 text-right">{{ r.bindings }}</td>
+              <td class="tabular px-3 py-1.5 text-end">{{ formatFull(r.handsets) }}</td>
+              <td class="tabular px-3 py-1.5 text-end">{{ formatFull(r.bindings) }}</td>
               <td class="px-3 py-1.5 text-[var(--c-text-secondary)]">{{ r.models.length ? r.models.join(', ') : '—' }}</td>
             </tr>
           </tbody>
@@ -86,6 +87,6 @@ watch(() => [props.view, props.planningClass, props.reason, props.run, props.fil
       />
     </template>
 
-    <p v-else class="py-6 text-center text-2xs text-[var(--c-text-muted)]">Loading…</p>
+    <p v-else class="py-6 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
   </div>
 </template>

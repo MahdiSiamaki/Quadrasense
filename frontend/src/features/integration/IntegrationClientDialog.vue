@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { serviceText } from '@/i18n/service'
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Modal from '@/design-system/Modal.vue'
 import Button from '@/design-system/Button.vue'
@@ -12,6 +14,8 @@ import {
   type IntegrationScope,
   type IssuedSecret,
 } from '@/api/integration'
+
+const { t } = useI18n()
 
 /**
  * Registers a system, or changes one.
@@ -73,7 +77,7 @@ const unexpected = computed(() => {
   if (!e) return null
   if (e instanceof ApiError && e.status === 400) return null
   if (e instanceof ApiError) return e.problem?.detail ?? e.problem?.title ?? null
-  return 'Could not reach the server.'
+  return t('dashboard.errors.unreachable')
 })
 
 /** The id's own rule, as the server holds it, said before the server has to. */
@@ -137,11 +141,11 @@ async function submit() {
 <template>
   <Modal
     :open="open"
-    :title="editing ? `Change ${client?.displayName}` : 'Register a system'"
+    :title="editing ? t('screens.integration.change', { v0: client?.displayName }) : t('screens.integration.registerASystem')"
     :description="
       editing
-        ? 'Its client id stays as it is: the system sends it with every request for a token.'
-        : 'It gets a client id and a secret. The secret is shown once, when it is issued.'
+        ? t('screens.integration.itsClientIdStaysAsItIs')
+        : t('screens.integration.itGetsAClientIdAndA')
     "
     :busy="pending"
     @close="emit('close')"
@@ -152,36 +156,36 @@ async function submit() {
         <TextField
           v-if="!editing"
           v-model="clientId"
-          label="Client id"
+          :label="t('screens.integration.clientId')"
           required
           autofocus
           autocomplete="off"
           :maxlength="48"
           :error="fieldErrors['clientId'] ?? null"
-          hint="Lower-case letters, digits and hyphens: lodestone. Cannot be changed later."
+          :hint="t('screens.integration.lowerCaseLettersDigitsAndHyphensLodestone')"
         />
         <TextField
           v-model="displayName"
-          label="Name"
+          :label="t('dashboard.naming.name')"
           required
           :autofocus="editing"
           :maxlength="100"
           :error="fieldErrors['displayName'] ?? null"
-          hint="What people read: Lodestone CRM."
+          :hint="t('screens.integration.whatPeopleReadLodestoneCRM')"
         />
       </div>
 
       <TextField
         v-model="description"
-        label="Why it is registered"
-        optional-note="optional"
+        :label="t('screens.integration.whyItIsRegistered')"
+        :optional-note="t('dashboard.form.optional')"
         :maxlength="500"
         :error="fieldErrors['description'] ?? null"
-        hint="Who asked for it, and what it reads. The audit log names the client; this says why."
+        :hint="t('screens.integration.whoAskedForItAndWhatIt')"
       />
 
       <fieldset>
-        <legend class="text-xs font-medium text-[var(--c-text-secondary)]">What it may ask for</legend>
+        <legend class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('screens.integration.whatItMayAskFor') }}</legend>
         <p v-if="fieldErrors['scopes']" class="mt-1 text-xs text-[var(--c-danger-text)]" role="alert">
           {{ fieldErrors['scopes'] }}
         </p>
@@ -205,22 +209,22 @@ async function submit() {
             />
             <span class="min-w-0">
               <span class="block font-mono text-xs font-medium">{{ scope.scope }}</span>
-              <span class="block text-xs text-[var(--c-text-muted)]">{{ scope.description }}</span>
+              <span class="block text-xs text-[var(--c-text-muted)]">{{ serviceText(scope.description) }}</span>
             </span>
           </label>
         </div>
 
         <p v-if="chosen.length === 0" class="mt-2 text-xs text-[var(--c-warning-text)]">
-          With no scope, a system can obtain a token and read nothing with it.
+          {{ t('screens.integration.withNoScopeASystemCanObtain') }}
         </p>
       </fieldset>
 
       <div>
         <label for="client-networks" class="text-xs font-medium text-[var(--c-text-secondary)]">
-          Where it may call from
-          <span class="font-normal text-[var(--c-text-muted)]">optional</span>
+          {{ t('screens.integration.whereItMayCallFrom') }}
+          <span class="font-normal text-[var(--c-text-muted)]">{{ t('dashboard.form.optional') }}</span>
         </label>
-        <textarea
+        <textarea dir="auto"
           id="client-networks"
           v-model="networks"
           rows="3"
@@ -234,20 +238,19 @@ async function submit() {
           {{ fieldErrors['allowedNetworks'] }}
         </p>
         <p id="client-networks-hint" class="mt-1 text-xs text-[var(--c-text-muted)]">
-          One address or network a line. Empty: anywhere. From anywhere else it gets no token, and a token it
-          holds is refused.
+          {{ t('screens.integration.oneAddressOrNetworkALineEmpty') }}
         </p>
       </div>
 
       <template v-if="editing">
         <Toggle
           v-model="active"
-          label="Active"
-          description="A deactivated system can obtain no token, and the tokens it holds stop working at once."
+          :label="t('screens.users.active2')"
+          :description="t('screens.integration.aDeactivatedSystemCanObtainNoToken')"
           tone="success"
         />
         <p v-if="deactivating" class="text-xs text-[var(--c-warning-text)]" role="status">
-          Saving this ends every token {{ client?.displayName }} holds now.
+          {{ t('screens.integration.savingThisEndsEveryToken') }} {{ client?.displayName }} {{ t('screens.integration.holdsNow') }}
         </p>
       </template>
 
@@ -266,9 +269,9 @@ async function submit() {
     </div>
 
     <template #actions>
-      <Button :disabled="pending" @click="emit('close')">Cancel</Button>
+      <Button :disabled="pending" @click="emit('close')">{{ t('actions.cancel') }}</Button>
       <Button type="submit" variant="primary" :pending="pending" :disabled="!canSubmit">
-        {{ editing ? 'Save' : 'Register and issue a secret' }}
+        {{ editing ? t('actions.save') : t('screens.integration.registerAndIssueASecret') }}
       </Button>
     </template>
   </Modal>

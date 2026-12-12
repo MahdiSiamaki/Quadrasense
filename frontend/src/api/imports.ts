@@ -501,7 +501,7 @@ export async function uploadImportFile(
         // A dead session must reach the auth layer, as it does for every other request.
         if (status === 401) notifyUnauthenticated()
         const title =
-          status === 0 ? 'The upload could not reach the server.' : 'The server refused the upload.'
+          i18n.global.t(status === 0 ? 'service.uploadOffline' : 'service.uploadRefused')
         reject(new ApiError(status, { title }, null))
       },
     })

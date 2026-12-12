@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { ApiError } from '@/api/client'
 import { iccidFromImsi } from '@/api/iccid'
@@ -13,6 +14,8 @@ import { formatFull, formatImei, formatMsisdn } from '@/lib/format'
 import FirstSeen from './FirstSeen.vue'
 import HeldPeriods from './HeldPeriods.vue'
 import TimelineChart, { type ChartRow } from './TimelineChart.vue'
+
+const { t } = useI18n()
 
 /**
  * One number's, SIM's or handset's history: every binding over time, or the bindings combined by
@@ -54,13 +57,13 @@ watch(data, (t) => {
 })
 
 const views = computed(() => {
-  const t = data.value
-  if (!t) return []
-  const kinds = [...new Set(t.groups.map((g) => g.kind))]
-  const BY: Record<TimelineKind, string> = { msisdn: 'By number', imsi: 'By SIM', imei: 'By handset' }
+  const record = data.value
+  if (!record) return []
+  const kinds = [...new Set(record.groups.map((g) => g.kind))]
+  const BY: Record<TimelineKind, string> = { get msisdn() { return t('screens.timeline.byNumber') }, get imsi() { return t('screens.timeline.bySIM') }, get imei() { return t('screens.timeline.byHandset') } }
   return [
     ...kinds.map((k) => ({ id: k as View, label: BY[k] })),
-    { id: 'bindings' as View, label: 'Every binding' },
+    { id: 'bindings' as View, get label() { return t('screens.timeline.everyBinding') } },
   ]
 })
 
@@ -69,25 +72,25 @@ const showAll = ref(false)
 watch(view, () => (showAll.value = false))
 
 function shown(kind: TimelineKind | null, value: string | null): string {
-  if (value === null) return 'withheld'
+  if (value === null) return t('phrases.withheld')
   if (value.includes('*')) return value
   return kind === 'msisdn' ? formatMsisdn(value) : kind === 'imei' ? formatImei(value) : value
 }
 
 const allRows = computed<ChartRow[]>(() => {
-  const t = data.value
-  if (!t) return []
+  const record = data.value
+  if (!record) return []
 
   if (view.value !== 'bindings') {
-    return t.groups
+    return record.groups
       .filter((g) => g.kind === view.value)
       .map((g) => ({
         id: `${g.kind}:${g.key}`,
         label: shown(g.kind, g.key),
         sublabel:
           g.kind === 'imei'
-            ? (g.model ?? (g.tac ? `TAC ${g.tac} not in GSMA` : 'no usable IMEI'))
-            : `${g.bindings} binding${g.bindings === 1 ? '' : 's'}`,
+            ? (g.model ?? (g.tac ? t('screens.timeline.tacNotInGSMA', { v0: g.tac }) : t('screens.timeline.noUsableIMEI')))
+            : t('screens.devices.binding', { v0: formatFull(g.bindings) }, g.bindings),
         drill: g.drillable ? g.key : null,
         active: g.active,
         periods: g.periods,
@@ -95,16 +98,16 @@ const allRows = computed<ChartRow[]>(() => {
   }
 
   // Each binding is labelled by what it adds to the centre: the two identifiers that are not it.
-  return t.bindings.map((b, i) => {
+  return record.bindings.map((b, i) => {
     const parts = (['msisdn', 'imsi', 'imei'] as TimelineKind[])
-      .filter((k) => k !== t.kind)
+      .filter((k) => k !== record.kind)
       .map((k) => shown(k, k === 'msisdn' ? b.msisdn : k === 'imsi' ? b.imsi : b.imei))
     // The SIM's ICCID, derived from its IMSI, rides in the second line, where there is room.
-    const iccid = t.kind === 'imsi' ? null : iccidFromImsi(b.imsi)
+    const iccid = record.kind === 'imsi' ? null : iccidFromImsi(b.imsi)
     return {
       id: `b${i}`,
       label: parts[0] ?? '',
-      sublabel: [parts[1], iccid ? `ICCID ${iccid}` : null, b.model].filter(Boolean).join(' · '),
+      sublabel: [parts[1], iccid ? t('screens.timeline.iccid2', { v0: iccid }) : null, b.model].filter(Boolean).join(' · '),
       drill: null,
       active: b.active,
       periods: b.periods,
@@ -116,15 +119,15 @@ const allRows = computed<ChartRow[]>(() => {
 const rows = computed(() => (showAll.value ? allRows.value : allRows.value.slice(0, LIMIT)))
 
 const axisEnd = computed(() => {
-  const t = data.value
-  if (!t) return ''
-  return t.dataThrough ?? t.summary.lastChange ?? t.dumpWindowEnd
+  const record = data.value
+  if (!record) return ''
+  return record.dataThrough ?? record.summary.lastChange ?? record.dumpWindowEnd
 })
 
 const problem = computed(() => {
   const error = timeline.error.value
   if (!(error instanceof ApiError)) return null
-  return { title: error.problem?.title ?? 'Request failed', detail: error.problem?.detail ?? null, status: error.status }
+  return { title: error.problem?.title ?? t('states.requestFailed'), detail: error.problem?.detail ?? null, status: error.status }
 })
 
 const centreText = computed(() => (data.value ? shown(data.value.kind, data.value.identifier) : props.identifier))
@@ -132,9 +135,9 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
 </script>
 
 <template>
-  <Card :title="data ? `${KIND_LABEL[data.kind].one} timeline` : 'Timeline'">
+  <Card :title="data ? t('screens.timeline.timeline', { v0: KIND_LABEL[data.kind].one }) : t('dashboard.cards.risk.entity.timeline')">
     <template #subtitle>
-      <IdentifierText :value="centreText" /><template v-if="centreIccid"> · ICCID <IdentifierText :value="centreIccid" /> (derived)</template>
+      <IdentifierText :value="centreText" /><template v-if="centreIccid"> {{ t('screens.timeline.iccid') }} <IdentifierText :value="centreIccid" /> {{ t('screens.timeline.derived') }}</template>
     </template>
     <template #actions>
       <div class="flex flex-wrap items-center gap-2">
@@ -142,13 +145,13 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
           v-if="views.length > 1"
           v-model="view"
           :options="views.map((v) => ({ value: v.id, label: v.label }))"
-          label="Show"
+          :label="t('dashboard.catalogue.show')"
         />
         <button
           v-if="closable"
           type="button"
           class="grid size-7 place-items-center rounded-[var(--radius-md)] text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
-          aria-label="Close timeline"
+          :aria-label="t('screens.timeline.closeTimeline')"
           @click="emit('close')"
         >
           <span aria-hidden="true" class="text-lg leading-none">&times;</span>
@@ -172,68 +175,64 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
       :is-error="timeline.isError.value"
       :error="timeline.error.value"
       :is-empty="data !== null && data.bindings.length === 0"
-      empty-message="No binding has ever held this identifier."
+      :empty-message="t('screens.timeline.noBindingHasEverHeldThisIdentifier')"
       min-height="12rem"
       @retry="timeline.mutate(identifier)"
     >
       <div v-if="data" class="flex flex-col gap-4">
         <dl class="tabular grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
           <div class="col-span-2">
-            <dt class="text-2xs text-[var(--c-text-muted)]">First seen</dt>
+            <dt class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.cards.newModels.headers.firstSeen') }}</dt>
             <dd class="text-sm font-medium"><FirstSeen :date="data.summary.firstSeen" :in-dump="data.summary.firstSeenIsDumpWindow" :dump-from="data.dumpWindowStart" :dump-to="data.dumpWindowEnd" /></dd>
           </div>
           <div>
-            <dt class="text-2xs text-[var(--c-text-muted)]">Last change</dt>
+            <dt class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.devices.lastChange') }}</dt>
             <dd class="text-sm font-medium">
               <template v-if="data.summary.lastChange"><DateText :value="data.summary.lastChange" /></template>
-              <span v-else class="text-[var(--c-text-muted)]" title="No daily file has mentioned it: only the initial dump listed it.">dump only</span>
+              <span v-else class="text-[var(--c-text-muted)]" :title="t('screens.explorer.noDailyFileHasMentionedItOnly')">{{ t('screens.devices.dumpOnly') }}</span>
             </dd>
           </div>
           <div>
-            <dt class="text-2xs text-[var(--c-text-muted)]">Bindings</dt>
+            <dt class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.lens.units.bindings') }}</dt>
             <dd class="text-sm font-medium">
               {{ formatFull(data.summary.bindings) }}
-              <span class="text-xs font-normal text-[var(--c-text-secondary)]">{{ formatFull(data.summary.activeBindings) }} active</span>
+              <span class="text-xs font-normal text-[var(--c-text-secondary)]">{{ formatFull(data.summary.activeBindings) }} {{ t('charts.tooltip.active') }}</span>
             </dd>
           </div>
           <div v-if="data.kind !== 'msisdn' && !data.withheld.includes('msisdn')">
-            <dt class="text-2xs text-[var(--c-text-muted)]">Numbers</dt>
+            <dt class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.widget.options.numbers') }}</dt>
             <dd class="text-sm font-medium">{{ formatFull(data.summary.numbers) }}</dd>
           </div>
           <div v-if="data.kind !== 'imsi' && !data.withheld.includes('imsi')">
-            <dt class="text-2xs text-[var(--c-text-muted)]">SIMs</dt>
+            <dt class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.deviceTypes.unit.sims') }}</dt>
             <dd class="text-sm font-medium">{{ formatFull(data.summary.sims) }}</dd>
           </div>
           <div v-if="data.kind !== 'imei' && !data.withheld.includes('imei')">
-            <dt class="text-2xs text-[var(--c-text-muted)]">Handsets (IMEIs)</dt>
+            <dt class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.explorer.handsetsIMEIs') }}</dt>
             <dd class="text-sm font-medium">{{ formatFull(data.summary.handsets) }}</dd>
           </div>
           <div v-if="data.kind === 'imei'">
-            <dt class="text-2xs text-[var(--c-text-muted)]">Model</dt>
-            <dd class="text-sm font-medium">{{ data.model ?? (data.tac ? `TAC ${data.tac} not in GSMA` : '—') }}</dd>
+            <dt class="text-2xs text-[var(--c-text-muted)]">{{ t('risk.columns.model') }}</dt>
+            <dd class="text-sm font-medium">{{ data.model ?? (data.tac ? t('screens.timeline.tacNotInGSMA', { v0: data.tac }) : '—') }}</dd>
           </div>
         </dl>
 
         <!-- What the reader may not see, and what the feed did that does not fit. -->
         <ul class="flex flex-col gap-1 text-2xs">
           <li v-if="data.withheld.length" class="text-[var(--c-warning-text)]">
-            {{ data.withheld.map((k) => KIND_LABEL[k].many).join(' and ') }} withheld: your account may not look them up.
+            {{ data.withheld.map((k) => KIND_LABEL[k].many).join(t('screens.timeline.and')) }} {{ t('screens.timeline.withheldYourAccountMayNotLookThem') }}
           </li>
           <li v-if="data.masked" class="text-[var(--c-warning-text)]">
-            Identifiers are masked: your account does not hold <code class="font-mono">identifier.reveal</code>. A masked
-            identifier cannot be opened.
+            {{ t('screens.explorer.identifiersAreMaskedYourAccountDoesNot') }} <code dir="ltr" class="font-mono">identifier.reveal</code>{{ t('screens.timeline.aMaskedIdentifierCannotBeOpened') }}
           </li>
           <li v-if="data.truncated" class="text-[var(--c-warning-text)]">
-            Showing the {{ formatFull(data.maxBindings) }} most recently changed bindings of more.
+            {{ t('screens.timeline.showingThe') }} {{ formatFull(data.maxBindings) }} {{ t('screens.timeline.mostRecentlyChangedBindingsOfMore') }}
           </li>
           <li v-if="data.summary.redundantAdds || data.summary.orphanRemoves" class="text-[var(--c-text-muted)]">
-            Feed notes: {{ formatFull(data.summary.redundantAdds) }} add(s) of a binding already held - mostly the initial dump
-            being a month rather than a moment - and {{ formatFull(data.summary.orphanRemoves) }} remove(s) of one not held. Marked
-            amber on the bindings view; neither changes a binding's state.
+            {{ t('screens.timeline.feedNotes') }} {{ formatFull(data.summary.redundantAdds) }} {{ t('screens.timeline.addSOfABindingAlreadyHeld') }} {{ formatFull(data.summary.orphanRemoves) }} {{ t('screens.timeline.removeSOfOneNotHeldMarked') }}
           </li>
           <li v-if="data.summary.stateDisagreements" class="text-[var(--c-warning-text)]">
-            {{ data.summary.stateDisagreements }} binding(s) end differently by their events than in current state - usually a day
-            part way through being imported. "Active" shows current state.
+            {{ formatFull(data.summary.stateDisagreements) }} {{ t('screens.timeline.bindingSEndDifferentlyByTheirEvents') }}
           </li>
         </ul>
 
@@ -250,38 +249,38 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
         </div>
 
         <Button v-if="!showAll && allRows.length > LIMIT" size="sm" variant="ghost" class="w-fit" @click="showAll = true">
-          Show all {{ formatFull(allRows.length) }}
+          {{ t('screens.timeline.showAll') }} {{ formatFull(allRows.length) }}
         </Button>
 
         <!-- The legend states the limits of the data in the place it is read. -->
         <div class="flex flex-wrap items-center gap-x-5 gap-y-1 border-t pt-3 text-2xs text-[var(--c-text-muted)]">
           <span class="inline-flex items-center gap-1.5">
             <span class="legend-hatch inline-block h-3 w-5 rounded-[2px] border" aria-hidden="true" />
-            Initial dump: seen at some point in the window, not necessarily throughout
+            {{ t('screens.timeline.initialDumpSeenAtSomePointIn') }}
           </span>
           <span class="inline-flex items-center gap-1.5">
             <span class="inline-block h-2 w-5 rounded-[2px] bg-[var(--c-accent)]" aria-hidden="true" />
-            Held by the feed - "active" means not yet removed, not that the SIM is in the handset today
+            {{ t('screens.timeline.heldByTheFeedActiveMeansNot') }}
           </span>
           <span v-if="view === 'bindings'" class="inline-flex items-center gap-1.5">
-            <span class="inline-block h-3 w-0.5 bg-[var(--c-text)]" aria-hidden="true" /> add or remove
-            <span class="ml-2 inline-block h-3 w-0.5 bg-[var(--c-warning)]" aria-hidden="true" /> one that changed nothing
+            <span class="inline-block h-3 w-0.5 bg-[var(--c-text)]" aria-hidden="true" /> {{ t('screens.timeline.addOrRemove') }}
+            <span class="ms-2 inline-block h-3 w-0.5 bg-[var(--c-warning)]" aria-hidden="true" /> {{ t('screens.timeline.oneThatChangedNothing') }}
           </span>
-          <span v-if="data.kind === 'imei' || view === 'imei'">An IMEI is one radio, not one phone: a dual-SIM handset has two.</span>
+          <span v-if="data.kind === 'imei' || view === 'imei'">{{ t('screens.timeline.anIMEIIsOneRadioNotOne') }}</span>
         </div>
 
         <!-- The same facts as text: for reading closely, copying, and screen readers. -->
         <details class="text-xs">
-          <summary class="cursor-pointer text-[var(--c-text-secondary)]">As a table</summary>
+          <summary class="cursor-pointer text-[var(--c-text-secondary)]">{{ t('charts.riskDistribution.asTable') }}</summary>
           <div class="mt-2 overflow-x-auto">
-            <table class="w-full text-left">
+            <table class="w-full text-start">
               <thead class="border-b text-2xs tracking-wide text-[var(--c-text-muted)] uppercase">
                 <tr>
-                  <th scope="col" class="px-2 py-1.5 font-medium">{{ view === 'bindings' ? 'Binding' : KIND_LABEL[view].one }}</th>
-                  <th scope="col" class="px-2 py-1.5 font-medium">First seen</th>
-                  <th scope="col" class="px-2 py-1.5 font-medium">Last change</th>
-                  <th scope="col" class="px-2 py-1.5 font-medium">State</th>
-                  <th scope="col" class="px-2 py-1.5 font-medium">Held</th>
+                  <th scope="col" class="px-2 py-1.5 font-medium">{{ view === 'bindings' ? t('screens.timeline.binding') : KIND_LABEL[view].one }}</th>
+                  <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.newModels.headers.firstSeen') }}</th>
+                  <th scope="col" class="px-2 py-1.5 font-medium">{{ t('screens.devices.lastChange') }}</th>
+                  <th scope="col" class="px-2 py-1.5 font-medium">{{ t('screens.security.state') }}</th>
+                  <th scope="col" class="px-2 py-1.5 font-medium">{{ t('screens.timeline.held') }}</th>
                 </tr>
               </thead>
               <tbody class="divide-y">
@@ -289,8 +288,8 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
                   <tr v-for="(b, i) in showAll ? data.bindings : data.bindings.slice(0, LIMIT)" :key="i">
                     <td class="tabular px-2 py-1 font-mono"><IdentifierText :value="allRows[i]?.label ?? ''" /> <span dir="ltr" class="font-sans text-[var(--c-text-muted)]">{{ allRows[i]?.sublabel }}</span></td>
                     <td class="tabular px-2 py-1"><FirstSeen :date="b.firstSeen" :in-dump="b.firstSeenIsDumpWindow" :dump-from="data.dumpWindowStart" :dump-to="data.dumpWindowEnd" /></td>
-                    <td class="tabular px-2 py-1"><DateText :value="b.lastChange" empty="dump only" /></td>
-                    <td class="px-2 py-1">{{ b.active ? 'Active' : 'Ended' }}</td>
+                    <td class="tabular px-2 py-1"><DateText :value="b.lastChange" :empty="t('screens.devices.dumpOnly')" /></td>
+                    <td class="px-2 py-1">{{ b.active ? t('screens.users.active2') : t('screens.explorer.ended2') }}</td>
                     <td class="tabular px-2 py-1"><HeldPeriods :periods="b.periods" /></td>
                   </tr>
                 </template>
@@ -298,8 +297,8 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
                   <tr v-for="g in data.groups.filter((x) => x.kind === view).slice(0, showAll ? undefined : LIMIT)" :key="g.key">
                     <td class="tabular px-2 py-1 font-mono"><IdentifierText :value="shown(g.kind, g.key)" /></td>
                     <td class="tabular px-2 py-1"><FirstSeen :date="g.firstSeen" :in-dump="g.firstSeenIsDumpWindow" :dump-from="data.dumpWindowStart" :dump-to="data.dumpWindowEnd" /></td>
-                    <td class="tabular px-2 py-1"><DateText :value="g.lastChange" empty="dump only" /></td>
-                    <td class="px-2 py-1">{{ g.active ? 'Active' : 'Ended' }}</td>
+                    <td class="tabular px-2 py-1"><DateText :value="g.lastChange" :empty="t('screens.devices.dumpOnly')" /></td>
+                    <td class="px-2 py-1">{{ g.active ? t('screens.users.active2') : t('screens.explorer.ended2') }}</td>
                     <td class="tabular px-2 py-1"><HeldPeriods :periods="g.periods" /></td>
                   </tr>
                 </template>
@@ -309,8 +308,8 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
         </details>
 
         <p class="tabular text-2xs text-[var(--c-text-muted)]">
-          Data through <DateText :value="data.dataThrough" empty="—" /> · {{ formatFull(data.elapsedMs) }} ms ·
-          {{ formatFull(data.rowsRead) }} rows read
+          {{ t('dashboard.cards.freshness.dataThrough') }} <DateText :value="data.dataThrough" empty="—" /> · {{ formatFull(data.elapsedMs) }} {{ t('screens.devices.ms2') }}
+          {{ formatFull(data.rowsRead) }} {{ t('screens.explorer.rowsRead') }}
         </p>
       </div>
     </AsyncBoundary>

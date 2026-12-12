@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import Button from '@/design-system/Button.vue'
 import DateText from '@/design-system/DateText.vue'
 import { useAuditIntegrity, useVerifyAuditIntegrity } from '@/api/admin'
 import { formatFull } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * Whether the audit trail is still what was written (ADR-028).
@@ -34,16 +37,15 @@ const checked = computed(() => state.value?.checkedAt ?? null)
     >
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div class="min-w-0">
-          <p class="font-semibold">The audit trail has been altered.</p>
+          <p class="font-semibold">{{ t('screens.audit.theAuditTrailHasBeenAltered') }}</p>
           <p class="mt-0.5">
-            The chain first fails at seal {{ state.firstBrokenSeq }}: {{ state.problem }}
+            {{ t('screens.audit.theChainFirstFailsAtSeal') }} {{ state.firstBrokenSeq }}: {{ state.problem }}
           </p>
           <p class="mt-0.5 text-xs">
-            Checked <DateText :value="checked" as="datetime" />. Compare with the copy in the SIEM, which has every
-            entry with its seal.
+            {{ t('screens.audit.checked') }} <DateText :value="checked" as="datetime" />{{ t('screens.audit.compareWithTheCopyInTheSIEM') }}
           </p>
         </div>
-        <Button size="sm" :pending="verify.isPending.value" @click="verify.mutate()">Check again</Button>
+        <Button size="sm" :pending="verify.isPending.value" @click="verify.mutate()">{{ t('screens.audit.checkAgain') }}</Button>
       </div>
     </div>
 
@@ -54,23 +56,23 @@ const checked = computed(() => state.value?.checkedAt ?? null)
     >
       <p class="min-w-0">
         <template v-if="state.status === 'intact'">
-          <span class="font-medium text-[var(--c-text)]">Sealed and intact.</span>
-          Every one of {{ formatFull(state.sealed) }} entries still matches its seal, checked
+          <span class="font-medium text-[var(--c-text)]">{{ t('screens.audit.sealedAndIntact') }}</span>
+          {{ t('screens.audit.everyOneOf') }} {{ formatFull(state.sealed) }} {{ t('screens.audit.entriesStillMatchesItsSealChecked') }}
           <DateText :value="checked" as="relative" />.
           <template v-if="state.unsealed > 0">
-            {{ formatFull(state.unsealed) }} waiting to be sealed.
+            {{ formatFull(state.unsealed) }} {{ t('screens.audit.waitingToBeSealed') }}
           </template>
           <template v-if="state.unverifiable > 0">
-            {{ formatFull(state.unverifiable) }} sealed under a key this server does not hold.
+            {{ formatFull(state.unverifiable) }} {{ t('screens.audit.sealedUnderAKeyThisServerDoes') }}
           </template>
         </template>
         <template v-else-if="state.status === 'unavailable'">
-          <span class="font-medium text-[var(--c-text)]">Not sealed.</span>
-          This server has no key, so entries are kept append-only but not chained.
+          <span class="font-medium text-[var(--c-text)]">{{ t('screens.audit.notSealed') }}</span>
+          {{ t('screens.audit.thisServerHasNoKeySoEntries') }}
         </template>
         <template v-else>
-          <span class="font-medium text-[var(--c-text)]">Not checked yet.</span>
-          The server checks the chain within a minute of starting, and hourly after that.
+          <span class="font-medium text-[var(--c-text)]">{{ t('screens.audit.notCheckedYet') }}</span>
+          {{ t('screens.audit.theServerChecksTheChainWithinA') }}
         </template>
       </p>
       <Button
@@ -79,7 +81,7 @@ const checked = computed(() => state.value?.checkedAt ?? null)
         :pending="verify.isPending.value"
         @click="verify.mutate()"
       >
-        Check now
+        {{ t('screens.audit.checkNow') }}
       </Button>
     </div>
 
@@ -88,7 +90,7 @@ const checked = computed(() => state.value?.checkedAt ?? null)
       class="mt-1 text-xs text-[var(--c-danger-text)]"
       role="alert"
     >
-      The check could not run. Try again in a moment.
+      {{ t('screens.audit.theCheckCouldNotRunTryAgain') }}
     </p>
   </div>
 </template>

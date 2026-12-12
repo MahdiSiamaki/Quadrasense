@@ -1,9 +1,14 @@
 <script setup lang="ts">
+import { serviceText } from '@/i18n/service'
+import { formatFull } from '@/lib/format'
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import { usePermissionCatalogue, useRoles } from '@/api/admin'
+
+const { t } = useI18n()
 
 /**
  * Every role against every permission, in one grid.
@@ -48,16 +53,16 @@ const orphaned = computed(() =>
   <div class="flex flex-col gap-5">
     <nav class="text-xs text-[var(--c-text-muted)]">
       <RouterLink to="/settings/roles" class="hover:text-[var(--c-text)] hover:underline">
-        Roles
+        {{ t('settings.sections.roles') }}
       </RouterLink>
       <span aria-hidden="true"> / </span>
-      <span>Permission matrix</span>
+      <span>{{ t('pages.permissionMatrix') }}</span>
     </nav>
 
     <header>
-      <h2 class="text-lg font-semibold tracking-tight">Permission matrix</h2>
+      <h2 class="text-lg font-semibold tracking-tight">{{ t('pages.permissionMatrix') }}</h2>
       <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-        What every role can do, side by side. Edit a role from its own page.
+        {{ t('screens.roles.whatEveryRoleCanDoSideBy') }}
       </p>
     </header>
 
@@ -82,8 +87,7 @@ const orphaned = computed(() =>
           color: 'var(--c-warning-text)',
         }"
       >
-        No role carries {{ orphaned.map((p) => p.displayName).join(', ') }}. Only a direct
-        permission on an individual user can grant that.
+        {{ t('screens.roles.noRoleCarries') }} {{ orphaned.map((p) => serviceText(p.displayName)).join(t('lists.separator')) }}{{ t('screens.roles.onlyADirectPermissionOnAnIndividual') }}
       </p>
 
       <Card flush>
@@ -98,14 +102,14 @@ const orphaned = computed(() =>
           wrapper scrolls; overflow-x alone did not bound them, paint containment does.
         -->
         <div class="isolate overflow-x-auto contain-paint">
-          <table class="w-full border-collapse text-left text-sm">
+          <table class="w-full border-collapse text-start text-sm">
             <thead>
               <tr class="border-b">
                 <th
                   scope="col"
-                  class="sticky left-0 z-10 bg-[var(--c-surface)] px-4 py-2 text-2xs font-medium tracking-wide text-[var(--c-text-muted)] uppercase"
+                  class="sticky start-0 z-10 bg-[var(--c-surface)] px-4 py-2 text-2xs font-medium tracking-wide text-[var(--c-text-muted)] uppercase"
                 >
-                  Permission
+                  {{ t('screens.roles.permission') }}
                 </th>
                 <th
                   v-for="role in roleList"
@@ -117,10 +121,10 @@ const orphaned = computed(() =>
                     :to="`/settings/roles/${role.id}`"
                     class="text-xs font-semibold hover:text-[var(--c-accent)] hover:underline"
                   >
-                    {{ role.displayName }}
+                    <bdi>{{ role.displayName }}</bdi>
                   </RouterLink>
                   <span class="tabular block text-2xs font-normal text-[var(--c-text-muted)]">
-                    {{ role.memberCount }} member(s)
+                    {{ formatFull(role.memberCount) }} {{ t('screens.roles.memberS') }}
                   </span>
                 </th>
               </tr>
@@ -132,9 +136,9 @@ const orphaned = computed(() =>
                   <th
                     :colspan="roleList.length + 1"
                     scope="colgroup"
-                    class="sticky left-0 bg-[var(--c-surface-sunken)] px-4 py-1.5 text-left text-2xs font-medium tracking-wide text-[var(--c-text-muted)] uppercase"
+                    class="sticky start-0 bg-[var(--c-surface-sunken)] px-4 py-1.5 text-start text-2xs font-medium tracking-wide text-[var(--c-text-muted)] uppercase"
                   >
-                    {{ category }}
+                    {{ serviceText(category) }}
                   </th>
                 </tr>
 
@@ -145,10 +149,10 @@ const orphaned = computed(() =>
                 >
                   <th
                     scope="row"
-                    class="sticky left-0 z-10 max-w-[18rem] bg-[var(--c-surface)] px-4 py-2 text-left font-normal"
+                    class="sticky start-0 z-10 max-w-[18rem] bg-[var(--c-surface)] px-4 py-2 text-start font-normal"
                   >
                     <span class="flex items-center gap-1.5">
-                      <span class="text-sm">{{ permission.displayName }}</span>
+                      <span class="text-sm">{{ serviceText(permission.displayName) }}</span>
                       <span
                         v-if="permission.isDangerous"
                         class="rounded-full px-1.5 text-2xs font-medium"
@@ -156,12 +160,12 @@ const orphaned = computed(() =>
                           backgroundColor: 'var(--c-warning-subtle)',
                           color: 'var(--c-warning-text)',
                         }"
-                        title="Sensitive"
+                        :title="t('screens.roles.sensitive')"
                       >
                         !
                       </span>
                     </span>
-                    <code class="block text-2xs text-[var(--c-text-muted)]">
+                    <code dir="ltr" class="block text-2xs text-[var(--c-text-muted)]">
                       {{ permission.code }}
                     </code>
                   </th>
@@ -189,9 +193,9 @@ const orphaned = computed(() =>
                       aria-hidden="true"
                     />
                     <span class="sr-only">
-                      {{ role.displayName }}
-                      {{ has(index, permission.code) ? 'has' : 'does not have' }}
-                      {{ permission.displayName }}
+                      <bdi>{{ role.displayName }}</bdi>
+                      {{ has(index, permission.code) ? t('screens.roles.has') : t('screens.roles.doesNotHave') }}
+                      {{ serviceText(permission.displayName) }}
                     </span>
                   </td>
                 </tr>

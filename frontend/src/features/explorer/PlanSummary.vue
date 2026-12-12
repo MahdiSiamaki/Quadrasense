@@ -1,7 +1,11 @@
 <script setup lang="ts">
+import { planNote } from '@/i18n/service'
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import type { ExplorerPlan } from '@/api/explorer'
 import { formatCompact, formatFull } from '@/lib/format'
+
+const { t, te } = useI18n()
 
 /**
  * What a query costs, from the server's own plan - before it runs, or beside what it returned.
@@ -14,10 +18,10 @@ import { formatCompact, formatFull } from '@/lib/format'
 const props = defineProps<{ plan: ExplorerPlan; compact?: boolean }>()
 
 const ACCESS: Record<string, string> = {
-  KeyRead: 'Key read - straight to the rows',
-  RangeRead: 'Range read - a slice of the ordered table',
-  IndexRead: 'Index read - skips what the index rules out',
-  Scan: 'Scan - reads every row in range',
+  get KeyRead() { return t('screens.explorer.keyReadStraightToTheRows') },
+  get RangeRead() { return t('screens.explorer.rangeReadASliceOfTheOrdered') },
+  get IndexRead() { return t('screens.explorer.indexReadSkipsWhatTheIndexRules') },
+  get Scan() { return t('screens.explorer.scanReadsEveryRowInRange') },
 }
 
 // fg for the words, dot for the dot and the meter: a mark keeps the plain status colour.
@@ -28,6 +32,10 @@ const TONES: Record<string, { fg: string; dot: string; bg: string }> = {
   Refused: { fg: 'var(--c-danger-text)', dot: 'var(--c-danger)', bg: 'var(--c-danger-subtle)' },
 }
 
+const verdict = computed(() => {
+  const key = 'dashboard.cards.explorer.verdict.' + props.plan.verdict
+  return te(key) ? t(key) : props.plan.verdict
+})
 const tone = computed(() => TONES[props.plan.verdict] ?? TONES['Moderate']!)
 const share = computed(() => Math.min(100, (props.plan.estimatedRows / Math.max(1, props.plan.budgetRows)) * 100))
 </script>
@@ -40,11 +48,11 @@ const share = computed(() => Math.min(100, (props.plan.estimatedRows / Math.max(
         :style="{ color: tone.fg, backgroundColor: tone.bg }"
       >
         <span class="size-1.5 rounded-full" :style="{ backgroundColor: tone.dot }" aria-hidden="true" />
-        {{ plan.verdict }}
+        {{ verdict }}
       </span>
 
-      <span class="tabular text-xs text-[var(--c-text-secondary)]" :title="`${formatFull(plan.estimatedRows)} rows`">
-        ~{{ formatCompact(plan.estimatedRows) }} rows to read of a {{ formatCompact(plan.budgetRows) }} budget
+      <span class="tabular text-xs text-[var(--c-text-secondary)]" :title="t('screens.explorer.rows', { v0: formatFull(plan.estimatedRows) })">
+        ~{{ formatCompact(plan.estimatedRows) }} {{ t('screens.explorer.rowsToReadOfA') }} {{ formatCompact(plan.budgetRows) }} {{ t('screens.explorer.budget') }}
       </span>
 
       <span class="text-2xs text-[var(--c-text-muted)]">
@@ -55,7 +63,7 @@ const share = computed(() => Math.min(100, (props.plan.estimatedRows / Math.max(
     <div
       class="h-1.5 w-full max-w-md overflow-hidden rounded-full bg-[var(--c-surface-sunken)]"
       role="meter"
-      aria-label="Share of the query budget"
+      :aria-label="t('screens.explorer.shareOfTheQueryBudget')"
       :aria-valuenow="Math.round(share)"
       aria-valuemin="0"
       aria-valuemax="100"
@@ -63,8 +71,8 @@ const share = computed(() => Math.min(100, (props.plan.estimatedRows / Math.max(
       <div class="h-full rounded-full" :style="{ width: `${Math.max(share, 1)}%`, backgroundColor: tone.dot }" />
     </div>
 
-    <ul v-if="!compact && plan.notes.length" class="flex list-disc flex-col gap-0.5 pl-4 text-2xs text-[var(--c-text-secondary)]">
-      <li v-for="(note, i) in plan.notes" :key="i">{{ note }}</li>
+    <ul v-if="!compact && plan.notes.length" class="flex list-disc flex-col gap-0.5 ps-4 text-2xs text-[var(--c-text-secondary)]">
+      <li v-for="(note, i) in plan.notes" :key="i">{{ planNote(note) }}</li>
     </ul>
   </div>
 </template>

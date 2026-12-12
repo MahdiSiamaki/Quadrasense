@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { formatFull } from '@/lib/format'
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import { ApiError } from '@/api/client'
 import { useSignInPolicy, useUpdateSignInPolicy, type SignInPolicy } from '@/api/admin'
+
+const { t } = useI18n()
 
 /**
  * The sign-in policy (ADR-030): how long sessions last, when an account locks, what a password must be.
@@ -38,31 +42,31 @@ interface Knob {
 
 const groups: { title: string; knobs: Knob[] }[] = [
   {
-    title: 'Sessions',
+    get title() { return t('screens.security.sessions') },
     knobs: [
-      { field: 'sessionHours', label: 'A session lasts at most', unit: 'hours', one: 'hour', min: 1, max: 24 },
-      { field: 'idleMinutes', label: 'Signed out after idling', unit: 'minutes', min: 5, max: 480, off: 0, offLabel: 'never' },
-      { field: 'rememberDays', label: '"Remember me" lasts', unit: 'days', one: 'day', min: 1, max: 30, off: 0, offLabel: 'not offered' },
+      { field: 'sessionHours', get label() { return t('screens.security.aSessionLastsAtMost') }, get unit() { return t('screens.security.hours2') }, get one() { return t('screens.security.hour') }, min: 1, max: 24 },
+      { field: 'idleMinutes', get label() { return t('screens.security.signedOutAfterIdling') }, get unit() { return t('screens.security.minutes') }, min: 5, max: 480, off: 0, get offLabel() { return t('time.never') } },
+      { field: 'rememberDays', get label() { return t('screens.security.rememberMeLasts') }, get unit() { return t('screens.security.days') }, get one() { return t('screens.security.day') }, min: 1, max: 30, off: 0, get offLabel() { return t('screens.security.notOffered') } },
     ],
   },
   {
-    title: 'Lockout',
+    get title() { return t('screens.security.lockout') },
     knobs: [
-      { field: 'lockoutAttempts', label: 'Locked after', unit: 'failures in a row', min: 3, max: 10 },
-      { field: 'lockoutFirstMinutes', label: 'First lock', unit: 'minutes, doubling', one: 'minute, doubling', min: 1, max: 60 },
-      { field: 'lockoutLongestMinutes', label: 'Longest lock', unit: 'minutes', one: 'minute', min: 1, max: 60 },
+      { field: 'lockoutAttempts', get label() { return t('screens.security.lockedAfter') }, get unit() { return t('screens.security.failuresInARow') }, min: 3, max: 10 },
+      { field: 'lockoutFirstMinutes', get label() { return t('screens.security.firstLock') }, get unit() { return t('screens.security.minutesDoubling') }, get one() { return t('screens.security.minuteDoubling') }, min: 1, max: 60 },
+      { field: 'lockoutLongestMinutes', get label() { return t('screens.security.longestLock') }, get unit() { return t('screens.security.minutes') }, get one() { return t('screens.security.minute') }, min: 1, max: 60 },
     ],
   },
   {
-    title: 'Passwords',
+    get title() { return t('screens.security.passwords') },
     knobs: [
-      { field: 'passwordMinLength', label: 'At least', unit: 'characters', min: 10, max: 64 },
-      { field: 'passwordMaxAgeDays', label: 'Must be changed after', unit: 'days', min: 30, max: 365, off: 0, offLabel: 'never' },
+      { field: 'passwordMinLength', get label() { return t('screens.security.atLeast') }, get unit() { return t('screens.security.characters') }, min: 10, max: 64 },
+      { field: 'passwordMaxAgeDays', get label() { return t('screens.security.mustBeChangedAfter') }, get unit() { return t('screens.security.days') }, min: 30, max: 365, off: 0, get offLabel() { return t('time.never') } },
       {
         field: 'passwordHistory',
-        label: 'Earlier passwords refused',
-        unit: 'most recent',
-        reads: (value) => (value === 1 ? 'the most recent one' : `the ${value} most recent`),
+        get label() { return t('screens.security.earlierPasswordsRefused') },
+        get unit() { return t('screens.security.mostRecent') },
+        reads: (value) => (value === 1 ? t('screens.security.theMostRecentOne') : t('screens.security.theMostRecent', { v0: value })),
         min: 1,
         max: 12,
         off: 0,
@@ -100,12 +104,12 @@ const localProblems = computed(() => {
   for (const knob of groups.flatMap((g) => g.knobs)) {
     if (!inRange(knob, d[knob.field])) {
       problems[knob.field] = knob.off !== undefined
-        ? `${knob.min} to ${knob.max}, or ${knob.off} for ${knob.offLabel}.`
-        : `${knob.min} to ${knob.max}.`
+        ? t('screens.security.toOrFor', { v0: formatFull(knob.min), v1: formatFull(knob.max), v2: formatFull(knob.off), v3: knob.offLabel })
+        : t('screens.security.to', { v0: formatFull(knob.min), v1: formatFull(knob.max) })
     }
   }
   if (!problems.lockoutLongestMinutes && d.lockoutLongestMinutes < d.lockoutFirstMinutes) {
-    problems.lockoutLongestMinutes = 'Not shorter than the first lock.'
+    problems.lockoutLongestMinutes = t('screens.security.notShorterThanTheFirstLock')
   }
   return problems
 })
@@ -125,7 +129,7 @@ const canSave = computed(() => changed.value && Object.keys(localProblems.value)
 function describe(knob: Knob, value: number): string {
   if (knob.off !== undefined && value === knob.off) return knob.offLabel!
   if (knob.reads) return knob.reads(value)
-  return `${value} ${value === 1 && knob.one ? knob.one : knob.unit}`
+  return `${formatFull(value)} ${value === 1 && knob.one ? knob.one : knob.unit}`
 }
 
 function start() {
@@ -152,13 +156,13 @@ async function submit() {
 }
 
 const inputClass =
-  'w-20 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-sm tabular text-right'
+  'w-20 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-sm tabular text-end'
 </script>
 
 <template>
-  <Card title="Sign-in policy" subtitle="Applies to every account">
+  <Card :title="t('screens.security.signInPolicy')" :subtitle="t('screens.security.appliesToEveryAccount')">
     <template v-if="props.canChange && !editing" #actions>
-      <Button size="sm" data-testid="change-policy" @click="start">Change</Button>
+      <Button size="sm" data-testid="change-policy" @click="start">{{ t('dashboard.cards.vendorMovement.column.change') }}</Button>
     </template>
 
     <AsyncBoundary
@@ -198,7 +202,7 @@ const inputClass =
                     {{ problem(knob.field) }}
                   </span>
                   <span v-else-if="knob.off !== undefined" class="mt-0.5 block text-2xs text-[var(--c-text-muted)]">
-                    {{ knob.off }} for {{ knob.offLabel }}
+                    {{ formatFull(knob.off) }} {{ t('screens.security.for') }} {{ knob.offLabel }}
                   </span>
                 </template>
                 <span v-else :data-testid="`policy-${knob.field}`">{{ describe(knob, draft[knob.field]) }}</span>
@@ -208,14 +212,13 @@ const inputClass =
         </fieldset>
 
         <div v-if="editing" class="flex flex-wrap items-center gap-2 border-t pt-3 md:col-span-3">
-          <Button type="submit" variant="primary" :pending="save.isPending.value" :disabled="!canSave">Save policy</Button>
-          <Button type="button" :disabled="save.isPending.value" @click="cancel">Cancel</Button>
+          <Button type="submit" variant="primary" :pending="save.isPending.value" :disabled="!canSave">{{ t('screens.security.savePolicy') }}</Button>
+          <Button type="button" :disabled="save.isPending.value" @click="cancel">{{ t('actions.cancel') }}</Button>
           <p class="text-xs text-[var(--c-text-muted)]">
-            Session lengths apply to sessions started after this; the lockout and idle sign-out, at once.
-            Recorded in the audit log.
+            {{ t('screens.security.sessionLengthsApplyToSessionsStartedAfter') }}
           </p>
         </div>
-        <p v-else-if="saved" class="text-xs md:col-span-3" role="status">Saved, and recorded in the audit log.</p>
+        <p v-else-if="saved" class="text-xs md:col-span-3" role="status">{{ t('screens.security.savedAndRecordedInTheAuditLog') }}</p>
       </form>
     </AsyncBoundary>
   </Card>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useCampaignExports, useRequestCampaignExport, type CampaignExport } from '@/api/campaigns'
@@ -8,6 +9,8 @@ import DateText from '@/design-system/DateText.vue'
 import Modal from '@/design-system/Modal.vue'
 import { formatFull } from '@/lib/format'
 import DeliveryText from './DeliveryText.vue'
+
+const { t } = useI18n()
 
 /**
  * Asks for a campaign list: the numbers of one class, for a reason that is recorded, shown to the
@@ -45,9 +48,9 @@ watch(
 const threshold = computed(() => settings.data.value?.approvalThreshold ?? 0)
 const filters = computed(() =>
   [
-    props.filter.vendor && `vendor ${props.filter.vendor}`,
-    props.filter.model && `model ${props.filter.model}`,
-    props.filter.deviceType && `type ${props.filter.deviceType}`,
+    props.filter.vendor && t('screens.planning.vendor', { v0: props.filter.vendor }),
+    props.filter.model && t('screens.planning.model', { v0: props.filter.model }),
+    props.filter.deviceType && t('screens.planning.type', { v0: props.filter.deviceType }),
   ]
     .filter(Boolean)
     .join(', '),
@@ -73,66 +76,66 @@ async function submit() {
 <template>
   <Modal
     :open="open"
-    title="Request a campaign list"
-    description="The numbers leave the system as a file. Your reason is recorded, shown to whoever approves, and kept in the audit log."
+    :title="t('screens.planning.requestACampaignList')"
+    :description="t('screens.planning.theNumbersLeaveTheSystemAsA')"
     :busy="ask.isPending.value"
     @close="emit('close')"
     @submit="submit"
   >
     <div v-if="!done" class="flex flex-col gap-3 text-sm">
       <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
-        <dt class="text-[var(--c-text-muted)]">Class</dt>
+        <dt class="text-[var(--c-text-muted)]">{{ t('screens.planning.class') }}</dt>
         <dd>{{ classLabel }}</dd>
-        <dt class="text-[var(--c-text-muted)]">Narrowed to</dt>
-        <dd>{{ filters || 'every model' }}</dd>
-        <dt class="text-[var(--c-text-muted)]">Delivery</dt>
+        <dt class="text-[var(--c-text-muted)]">{{ t('screens.planning.narrowedTo') }}</dt>
+        <dd>{{ filters || t('screens.planning.everyModel') }}</dd>
+        <dt class="text-[var(--c-text-muted)]">{{ t('screens.planning.delivery') }}</dt>
         <dd class="tabular"><DeliveryText :sequence="run.asOfSequence" :date="run.asOfDate" /></dd>
       </dl>
 
       <label class="flex flex-col gap-1 text-xs text-[var(--c-text-secondary)]">
-        Why is this list needed?
-        <textarea
+        {{ t('screens.planning.whyIsThisListNeeded') }}
+        <textarea dir="auto"
           v-model="purpose"
           rows="3"
           maxlength="1000"
           required
           class="rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-3 py-2 text-sm text-[var(--c-text)]"
-          placeholder="For example: the 2G/3G migration campaign, first wave"
+          :placeholder="t('screens.planning.forExampleThe2G3GMigrationCampaign')"
         />
-        <span class="text-2xs text-[var(--c-text-muted)]">At least 10 characters.</span>
+        <span class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.planning.atLeast10Characters') }}</span>
       </label>
 
       <p class="text-2xs text-[var(--c-text-muted)]">
-        <template v-if="threshold === 0">Every campaign list is approved by a second person before it can be downloaded.</template>
+        <template v-if="threshold === 0">{{ t('screens.planning.everyCampaignListIsApprovedByA') }}</template>
         <template v-else>
-          A list of more than {{ formatFull(threshold) }} numbers is approved by a second person before it can be downloaded.
+          {{ t('screens.planning.aListOfMoreThan') }} {{ formatFull(threshold) }} {{ t('screens.planning.numbersIsApprovedByASecondPerson') }}
         </template>
-        Nobody approves their own.
+        {{ t('screens.planning.nobodyApprovesTheirOwn') }}
       </p>
 
       <p v-if="ask.isError.value" class="text-xs text-[var(--c-danger-text)]" role="alert">
-        {{ (ask.error.value as Error | null)?.message ?? 'Not accepted.' }}
+        {{ (ask.error.value as Error | null)?.message ?? t('screens.planning.notAccepted') }}
       </p>
     </div>
 
     <div v-else class="flex flex-col gap-2 text-sm" role="status">
       <p class="font-medium">
-        {{ done.status === 'approved' ? 'Approved' : 'Waiting for a second person' }} -
-        {{ formatFull(done.rowCount) }} numbers.
+        {{ done.status === 'approved' ? t('screens.devices.approved') : t('screens.planning.waitingForASecondPerson') }} -
+        {{ formatFull(done.rowCount) }} {{ t('screens.planning.numbers') }}
       </p>
       <p class="text-xs text-[var(--c-text-secondary)]">
-        <template v-if="done.status === 'approved'">It can be downloaded until <DateText :value="done.expiresAt" as="datetime" />.</template>
-        <template v-else>Someone holding the approval permission decides; you will find it under Campaign lists.</template>
+        <template v-if="done.status === 'approved'">{{ t('screens.planning.itCanBeDownloadedUntil') }} <DateText :value="done.expiresAt" as="datetime" />.</template>
+        <template v-else>{{ t('screens.planning.someoneHoldingTheApprovalPermissionDecidesYou') }}</template>
       </p>
       <RouterLink to="/settings/campaign-lists" class="w-fit text-xs text-[var(--c-accent)] hover:underline">
-        Open Campaign lists
+        {{ t('screens.planning.openCampaignLists') }}
       </RouterLink>
     </div>
 
     <template #actions>
-      <Button v-if="!done" :disabled="ask.isPending.value" @click="emit('close')">Cancel</Button>
+      <Button v-if="!done" :disabled="ask.isPending.value" @click="emit('close')">{{ t('actions.cancel') }}</Button>
       <Button type="submit" variant="primary" :pending="ask.isPending.value" :disabled="!done && purpose.trim().length < 10">
-        {{ done ? 'Close' : 'Request' }}
+        {{ done ? t('common.close') : t('screens.planning.request') }}
       </Button>
     </template>
   </Modal>

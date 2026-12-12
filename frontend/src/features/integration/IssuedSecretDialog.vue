@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
 import Modal from '@/design-system/Modal.vue'
 import Button from '@/design-system/Button.vue'
 import type { IssuedSecret } from '@/api/integration'
+
+const { t } = useI18n()
 
 /**
  * A secret, the one time it can be seen.
@@ -42,14 +45,14 @@ function select(event: FocusEvent) {
 <template>
   <Modal
     :open="issued !== null"
-    :title="`The secret for ${issued?.client.displayName ?? ''}`"
-    description="Shown this once. PI keeps only a hash of it, so it cannot be shown again: a lost secret is replaced, not recovered."
+    :title="t('screens.integration.theSecretFor', { v0: issued?.client.displayName ?? '' })"
+    :description="t('screens.integration.shownThisOncePIKeepsOnlyA')"
     @close="emit('close')"
     @submit="emit('close')"
   >
     <div v-if="issued" class="flex flex-col gap-3.5">
       <div>
-        <label for="issued-client-id" class="text-xs font-medium text-[var(--c-text-secondary)]">client_id</label>
+        <label for="issued-client-id" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('screens.integration.clientId2') }}</label>
         <div class="mt-1 flex items-center gap-2">
           <input
             id="issued-client-id"
@@ -60,13 +63,13 @@ function select(event: FocusEvent) {
             @focus="select"
           />
           <Button size="sm" @click="copy('id', issued.client.clientId)">
-            {{ copied === 'id' ? 'Copied' : 'Copy' }}
+            {{ copied === 'id' ? t('screens.help.copied') : t('auth.recoveryCodes.copy') }}
           </Button>
         </div>
       </div>
 
       <div>
-        <label for="issued-secret" class="text-xs font-medium text-[var(--c-text-secondary)]">client_secret</label>
+        <label for="issued-secret" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('screens.integration.clientSecret') }}</label>
         <div class="mt-1 flex items-center gap-2">
           <input
             id="issued-secret"
@@ -79,7 +82,7 @@ function select(event: FocusEvent) {
             @focus="select"
           />
           <Button size="sm" variant="primary" @click="copy('secret', issued.clientSecret)">
-            {{ copied === 'secret' ? 'Copied' : 'Copy' }}
+            {{ copied === 'secret' ? t('screens.help.copied') : t('auth.recoveryCodes.copy') }}
           </Button>
         </div>
       </div>
@@ -93,13 +96,12 @@ function select(event: FocusEvent) {
         }"
         role="note"
       >
-        Put it straight into the system's own secret store. Not in a message, a ticket or a document:
-        whoever holds it is that system, to PI.
+        {{ t('screens.integration.putItStraightIntoTheSystemS') }}
       </p>
     </div>
 
     <template #actions>
-      <Button type="submit" variant="primary">I have stored it</Button>
+      <Button type="submit" variant="primary">{{ t('screens.integration.iHaveStoredIt') }}</Button>
     </template>
   </Modal>
 </template>

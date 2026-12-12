@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
 import DateText from '@/design-system/DateText.vue'
 import { api } from '@/api/client'
 import { ApiError } from '@/api/client'
 import { formatBytes } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * Curating one device model's photograph.
@@ -43,7 +46,7 @@ function pick(event: Event) {
   problem.value = null
 
   if (picked && picked.size > MAX_BYTES) {
-    problem.value = `That file is ${formatBytes(picked.size)}. The limit is ${formatBytes(MAX_BYTES)}.`
+    problem.value = t('screens.devices.thatFileIsTheLimitIs', { v0: formatBytes(picked.size), v1: formatBytes(MAX_BYTES) })
     file.value = null
     return
   }
@@ -71,8 +74,8 @@ async function upload() {
   } catch (error) {
     problem.value =
       error instanceof ApiError
-        ? (error.fieldErrors[0]?.message ?? error.problem?.title ?? `Server responded ${error.status}.`)
-        : 'Could not reach the server.'
+        ? (error.fieldErrors[0]?.message ?? error.problem?.title ?? t('screens.roles.serverResponded', { v0: error.status }))
+        : t('dashboard.errors.unreachable')
   } finally {
     busy.value = false
   }
@@ -89,8 +92,8 @@ async function remove() {
   } catch (error) {
     problem.value =
       error instanceof ApiError
-        ? (error.problem?.title ?? `Server responded ${error.status}.`)
-        : 'Could not reach the server.'
+        ? (error.problem?.title ?? t('screens.roles.serverResponded', { v0: error.status }))
+        : t('dashboard.errors.unreachable')
   } finally {
     busy.value = false
   }
@@ -99,14 +102,14 @@ async function remove() {
 
 <template>
   <div class="shrink-0">
-    <Button size="sm" @click="open = !open">{{ hasImage ? 'Replace image' : 'Add image' }}</Button>
+    <Button size="sm" @click="open = !open">{{ hasImage ? t('screens.devices.replaceImage') : t('screens.devices.addImage') }}</Button>
 
     <div
       v-if="open"
       class="mt-2 w-72 rounded-[var(--radius-md)] border bg-[var(--c-surface)] p-3 shadow-sm"
     >
       <p class="text-xs text-[var(--c-text-secondary)]">
-        PNG, JPEG or WebP, up to {{ formatBytes(MAX_BYTES) }}.
+        {{ t('screens.devices.pngJPEGOrWebPUpTo') }} {{ formatBytes(MAX_BYTES) }}.
       </p>
 
       <input
@@ -118,13 +121,13 @@ async function remove() {
 
       <label class="mt-2 block">
         <span class="text-2xs text-[var(--c-text-muted)]">
-          Where it came from (kept for provenance)
+          {{ t('screens.devices.whereItCameFromKeptForProvenance') }}
         </span>
         <input
           v-model="note"
           type="text"
           maxlength="200"
-          placeholder="e.g. manufacturer press kit"
+          :placeholder="t('screens.devices.eGManufacturerPressKit')"
           class="mt-0.5 w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
         />
       </label>
@@ -138,18 +141,18 @@ async function remove() {
 
       <div class="mt-3 flex items-center gap-2">
         <Button variant="primary" size="sm" :disabled="!chosen" :pending="busy" @click="upload">
-          {{ busy ? 'Saving…' : 'Save' }}
+          {{ busy ? t('appearance.saving') : t('actions.save') }}
         </Button>
         <!-- danger: removing the live image is the destructive action the variant exists for. -->
-        <Button v-if="hasImage" variant="danger" size="sm" :disabled="busy" @click="remove">Remove</Button>
-        <Button variant="ghost" size="sm" class="ml-auto" @click="open = false">Cancel</Button>
+        <Button v-if="hasImage" variant="danger" size="sm" :disabled="busy" @click="remove">{{ t('actions.remove') }}</Button>
+        <Button variant="ghost" size="sm" class="ms-auto" @click="open = false">{{ t('actions.cancel') }}</Button>
       </div>
 
       <p
         v-if="hasImage && updatedAt"
         class="mt-2 border-t pt-2 text-2xs text-[var(--c-text-muted)]"
       >
-        Current image saved <DateText :value="updatedAt" as="datetime" /><template v-if="sourceNote">
+        {{ t('screens.devices.currentImageSaved') }} <DateText :value="updatedAt" as="datetime" /><template v-if="sourceNote">
           · {{ sourceNote }}</template>.
       </p>
     </div>

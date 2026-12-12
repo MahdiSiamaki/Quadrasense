@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { serviceText } from '@/i18n/service'
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { fieldsOf, type OpenApiDocument, type OpenApiSchema } from '@/lib/openapi'
+
+const { t } = useI18n()
 
 /**
  * The fields of one object, each with its type, whether it is required, and what it means; an object
@@ -43,11 +47,11 @@ function toggled(name: string, event: Event) {
   <ul v-if="fields.length" class="divide-y rounded-[var(--radius-md)] border">
     <li v-for="field in fields" :key="field.name" class="px-3 py-2">
       <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <code class="font-mono text-xs font-semibold text-[var(--c-text)]">{{ field.name }}</code>
+        <code dir="ltr" class="font-mono text-xs font-semibold text-[var(--c-text)]">{{ field.name }}</code>
         <span class="font-mono text-2xs text-[var(--c-text-muted)] wrap-anywhere">{{ field.type }}</span>
-        <span v-if="field.required" class="text-2xs font-medium text-[var(--c-warning-text)]">required</span>
+        <span v-if="field.required" class="text-2xs font-medium text-[var(--c-warning-text)]">{{ t('screens.help.required') }}</span>
       </div>
-      <p v-if="field.description" class="mt-0.5 text-xs text-[var(--c-text-secondary)]">{{ field.description }}</p>
+      <p v-if="field.description" class="mt-0.5 text-xs text-[var(--c-text-secondary)]">{{ serviceText(field.description) }}</p>
 
       <details
         v-if="field.nested && depth < MAX_DEPTH && !(field.nestedName && trail.includes(field.nestedName))"
@@ -55,7 +59,7 @@ function toggled(name: string, event: Event) {
         @toggle="toggled(field.name, $event)"
       >
         <summary class="cursor-pointer text-2xs font-medium text-[var(--c-accent)] select-none hover:underline">
-          Fields of {{ field.nestedName ?? field.name }}
+          {{ t('screens.help.fieldsOf') }} {{ field.nestedName ?? field.name }}
         </summary>
         <div v-if="opened.has(field.name)" class="mt-1.5">
           <SchemaFields
@@ -68,5 +72,5 @@ function toggled(name: string, event: Event) {
       </details>
     </li>
   </ul>
-  <p v-else class="text-xs text-[var(--c-text-muted)]">No fields.</p>
+  <p v-else class="text-xs text-[var(--c-text-muted)]">{{ t('screens.help.noFields') }}</p>
 </template>

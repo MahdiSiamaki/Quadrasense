@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { serviceText } from '@/i18n/service'
+import { useI18n } from 'vue-i18n'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/api/client'
@@ -18,6 +20,8 @@ import {
   type Route,
 } from '@/lib/openapi'
 
+const { t } = useI18n()
+
 /**
  * The integration API's reference, drawn from the document the running server publishes
  * (`GET /api/v1/integration/openapi`) - so it can never describe a route the server does not have,
@@ -33,6 +37,7 @@ const openapi = useQuery({
   staleTime: 5 * 60_000,
 })
 
+const basePath = '/api/integration/v1'
 const doc = computed(() => openapi.data.value ?? null)
 const routes = computed(() => (doc.value ? routesOf(doc.value) : []))
 
@@ -80,9 +85,9 @@ const scopes = computed(() =>
 /** What a route asks of the caller's token, in words. */
 function needs(route: Route): { text: string; scopes: string[] } {
   const required = scopesOf(route.operation)
-  if (required === null) return { text: 'No token: this is where a token comes from.', scopes: [] }
-  if (required.length === 0) return { text: 'Any registered system\'s token.', scopes: [] }
-  return { text: required.length === 1 ? 'A token with the scope' : 'A token with the scopes', scopes: required }
+  if (required === null) return { text: t('screens.help.noTokenThisIsWhereAToken'), scopes: [] }
+  if (required.length === 0) return { text: t('screens.help.anyRegisteredSystemSToken'), scopes: [] }
+  return { text: required.length === 1 ? t('screens.help.aTokenWithTheScope') : t('screens.help.aTokenWithTheScopes'), scopes: required }
 }
 
 /** A response's media type and schema; a problem document is named as one. */
@@ -97,7 +102,7 @@ function answer(response: OpenApiResponse): { schema: OpenApiSchema | undefined;
 
   return {
     schema,
-    name: named ? (plain?.type === 'array' ? `a list of ${refName(named)}` : refName(named)) : null,
+    name: named ? (plain?.type === 'array' ? t('screens.help.aListOf', { v0: refName(named) }) : refName(named)) : null,
     problem: mediaType === 'application/problem+json',
   }
 }
@@ -130,62 +135,60 @@ async function copy(route: Route) {
     :is-error="openapi.isError.value"
     :error="openapi.error.value"
     :is-empty="routes.length === 0"
-    empty-message="The server published no routes."
+    :empty-message="t('screens.help.theServerPublishedNoRoutes')"
     min-height="20rem"
     @retry="openapi.refetch()"
   >
     <article v-if="doc" class="flex max-w-4xl flex-col gap-6 text-sm text-[var(--c-text-secondary)]">
       <header class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="text-lg font-semibold tracking-tight text-[var(--c-text)]">API reference</h2>
+          <h2 class="text-lg font-semibold tracking-tight text-[var(--c-text)]">{{ t('pages.helpApi') }}</h2>
           <p class="mt-1">
-            {{ doc.info.title }}, version {{ doc.info.version }} - read from the document the server publishes, so it
-            is the API as it runs.
+            {{ serviceText(doc.info.title) }}{{ t('screens.help.version') }} {{ doc.info.version }} {{ t('screens.help.readFromTheDocumentTheServerPublishes') }}
           </p>
           <!-- The document's own words, ending as it ends them: put inside a sentence of ours, its full stop doubled. -->
-          <p v-if="doc.info.description" class="mt-2">{{ doc.info.description }}</p>
+          <p v-if="doc.info.description" class="mt-2">{{ serviceText(doc.info.description) }}</p>
         </div>
         <a
           :href="`${BASE}/api/v1/integration/openapi`"
           download="pi-integration-v1.json"
           class="shrink-0 rounded-[var(--radius-md)] border px-3 py-1.5 text-xs font-medium text-[var(--c-text)] hover:bg-[var(--c-surface-hover)]"
         >
-          Download the OpenAPI document
+          {{ t('screens.help.downloadTheOpenAPIDocument') }}
         </a>
       </header>
 
       <section class="rounded-[var(--radius-md)] border p-4">
-        <h3 class="text-sm font-semibold text-[var(--c-text)]">Before the first call</h3>
-        <ul class="mt-2 list-disc space-y-1 pl-5">
+        <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.beforeTheFirstCall') }}</h3>
+        <ul class="mt-2 list-disc space-y-1 ps-5">
           <li v-if="flow">
-            A token comes from <code class="text-[var(--c-text)]">POST {{ flow.tokenUrl }}</code><template v-if="flow.description"> - {{ flow.description }}</template>
+            {{ t('screens.help.aTokenComesFrom') }} <code dir="ltr" class="text-[var(--c-text)]">POST {{ flow.tokenUrl }}</code><template v-if="flow.description"> - {{ serviceText(flow.description) }}</template>
           </li>
           <li>
-            The requests below use <code>$PI</code> for the server's address, <code>$TOKEN</code> for a token, and
-            <code>$CLIENT_ID</code> and <code>$CLIENT_SECRET</code> for the system's own; anything in angle brackets is
-            yours to fill in.
+            {{ t('screens.help.theRequestsBelowUse') }} <code dir="ltr">$PI</code> {{ t('screens.help.forTheServerSAddress') }} <code dir="ltr">$TOKEN</code> {{ t('screens.help.forATokenAnd') }}
+            <code dir="ltr">$CLIENT_ID</code> {{ t('screens.devices.and') }} <code dir="ltr">$CLIENT_SECRET</code> {{ t('screens.help.forTheSystemSOwnAnythingIn') }}
           </li>
         </ul>
 
-        <h4 class="mt-4 text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">Scopes</h4>
+        <h4 class="mt-4 text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.scopes') }}</h4>
         <dl class="mt-1.5 divide-y rounded-[var(--radius-md)] border">
           <div v-for="[scope, meaning] in scopes" :key="scope" class="grid gap-0.5 px-3 py-1.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4">
             <dt class="font-mono text-xs font-medium text-[var(--c-text)]">{{ scope }}</dt>
-            <dd class="text-xs">{{ meaning }}</dd>
+            <dd class="text-xs">{{ serviceText(meaning) }}</dd>
           </div>
         </dl>
       </section>
 
-      <nav aria-label="Routes" class="rounded-[var(--radius-md)] border p-4">
-        <h3 class="text-sm font-semibold text-[var(--c-text)]">Routes</h3>
+      <nav :aria-label="t('screens.help.routes')" class="rounded-[var(--radius-md)] border p-4">
+        <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.routes') }}</h3>
         <div class="mt-2 grid gap-4 sm:grid-cols-2">
           <div v-for="group in groups" :key="group.tag">
-            <p class="text-2xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ group.title }}</p>
+            <p class="text-2xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ serviceText(group.title) }}</p>
             <ul class="mt-1 space-y-0.5">
               <li v-for="route in group.routes" :key="route.id" class="flex items-baseline gap-2">
                 <span class="w-12 shrink-0 font-mono text-2xs font-semibold" :style="{ color: TONE[route.method] }">{{ route.method }}</span>
-                <a :href="`#${route.id}`" class="min-w-0 font-mono text-xs wrap-anywhere text-[var(--c-text)] hover:underline">
-                  {{ route.path.replace('/api/integration/v1', '') }}
+                <a dir="ltr" :href="`#${route.id}`" class="min-w-0 font-mono text-xs wrap-anywhere text-[var(--c-text)] hover:underline">
+                  {{ route.path.replace(basePath, '') }}
                 </a>
               </li>
             </ul>
@@ -194,8 +197,8 @@ async function copy(route: Route) {
       </nav>
 
       <section v-for="group in groups" :key="group.tag" class="flex flex-col gap-4">
-        <h3 class="border-b pb-1.5 text-base font-semibold text-[var(--c-text)]">{{ group.title }}</h3>
-        <p v-if="group.description">{{ group.description }}</p>
+        <h3 class="border-b pb-1.5 text-base font-semibold text-[var(--c-text)]">{{ serviceText(group.title) }}</h3>
+        <p v-if="group.description">{{ serviceText(group.description) }}</p>
 
         <section
           v-for="route in group.routes"
@@ -205,37 +208,37 @@ async function copy(route: Route) {
         >
           <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <span class="font-mono text-xs font-semibold" :style="{ color: TONE[route.method] }">{{ route.method }}</span>
-            <code class="font-mono text-sm font-medium text-[var(--c-text)] wrap-anywhere">{{ route.path }}</code>
+            <code dir="ltr" class="font-mono text-sm font-medium text-[var(--c-text)] wrap-anywhere">{{ route.path }}</code>
           </div>
-          <p v-if="route.operation.summary" class="text-[var(--c-text)]">{{ route.operation.summary }}</p>
-          <p v-if="route.operation.description">{{ route.operation.description }}</p>
+          <p v-if="route.operation.summary" class="text-[var(--c-text)]">{{ serviceText(route.operation.summary) }}</p>
+          <p v-if="route.operation.description">{{ serviceText(route.operation.description) }}</p>
 
           <p class="text-xs">
-            <span class="text-[var(--c-text-muted)]">Needs:</span> {{ needs(route).text }}
+            <span class="text-[var(--c-text-muted)]">{{ t('screens.help.needs') }}</span> {{ needs(route).text }}
             <code
               v-for="scope in needs(route).scopes"
               :key="scope"
-              class="ml-1 rounded-full bg-[var(--c-surface-sunken)] px-1.5 py-0.5 font-mono text-2xs text-[var(--c-text)]"
+              class="ms-1 rounded-full bg-[var(--c-surface-sunken)] px-1.5 py-0.5 font-mono text-2xs text-[var(--c-text)]"
             >{{ scope }}</code>
           </p>
 
           <div v-if="route.operation.parameters?.length">
-            <h4 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">Parameters</h4>
+            <h4 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.parameters') }}</h4>
             <ul class="mt-1.5 divide-y rounded-[var(--radius-md)] border">
               <li v-for="parameter in route.operation.parameters" :key="parameter.name" class="px-3 py-2">
                 <div class="flex flex-wrap items-baseline gap-x-2">
-                  <code class="font-mono text-xs font-semibold text-[var(--c-text)]">{{ parameter.name }}</code>
-                  <span class="text-2xs text-[var(--c-text-muted)]">in the {{ parameter.in }}</span>
-                  <span v-if="parameter.required" class="text-2xs font-medium text-[var(--c-warning-text)]">required</span>
+                  <code dir="ltr" class="font-mono text-xs font-semibold text-[var(--c-text)]">{{ parameter.name }}</code>
+                  <span class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.help.inThe') }} {{ parameter.in }}</span>
+                  <span v-if="parameter.required" class="text-2xs font-medium text-[var(--c-warning-text)]">{{ t('screens.help.required') }}</span>
                 </div>
-                <p v-if="parameter.description" class="mt-0.5 text-xs">{{ parameter.description }}</p>
+                <p v-if="parameter.description" class="mt-0.5 text-xs">{{ serviceText(parameter.description) }}</p>
               </li>
             </ul>
           </div>
 
           <div v-if="bodyOf(route.operation)">
             <h4 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">
-              Request body <span class="font-mono font-normal normal-case">{{ bodyOf(route.operation)!.mediaType }}</span>
+              {{ t('screens.help.requestBody') }} <span class="font-mono font-normal normal-case">{{ bodyOf(route.operation)!.mediaType }}</span>
             </h4>
             <div class="mt-1.5">
               <SchemaFields :doc="doc" :schema="bodyOf(route.operation)!.schema" />
@@ -243,16 +246,16 @@ async function copy(route: Route) {
           </div>
 
           <div>
-            <h4 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">Answers</h4>
+            <h4 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.answers') }}</h4>
             <ul class="mt-1.5 flex flex-col gap-2">
               <li v-for="(response, status) in route.operation.responses" :key="status">
                 <p class="text-xs">
                   <span class="font-mono font-semibold text-[var(--c-text)]">{{ status }}</span>
-                  {{ response.description }}<template v-if="answer(response).problem"> - a problem document, with the reason</template><template v-else-if="answer(response).name"> - {{ answer(response).name }}</template>
+                  {{ serviceText(response.description) }}<template v-if="answer(response).problem">{{ ' ' }}{{ t('screens.help.aProblemDocumentWithTheReason') }}</template><template v-else-if="answer(response).name"> - {{ answer(response).name }}</template>
                 </p>
                 <details v-if="!answer(response).problem && answer(response).schema" class="mt-1">
                   <summary class="cursor-pointer text-2xs font-medium text-[var(--c-accent)] select-none hover:underline">
-                    Fields
+                    {{ t('screens.help.fields') }}
                   </summary>
                   <div class="mt-1.5">
                     <SchemaFields :doc="doc" :schema="answer(response).schema" />
@@ -264,12 +267,12 @@ async function copy(route: Route) {
 
           <div>
             <div class="flex items-center justify-between gap-2">
-              <h4 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">A request to start from</h4>
-              <Button size="sm" :aria-label="`Copy the request for ${route.method} ${route.path}`" @click="copy(route)">
-                {{ copied === route.id ? 'Copied' : 'Copy' }}
+              <h4 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.aRequestToStartFrom') }}</h4>
+              <Button size="sm" :aria-label="t('screens.help.copyTheRequestFor', { v0: route.method, v1: route.path })" @click="copy(route)">
+                {{ copied === route.id ? t('screens.help.copied') : t('auth.recoveryCodes.copy') }}
               </Button>
             </div>
-            <pre class="mt-1.5 overflow-x-auto rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-3 py-2 font-mono text-2xs leading-relaxed text-[var(--c-text)]"><code>{{ curlOf(doc, route) }}</code></pre>
+            <pre dir="ltr" class="mt-1.5 overflow-x-auto rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-3 py-2 font-mono text-2xs leading-relaxed text-[var(--c-text)]"><code dir="ltr">{{ curlOf(doc, route) }}</code></pre>
           </div>
         </section>
       </section>

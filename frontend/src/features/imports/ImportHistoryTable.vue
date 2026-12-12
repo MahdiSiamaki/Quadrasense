@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import DateText from '@/design-system/DateText.vue'
@@ -12,6 +13,8 @@ import {
 } from '@/lib/format'
 import { isRunning, isTerminal, type ImportJobSummary, type StageDuration } from '@/api/imports'
 import { estimateImport } from '@/lib/import-estimate'
+
+const { t } = useI18n()
 
 /**
  * Import history.
@@ -41,7 +44,7 @@ function timeLeft(row: ImportJobSummary): string | null {
   if (!isRunning(row.status)) return null
   const estimate = estimateImport(row, null, props.typicals?.[row.sourceCode], now.value)
   if (!estimate) return null
-  return estimate.overdue ? 'taking longer than usual' : formatTimeLeft(estimate.msLeft)
+  return estimate.overdue ? t('screens.imports.takingLongerThanUsual') : formatTimeLeft(estimate.msLeft)
 }
 </script>
 
@@ -49,15 +52,15 @@ function timeLeft(row: ImportJobSummary): string | null {
   <div class="overflow-x-auto">
     <table class="w-full border-collapse text-sm">
       <thead>
-        <tr class="border-b text-left text-xs text-[var(--c-text-muted)]">
-          <th scope="col" class="px-3 py-2 font-medium">File</th>
-          <th scope="col" class="px-3 py-2 font-medium">Day</th>
-          <th scope="col" class="px-3 py-2 font-medium">Status</th>
-          <th scope="col" class="px-3 py-2 text-right font-medium">Rows in</th>
-          <th scope="col" class="px-3 py-2 text-right font-medium">Imported</th>
-          <th scope="col" class="px-3 py-2 text-right font-medium">Quarantined</th>
-          <th scope="col" class="px-3 py-2 text-right font-medium">Took</th>
-          <th scope="col" class="px-3 py-2 text-right font-medium">Finished</th>
+        <tr class="border-b text-start text-xs text-[var(--c-text-muted)]">
+          <th scope="col" class="px-3 py-2 font-medium">{{ t('dashboard.cards.recentImports.column.file') }}</th>
+          <th scope="col" class="px-3 py-2 font-medium">{{ t('dashboard.widget.options.day') }}</th>
+          <th scope="col" class="px-3 py-2 font-medium">{{ t('dashboard.cards.risk.list.column.status') }}</th>
+          <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('dashboard.cards.recentImports.column.rowsIn') }}</th>
+          <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('screens.imports.imported') }}</th>
+          <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('imports.status.Quarantined') }}</th>
+          <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('screens.imports.took') }}</th>
+          <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('dashboard.cards.recentImports.column.finished') }}</th>
         </tr>
       </thead>
 
@@ -78,8 +81,8 @@ function timeLeft(row: ImportJobSummary): string | null {
             </RouterLink>
             <span class="text-2xs text-[var(--c-text-muted)]">
               {{ row.sourceCode }} · {{ formatBytes(row.fileBytes) }}
-              <template v-if="row.revision > 1"> · revision {{ row.revision }}</template>
-              <template v-if="!row.isEffective && row.status === 'Completed'"> · superseded</template>
+              <template v-if="row.revision > 1"> {{ t('screens.imports.revision') }} {{ row.revision }}</template>
+              <template v-if="!row.isEffective && row.status === 'Completed'"> {{ t('screens.imports.superseded') }}</template>
             </span>
           </td>
 
@@ -89,29 +92,29 @@ function timeLeft(row: ImportJobSummary): string | null {
             <StatusBadge :status="row.status" />
             <span
               v-if="row.attempt > 1"
-              class="ml-1 text-2xs text-[var(--c-text-muted)]"
+              class="ms-1 text-2xs text-[var(--c-text-muted)]"
             >
-              attempt {{ row.attempt }}
+              {{ t('screens.imports.attempt2') }} {{ formatFull(row.attempt) }}
             </span>
           </td>
 
-          <td class="tabular px-3 py-2 text-right">{{ formatFull(row.rowsInput) }}</td>
-          <td class="tabular px-3 py-2 text-right">{{ formatFull(row.rowsInserted) }}</td>
+          <td class="tabular px-3 py-2 text-end">{{ formatFull(row.rowsInput) }}</td>
+          <td class="tabular px-3 py-2 text-end">{{ formatFull(row.rowsInserted) }}</td>
 
-          <td class="tabular px-3 py-2 text-right">
+          <td class="tabular px-3 py-2 text-end">
             <span :class="row.rowsInvalid > 0 ? 'text-[var(--c-warning-text)]' : ''">
               {{ row.rowsInvalid > 0 ? formatFull(row.rowsInvalid) : '—' }}
             </span>
           </td>
 
-          <td class="tabular px-3 py-2 text-right whitespace-nowrap">
+          <td class="tabular px-3 py-2 text-end whitespace-nowrap">
             {{ formatDuration(row.durationMs) }}
           </td>
 
           <!-- A queued or running job has not finished: its upload time here made it look done. -->
           <td
             v-if="row.finishedAt"
-            class="px-3 py-2 text-right whitespace-nowrap"
+            class="px-3 py-2 text-end whitespace-nowrap"
             :title="formatDateTimeBoth(row.finishedAt)"
           >
             <DateText :value="row.finishedAt" as="relative" />
@@ -120,24 +123,24 @@ function timeLeft(row: ImportJobSummary): string | null {
                read "Not finished" beside a Completed badge until 2026-10-25. -->
           <td
             v-else-if="isTerminal(row.status)"
-            class="px-3 py-2 text-right whitespace-nowrap text-[var(--c-text-muted)]"
-            title="Finished; when was not recorded"
+            class="px-3 py-2 text-end whitespace-nowrap text-[var(--c-text-muted)]"
+            :title="t('screens.imports.finishedWhenWasNotRecorded')"
           >
             —
           </td>
           <td
             v-else
-            class="px-3 py-2 text-right whitespace-nowrap text-[var(--c-text-muted)]"
-            :title="`Uploaded ${formatDateTimeBoth(row.createdAt)}`"
+            class="px-3 py-2 text-end whitespace-nowrap text-[var(--c-text-muted)]"
+            :title="t('screens.imports.uploaded', { v0: formatDateTimeBoth(row.createdAt) })"
           >
-            {{ timeLeft(row) ?? 'Not finished' }}
+            {{ timeLeft(row) ?? t('screens.imports.notFinished') }}
           </td>
         </tr>
       </tbody>
     </table>
 
     <p v-if="!rows.length" class="px-3 py-8 text-center text-sm text-[var(--c-text-muted)]">
-      No imports match these filters.
+      {{ t('screens.imports.noImportsMatchTheseFilters') }}
     </p>
   </div>
 </template>

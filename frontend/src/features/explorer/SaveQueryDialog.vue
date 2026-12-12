@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import { formatFull } from '@/lib/format'
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { ApiError } from '@/api/client'
 import Button from '@/design-system/Button.vue'
 import Modal from '@/design-system/Modal.vue'
 import TextField from '@/design-system/TextField.vue'
+
+const { t } = useI18n()
 
 /**
  * Names a query for My Queries.
@@ -42,8 +46,8 @@ watch(
 
 const nameProblem = computed(() => {
   const trimmed = name.value.trim()
-  if (trimmed.length === 0) return 'A name is needed.'
-  if (trimmed.length > 100) return `${trimmed.length} characters; at most 100.`
+  if (trimmed.length === 0) return t('dashboard.naming.needed')
+  if (trimmed.length > 100) return t('screens.explorer.charactersAtMost100', { v0: formatFull(trimmed.length) })
   return null
 })
 
@@ -51,10 +55,10 @@ const serverProblem = computed(() => {
   const error = props.error
   if (!error) return null
   if (error instanceof ApiError) {
-    if (error.status === 409) return error.problem?.detail ?? 'You already have a query by that name.'
-    return error.fieldErrors[0]?.message ?? error.problem?.detail ?? error.problem?.title ?? `Server responded ${error.status}.`
+    if (error.status === 409) return error.problem?.detail ?? t('screens.explorer.youAlreadyHaveAQueryByThat')
+    return error.fieldErrors[0]?.message ?? error.problem?.detail ?? error.problem?.title ?? t('screens.roles.serverResponded', { v0: error.status })
   }
-  return 'Could not reach the server.'
+  return t('dashboard.errors.unreachable')
 })
 
 function save(asNew: boolean) {
@@ -66,8 +70,8 @@ function save(asNew: boolean) {
 <template>
   <Modal
     :open="open"
-    :title="editing ? 'Save query' : 'Save to My Queries'"
-    description="Saves the query, not its results: it runs again, on the data as it is then, each time you open it. Only you can see it."
+    :title="editing ? t('screens.explorer.saveQuery') : t('screens.explorer.saveToMyQueries2')"
+    :description="t('screens.explorer.savesTheQueryNotItsResultsIt')"
     :busy="busy"
     @close="emit('close')"
     @submit="save(false)"
@@ -75,24 +79,24 @@ function save(asNew: boolean) {
     <div class="flex flex-col gap-3">
       <TextField
         v-model="name"
-        label="Name"
+        :label="t('dashboard.naming.name')"
         required
         autofocus
         :error="name.length > 0 ? nameProblem : null"
-        placeholder="e.g. Weekly SIM check - Galaxy A01"
+        :placeholder="t('screens.explorer.eGWeeklySIMCheckGalaxyA01')"
       />
 
       <div class="flex flex-col gap-1">
         <label for="saved-query-notes" class="text-xs font-medium text-[var(--c-text-secondary)]">
-          Notes
+          {{ t('screens.explorer.notes') }}
         </label>
-        <textarea
+        <textarea dir="auto"
           id="saved-query-notes"
           v-model="description"
           rows="3"
           maxlength="1000"
           class="w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 text-sm"
-          placeholder="What it is for - optional"
+          :placeholder="t('dashboard.naming.descriptionHint')"
         />
       </div>
 
@@ -100,10 +104,10 @@ function save(asNew: boolean) {
     </div>
 
     <template #actions>
-      <Button variant="ghost" :disabled="busy" @click="emit('close')">Cancel</Button>
-      <Button v-if="editing" :disabled="!!nameProblem" :pending="busy" @click="save(true)">Save as new</Button>
+      <Button variant="ghost" :disabled="busy" @click="emit('close')">{{ t('actions.cancel') }}</Button>
+      <Button v-if="editing" :disabled="!!nameProblem" :pending="busy" @click="save(true)">{{ t('screens.explorer.saveAsNew') }}</Button>
       <Button type="submit" variant="primary" :disabled="!!nameProblem" :pending="busy">
-        {{ editing ? 'Save changes' : 'Save' }}
+        {{ editing ? t('screens.explorer.saveChanges') : t('actions.save') }}
       </Button>
     </template>
   </Modal>

@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { apiUrl } from '@/api/client'
+
+const { t } = useI18n()
 
 /**
  * A device photograph, or a drawn stand-in when there is none.
@@ -113,7 +116,7 @@ const box = computed(() => ({
     <img
       v-if="showPhoto"
       :src="source"
-      :alt="name ? `${name} device photograph` : 'Device photograph'"
+      :alt="name ? t('screens.devices.devicePhotograph', { v0: name }) : t('screens.devices.devicePhotograph2')"
       class="size-full bg-white object-contain object-center transition-opacity duration-150"
       :class="loaded ? 'opacity-100' : 'opacity-0'"
       loading="lazy"
@@ -135,10 +138,10 @@ const box = computed(() => ({
     <!-- Says the picture has not been checked, where a reader can do something about it. -->
     <span
       v-if="showPhoto && imageStatus === 'needs_review'"
-      class="absolute top-1 right-1 rounded-full bg-[var(--c-warning)] px-1.5 py-0.5 text-2xs font-medium text-white"
-      title="This image was sourced automatically and nobody has verified it."
+      class="absolute top-1 end-1 rounded-full bg-[var(--c-warning)] px-1.5 py-0.5 text-2xs font-medium text-white"
+      :title="t('screens.devices.thisImageWasSourcedAutomaticallyAndNobody')"
     >
-      unverified
+      {{ t('screens.devices.unverified') }}
     </span>
 
     <!--

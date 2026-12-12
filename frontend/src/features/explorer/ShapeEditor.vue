@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { serviceText } from '@/i18n/service'
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import type { ExplorerAggregate, ExplorerField } from '@/api/explorer'
 import Button from '@/design-system/Button.vue'
@@ -6,6 +8,8 @@ import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import ConditionTree from './ConditionTree.vue'
 import { MEASURE_OPERATORS, nextId, suggestMeasureName, type MeasureDraft, type QueryDraft } from './model'
 import { control, iconButton, miniLabel, mono } from './ui'
+
+const { t } = useI18n()
 
 /**
  * What a query returns: rows with chosen columns, or groups with measures - and then the order
@@ -30,15 +34,15 @@ const props = defineProps<{
 }>()
 
 const AGGREGATES: Array<{ value: ExplorerAggregate; label: string }> = [
-  { value: 'Count', label: 'Count rows' },
-  { value: 'CountDistinct', label: 'Count different' },
-  { value: 'Min', label: 'Earliest' },
-  { value: 'Max', label: 'Latest' },
+  { value: 'Count', get label() { return t('screens.explorer.countRows') } },
+  { value: 'CountDistinct', get label() { return t('screens.explorer.countDifferent') } },
+  { value: 'Min', get label() { return t('screens.explorer.earliest') } },
+  { value: 'Max', get label() { return t('screens.explorer.latest') } },
 ]
 
 const groupable = computed(() => props.fields.filter((f) => f.groupable))
 const dates = computed(() => props.fields.filter((f) => f.type === 'Date'))
-const label = (name: string) => props.fields.find((f) => f.name === name)?.label ?? name
+const label = (name: string) => serviceText(props.fields.find((f) => f.name === name)?.label ?? name)
 
 function toggle(list: string[], name: string) {
   const i = list.indexOf(name)
@@ -107,24 +111,24 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
       v-model="draft.grouped"
       class="w-fit"
       :options="[
-        { value: false, label: 'Rows' },
-        { value: true, label: 'Groups and counts' },
+        { value: false, label: t('dashboard.widget.options.rows') },
+        { value: true, label: t('dashboard.explorerSettings.groupsAndCounts') },
       ]"
-      label="Return"
+      :label="t('screens.explorer.return')"
     />
 
     <!-- Rows: which columns, in the order chosen. -->
     <fieldset v-if="!draft.grouped" class="flex flex-col gap-1.5">
-      <legend :class="miniLabel" class="mb-1">Columns, in the order you choose them</legend>
+      <legend :class="miniLabel" class="mb-1">{{ t('screens.explorer.columnsInTheOrderYouChooseThem') }}</legend>
       <div class="flex flex-wrap gap-1.5">
         <button
           v-for="f in fields"
           :key="f.name"
           type="button"
           :aria-pressed="draft.columns.includes(f.name)"
-          :aria-label="allowed(f) ? f.label : `${f.label}, needs ${f.permission}`"
+          :aria-label="allowed(f) ? serviceText(f.label) : t('screens.explorer.needs2', { v0: serviceText(f.label), v1: f.permission })"
           :disabled="!allowed(f)"
-          :title="allowed(f) ? f.description : `Needs ${f.permission}`"
+          :title="allowed(f) ? serviceText(f.description) : t('screens.explorer.needs3', { v0: f.permission })"
           class="rounded-full border px-2.5 py-0.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40"
           :class="
             draft.columns.includes(f.name)
@@ -133,27 +137,27 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
           "
           @click="toggle(draft.columns, f.name)"
         >
-          <span v-if="draft.columns.includes(f.name)" class="tabular mr-1 font-semibold">{{ draft.columns.indexOf(f.name) + 1 }}</span>
-          {{ f.label }}
+          <span v-if="draft.columns.includes(f.name)" class="tabular me-1 font-semibold">{{ draft.columns.indexOf(f.name) + 1 }}</span>
+          {{ serviceText(f.label) }}
         </button>
       </div>
       <p v-if="draft.columns.length === 0" class="text-2xs text-[var(--c-text-muted)]">
-        None chosen: the dataset's default columns, of those you may see.
+        {{ t('screens.explorer.noneChosenTheDatasetSDefaultColumns') }}
       </p>
     </fieldset>
 
     <template v-else>
       <fieldset class="flex flex-col gap-1.5">
-        <legend :class="miniLabel" class="mb-1">Group by</legend>
+        <legend :class="miniLabel" class="mb-1">{{ t('screens.explorer.groupBy') }}</legend>
         <div class="flex flex-wrap gap-1.5">
           <button
             v-for="f in groupable"
             :key="f.name"
             type="button"
             :aria-pressed="draft.groupBy.includes(f.name)"
-            :aria-label="allowed(f) ? f.label : `${f.label}, needs ${f.permission}`"
+            :aria-label="allowed(f) ? serviceText(f.label) : t('screens.explorer.needs2', { v0: serviceText(f.label), v1: f.permission })"
             :disabled="!allowed(f)"
-            :title="allowed(f) ? f.description : `Needs ${f.permission}`"
+            :title="allowed(f) ? serviceText(f.description) : t('screens.explorer.needs3', { v0: f.permission })"
             class="rounded-full border px-2.5 py-0.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40"
             :class="
               draft.groupBy.includes(f.name)
@@ -162,21 +166,21 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
             "
             @click="toggle(draft.groupBy, f.name)"
           >
-            {{ f.label }}
+            {{ serviceText(f.label) }}
           </button>
         </div>
         <p class="text-2xs text-[var(--c-text-muted)]">
-          No grouping: one row of measures over everything that matches.
+          {{ t('screens.explorer.noGroupingOneRowOfMeasuresOver') }}
         </p>
       </fieldset>
 
       <fieldset class="flex flex-col gap-1.5">
-        <legend :class="miniLabel" class="mb-1">Measures</legend>
+        <legend :class="miniLabel" class="mb-1">{{ t('screens.explorer.measures') }}</legend>
         <div v-for="m in draft.measures" :key="m.id" class="flex flex-wrap items-center gap-1.5">
           <select
             :value="m.aggregate"
             :class="control"
-            aria-label="Measure"
+            :aria-label="t('dashboard.widget.labels.measure')"
             @change="change(m, { aggregate: ($event.target as HTMLSelectElement).value as ExplorerAggregate })"
           >
             <option v-for="a in AGGREGATES" :key="a.value" :value="a.value">{{ a.label }}</option>
@@ -186,46 +190,46 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
             v-if="m.aggregate !== 'Count'"
             :value="m.field ?? ''"
             :class="control"
-            aria-label="Of field"
+            :aria-label="t('screens.explorer.ofField')"
             @change="change(m, { field: ($event.target as HTMLSelectElement).value })"
           >
             <option v-for="f in m.aggregate === 'CountDistinct' ? fields : dates" :key="f.name" :value="f.name">
-              {{ f.label }}
+              {{ serviceText(f.label) }}
             </option>
           </select>
 
           <label
             v-if="draft.dataset === 'Bindings'"
             class="inline-flex items-center gap-1 text-2xs text-[var(--c-text-secondary)]"
-            title="Count only bindings the feed has not yet removed"
+            :title="t('screens.explorer.countOnlyBindingsTheFeedHasNot')"
           >
             <input
               type="checkbox"
               :checked="m.activeOnly"
               @change="change(m, { activeOnly: ($event.target as HTMLInputElement).checked })"
             />
-            active only
+            {{ t('screens.devices.activeOnly') }}
           </label>
 
-          <span class="text-2xs text-[var(--c-text-muted)]">as</span>
-          <input v-model="m.name" :class="mono" class="w-36" aria-label="Measure name" spellcheck="false" />
+          <span class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.explorer.as') }}</span>
+          <input v-model="m.name" :class="mono" class="w-36" :aria-label="t('screens.explorer.measureName')" spellcheck="false" />
 
           <button
             type="button"
             :class="iconButton"
-            aria-label="Remove measure"
+            :aria-label="t('screens.explorer.removeMeasure')"
             @click="draft.measures.splice(draft.measures.indexOf(m), 1)"
           >
             <span aria-hidden="true" class="text-lg leading-none">&times;</span>
           </button>
         </div>
         <Button size="sm" variant="ghost" class="w-fit" :disabled="draft.measures.length >= 10" @click="addMeasure">
-          + Add measure
+          {{ t('screens.explorer.addMeasure') }}
         </Button>
       </fieldset>
 
       <fieldset class="flex flex-col gap-1.5">
-        <legend :class="miniLabel" class="mb-1">Only groups where</legend>
+        <legend :class="miniLabel" class="mb-1">{{ t('screens.explorer.onlyGroupsWhere') }}</legend>
         <ConditionTree
           v-if="measureFields.length > 0"
           :node="draft.having"
@@ -235,22 +239,22 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
           :allowed="() => true"
           noun="condition on a measure"
         />
-        <p v-else class="text-2xs text-[var(--c-text-muted)]">Add a measure to filter groups by it.</p>
+        <p v-else class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.explorer.addAMeasureToFilterGroupsBy') }}</p>
       </fieldset>
     </template>
 
     <div class="flex flex-wrap items-end gap-4">
       <fieldset class="flex flex-col gap-1.5">
-        <legend :class="miniLabel" class="mb-1">Order</legend>
+        <legend :class="miniLabel" class="mb-1">{{ t('dashboard.widget.labels.order') }}</legend>
         <div v-for="(s, i) in draft.sort" :key="i" class="flex items-center gap-1.5">
-          <select v-model="s.field" :class="control" aria-label="Order by">
+          <select v-model="s.field" :class="control" :aria-label="t('screens.explorer.orderBy')">
             <option v-for="o in sortable" :key="o.name" :value="o.name">{{ o.label }}</option>
           </select>
-          <select v-model="s.descending" :class="control" aria-label="Direction">
-            <option :value="false">ascending</option>
-            <option :value="true">descending</option>
+          <select v-model="s.descending" :class="control" :aria-label="t('screens.explorer.direction')">
+            <option :value="false">{{ t('screens.explorer.ascending') }}</option>
+            <option :value="true">{{ t('screens.explorer.descending') }}</option>
           </select>
-          <button type="button" :class="iconButton" aria-label="Remove ordering" @click="draft.sort.splice(i, 1)">
+          <button type="button" :class="iconButton" :aria-label="t('screens.explorer.removeOrdering')" @click="draft.sort.splice(i, 1)">
             <span aria-hidden="true" class="text-lg leading-none">&times;</span>
           </button>
         </div>
@@ -261,12 +265,12 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
           :disabled="draft.sort.length >= 3 || sortable.length <= draft.sort.length"
           @click="addSort"
         >
-          + Add ordering
+          {{ t('screens.explorer.addOrdering') }}
         </Button>
       </fieldset>
 
       <label v-if="!groupsOnly" class="flex flex-col gap-1">
-        <span :class="miniLabel">Rows per page</span>
+        <span :class="miniLabel">{{ t('dashboard.widget.labels.rowsPerPage') }}</span>
         <select v-model.number="draft.pageSize" :class="control">
           <option v-for="n in PAGE_SIZES" :key="n" :value="n">{{ n }}</option>
         </select>

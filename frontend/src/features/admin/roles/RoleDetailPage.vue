@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { serviceText } from '@/i18n/service'
+import { formatFull } from '@/lib/format'
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Card from '@/design-system/Card.vue'
@@ -20,6 +23,8 @@ import {
 import { useSignInOptions } from '@/api/auth'
 import { useAuth, Permission } from '@/features/auth/useAuth'
 import { ApiError } from '@/api/client'
+
+const { t } = useI18n()
 
 /**
  * One role: its permissions, and the people who hold it.
@@ -176,9 +181,9 @@ async function submitDelete() {
 function message(error: unknown): string | null {
   if (!error) return null
   if (error instanceof ApiError) {
-    return error.problem?.detail ?? error.problem?.title ?? `Server responded ${error.status}.`
+    return error.problem?.detail ?? error.problem?.title ?? t('screens.roles.serverResponded', { v0: error.status })
   }
-  return 'Could not reach the server.'
+  return t('dashboard.errors.unreachable')
 }
 
 const permissionError = computed(() => message(savePermissions.error.value))
@@ -189,7 +194,7 @@ const deleteError = computed(() => message(remove.error.value))
   <div class="flex flex-col gap-5">
     <nav class="text-xs text-[var(--c-text-muted)]">
       <RouterLink to="/settings/roles" class="hover:text-[var(--c-text)] hover:underline">
-        Roles
+        {{ t('settings.sections.roles') }}
       </RouterLink>
       <span aria-hidden="true"> / </span>
       <span>{{ role.data.value?.displayName ?? '…' }}</span>
@@ -206,42 +211,42 @@ const deleteError = computed(() => message(remove.error.value))
         <header class="flex flex-wrap items-start justify-between gap-4">
           <div class="min-w-0">
             <h2 class="flex items-center gap-2 text-lg font-semibold tracking-tight">
-              {{ role.data.value.displayName }}
+              <bdi>{{ role.data.value.displayName }}</bdi>
               <span
                 v-if="role.data.value.isSystem"
                 class="rounded-full bg-[var(--c-surface-sunken)] px-2 py-0.5 text-xs text-[var(--c-text-muted)]"
               >
-                built-in
+                {{ t('screens.roles.builtIn') }}
               </span>
             </h2>
             <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-              <code class="text-xs">{{ role.data.value.code }}</code>
-              · {{ role.data.value.description || 'No description.' }}
+              <code dir="ltr" class="text-xs">{{ role.data.value.code }}</code>
+              · {{ role.data.value.description || t('screens.roles.noDescription') }}
             </p>
           </div>
 
           <div v-if="manage" class="flex items-center gap-2">
-            <Button size="sm" @click="editingDetails = true">Rename</Button>
+            <Button size="sm" @click="editingDetails = true">{{ t('actions.rename') }}</Button>
             <Button
               v-if="!role.data.value.isSystem"
               size="sm"
               variant="danger"
               @click="deleting = true"
             >
-              Delete
+              {{ t('screens.roles.delete') }}
             </Button>
           </div>
         </header>
 
         <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <Card
-            title="Permissions"
-            :subtitle="`${draft.length} of ${catalogue.data.value?.length ?? 0} selected`"
+            :title="t('screens.roles.permissions')"
+            :subtitle="t('screens.roles.ofSelected', { v0: formatFull(draft.length), v1: formatFull(catalogue.data.value?.length ?? 0) })"
             flush
           >
             <template v-if="manage" #actions>
               <div class="flex items-center gap-2">
-                <Button v-if="dirty" size="sm" @click="reset">Discard</Button>
+                <Button v-if="dirty" size="sm" @click="reset">{{ t('actions.discard') }}</Button>
                 <Button
                   size="sm"
                   variant="primary"
@@ -249,7 +254,7 @@ const deleteError = computed(() => message(remove.error.value))
                   :pending="savePermissions.isPending.value"
                   @click="submitPermissions"
                 >
-                  Save
+                  {{ t('actions.save') }}
                 </Button>
               </div>
             </template>
@@ -264,14 +269,14 @@ const deleteError = computed(() => message(remove.error.value))
               class="border-b px-4 py-2 text-xs"
               :style="{ backgroundColor: 'var(--c-warning-subtle)', color: 'var(--c-warning-text)' }"
             >
-              <template v-if="added.length">+{{ added.length }} added</template>
+              <template v-if="added.length">+{{ formatFull(added.length) }} {{ t('charts.tooltip.added') }}</template>
               <template v-if="added.length && removed.length"> · </template>
-              <template v-if="removed.length">−{{ removed.length }} removed</template>
+              <template v-if="removed.length">−{{ formatFull(removed.length) }} {{ t('charts.tooltip.removed') }}</template>
               ·
               {{
                 role.data.value.memberCount === 0
-                  ? 'nobody holds this role yet'
-                  : `affects ${role.data.value.memberCount} user(s) immediately`
+                  ? t('screens.roles.nobodyHoldsThisRoleYet')
+                  : t('screens.roles.affectsUserSImmediately', { v0: formatFull(role.data.value.memberCount) })
               }}
             </p>
 
@@ -292,7 +297,7 @@ const deleteError = computed(() => message(remove.error.value))
               <h3
                 class="bg-[var(--c-surface-sunken)] px-4 py-1.5 text-2xs font-medium tracking-wide text-[var(--c-text-muted)] uppercase"
               >
-                {{ category }}
+                {{ serviceText(category) }}
               </h3>
 
               <ul class="divide-y">
@@ -310,8 +315,8 @@ const deleteError = computed(() => message(remove.error.value))
                     />
                     <span class="min-w-0 flex-1">
                       <span class="flex flex-wrap items-center gap-1.5 text-sm">
-                        <span class="font-medium">{{ permission.displayName }}</span>
-                        <code class="text-2xs text-[var(--c-text-muted)]">
+                        <span class="font-medium">{{ serviceText(permission.displayName) }}</span>
+                        <code dir="ltr" class="text-2xs text-[var(--c-text-muted)]">
                           {{ permission.code }}
                         </code>
                         <span
@@ -322,11 +327,11 @@ const deleteError = computed(() => message(remove.error.value))
                             color: 'var(--c-warning-text)',
                           }"
                         >
-                          sensitive
+                          {{ t('screens.roles.sensitive2') }}
                         </span>
                       </span>
                       <span class="mt-0.5 block text-xs text-[var(--c-text-muted)]">
-                        {{ permission.description }}
+                        {{ serviceText(permission.description) }}
                       </span>
                     </span>
                   </label>
@@ -338,15 +343,15 @@ const deleteError = computed(() => message(remove.error.value))
           <div class="flex flex-col gap-5">
             <Card
               v-if="signInOptions.data.value?.twoStepAvailable || role.data.value.twoStepRequired"
-              title="Signing in"
+              :title="t('screens.roles.signingIn')"
             >
               <!-- Demanded of every account on this system (ADR-027): a role's own setting changes
                    nothing while that holds, so it is shown as on and cannot be changed here. -->
               <Toggle
                 v-if="signInOptions.data.value?.twoStepRequiredForEveryone"
                 :model-value="true"
-                label="Require two-step sign-in"
-                description="Every account on this system must set up an authenticator app, whatever its roles."
+                :label="t('screens.roles.requireTwoStepSignIn')"
+                :description="t('screens.roles.everyAccountOnThisSystemMustSet')"
                 on-label="Required for everyone"
                 off-label="Optional"
                 disabled
@@ -354,8 +359,8 @@ const deleteError = computed(() => message(remove.error.value))
               <Toggle
                 v-else
                 :model-value="role.data.value.twoStepRequired"
-                label="Require two-step sign-in"
-                description="Members must set up an authenticator app before they can do anything else."
+                :label="t('screens.roles.requireTwoStepSignIn')"
+                :description="t('screens.roles.membersMustSetUpAnAuthenticatorApp')"
                 on-label="Required"
                 off-label="Optional"
                 :disabled="!manage || setTwoStep.isPending.value"
@@ -363,13 +368,13 @@ const deleteError = computed(() => message(remove.error.value))
               />
             </Card>
 
-            <Card :title="`Members (${role.data.value.memberCount})`" flush>
+            <Card :title="t('screens.roles.members', { v0: formatFull(role.data.value.memberCount) })" flush>
               <AsyncBoundary
                 :is-loading="members.isPending.value"
                 :is-error="members.isError.value"
                 :error="members.error.value"
                 :is-empty="(members.data.value?.length ?? 0) === 0"
-                empty-message="Nobody holds this role."
+                :empty-message="t('screens.roles.nobodyHoldsThisRole')"
                 min-height="6rem"
                 @retry="members.refetch()"
               >
@@ -380,18 +385,16 @@ const deleteError = computed(() => message(remove.error.value))
                       class="flex items-center justify-between gap-3 px-4 py-2 hover:bg-[var(--c-surface-hover)]"
                     >
                       <span class="min-w-0">
-                        <span class="block truncate text-sm">
-                          {{ member.displayName }}
-                        </span>
+                        <bdi class="truncate-name text-sm"><bdi>{{ member.displayName }}</bdi></bdi>
                         <span class="block text-2xs text-[var(--c-text-muted)]">
-                          {{ member.username }}
+                          <bdi>{{ member.username }}</bdi>
                         </span>
                       </span>
                       <span
                         v-if="!member.isActive"
                         class="shrink-0 text-2xs text-[var(--c-text-muted)]"
                       >
-                        deactivated
+                        {{ t('screens.roles.deactivated') }}
                       </span>
                     </RouterLink>
                   </li>
@@ -399,30 +402,29 @@ const deleteError = computed(() => message(remove.error.value))
               </AsyncBoundary>
             </Card>
 
-            <Card title="History">
+            <Card :title="t('screens.roles.history')">
               <dl class="flex flex-col gap-2 text-xs">
                 <div>
-                  <dt class="text-[var(--c-text-muted)]">Created</dt>
+                  <dt class="text-[var(--c-text-muted)]">{{ t('screens.roles.created') }}</dt>
                   <dd class="tabular">
                     <DateText :value="role.data.value.createdAt" as="datetime" />
                     <template v-if="role.data.value.createdBy">
-                      by {{ role.data.value.createdBy }}
+                      {{ t('screens.roles.by') }} {{ role.data.value.createdBy }}
                     </template>
                   </dd>
                 </div>
                 <div>
-                  <dt class="text-[var(--c-text-muted)]">Last changed</dt>
+                  <dt class="text-[var(--c-text-muted)]">{{ t('screens.roles.lastChanged') }}</dt>
                   <dd class="tabular">
                     <DateText :value="role.data.value.updatedAt" as="datetime" />
                     <template v-if="role.data.value.updatedBy">
-                      by {{ role.data.value.updatedBy }}
+                      {{ t('screens.roles.by') }} {{ role.data.value.updatedBy }}
                     </template>
                   </dd>
                 </div>
               </dl>
               <p class="mt-3 border-t pt-2.5 text-xs text-[var(--c-text-muted)]">
-                Every change to this role's permissions is in the audit log, with what was added
-                and what was removed.
+                {{ t('screens.roles.everyChangeToThisRoleSPermissions') }}
               </p>
             </Card>
           </div>
@@ -432,20 +434,20 @@ const deleteError = computed(() => message(remove.error.value))
 
     <Modal
       :open="editingDetails"
-      title="Rename role"
-      description="The code cannot change: audit entries and configuration refer to it."
+      :title="t('screens.roles.renameRole')"
+      :description="t('screens.roles.theCodeCannotChangeAuditEntriesAnd')"
       :busy="saveDetails.isPending.value"
       @close="editingDetails = false"
       @submit="submitDetails"
     >
       <div class="flex flex-col gap-3.5">
-        <TextField v-model="displayName" label="Name" required autofocus />
-        <TextField v-model="description" label="Description" />
+        <TextField v-model="displayName" :label="t('dashboard.naming.name')" required autofocus />
+        <TextField v-model="description" :label="t('dashboard.naming.description')" />
       </div>
 
       <template #actions>
         <Button :disabled="saveDetails.isPending.value" @click="editingDetails = false">
-          Cancel
+          {{ t('actions.cancel') }}
         </Button>
         <Button
           type="submit"
@@ -453,25 +455,24 @@ const deleteError = computed(() => message(remove.error.value))
           :pending="saveDetails.isPending.value"
           :disabled="!displayName.trim()"
         >
-          Save
+          {{ t('actions.save') }}
         </Button>
       </template>
     </Modal>
 
     <Modal
       :open="deleting"
-      :title="`Delete ${role.data.value?.displayName ?? 'role'}?`"
-      description="This cannot be undone. A role with members cannot be deleted."
+      :title="t('screens.roles.delete2', { v0: role.data.value?.displayName ?? t('screens.roles.role') })"
+      :description="t('screens.roles.thisCannotBeUndoneARoleWith')"
       size="sm"
       :busy="remove.isPending.value"
       @close="deleting = false"
     >
       <p class="text-sm">
         <template v-if="(role.data.value?.memberCount ?? 0) > 0">
-          {{ role.data.value?.memberCount }} user(s) still hold this role. Remove it from them
-          first.
+          {{ formatFull(role.data.value?.memberCount ?? 0) }} {{ t('screens.roles.userSStillHoldThisRoleRemove') }}
         </template>
-        <template v-else> Nobody holds this role, so nobody loses access. </template>
+        <template v-else> {{ t('screens.roles.nobodyHoldsThisRoleSoNobodyLoses') }} </template>
       </p>
 
       <p
@@ -488,32 +489,32 @@ const deleteError = computed(() => message(remove.error.value))
       </p>
 
       <template #actions>
-        <Button :disabled="remove.isPending.value" @click="deleting = false">Cancel</Button>
+        <Button :disabled="remove.isPending.value" @click="deleting = false">{{ t('actions.cancel') }}</Button>
         <Button
           variant="danger"
           :pending="remove.isPending.value"
           :disabled="(role.data.value?.memberCount ?? 0) > 0"
           @click="submitDelete"
         >
-          Delete role
+          {{ t('screens.roles.deleteRole') }}
         </Button>
       </template>
     </Modal>
 
     <Modal
       :open="requiringTwoStep"
-      title="Require two-step sign-in?"
+      :title="t('screens.roles.requireTwoStepSignIn2')"
       size="sm"
-      :description="`Each of the ${role.data.value?.memberCount ?? 0} members who has not set it up will be held back until they do, from their next page.`"
+      :description="t('screens.roles.eachOfTheMembersWhoHasNot', { v0: formatFull(role.data.value?.memberCount ?? 0) })"
       :busy="setTwoStep.isPending.value"
       @close="requiringTwoStep = false"
     >
       <template #actions>
         <Button :disabled="setTwoStep.isPending.value" @click="requiringTwoStep = false">
-          Cancel
+          {{ t('actions.cancel') }}
         </Button>
         <Button variant="primary" :pending="setTwoStep.isPending.value" @click="confirmTwoStep">
-          Require it
+          {{ t('screens.roles.requireIt') }}
         </Button>
       </template>
     </Modal>

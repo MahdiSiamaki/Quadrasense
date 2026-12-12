@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n'
+import { formatFull } from '@/lib/format'
 import { useMutation, useQuery } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
@@ -176,7 +178,7 @@ export function describeTerm(raw: string): {
   }
 
   if (!/^\d+$/.test(digits)) {
-    return { digits, ok: false, isExact: false, problem: 'An IMSI is digits only.' }
+    return { digits, ok: false, isExact: false, problem: i18n.global.t('phrases.imsi0') }
   }
 
   if (digits.length > 17) {
@@ -184,7 +186,7 @@ export function describeTerm(raw: string): {
       digits,
       ok: false,
       isExact: false,
-      problem: `That is ${digits.length} digits. An IMSI is ${IMSI_LENGTH}.`,
+      problem: i18n.global.t('phrases.imsi1', { n: formatFull(digits.length), length: formatFull(IMSI_LENGTH) }),
     }
   }
 
@@ -194,8 +196,8 @@ export function describeTerm(raw: string): {
       ok: false,
       isExact: false,
       problem: digits.startsWith(IMSI_CONSTANT_PREFIX)
-        ? `Every IMSI here starts ${IMSI_CONSTANT_PREFIX}, so ${digits.length} digits matches the whole network. Enter at least ${MIN_IMSI_PREFIX}.`
-        : `Enter at least ${MIN_IMSI_PREFIX} digits to search by prefix.`,
+        ? i18n.global.t('phrases.imsi2', { prefix: IMSI_CONSTANT_PREFIX, n: formatFull(digits.length), min: formatFull(MIN_IMSI_PREFIX) })
+        : i18n.global.t('phrases.imsi3', { min: formatFull(MIN_IMSI_PREFIX) }),
     }
   }
 

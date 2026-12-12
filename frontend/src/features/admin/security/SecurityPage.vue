@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
@@ -9,6 +10,8 @@ import SignInPolicyCard from './SignInPolicyCard.vue'
 import { useAuditExport, useBackups, useResendAuditTrail, useSecurityNotices } from '@/api/admin'
 import { useAuth, Permission } from '@/features/auth/useAuth'
 import { formatBytes, formatFull } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * How the system watches itself (ADR-028, ADR-029).
@@ -46,13 +49,13 @@ async function sendAgain() {
 }
 
 const kindLabel: Record<string, string> = {
-  sign_in_failures: 'Failed sign-ins',
-  account_locked: 'Account locked',
-  audit_chain_broken: 'Audit trail altered',
-  audit_export_down: 'SIEM unreachable',
-  backup_failed: 'Backup failed',
-  backup_overdue: 'Backup overdue',
-  client_secret_expiring: 'Secret expiring',
+  get sign_in_failures() { return t('screens.security.failedSignIns') },
+  get account_locked() { return t('screens.security.accountLocked') },
+  get audit_chain_broken() { return t('screens.security.auditTrailAltered') },
+  get audit_export_down() { return t('screens.security.siemUnreachable') },
+  get backup_failed() { return t('screens.security.backupFailed') },
+  get backup_overdue() { return t('screens.security.backupOverdue') },
+  get client_secret_expiring() { return t('screens.security.secretExpiring') },
 }
 
 const inputClass =
@@ -62,9 +65,9 @@ const inputClass =
 <template>
   <div class="flex flex-col gap-5">
     <header>
-      <h2 class="text-lg font-semibold tracking-tight">Security</h2>
+      <h2 class="text-lg font-semibold tracking-tight">{{ t('settings.sections.security') }}</h2>
       <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-        The audit trail and where it goes, the backups, and what the administrators were told.
+        {{ t('screens.security.theAuditTrailAndWhereItGoes') }}
       </p>
     </header>
 
@@ -73,7 +76,7 @@ const inputClass =
     <SignInPolicyCard :can-change="admin" />
 
     <div class="grid gap-5 lg:grid-cols-2">
-      <Card title="The audit trail in the SIEM" subtitle="MCI red line 2-4 row 1">
+      <Card :title="t('screens.security.theAuditTrailInTheSIEM')" :subtitle="t('screens.security.mciRedLine24Row1')">
         <AsyncBoundary
           :is-loading="exporting.isPending.value"
           :is-error="exporting.isError.value"
@@ -83,43 +86,42 @@ const inputClass =
         >
           <template v-if="exporting.data.value">
             <p v-if="!exporting.data.value.enabled" class="text-sm text-[var(--c-text-secondary)]">
-              <span class="font-medium text-[var(--c-text)]">Off.</span>
-              No collector is configured, so the trail is kept here and written to the server's log, and
-              sent nowhere else. Its address goes in the server's configuration (SQM_SYSLOG_HOST).
+              <span class="font-medium text-[var(--c-text)]">{{ t('screens.security.off') }}</span>
+              {{ t('screens.security.noCollectorIsConfiguredSoTheTrail') }}
             </p>
 
             <dl v-else class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-              <dt class="text-[var(--c-text-muted)]">Sent to</dt>
+              <dt class="text-[var(--c-text-muted)]">{{ t('screens.security.sentTo') }}</dt>
               <dd class="font-mono text-xs">{{ exporting.data.value.target }}</dd>
 
-              <dt class="text-[var(--c-text-muted)]">State</dt>
+              <dt class="text-[var(--c-text-muted)]">{{ t('screens.security.state') }}</dt>
               <dd>
                 <span
                   v-if="exporting.data.value.failingSince"
                   class="font-medium text-[var(--c-danger-text)]"
                   role="alert"
                 >
-                  Failing since <DateText :value="exporting.data.value.failingSince" as="datetime" />
+                  {{ t('screens.security.failingSince') }} <DateText :value="exporting.data.value.failingSince" as="datetime" />
                 </span>
-                <span v-else>Delivering</span>
+                <span v-else>{{ t('screens.security.delivering') }}</span>
               </dd>
 
               <template v-if="exporting.data.value.lastError">
-                <dt class="text-[var(--c-text-muted)]">Last error</dt>
+                <dt class="text-[var(--c-text-muted)]">{{ t('screens.security.lastError') }}</dt>
                 <dd class="break-words text-xs">{{ exporting.data.value.lastError }}</dd>
               </template>
 
-              <dt class="text-[var(--c-text-muted)]">Delivered</dt>
+              <dt class="text-[var(--c-text-muted)]">{{ t('screens.security.delivered') }}</dt>
               <dd class="tabular">
-                up to entry {{ formatFull(exporting.data.value.sentThrough) }} of
+                {{ t('screens.security.upToEntry') }} {{ formatFull(exporting.data.value.sentThrough) }} {{ t('screens.security.of') }}
                 {{ formatFull(exporting.data.value.sealedThrough) }}
                 <span v-if="backlog > 0" class="text-[var(--c-text-muted)]">
-                  ({{ formatFull(backlog) }} waiting)
+                  ({{ formatFull(backlog) }} {{ t('screens.security.waiting') }}
                 </span>
               </dd>
 
-              <dt class="text-[var(--c-text-muted)]">Last delivery</dt>
-              <dd><DateText :value="exporting.data.value.lastSuccessAt" as="relative" empty="none yet" /></dd>
+              <dt class="text-[var(--c-text-muted)]">{{ t('screens.security.lastDelivery') }}</dt>
+              <dd><DateText :value="exporting.data.value.lastSuccessAt" as="relative" :empty="t('screens.security.noneYet')" /></dd>
             </dl>
 
             <form
@@ -129,25 +131,24 @@ const inputClass =
               @submit.prevent="sendAgain"
             >
               <label class="flex flex-col gap-1 text-xs text-[var(--c-text-secondary)]">
-                Send again from entry
+                {{ t('screens.security.sendAgainFromEntry') }}
                 <input v-model.number="fromSeq" type="number" min="1" :class="inputClass" />
               </label>
               <Button type="submit" size="sm" :pending="resend.isPending.value" :disabled="!fromSeq">
-                Send again
+                {{ t('screens.security.sendAgain') }}
               </Button>
               <p class="basis-full text-xs text-[var(--c-text-muted)]">
-                For a collector that lost what it had. Every entry from this one on is sent again; the
-                collector can drop repeats by their sequence number. Recorded in the audit log.
+                {{ t('screens.security.forACollectorThatLostWhatIt') }}
               </p>
               <p v-if="resent" class="basis-full text-xs" role="status">
-                Sending again from entry {{ formatFull(resent) }}.
+                {{ t('screens.security.sendingAgainFromEntry') }} {{ formatFull(resent) }}.
               </p>
             </form>
           </template>
         </AsyncBoundary>
       </Card>
 
-      <Card title="Backups" subtitle="The operational database, daily">
+      <Card :title="t('screens.security.backups')" :subtitle="t('screens.security.theOperationalDatabaseDaily')">
         <AsyncBoundary
           :is-loading="backups.isPending.value"
           :is-error="backups.isError.value"
@@ -166,15 +167,15 @@ const inputClass =
               }"
               role="alert"
             >
-              No good backup for more than {{ backups.data.value.overdueAfterHours }} hours.
+              {{ t('screens.security.noGoodBackupForMoreThan') }} {{ formatFull(backups.data.value.overdueAfterHours) }} {{ t('screens.security.hours') }}
             </p>
 
             <p v-if="lastBackup" class="text-sm">
-              Last good backup <DateText :value="lastBackup.finishedAt" as="relative" />:
+              {{ t('screens.security.lastGoodBackup') }} <DateText :value="lastBackup.finishedAt" as="relative" />:
               <span class="font-mono text-xs">{{ lastBackup.file }}</span>,
               {{ lastBackup.sizeBytes !== null ? formatBytes(lastBackup.sizeBytes) : '' }}.
             </p>
-            <p v-else class="text-sm text-[var(--c-text-secondary)]">No backup has succeeded yet.</p>
+            <p v-else class="text-sm text-[var(--c-text-secondary)]">{{ t('screens.security.noBackupHasSucceededYet') }}</p>
 
             <ul v-if="backups.data.value.runs.length" class="mt-3 divide-y text-xs">
               <li
@@ -186,27 +187,26 @@ const inputClass =
                 <span
                   :class="run.status === 'failed' ? 'font-medium text-[var(--c-danger-text)]' : 'text-[var(--c-text-secondary)]'"
                 >
-                  {{ run.status === 'ok' ? 'verified' : run.status }}
+                  {{ run.status === 'ok' ? t('screens.security.verified') : run.status }}
                 </span>
                 <span v-if="run.error" class="basis-full break-words text-[var(--c-text-muted)]">{{ run.error }}</span>
               </li>
             </ul>
             <p class="mt-3 text-xs text-[var(--c-text-muted)]">
-              Each is read back in full before it counts, and kept with its SHA-256. A restore needs an
-              administrator's authenticator code (deploy/compose/backup/restore.sh).
+              {{ t('screens.security.eachIsReadBackInFullBefore') }}
             </p>
           </template>
         </AsyncBoundary>
       </Card>
     </div>
 
-    <Card title="What the administrators were told" flush>
+    <Card :title="t('screens.security.whatTheAdministratorsWereTold')" flush>
       <AsyncBoundary
         :is-loading="notices.isPending.value"
         :is-error="notices.isError.value"
         :error="notices.error.value"
         :is-empty="(notices.data.value?.length ?? 0) === 0"
-        empty-message="Nothing yet: no condition has called for a notice."
+        :empty-message="t('screens.security.nothingYetNoConditionHasCalledFor')"
         min-height="8rem"
         gap="none"
         @retry="notices.refetch()"
@@ -217,13 +217,13 @@ const inputClass =
               <span class="font-medium">{{ kindLabel[notice.kind] ?? notice.subject }}</span>
               <DateText :value="notice.raisedAt" as="datetime" class="text-xs text-[var(--c-text-muted)]" />
             </div>
-            <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ notice.body }}</p>
+            <p class="mt-0.5 text-[var(--c-text-secondary)]"><bdi>{{ notice.body }}</bdi></p>
             <p class="mt-0.5 text-xs" :class="notice.sentAt ? 'text-[var(--c-text-muted)]' : 'text-[var(--c-warning-text)]'">
               <template v-if="notice.sentAt">
-                Sent to {{ notice.recipients }} {{ notice.recipients === 1 ? 'administrator' : 'administrators' }}
+                {{ t('screens.security.sentTo') }} {{ formatFull(notice.recipients) }} {{ notice.recipients === 1 ? t('screens.security.administrator') : t('screens.security.administrators') }}
                 <DateText :value="notice.sentAt" as="relative" />.
               </template>
-              <template v-else>{{ notice.lastError ?? 'Waiting to be sent.' }}</template>
+              <template v-else>{{ notice.lastError ?? t('screens.security.waitingToBeSent') }}</template>
             </p>
           </li>
         </ul>

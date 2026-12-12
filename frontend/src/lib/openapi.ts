@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n'
+
 /*
   Reading an OpenAPI 3.1 document for people: what each route takes, what it answers, and the
   shape of both, in words. The API reference (Help > API reference) is drawn from this.
@@ -134,19 +136,20 @@ export function withoutNull(schema: OpenApiSchema): { schema: OpenApiSchema; nul
 export function typeLabel(doc: OpenApiDocument, schema: OpenApiSchema | undefined): string {
   if (!schema) return 'any'
   const { schema: plain, nullable } = withoutNull(schema)
-  const orNull = nullable ? ' or null' : ''
+  const or = i18n.global.t('phrases.schemaOr')
+  const orNull = nullable ? or + 'null' : ''
 
   if (plain.$ref) return refName(plain.$ref) + orNull
 
   if (plain.enum?.length) {
-    return 'one of: ' + plain.enum.map((v) => (v === null ? 'null' : String(v))).join(', ') + orNull
+    return i18n.global.t('phrases.oneOf') + plain.enum.map((v) => (v === null ? 'null' : String(v))).join(i18n.global.t('lists.separator')) + orNull
   }
 
   const alternatives = plain.oneOf ?? plain.anyOf
-  if (alternatives?.length) return alternatives.map((a) => typeLabel(doc, a)).join(' or ') + orNull
+  if (alternatives?.length) return alternatives.map((a) => typeLabel(doc, a)).join(or) + orNull
 
-  const type = Array.isArray(plain.type) ? plain.type.join(' or ') : plain.type
-  if (type === 'array') return `array of ${typeLabel(doc, plain.items)}${orNull}`
+  const type = Array.isArray(plain.type) ? plain.type.join(or) : plain.type
+  if (type === 'array') return i18n.global.t('phrases.arrayOf', { type: typeLabel(doc, plain.items) }) + orNull
   if (!type) return (plain.properties ? 'object' : 'any') + orNull
 
   return (plain.format ? `${type} (${plain.format})` : type) + orNull

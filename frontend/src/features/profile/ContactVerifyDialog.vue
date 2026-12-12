@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Modal from '@/design-system/Modal.vue'
@@ -6,6 +7,8 @@ import TextField from '@/design-system/TextField.vue'
 import FormMessage from '@/features/auth/FormMessage.vue'
 import { useConfirmContact, useSendContactCode, type ContactRouteName } from '@/api/auth'
 import { ApiError } from '@/api/client'
+
+const { t } = useI18n()
 
 /**
  * Proving an e-mail address or a phone number: the password, then the code sent to it.
@@ -39,7 +42,7 @@ watch(
   },
 )
 
-const noun = computed(() => (props.channel === 'email' ? 'email address' : 'phone number'))
+const noun = computed(() => (props.channel === 'email' ? t('screens.profile.emailAddress') : t('screens.lookup.phoneNumber')))
 const busy = computed(() => send.isPending.value || confirm.isPending.value)
 
 function field(error: unknown, name: string): string | null {
@@ -55,10 +58,10 @@ const failure = computed(() => {
   if (!error) return null
   if (error instanceof ApiError && error.fieldErrors.length > 0) return null
   if (error instanceof ApiError && error.status === 429) {
-    return 'Too many attempts. Wait a minute and try again.'
+    return t('auth.errors.tooManyHere')
   }
-  if (error instanceof ApiError) return error.problem?.detail ?? 'Something went wrong.'
-  return 'Could not reach the server. Check your connection and try again.'
+  if (error instanceof ApiError) return error.problem?.detail ?? t('dashboard.errors.somethingWrong')
+  return t('auth.errors.unreachable')
 })
 
 async function next() {
@@ -92,11 +95,11 @@ async function next() {
 <template>
   <Modal
     :open="channel !== null"
-    :title="`Verify your ${noun}`"
+    :title="t('screens.profile.verifyYour', { v0: noun })"
     :description="
       stage === 'password'
-        ? `A verified ${noun} can be used to reset your password, so we ask for your password first.`
-        : `A code is on its way to ${destination}.`
+        ? t('screens.profile.aVerifiedCanBeUsedToReset', { v0: noun })
+        : t('screens.profile.aCodeIsOnItsWayTo', { v0: destination })
     "
     :busy="busy"
     @close="emit('close')"
@@ -107,7 +110,7 @@ async function next() {
         v-if="stage === 'password'"
         key="password"
         v-model="password"
-        label="Your password"
+        :label="t('auth.twoStep.password')"
         type="password"
         revealable
         autocomplete="current-password"
@@ -119,7 +122,7 @@ async function next() {
         v-else
         key="code"
         v-model="code"
-        label="Code"
+        :label="t('auth.recover.code')"
         autocomplete="one-time-code"
         inputmode="numeric"
         :maxlength="7"
@@ -132,14 +135,14 @@ async function next() {
     </div>
 
     <template #actions>
-      <Button :disabled="busy" @click="emit('close')">Cancel</Button>
+      <Button :disabled="busy" @click="emit('close')">{{ t('actions.cancel') }}</Button>
       <Button
         type="submit"
         variant="primary"
         :pending="busy"
         :disabled="stage === 'password' ? !password : code.replace(/\s/g, '').length !== 6"
       >
-        {{ stage === 'password' ? 'Send code' : 'Verify' }}
+        {{ stage === 'password' ? t('auth.recover.send') : t('auth.secondStep.verify') }}
       </Button>
     </template>
   </Modal>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -7,6 +8,8 @@ import { useRelationshipExplorer } from '@/api/relationships'
 import { ApiError } from '@/api/client'
 import { formatFull } from '@/lib/format'
 import DerivedIccid from './DerivedIccid.vue'
+
+const { t } = useI18n()
 
 /**
  * Explore what one identifier is connected to, and step from any of them to the next.
@@ -39,7 +42,7 @@ function explore(value: string) {
 
 const centreKindLabel = computed(() => {
   const g = graph.value
-  return g?.kind === 'Msisdn' ? 'Phone number' : g?.kind === 'Imei' ? 'Handset' : 'SIM'
+  return g?.kind === 'Msisdn' ? t('screens.explorer.phoneNumber') : g?.kind === 'Imei' ? t('screens.explorer.handset') : t('screens.explorer.sim')
 })
 
 const errorMessage = computed(() => {
@@ -53,9 +56,9 @@ const sections = computed(() => {
   const g = graph.value
   if (!g) return []
   return [
-    { key: 'subscribers', title: 'Phone numbers', unit: 'MSISDN', nodes: g.subscribers },
-    { key: 'sims', title: 'SIMs', unit: 'IMSI', nodes: g.sims },
-    { key: 'handsets', title: 'Handsets', unit: 'IMEI', nodes: g.handsets },
+    { key: 'subscribers', get title() { return t('screens.lookup.phoneNumbers') }, get unit() { return t('screens.explorer.msisdn') }, nodes: g.subscribers },
+    { key: 'sims', get title() { return t('dashboard.cards.risk.deviceTypes.unit.sims') }, get unit() { return t('screens.devices.imsi') }, nodes: g.sims },
+    { key: 'handsets', get title() { return t('dashboard.lens.units.handsets') }, get unit() { return t('dashboard.cards.risk.list.kind.imei') }, nodes: g.handsets },
   ].filter((s) => s.nodes.length > 0 || g.withheld.includes(s.key))
 })
 
@@ -67,7 +70,7 @@ function isWithheld(key: string): boolean {
 <template>
   <div class="space-y-5">
     <p v-if="explorer.isPending.value && !graph" class="text-sm text-[var(--c-text-muted)]" role="status">
-      Following the links…
+      {{ t('screens.lookup.followingTheLinks') }}
     </p>
 
     <div
@@ -88,20 +91,19 @@ function isWithheld(key: string): boolean {
             </p>
           </div>
           <p class="text-2xs text-[var(--c-text-muted)]">
-            {{ formatFull(graph.elapsedMs) }} ms · {{ formatFull(graph.rowsExamined) }} rows read
+            {{ formatFull(graph.elapsedMs) }} {{ t('screens.devices.ms2') }} {{ formatFull(graph.rowsExamined) }} {{ t('screens.explorer.rowsRead') }}
           </p>
         </div>
 
         <p v-if="!graph.found" class="mt-3 text-sm text-[var(--c-text-secondary)]">
-          Well-formed, but it appears nowhere in the data.
+          {{ t('screens.lookup.wellFormedButItAppearsNowhereIn') }}
         </p>
 
         <p
           v-if="graph.truncated"
           class="mt-3 rounded-[var(--radius-md)] bg-[var(--c-warning-subtle)] px-3 py-2 text-xs"
         >
-          This identifier has more bindings than the server will return in one go, so the lists
-          below are the first 500 and not the whole set.
+          {{ t('screens.lookup.thisIdentifierHasMoreBindingsThanThe') }}
         </p>
 
         <!-- Masking is a server decision; the page reports it rather than performing it. -->
@@ -109,9 +111,8 @@ function isWithheld(key: string): boolean {
           v-if="masked"
           class="mt-3 rounded-[var(--radius-md)] bg-[var(--c-warning-subtle)] px-3 py-2 text-xs"
         >
-          Identifiers are shown masked. Your account does not hold
-          <code class="font-mono">identifier.reveal</code>, so the server redacted them before
-          sending, and a masked identifier cannot be explored further.
+          {{ t('screens.lookup.identifiersAreShownMaskedYourAccountDoes') }}
+          <code dir="ltr" class="font-mono">identifier.reveal</code>{{ t('screens.lookup.soTheServerRedactedThemBeforeSending2') }}
         </p>
       </Card>
 
@@ -120,7 +121,7 @@ function isWithheld(key: string): boolean {
         <Card v-for="section in sections" :key="section.key" :title="section.title" flush>
           <template #actions>
             <span class="text-2xs text-[var(--c-text-muted)]">
-              {{ section.nodes.length }} · {{ section.unit }}
+              {{ formatFull(section.nodes.length) }} · {{ section.unit }}
             </span>
           </template>
 
@@ -128,8 +129,7 @@ function isWithheld(key: string): boolean {
             v-if="isWithheld(section.key)"
             class="px-4 py-3 text-xs text-[var(--c-warning-text)]"
           >
-            Withheld: you do not have permission to see {{ section.title.toLowerCase() }}. This is
-            not an empty result.
+            {{ t('screens.lookup.withheldYouDoNotHavePermissionTo') }} {{ section.title.toLowerCase() }}{{ t('screens.lookup.thisIsNotAnEmptyResult') }}
           </p>
 
           <ul v-else class="max-h-[28rem] divide-y overflow-y-auto">
@@ -137,7 +137,7 @@ function isWithheld(key: string): boolean {
             <li v-for="(node, i) in section.nodes" :key="`${i}:${node.value}`">
               <button
                 type="button"
-                class="w-full px-4 py-2.5 text-left enabled:hover:bg-[var(--c-surface-hover)] disabled:cursor-default"
+                class="w-full px-4 py-2.5 text-start enabled:hover:bg-[var(--c-surface-hover)] disabled:cursor-default"
                 :disabled="masked"
                 @click="explore(node.value)"
               >
@@ -151,13 +151,13 @@ function isWithheld(key: string): boolean {
                     {{ node.brand }} {{ node.marketingName }} ·
                   </template>
                   <span :class="node.activeBindings > 0 ? 'text-[var(--c-success-text)]' : ''">
-                    {{ node.activeBindings > 0 ? 'active' : 'ended' }}
+                    {{ node.activeBindings > 0 ? t('charts.tooltip.active') : t('screens.explorer.ended') }}
                   </span>
                   ·
                   <template v-if="node.lastConfirmed">
-                    last confirmed <DateText :value="node.lastConfirmed" />
+                    {{ t('screens.lookup.lastConfirmed') }} <DateText :value="node.lastConfirmed" />
                   </template>
-                  <template v-else>never in a daily file</template>
+                  <template v-else>{{ t('screens.lookup.neverInADailyFile') }}</template>
                 </span>
               </button>
             </li>
@@ -169,14 +169,14 @@ function isWithheld(key: string): boolean {
         The one derived section on the page, and the only one that can be incomplete.
       -->
       <Card
-        title="Same physical handset"
-        subtitle="Two IMEIs shown to be the two radios of one dual-SIM phone."
+        :title="t('screens.lookup.samePhysicalHandset')"
+        :subtitle="t('screens.lookup.twoIMEIsShownToBeTheTwo')"
       >
         <ul v-if="graph.paired.length" class="divide-y">
           <li v-for="(pair, i) in graph.paired" :key="`${i}:${pair.imei}`" class="py-2.5 first:pt-0">
             <button
               type="button"
-              class="w-full text-left disabled:cursor-default"
+              class="w-full text-start disabled:cursor-default"
               :disabled="masked"
               @click="explore(pair.imei)"
             >
@@ -185,16 +185,16 @@ function isWithheld(key: string): boolean {
               </span>
               <span class="mt-0.5 block text-2xs text-[var(--c-text-muted)]">
                 <template v-if="pair.marketingName">{{ pair.marketingName }} · </template>
-                same model at a paired IMEI position, and
-                <strong>{{ pair.sharedSubscribers }}</strong>
-                phone number{{ pair.sharedSubscribers === 1 ? '' : 's' }} seen on both
+                {{ t('screens.lookup.sameModelAtAPairedIMEIPosition') }}
+                <strong>{{ formatFull(pair.sharedSubscribers) }}</strong>
+                {{ t('screens.lookup.phoneNumber', pair.sharedSubscribers) }} {{ t('screens.lookup.seenOnBoth') }}
               </span>
             </button>
           </li>
         </ul>
 
         <p v-else class="text-sm text-[var(--c-text-secondary)]">
-          No pair could be shown for this identifier.
+          {{ t('screens.lookup.noPairCouldBeShownForThis') }}
         </p>
 
         <template #footer>
@@ -207,27 +207,15 @@ function isWithheld(key: string): boolean {
           -->
           <div class="space-y-2 text-2xs text-[var(--c-text-muted)]">
             <p>
-              <strong>This will not show every real pair, and that is expected.</strong> The feed
-              records a binding &mdash; number, SIM, handset &mdash; and has no field saying which
-              two IMEIs are one device. A pair is shown only where the data makes it provable: the
-              two IMEIs sit at a position manufacturers use for a second radio, they are the same
-              model, <em>and</em> the same phone number has been seen on both.
+              <strong>{{ t('screens.lookup.thisWillNotShowEveryRealPair') }}</strong> {{ t('screens.lookup.theFeedRecordsABindingNumberSIM') }} <em>{{ t('screens.devices.and') }}</em> {{ t('screens.lookup.theSamePhoneNumberHasBeenSeen') }}
             </p>
             <p>
-              Manufacturers do not allocate alike, and there are two schemes here.
-              <strong>Adjacent serial in one TAC</strong> &mdash; Xiaomi and Redmi: measured on one
-              Redmi Note 12S TAC, 4,760 pairs at distance 1 and <strong>zero</strong> at distances
-              2, 3 and 1000. <strong>Identical serial in a twin TAC</strong> &mdash; Samsung, where
-              the GSMA database lists both TACs under one model name: measured on Galaxy A51,
-              3,290 pairs at that offset and zero at the others.
+              {{ t('screens.lookup.manufacturersDoNotAllocateAlikeAndThere') }}
+              <strong>{{ t('screens.lookup.adjacentSerialInOneTAC') }}</strong> {{ t('screens.lookup.xiaomiAndRedmiMeasuredOnOneRedmi') }} <strong>{{ t('screens.lookup.zero') }}</strong> {{ t('screens.lookup.atDistances23And1000') }} <strong>{{ t('screens.lookup.identicalSerialInATwinTAC') }}</strong> {{ t('screens.lookup.samsungWhereTheGSMADatabaseListsBoth') }}
             </p>
             <p>
-              The limit that remains is the feed itself. A handset's second radio appears only if a
-              SIM of <em>this</em> network has used it, so a phone whose other slot holds another
-              operator's SIM cannot be paired here at all. A handset with no pair shown is therefore
-              <em>not</em> shown to be single-SIM. Coverage will improve as probe data from other
-              network nodes is added; until then the rule stays strict, because a wrong pairing is
-              worse than a missing one &mdash; nobody re-checks a link that looks right.
+              {{ t('screens.lookup.theLimitThatRemainsIsTheFeed') }} <em>{{ t('screens.lookup.this') }}</em> {{ t('screens.lookup.networkHasUsedItSoAPhone') }}
+              <em>{{ t('screens.lookup.not') }}</em> {{ t('screens.lookup.shownToBeSingleSIMCoverageWill') }}
             </p>
           </div>
         </template>

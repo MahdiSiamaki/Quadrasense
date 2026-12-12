@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import { serviceText } from '@/i18n/service'
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { useBands, type PlanningBandRow, type PlanningClass, type PlanningFilter } from '@/api/planning'
 import Card from '@/design-system/Card.vue'
 import { formatFull, formatPercent } from '@/lib/format'
 import PlanningBreakdown from './PlanningBreakdown.vue'
+
+const { t } = useI18n()
 
 /**
  * N2 - the LTE and NR bands the models on the network list, matched against the operator's own
@@ -29,40 +33,40 @@ const chosenLabel = computed(() => {
   const d = data.value
   if (!d) return ''
   const named = [...d.lteMatch, ...d.nrMatch, ...d.architecture, d.ambiguous].find((c) => c.class === chosen.value)
-  if (named) return named.label
+  if (named) return serviceText(named.label)
   const [tech, band] = chosen.value.split('-')
-  return tech === 'nr' ? `models listing n${band}` : `models listing LTE band ${band}`
+  return tech === 'nr' ? t('screens.planning.modelsListingN', { v0: band }) : t('screens.planning.modelsListingLTEBand', { v0: band })
 })
 
 function bandName(b: PlanningBandRow) {
-  return b.technology === 'nr' ? `n${b.band}` : `Band ${b.band}`
+  return b.technology === 'nr' ? `n${b.band}` : t('screens.planning.band2', { v0: b.band })
 }
 
 const blocks = computed(() => {
   const d = data.value
   if (!d) return []
   return [
-    { title: 'LTE models against the operator’s LTE bands', rows: d.lteMatch, empty: 'The operator’s LTE bands are not configured.' },
-    { title: '5G models against the operator’s NR bands', rows: d.nrMatch, empty: 'The operator’s NR bands are not configured.' },
-    { title: '5G models: SA and NSA, as their records state', rows: d.architecture, empty: 'No 5G model.' },
+    { get title() { return t('screens.planning.lteModelsAgainstTheOperatorSLTE') }, rows: d.lteMatch, get empty() { return t('screens.planning.theOperatorSLTEBandsAreNot') } },
+    { get title() { return t('screens.planning.label5gModelsAgainstTheOperatorSNR') }, rows: d.nrMatch, get empty() { return t('screens.planning.theOperatorSNRBandsAreNot') } },
+    { get title() { return t('screens.planning.label5gModelsSAAndNSAAsTheir') }, rows: d.architecture, get empty() { return t('screens.planning.no5GModel') } },
   ] satisfies { title: string; rows: PlanningClass[]; empty: string }[]
 })
 </script>
 
 <template>
   <div class="flex flex-col gap-4">
-    <p v-if="bands.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">Not available.</p>
+    <p v-if="bands.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
     <template v-else-if="data">
       <div v-for="n in data.noData" :key="n.topic" class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-xs">
-        <p class="font-medium">{{ n.topic }}: no data</p>
-        <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ n.reason }}</p>
+        <p class="font-medium">{{ serviceText(n.topic) }}{{ t('screens.planning.noData') }}</p>
+        <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ serviceText(n.reason) }}</p>
       </div>
 
       <p class="text-2xs text-[var(--c-text-muted)]">
-        Per model: a number holding two models is counted under each, and numbers and handsets are estimated. Shares are of the
-        {{ formatFull(data.totalNumbers) }} numbers holding a handset.
+        {{ t('screens.planning.perModelANumberHoldingTwoModels') }}
+        {{ formatFull(data.totalNumbers) }} {{ t('screens.planning.numbersHoldingAHandset') }}
         <template v-if="data.operatorLte.length || data.operatorNr.length">
-          The operator’s bands as configured: LTE {{ data.operatorLte.join(', ') || '—' }}; NR {{ data.operatorNr.map((b) => `n${b}`).join(', ') || '—' }}.
+          {{ t('screens.planning.theOperatorSBandsAsConfiguredLTE') }} {{ data.operatorLte.join(', ') || '—' }}{{ t('screens.planning.nr') }} {{ data.operatorNr.map((b) => `n${b}`).join(', ') || '—' }}.
         </template>
       </p>
 
@@ -74,15 +78,15 @@ const blocks = computed(() => {
                 <td class="px-4 py-1.5">
                   <button
                     type="button"
-                    class="text-left hover:underline"
+                    class="text-start hover:underline"
                     :class="chosen === c.class ? 'font-medium text-[var(--c-accent)]' : ''"
                     @click="chosen = c.class"
                   >
-                    {{ c.label }}
+                    {{ serviceText(c.label) }}
                   </button>
                 </td>
-                <td class="tabular px-4 py-1.5 text-right">{{ formatFull(c.numbers) }}</td>
-                <td class="tabular px-4 py-1.5 text-right text-[var(--c-text-muted)]">{{ formatPercent(c.sharePercent) }}</td>
+                <td class="tabular px-4 py-1.5 text-end">{{ formatFull(c.numbers) }}</td>
+                <td class="tabular px-4 py-1.5 text-end text-[var(--c-text-muted)]">{{ formatPercent(c.sharePercent) }}</td>
               </tr>
               <tr v-if="!block.rows.length"><td class="px-4 py-3 text-[var(--c-text-muted)]">{{ block.empty }}</td></tr>
             </tbody>
@@ -90,23 +94,22 @@ const blocks = computed(() => {
         </Card>
       </div>
       <p class="text-2xs text-[var(--c-text-muted)]">
-        A model is 5G only when its record lists an NR band. SA is read from “5G-2Series”, NSA from options 3, 4 and 7 or an EN-DC
-        combination - nothing is inferred from the bands alone.
+        {{ t('screens.planning.aModelIs5GOnlyWhenIts') }}
         <button type="button" class="hover:underline" :class="chosen === 'ambiguous' ? 'font-medium text-[var(--c-accent)]' : ''" @click="chosen = 'ambiguous'">
-          {{ formatFull(data.ambiguous.numbers) }} numbers hold a model with a band entry the parser could not read
-        </button>; it is kept as written, not guessed.
+          {{ formatFull(data.ambiguous.numbers) }} {{ t('screens.planning.numbersHoldAModelWithABand') }}
+        </button>{{ t('screens.planning.itIsKeptAsWrittenNotGuessed') }}
       </p>
 
       <div class="grid gap-3 lg:grid-cols-2">
-        <Card v-for="list in [{ title: 'LTE bands', rows: data.lteBands }, { title: 'NR (5G) bands', rows: data.nrBands }]" :key="list.title" :title="list.title" flush>
+        <Card v-for="list in [{ title: t('phrases.bandLte'), rows: data.lteBands }, { title: t('phrases.bandNr'), rows: data.nrBands }]" :key="list.title" :title="list.title" flush>
           <div class="max-h-96 overflow-y-auto">
             <table class="w-full text-xs">
-              <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-left text-2xs text-[var(--c-text-muted)]">
+              <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
                 <tr>
-                  <th scope="col" class="px-4 py-2 font-medium">Band</th>
-                  <th scope="col" class="px-4 py-2 text-right font-medium" title="Numbers holding a model that lists the band. Estimated.">Numbers</th>
-                  <th scope="col" class="px-4 py-2 text-right font-medium">Share</th>
-                  <th scope="col" class="px-4 py-2 text-right font-medium" title="Distinct IMEIs. Estimated.">Handsets</th>
+                  <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.planning.band') }}</th>
+                  <th scope="col" class="px-4 py-2 text-end font-medium" :title="t('screens.planning.numbersHoldingAModelThatListsThe')">{{ t('dashboard.widget.options.numbers') }}</th>
+                  <th scope="col" class="px-4 py-2 text-end font-medium">{{ t('common.share') }}</th>
+                  <th scope="col" class="px-4 py-2 text-end font-medium" :title="t('screens.planning.distinctIMEIsEstimated')">{{ t('dashboard.lens.units.handsets') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -114,26 +117,26 @@ const blocks = computed(() => {
                   <td class="px-4 py-1.5">
                     <button
                       type="button"
-                      class="text-left hover:underline"
+                      class="text-start hover:underline"
                       :class="chosen === `${b.technology}-${b.band}` ? 'font-medium text-[var(--c-accent)]' : ''"
                       @click="chosen = `${b.technology}-${b.band}`"
                     >
                       {{ bandName(b) }}
                     </button>
-                    <span v-if="b.operator" class="ml-2 rounded-full border px-1.5 text-2xs text-[var(--c-text-secondary)]">operator</span>
+                    <span v-if="b.operator" class="ms-2 rounded-full border px-1.5 text-2xs text-[var(--c-text-secondary)]">{{ t('screens.planning.operator') }}</span>
                   </td>
-                  <td class="tabular px-4 py-1.5 text-right">{{ formatFull(b.numbers) }}</td>
-                  <td class="tabular px-4 py-1.5 text-right text-[var(--c-text-muted)]">{{ formatPercent(b.sharePercent) }}</td>
-                  <td class="tabular px-4 py-1.5 text-right">{{ formatFull(b.handsets) }}</td>
+                  <td class="tabular px-4 py-1.5 text-end">{{ formatFull(b.numbers) }}</td>
+                  <td class="tabular px-4 py-1.5 text-end text-[var(--c-text-muted)]">{{ formatPercent(b.sharePercent) }}</td>
+                  <td class="tabular px-4 py-1.5 text-end">{{ formatFull(b.handsets) }}</td>
                 </tr>
-                <tr v-if="!list.rows.length"><td colspan="4" class="px-4 py-3 text-[var(--c-text-muted)]">No model lists one.</td></tr>
+                <tr v-if="!list.rows.length"><td colspan="4" class="px-4 py-3 text-[var(--c-text-muted)]">{{ t('screens.planning.noModelListsOne') }}</td></tr>
               </tbody>
             </table>
           </div>
         </Card>
       </div>
 
-      <Card :title="`Who holds what: ${chosenLabel}`">
+      <Card :title="t('screens.planning.whoHoldsWhat', { v0: chosenLabel })">
         <PlanningBreakdown
           view="bands"
           :planning-class="chosen"
@@ -144,6 +147,6 @@ const blocks = computed(() => {
         />
       </Card>
     </template>
-    <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">Loading…</p>
+    <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
   </div>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
@@ -6,6 +7,8 @@ import DateText from '@/design-system/DateText.vue'
 import { useTacVersions, useActivateTacVersion, type TacVersion } from './useTacVersions'
 import { formatFull } from '@/lib/format'
 import { ApiError } from '@/api/client'
+
+const { t } = useI18n()
 
 /**
  * TAC versions, and the decision to activate one.
@@ -49,7 +52,7 @@ async function confirm(id: number) {
     failure.value =
       error instanceof ApiError
         ? (error.problem?.detail ?? error.message)
-        : 'The version could not be activated.'
+        : t('screens.imports.theVersionCouldNotBeActivated')
   } finally {
     confirming.value = null
   }
@@ -67,8 +70,8 @@ const tone: Record<string, string> = {
 
 <template>
   <Card
-    title="Device database versions"
-    subtitle="An uploaded GSMA snapshot never changes the dashboard until it is activated here."
+    :title="t('screens.imports.deviceDatabaseVersions')"
+    :subtitle="t('screens.imports.anUploadedGSMASnapshotNeverChangesThe')"
     flush
   >
     <p
@@ -100,12 +103,12 @@ const tone: Record<string, string> = {
               </span>
             </div>
             <p class="mt-0.5 text-xs text-[var(--c-text-muted)]">
-              {{ formatFull(version.rowCount ?? 0) }} TACs
-              <template v-if="version.datasetDate"> · dated <DateText :value="version.datasetDate" /></template>
+              {{ formatFull(version.rowCount ?? 0) }} {{ t('screens.imports.tacs') }}
+              <template v-if="version.datasetDate"> {{ t('screens.imports.dated') }} <DateText :value="version.datasetDate" /></template>
               <template v-if="version.activatedAt">
-                · activated
+                {{ t('screens.imports.activated') }}
                 <DateText :value="version.activatedAt" as="relative" />
-                <template v-if="version.activatedBy"> by {{ version.activatedBy }}</template>
+                <template v-if="version.activatedBy"> {{ t('screens.roles.by') }} {{ version.activatedBy }}</template>
               </template>
             </p>
           </div>
@@ -118,7 +121,7 @@ const tone: Record<string, string> = {
               :disabled="activate.isPending.value"
               @click="confirming = version.id"
             >
-              {{ version.status === 'Superseded' ? 'Roll back to this' : 'Activate' }}
+              {{ version.status === 'Superseded' ? t('screens.imports.rollBackToThis') : t('screens.imports.activate') }}
             </button>
           </div>
         </div>
@@ -129,25 +132,25 @@ const tone: Record<string, string> = {
           class="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-xs"
         >
           <div class="flex gap-1.5">
-            <dt class="text-[var(--c-text-muted)]">added</dt>
+            <dt class="text-[var(--c-text-muted)]">{{ t('charts.tooltip.added') }}</dt>
             <dd class="tabular font-medium text-[var(--c-success-text)]">
               +{{ formatFull(version.tacsAdded ?? 0) }}
             </dd>
           </div>
           <div class="flex gap-1.5">
-            <dt class="text-[var(--c-text-muted)]">removed</dt>
+            <dt class="text-[var(--c-text-muted)]">{{ t('charts.tooltip.removed') }}</dt>
             <dd class="tabular font-medium text-[var(--c-danger-text)]">
               −{{ formatFull(version.tacsRemoved ?? 0) }}
             </dd>
           </div>
           <div class="flex gap-1.5">
-            <dt class="text-[var(--c-text-muted)]">changed</dt>
+            <dt class="text-[var(--c-text-muted)]">{{ t('screens.imports.changed') }}</dt>
             <dd class="tabular font-medium text-[var(--c-warning-text)]">
               {{ formatFull(version.tacsUpdated ?? 0) }}
             </dd>
           </div>
           <div class="flex gap-1.5">
-            <dt class="text-[var(--c-text-muted)]">unchanged</dt>
+            <dt class="text-[var(--c-text-muted)]">{{ t('screens.imports.unchanged') }}</dt>
             <dd class="tabular text-[var(--c-text-secondary)]">
               {{ formatFull(version.tacsUnchanged ?? 0) }}
             </dd>
@@ -155,9 +158,7 @@ const tone: Record<string, string> = {
         </dl>
 
         <p v-if="isUnusual(version)" class="mt-1.5 text-xs text-[var(--c-warning-text)]">
-          {{ formatFull(changeTotal(version)) }} TACs changed. A month's revision has been
-          1,000–1,650 — this is far outside that, so it is worth confirming this is the intended
-          file before activating it.
+          {{ formatFull(changeTotal(version)) }} {{ t('screens.imports.tacsChangedAMonthSRevisionHas') }}
         </p>
 
         <!-- Confirmation is inline and states the consequence, not a generic "are you sure". -->
@@ -166,15 +167,13 @@ const tone: Record<string, string> = {
           class="mt-3 rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] p-3"
         >
           <p class="text-xs">
-            Activating <strong>{{ version.versionLabel }}</strong> changes the manufacturer, model
-            and capability shown for every device across the whole product. The version currently
-            active becomes superseded and can be rolled back to from this list.
+            {{ t('screens.imports.activating') }} <strong>{{ version.versionLabel }}</strong> {{ t('screens.imports.changesTheManufacturerModelAndCapabilityShown') }}
           </p>
           <div class="mt-2 flex gap-2">
             <Button variant="primary" size="sm" :pending="activate.isPending.value" @click="confirm(version.id)">
-              {{ activate.isPending.value ? 'Activating…' : 'Yes, activate it' }}
+              {{ activate.isPending.value ? t('screens.imports.activating2') : t('screens.imports.yesActivateIt') }}
             </Button>
-            <Button size="sm" :disabled="activate.isPending.value" @click="confirming = null">Cancel</Button>
+            <Button size="sm" :disabled="activate.isPending.value" @click="confirming = null">{{ t('actions.cancel') }}</Button>
           </div>
         </div>
       </li>
@@ -184,7 +183,7 @@ const tone: Record<string, string> = {
       v-if="!rows.length"
       class="px-4 py-6 text-center text-sm text-[var(--c-text-muted)]"
     >
-      No TAC versions recorded yet.
+      {{ t('screens.imports.noTACVersionsRecordedYet') }}
     </p>
   </Card>
 </template>

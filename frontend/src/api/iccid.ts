@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import { IMSI_LENGTH } from './imsi'
 
 /*
@@ -18,7 +19,7 @@ const FILLER = '000'
 const MCC = '432'
 
 /** What every view says about the ICCID it shows. */
-export const ICCID_NOTE = "Derived from the IMSI by the operator's numbering; the feed carries no ICCID."
+export const iccidNote = () => i18n.global.t('phrases.iccidNote')
 
 /** The ICCID of a well-formed, 15-digit IMSI; null for anything else, a masked IMSI included. */
 export function iccidFromImsi(imsi: string | null | undefined): string | null {

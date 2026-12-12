@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import type { ExplorerField } from '@/api/explorer'
 import Button from '@/design-system/Button.vue'
@@ -6,6 +7,8 @@ import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import ConditionRow from './ConditionRow.vue'
 import { emptyGroup, newCondition, type GroupDraft } from './model'
 import { iconButton } from './ui'
+
+const { t } = useI18n()
 
 /**
  * A group of conditions - AND or OR, optionally negated - and the groups inside it.
@@ -61,27 +64,27 @@ function removeChild(index: number) {
       <SegmentedControl
         v-model="node.logic"
         :options="[
-          { value: 'And', label: 'All (AND)' },
-          { value: 'Or', label: 'Any (OR)' },
+          { value: 'And', label: t('screens.explorer.allAND') },
+          { value: 'Or', label: t('screens.explorer.anyOR') },
         ]"
-        :label="isRoot ? 'Rows must match' : 'This group must match'"
+        :label="isRoot ? t('screens.explorer.rowsMustMatch') : t('screens.explorer.thisGroupMustMatch')"
       />
 
       <label class="inline-flex items-center gap-1 text-2xs font-medium text-[var(--c-text-muted)]">
         <input v-model="node.not" type="checkbox" />
-        NOT this {{ isRoot ? 'whole set' : 'group' }}
+        {{ t('screens.explorer.notThis') }} {{ isRoot ? t('screens.explorer.wholeSet') : t('screens.explorer.group') }}
       </label>
 
       <span v-if="node.children.length === 0" class="text-2xs text-[var(--c-text-muted)]">
-        {{ isRoot ? 'No conditions: every row.' : 'Empty group.' }}
+        {{ isRoot ? t('screens.explorer.noConditionsEveryRow') : t('screens.explorer.emptyGroup') }}
       </span>
 
       <button
         v-if="!isRoot"
         type="button"
         :class="iconButton"
-        class="ml-auto"
-        aria-label="Remove group"
+        class="ms-auto"
+        :aria-label="t('screens.explorer.removeGroup')"
         @click="$emit('remove')"
       >
         <span aria-hidden="true" class="text-lg leading-none">&times;</span>
@@ -125,9 +128,9 @@ function removeChild(index: number) {
     </ul>
 
     <div class="flex flex-wrap gap-1.5">
-      <Button size="sm" variant="ghost" :disabled="!firstAllowed" @click="addCondition">+ Add {{ noun }}</Button>
+      <Button size="sm" variant="ghost" :disabled="!firstAllowed" @click="addCondition">{{ t('screens.explorer.add') }} {{ noun }}</Button>
       <Button v-if="depth + 1 < maxDepth" size="sm" variant="ghost" :disabled="!firstAllowed" @click="addGroup">
-        + Add group
+        {{ t('screens.explorer.addGroup') }}
       </Button>
     </div>
   </div>

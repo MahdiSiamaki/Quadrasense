@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Card from '@/design-system/Card.vue'
@@ -10,6 +11,8 @@ import CreateUserDialog from './CreateUserDialog.vue'
 import { useAdministratorCount, useRoles, useUsers, type UserFilters } from '@/api/admin'
 import { useAuth, Permission } from '@/features/auth/useAuth'
 import { formatFull } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * The user list.
@@ -69,15 +72,15 @@ const selectClass =
   <div class="flex flex-col gap-5">
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 class="text-lg font-semibold tracking-tight">Users</h2>
+        <h2 class="text-lg font-semibold tracking-tight">{{ t('settings.sections.users') }}</h2>
         <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-          Who can sign in, and what each of them may do.
+          {{ t('screens.users.whoCanSignInAndWhatEach') }}
         </p>
       </div>
 
       <div class="flex items-center gap-2">
         <Button v-if="can(Permission.UserManage)" variant="primary" @click="creating = true">
-          New user
+          {{ t('screens.users.newUser') }}
         </Button>
       </div>
     </header>
@@ -96,13 +99,12 @@ const selectClass =
       <p class="font-medium">
         {{
           fewAdministrators === 1
-            ? 'Only one active account can manage users and roles.'
-            : 'No single active account can manage both users and roles.'
+            ? t('screens.users.onlyOneActiveAccountCanManageUsers')
+            : t('screens.users.noSingleActiveAccountCanManageBoth')
         }}
       </p>
       <p class="mt-0.5">
-        If that person loses their password or authenticator, nobody here can let them back in: only
-        a reset from the server's command line can. Give a second person the Administrator role.
+        {{ t('screens.users.ifThatPersonLosesTheirPasswordOr') }}
       </p>
     </div>
 
@@ -110,40 +112,40 @@ const selectClass =
       <template #actions>
         <!-- Only once loaded: "0 total" during the first load, or after an error, read as no users. -->
         <span v-if="users.data.value" class="tabular text-xs text-[var(--c-text-muted)]">
-          {{ formatFull(users.data.value.total) }} {{ users.data.value.total === 1 ? 'user' : 'users' }}
+          {{ formatFull(users.data.value.total) }} {{ users.data.value.total === 1 ? t('screens.users.user') : t('screens.users.users') }}
         </span>
       </template>
 
       <div class="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
-        <label class="sr-only" for="user-search">Search users</label>
+        <label class="sr-only" for="user-search">{{ t('screens.users.searchUsers') }}</label>
         <input
           id="user-search"
           v-model="search"
           type="search"
-          placeholder="Search name, username or email"
+          :placeholder="t('screens.users.searchNameUsernameOrEmail')"
           class="min-w-0 flex-1 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 text-sm placeholder:text-[var(--c-text-muted)]"
         />
 
-        <label class="sr-only" for="user-role">Role</label>
+        <label class="sr-only" for="user-role">{{ t('pages.role') }}</label>
         <select id="user-role" v-model="roleFilter" :class="selectClass">
-          <option value="">All roles</option>
-          <option v-for="role in roles.data.value ?? []" :key="role.code" :value="role.code">
+          <option value="">{{ t('screens.users.allRoles') }}</option>
+          <option v-for="role in roles.data.value ?? []" :key="role.code" :value="role.code" dir="auto">
             {{ role.displayName }}
           </option>
         </select>
 
-        <label class="sr-only" for="user-active">Status</label>
+        <label class="sr-only" for="user-active">{{ t('dashboard.cards.risk.list.column.status') }}</label>
         <select id="user-active" v-model="activeFilter" :class="selectClass">
-          <option value="all">Active and inactive</option>
-          <option value="active">Active only</option>
-          <option value="inactive">Deactivated only</option>
+          <option value="all">{{ t('screens.users.activeAndInactive') }}</option>
+          <option value="active">{{ t('screens.users.activeOnly') }}</option>
+          <option value="inactive">{{ t('screens.users.deactivatedOnly') }}</option>
         </select>
 
-        <label class="sr-only" for="user-sort">Sort</label>
+        <label class="sr-only" for="user-sort">{{ t('screens.users.sort') }}</label>
         <select id="user-sort" v-model="sort" :class="selectClass">
-          <option value="displayName">Name</option>
-          <option value="lastLogin">Last sign-in</option>
-          <option value="created">Newest</option>
+          <option value="displayName">{{ t('dashboard.naming.name') }}</option>
+          <option value="lastLogin">{{ t('screens.users.lastSignIn') }}</option>
+          <option value="created">{{ t('screens.users.newest') }}</option>
         </select>
       </div>
 
@@ -152,21 +154,21 @@ const selectClass =
         :is-error="users.isError.value"
         :error="users.error.value"
         :is-empty="(users.data.value?.items.length ?? 0) === 0"
-        empty-message="No users match these filters."
+        :empty-message="t('screens.users.noUsersMatchTheseFilters')"
         min-height="20rem"
         gap="none"
         @retry="users.refetch()"
       >
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
+          <table class="w-full text-start text-sm">
             <thead
               class="border-b text-2xs tracking-wide text-[var(--c-text-muted)] uppercase"
             >
               <tr>
-                <th scope="col" class="px-4 py-2 font-medium">User</th>
-                <th scope="col" class="px-4 py-2 font-medium">Roles</th>
-                <th scope="col" class="px-4 py-2 font-medium">Status</th>
-                <th scope="col" class="px-4 py-2 font-medium">Last sign-in</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('pages.user') }}</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('settings.sections.roles') }}</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('dashboard.cards.risk.list.column.status') }}</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.users.lastSignIn') }}</th>
               </tr>
             </thead>
             <tbody class="divide-y">
@@ -180,11 +182,10 @@ const selectClass =
                     :to="`/settings/users/${user.id}`"
                     class="font-medium hover:text-[var(--c-accent)] hover:underline"
                   >
-                    {{ user.displayName }}
+                    <bdi>{{ user.displayName }}</bdi>
                   </RouterLink>
                   <p class="text-2xs text-[var(--c-text-muted)]">
-                    {{ user.username
-                    }}<template v-if="user.jobTitle"> · {{ user.jobTitle }}</template>
+                    <bdi dir="ltr">{{ user.username }}</bdi><template v-if="user.jobTitle"> · <bdi>{{ user.jobTitle }}</bdi></template>
                   </p>
                 </td>
 
@@ -200,11 +201,11 @@ const selectClass =
                       :key="role.id"
                       class="rounded-full bg-[var(--c-surface-sunken)] px-1.5 py-0.5 text-2xs text-[var(--c-text-secondary)]"
                     >
-                      {{ role.displayName }}
+                      <bdi>{{ role.displayName }}</bdi>
                     </span>
                   </div>
                   <span v-else class="text-2xs text-[var(--c-warning-text)]">
-                    no role
+                    {{ t('auth.noAccess.noRole') }}
                   </span>
                 </td>
 
@@ -224,24 +225,24 @@ const selectClass =
                       }"
                       aria-hidden="true"
                     />
-                    {{ user.isActive ? 'Active' : 'Deactivated' }}
+                    {{ user.isActive ? t('screens.users.active2') : t('screens.users.deactivated') }}
                   </span>
                   <span
                     v-if="user.isLocked"
-                    class="ml-1.5 rounded-full px-1.5 py-0.5 text-2xs font-medium"
+                    class="ms-1.5 rounded-full px-1.5 py-0.5 text-2xs font-medium"
                     :style="{
                       backgroundColor: 'var(--c-warning-subtle)',
                       color: 'var(--c-warning-text)',
                     }"
-                    title="Temporarily locked by failed sign-in attempts. Clears itself."
+                    :title="t('screens.users.temporarilyLockedByFailedSignInAttempts')"
                   >
-                    locked
+                    {{ t('screens.users.locked2') }}
                   </span>
                 </td>
 
                 <td class="tabular px-4 py-2.5 text-xs text-[var(--c-text-secondary)]">
                   <DateText v-if="user.lastLoginAt" :value="user.lastLoginAt" as="relative" />
-                  <span v-else class="text-[var(--c-text-muted)]">never</span>
+                  <span v-else class="text-[var(--c-text-muted)]">{{ t('time.never') }}</span>
                 </td>
               </tr>
             </tbody>

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { serviceText } from '@/i18n/service'
+import { formatFull } from '@/lib/format'
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import Button from '@/design-system/Button.vue'
@@ -8,6 +11,8 @@ import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import { useCreateRole, usePermissionCatalogue, useRoles } from '@/api/admin'
 import { useAuth, Permission } from '@/features/auth/useAuth'
 import { ApiError } from '@/api/client'
+
+const { t } = useI18n()
 
 /**
  * The roles, and what each one can do.
@@ -95,9 +100,9 @@ async function submit() {
   <div class="flex flex-col gap-5">
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 class="text-lg font-semibold tracking-tight">Roles</h2>
+        <h2 class="text-lg font-semibold tracking-tight">{{ t('settings.sections.roles') }}</h2>
         <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-          A role is a named set of permissions. Users receive the union of the roles they hold.
+          {{ t('screens.roles.aRoleIsANamedSetOf') }}
         </p>
       </div>
 
@@ -106,10 +111,10 @@ async function submit() {
           to="/settings/roles/matrix"
           class="rounded-[var(--radius-md)] border px-3 py-1.5 text-sm font-medium hover:bg-[var(--c-surface-hover)]"
         >
-          Permission matrix
+          {{ t('pages.permissionMatrix') }}
         </RouterLink>
         <Button v-if="can(Permission.RoleManage)" variant="primary" @click="creating = true">
-          New role
+          {{ t('screens.roles.newRole') }}
         </Button>
       </div>
     </header>
@@ -132,42 +137,42 @@ async function submit() {
             <h2
               class="text-sm font-semibold group-hover:text-[var(--c-accent)]"
             >
-              {{ role.displayName }}
+              <bdi>{{ role.displayName }}</bdi>
             </h2>
             <span
               v-if="role.isSystem"
               class="shrink-0 rounded-full bg-[var(--c-surface-sunken)] px-1.5 py-0.5 text-2xs text-[var(--c-text-muted)]"
-              title="Built in. Cannot be deleted or renamed; its permissions can still be changed."
+              :title="t('screens.roles.builtInCannotBeDeletedOrRenamed')"
             >
-              built-in
+              {{ t('screens.roles.builtIn') }}
             </span>
           </div>
 
-          <code class="mt-0.5 text-2xs text-[var(--c-text-muted)]">
+          <code dir="ltr" class="mt-0.5 text-2xs text-[var(--c-text-muted)]">
             {{ role.code }}
           </code>
 
           <p class="mt-2 flex-1 text-xs text-[var(--c-text-secondary)]">
-            {{ role.description || 'No description.' }}
+            {{ role.description || t('screens.roles.noDescription') }}
           </p>
 
           <dl class="tabular mt-3 flex gap-5 border-t pt-2.5 text-xs">
             <div>
-              <dt class="text-2xs text-[var(--c-text-muted)]">Permissions</dt>
+              <dt class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.roles.permissions') }}</dt>
               <dd class="font-semibold">
-                {{ role.permissionCodes.length }}
+                {{ formatFull(role.permissionCodes.length) }}
                 <span class="font-normal text-[var(--c-text-muted)]">
-                  / {{ catalogue.data.value?.length ?? '—' }}
+                  / {{ catalogue.data.value ? formatFull(catalogue.data.value.length) : '—' }}
                 </span>
               </dd>
             </div>
             <div>
-              <dt class="text-2xs text-[var(--c-text-muted)]">Members</dt>
+              <dt class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.roles.members2') }}</dt>
               <dd
                 class="font-semibold"
                 :style="role.memberCount === 0 ? { color: 'var(--c-text-muted)' } : undefined"
               >
-                {{ role.memberCount }}
+                {{ formatFull(role.memberCount) }}
               </dd>
             </div>
           </dl>
@@ -177,8 +182,8 @@ async function submit() {
 
     <Modal
       :open="creating"
-      title="New role"
-      description="Create one when several people need the same set. For a single exception, use a direct permission on that user instead."
+      :title="t('screens.roles.newRole')"
+      :description="t('screens.roles.createOneWhenSeveralPeopleNeedThe')"
       size="lg"
       :busy="create.isPending.value"
       @close="creating = false"
@@ -188,31 +193,31 @@ async function submit() {
         <div class="grid gap-3.5 sm:grid-cols-2">
           <TextField
             v-model="displayName"
-            label="Name"
+            :label="t('dashboard.naming.name')"
             required
             autofocus
             :error="fieldErrors['displayName'] ?? null"
           />
           <TextField
             v-model="code"
-            label="Code"
+            :label="t('auth.recover.code')"
             required
             :error="fieldErrors['code'] ?? null"
-            hint="Permanent. Used in the audit log and in configuration."
+            :hint="t('screens.roles.permanentUsedInTheAuditLogAnd')"
             @update:model-value="codeTouched = true"
           />
         </div>
 
         <TextField
           v-model="description"
-          label="Description"
-          optional-note="shown wherever the role is offered"
-          placeholder="What this role is for"
+          :label="t('dashboard.naming.description')"
+          :optional-note="t('phrases.roleNote')"
+          :placeholder="t('screens.roles.whatThisRoleIsFor')"
         />
 
         <fieldset>
           <legend class="text-xs font-medium text-[var(--c-text-secondary)]">
-            Permissions ({{ selected.length }} selected)
+            {{ t('screens.roles.permissions2') }}{{ formatFull(selected.length) }} {{ t('screens.roles.selected') }}
           </legend>
 
           <div class="mt-2 flex flex-col gap-3">
@@ -220,7 +225,7 @@ async function submit() {
               <h4
                 class="mb-1 text-2xs font-medium tracking-wide text-[var(--c-text-muted)] uppercase"
               >
-                {{ category }}
+                {{ serviceText(category) }}
               </h4>
               <div class="flex flex-col gap-1">
                 <label
@@ -241,7 +246,7 @@ async function submit() {
                   />
                   <span class="min-w-0">
                     <span class="flex items-center gap-1.5 text-sm">
-                      {{ permission.displayName }}
+                      {{ serviceText(permission.displayName) }}
                       <span
                         v-if="permission.isDangerous"
                         class="rounded-full px-1.5 text-2xs font-medium"
@@ -250,11 +255,11 @@ async function submit() {
                           color: 'var(--c-warning-text)',
                         }"
                       >
-                        sensitive
+                        {{ t('screens.roles.sensitive2') }}
                       </span>
                     </span>
                     <span class="block text-2xs text-[var(--c-text-muted)]">
-                      {{ permission.description }}
+                      {{ serviceText(permission.description) }}
                     </span>
                   </span>
                 </label>
@@ -265,14 +270,14 @@ async function submit() {
       </div>
 
       <template #actions>
-        <Button :disabled="create.isPending.value" @click="creating = false">Cancel</Button>
+        <Button :disabled="create.isPending.value" @click="creating = false">{{ t('actions.cancel') }}</Button>
         <Button
           type="submit"
           variant="primary"
           :pending="create.isPending.value"
           :disabled="!code || !displayName.trim()"
         >
-          Create role
+          {{ t('screens.roles.createRole') }}
         </Button>
       </template>
     </Modal>

@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import SegmentedControl, { tabId, type SegmentOption } from '@/design-system/SegmentedControl.vue'
-import { ICCID_NOTE } from '@/api/iccid'
+import { iccidNote } from '@/api/iccid'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import ImsiSearchPanel from '@/features/lookup/ImsiSearchPanel.vue'
 import RelationshipGraph from '@/features/lookup/RelationshipGraph.vue'
@@ -14,6 +15,8 @@ import TimelineView from '@/features/timeline/TimelineView.vue'
 import { takePrefill } from '@/lib/prefill'
 import EntityPanel from './EntityPanel.vue'
 import { KIND_NAME, KIND_PERMISSION, readIdentifier, type KindChoice, type Resolved } from './identifier'
+
+const { t } = useI18n()
 
 /**
  * The Explorer's Simple mode: one search box, and what is known about what it finds.
@@ -42,11 +45,11 @@ const permitted = (kind: Resolved['kind']) => can(KIND_PERMISSION[kind])
  * 2026-10-26, when the owner gave the operator's numbering).
  */
 const kinds = computed<SegmentOption<KindChoice>[]>(() => [
-  { value: 'auto', label: 'Auto', title: 'Tell the type from the length' },
-  ...(permitted('msisdn') ? [{ value: 'msisdn' as const, label: 'MSISDN', title: 'Subscriber number' }] : []),
-  ...(permitted('imsi') ? [{ value: 'imsi' as const, label: 'IMSI', title: 'SIM, complete or by prefix' }] : []),
-  ...(permitted('imsi') ? [{ value: 'iccid' as const, label: 'ICCID', title: ICCID_NOTE }] : []),
-  ...(permitted('imei') ? [{ value: 'imei' as const, label: 'IMEI', title: 'Handset' }] : []),
+  { value: 'auto', get label() { return t('screens.explorer.auto') }, get title() { return t('screens.explorer.tellTheTypeFromTheLength') } },
+  ...(permitted('msisdn') ? [{ value: 'msisdn' as const, get label() { return t('screens.explorer.msisdn') }, get title() { return t('dashboard.cards.quickLookup.msisdn.label') } }] : []),
+  ...(permitted('imsi') ? [{ value: 'imsi' as const, get label() { return t('screens.devices.imsi') }, get title() { return t('screens.explorer.simCompleteOrByPrefix') } }] : []),
+  ...(permitted('imsi') ? [{ value: 'iccid' as const, get label() { return t('screens.explorer.iccid') }, get title() { return iccidNote() } }] : []),
+  ...(permitted('imei') ? [{ value: 'imei' as const, get label() { return t('dashboard.cards.risk.list.kind.imei') }, get title() { return t('screens.explorer.handset') } }] : []),
 ])
 
 /** The type named in the address - from an old /lookup link, or this page's own last choice. */
@@ -78,7 +81,7 @@ const problem = computed<string | null>(() => {
   if (!r.ok) return r.problem
   return permitted(r.resolved.kind)
     ? null
-    : `Looking up a ${KIND_NAME[r.resolved.kind]} needs the ${KIND_PERMISSION[r.resolved.kind]} permission.`
+    : t('screens.explorer.lookingUpANeedsThePermission', { v0: KIND_NAME[r.resolved.kind], v1: KIND_PERMISSION[r.resolved.kind] })
 })
 
 const tac = computed(() => {
@@ -141,7 +144,7 @@ function label(resolved: Resolved): string {
   return resolved.prefix ? `${resolved.value}…` : resolved.value
 }
 
-const TITLE: Record<Resolved['kind'], string> = { msisdn: 'Subscriber number', imsi: 'SIM (IMSI)', imei: 'Handset (IMEI)' }
+const TITLE: Record<Resolved['kind'], string> = { get msisdn() { return t('dashboard.cards.quickLookup.msisdn.label') }, get imsi() { return t('dashboard.cards.risk.list.kind.imsi') }, get imei() { return t('screens.explorer.handsetIMEI') } }
 
 /** A 16- or 17-digit IMSI is shown for review, and is not an identifier the other views accept. */
 const complete = computed(() => {
@@ -150,11 +153,11 @@ const complete = computed(() => {
 })
 
 const views = computed<SegmentOption<View>[]>(() => {
-  const unavailable = complete.value ? null : 'Only for a complete, 15-digit IMSI.'
+  const unavailable = complete.value ? null : t('screens.explorer.onlyForAComplete15DigitIMSI')
   return [
-    { value: 'details', label: 'Details' },
-    { value: 'relationships', label: 'Relationships', disabled: unavailable },
-    { value: 'history', label: 'History', disabled: unavailable },
+    { value: 'details', get label() { return t('screens.explorer.details') } },
+    { value: 'relationships', get label() { return t('screens.explorer.relationships') }, disabled: unavailable },
+    { value: 'history', get label() { return t('screens.roles.history') }, disabled: unavailable },
   ]
 })
 
@@ -174,12 +177,12 @@ onMounted(() => {
   <div class="flex flex-col gap-5">
     <Card>
       <form class="flex flex-col gap-3" @submit.prevent="search">
-        <SegmentedControl v-model="choice" class="w-fit max-w-full" :options="kinds" label="Identifier type" />
+        <SegmentedControl v-model="choice" class="w-fit max-w-full" :options="kinds" :label="t('screens.explorer.identifierType')" />
 
         <div class="flex flex-wrap items-end gap-3">
           <div class="min-w-[min(18rem,100%)] flex-1">
             <label for="simple-identifier" class="block text-xs font-medium text-[var(--c-text-secondary)]">
-              Subscriber number, IMSI, ICCID or IMEI
+              {{ t('screens.explorer.subscriberNumberIMSIICCIDOrIMEI') }}
             </label>
             <input
               id="simple-identifier"
@@ -194,22 +197,19 @@ onMounted(() => {
               class="tabular mt-1.5 w-full rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-3 py-2 font-mono text-sm placeholder:font-sans placeholder:text-[var(--c-text-muted)]"
             />
           </div>
-          <Button type="submit" variant="primary" size="lg" :disabled="!reading.ok || !!problem">Search</Button>
+          <Button type="submit" variant="primary" size="lg" :disabled="!reading.ok || !!problem">{{ t('screens.audit.search') }}</Button>
         </div>
 
         <p id="simple-identifier-help" class="text-2xs" role="status">
           <span v-if="problem" class="text-[var(--c-danger-text)]">
             {{ problem }}
             <RouterLink v-if="tac" :to="`/devices/${tac}`" class="text-[var(--c-accent)] hover:underline">
-              Open the model
+              {{ t('screens.explorer.openTheModel') }}
             </RouterLink>
           </span>
           <span v-else-if="reading.ok" class="text-[var(--c-text-secondary)]">{{ reading.note }}</span>
           <span v-else class="text-[var(--c-text-muted)]">
-            Auto reads the type from the length: 10 digits is a number (also written 0…, +98… or 0098…), 14 a
-            handset, 15 a SIM, 19 beginning 8998 a SIM's ICCID - derived from the IMSI, and searched as it. To search
-            SIMs by the start of their IMSI, choose IMSI. Lookups are audited, and the value is sent in the request
-            body, never in the URL.
+            {{ t('screens.explorer.autoReadsTheTypeFromTheLength') }}
           </span>
         </p>
       </form>
@@ -219,14 +219,14 @@ onMounted(() => {
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div class="min-w-0">
           <p class="text-xs text-[var(--c-text-muted)]">
-            {{ current.prefix ? 'SIMs whose IMSI begins' : TITLE[current.kind] }}
+            {{ current.prefix ? t('screens.explorer.simsWhoseIMSIBegins') : TITLE[current.kind] }}
           </p>
           <p class="tabular mt-0.5 font-mono text-lg font-semibold break-all">
             <IdentifierText :value="label(current)" :kind="current.kind" />
           </p>
         </div>
         <Button v-if="previous" size="sm" variant="ghost" @click="back">
-          <span>← Back to <IdentifierText :value="label(previous)" :kind="previous.kind" /></span>
+          <span>{{ t('screens.explorer.backTo') }} <IdentifierText :value="label(previous)" :kind="previous.kind" /></span>
         </Button>
       </div>
 
@@ -240,7 +240,7 @@ onMounted(() => {
           tabs
           panel-id="simple-explorer-panel"
           :options="views"
-          label="Show"
+          :label="t('dashboard.catalogue.show')"
         />
 
         <div
