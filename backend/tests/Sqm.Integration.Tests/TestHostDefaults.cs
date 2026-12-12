@@ -41,5 +41,9 @@ public sealed class TestHostDefaults
         // Nor the security notices: they would raise notices from the development database's state
         // every minute, from every host. Their tests run a round when they mean to.
         Environment.SetEnvironmentVariable("Security__Notices__Enabled", "false");
+
+        // Nor monitoring's recorder: it would keep every request and fault of the run, from every host,
+        // in the development database's own history, where nothing is ever deleted.
+        Environment.SetEnvironmentVariable("Monitoring__RecordingEnabled", "false");
     }
 }
