@@ -2,60 +2,76 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Card from '@/design-system/Card.vue'
+import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
-import SegmentedControl from '@/design-system/SegmentedControl.vue'
-import { formatBytes, formatFull, formatPercent } from '@/lib/format'
-import { percent, stats, type Sample } from './monitor'
+import { formatBytes, formatDecimal, formatDuration, formatFull, formatPercent } from '@/lib/format'
+import { recent, useArchive, type MetricResult } from './archive'
+import RefreshControls from './RefreshControls.vue'
+import PeriodPicker from './PeriodPicker.vue'
+import RecordingState from './RecordingState.vue'
+import LogDownload from './LogDownload.vue'
 import TrendChart from './TrendChart.vue'
-import SnapshotPanel from './SnapshotPanel.vue'
 
 const { t } = useI18n()
-const windowMinutes = ref('15')
+const period = ref(recent(60))
+const interval = ref('15')
 const metric = ref('cpu')
-const ranges = computed(() => ['5','15','30','60'].map(value => ({
-  value, label: t('analysis.minutes', { n: formatFull(Number(value)) }),
-})))
-const metrics = computed(() => ['cpu','ram','working','managed','threads'].map(value => ({
-  value, label: t(`monitor.${value}`),
-})))
-const ratio = computed(() => ['cpu','ram'].includes(metric.value))
-const format = (n: number) => ratio.value ? formatPercent(n) : metric.value === 'threads' ? formatFull(Math.round(n)) : formatBytes(n)
-function series(history: Sample[], at: string) {
-  const cutoff = Date.parse(at) - Number(windowMinutes.value) * 60000
-  const points = history.filter(p => Date.parse(p.at) >= cutoff).map(p => ({
-    at: p.at,
-    value: metric.value === 'cpu' ? p.cpuPercent : metric.value === 'ram' ? p.memory && percent(p.memory)
-      : metric.value === 'working' ? p.workingSet : metric.value === 'managed' ? p.managedBytes : p.threads,
-  }))
-  return { points, summary: stats(points.map(p => p.value)) }
-}
+const fields = computed(() => ({ metric: metric.value }))
+const { data, isFetching, isPending, isError, error, refetch, dataUpdatedAt } =
+  useArchive<MetricResult>('history', period, fields, interval)
+const result = computed(() => data.value?.result)
+const summary = computed(() => result.value?.summary)
+const metrics = ['cpu', 'ram', 'working', 'managed', 'threads', 'disk', 'apiFree', 'originalsFree']
+const ratio = computed(() => ['cpu', 'ram', 'disk'].includes(metric.value))
+const label = (key: string) => metrics.indexOf(key) < 5 ? t(`monitor.${key}`) : t(`archive.${key}`)
+const hint = computed(() => metrics.indexOf(metric.value) < 5
+  ? t(`analysis.${metric.value}`) : t(metric.value === 'disk' ? 'archive.diskHint' : 'archive.spaceHint'))
+const format = (n: number | null) => n == null ? '—' : ratio.value ? formatPercent(n)
+  : metric.value === 'threads' ? formatDecimal(n, Number.isInteger(n) ? 0 : 1) : formatBytes(n)
 </script>
 
 <template>
-  <SnapshotPanel v-slot="{ snapshot }" :title="t('monitor.analysis')">
-    <Card v-for="{ points, summary } in [series(snapshot.history, snapshot.at)]" :key="snapshot.runtime.startedAt"
-      :title="t('analysis.trend')" :subtitle="t('analysis.period')">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-lg font-semibold">{{ t('monitor.analysis') }}</h2>
+    <RefreshControls v-model="interval" :busy="isFetching" :manual-only="!period.minutes"
+      :at="dataUpdatedAt ? new Date(dataUpdatedAt).toISOString() : undefined" @refresh="refetch()" />
+  </div>
+  <Card>
+    <PeriodPicker v-model="period" />
+    <div class="mt-3 flex flex-wrap items-center gap-3 border-t pt-3">
+      <label class="flex items-center gap-2 text-sm font-medium">
+        {{ t('analysis.metric') }}
+        <select v-model="metric" class="rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-3 py-2">
+          <option v-for="key in metrics" :key="key" :value="key">{{ label(key) }}</option>
+        </select>
+      </label>
+      <RecordingState v-if="data" :recording="data.recording" :range="data.request.range" />
+      <LogDownload history class="ms-auto" :count="result?.points.length ?? 0" :query="data?.request" :disabled="isFetching || isError" />
+    </div>
+  </Card>
+  <p v-if="data && isError" role="alert" class="text-sm text-[var(--c-danger-text)]">{{ t('monitor.stale') }}</p>
+  <AsyncBoundary :is-loading="isPending" :is-error="isError && !data" :error="error"
+    :is-empty="!summary?.count" :empty-message="t('archive.noData')" @retry="refetch()">
+    <Card v-if="data && result && summary" :title="label(metric)" :subtitle="hint">
       <template #actions>
-        <SegmentedControl v-model="windowMinutes" :options="ranges" :label="t('analysis.window')" />
-      </template>
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <SegmentedControl v-model="metric" :options="metrics" :label="t('analysis.metric')" />
-        <span v-if="points.length" class="text-xs text-[var(--c-text-secondary)]">
-          <DateText :value="points[0]?.at" as="time" /> – <DateText :value="points.at(-1)?.at" as="time" />
-          · {{ t('analysis.samples', { n: formatFull(points.length) }) }}
+        <span class="text-xs text-[var(--c-text-secondary)]">
+          {{ t('analysis.samples', { n: formatFull(summary.count) }) }} · {{ t('archive.runs', { n: formatFull(summary.instances) }) }}
         </span>
-      </div>
-      <template v-if="summary">
-        <dl class="my-5 grid grid-cols-4 gap-3">
-          <div v-for="key in (['min','mean','p95','max'] as const)" :key="key">
-            <dt class="text-xs text-[var(--c-text-secondary)]">{{ t(`analysis.${key}`) }}</dt>
-            <dd class="tabular mt-1 text-lg font-semibold"><bdi>{{ format(summary[key]) }}</bdi></dd>
-          </div>
-        </dl>
-        <TrendChart :points="points" :label="t(`monitor.${metric}`)" :format="format" :percent="ratio" />
       </template>
-      <p v-else class="py-12 text-center text-sm">{{ t('analysis.waiting') }}</p>
-      <p class="mt-3 text-xs text-[var(--c-text-secondary)]">{{ t(`analysis.${metric}`) }}</p>
+      <dl class="mb-5 grid grid-cols-5 gap-3">
+        <div v-for="key in (['min','mean','p95','max','previousMean'] as const)" :key="key">
+          <dt class="text-xs text-[var(--c-text-secondary)]" :title="key === 'previousMean' ? t('archive.compare') : undefined">
+            {{ key === 'previousMean' ? t('archive.previous') : t(`analysis.${key}`) }}
+          </dt>
+          <dd class="tabular mt-1 text-lg font-semibold"><bdi>{{ format(summary[key]) }}</bdi></dd>
+        </div>
+      </dl>
+      <div class="flex flex-wrap items-center gap-4 text-xs text-[var(--c-text-secondary)]">
+        <span>{{ t('archive.observed') }} · <DateText :value="summary.firstAt" as="datetime" /> – <DateText :value="summary.lastAt" as="datetime" /></span>
+        <span class="ms-auto">{{ t('archive.bucket', { n: formatDuration(result.bucketSeconds * 1000) }) }}</span>
+      </div>
+      <TrendChart :result="result" :range="data.request.range" :label="label(metric)" :format="format" :percent="ratio" />
+      <p class="mt-3 text-xs text-[var(--c-text-secondary)]">{{ t('archive.details') }} {{ t('archive.gap') }}</p>
     </Card>
-  </SnapshotPanel>
+  </AsyncBoundary>
 </template>
