@@ -17,8 +17,13 @@ public sealed record RuntimeInfo(string Os, string OsArchitecture, string Archit
     string? Build, bool ServerGc, long GcBudget, DateTimeOffset StartedAt, bool WorkerInProcess);
 
 /// <summary>One hour per API instance. No disk writes, database polls or cluster privileges.</summary>
-public sealed class ResourceMonitor : BackgroundService
+public sealed partial class ResourceMonitor : BackgroundService
 {
+    [LoggerMessage(EventId = 4940, Level = LogLevel.Warning, Message = "API resource counters unavailable")]
+    private partial void LogCountersUnavailable(Exception exception);
+
+    private readonly ILogger<ResourceMonitor> _logger;
+    private volatile bool _unavailable;
     private readonly Queue<Sample> _history = new();
     private readonly Lock _gate = new();
     private readonly TimeProvider _clock;
@@ -28,9 +33,10 @@ public sealed class ResourceMonitor : BackgroundService
     private long? _stamp;
 
     public ResourceMonitor(TimeProvider clock, IOptions<ImportStorageOptions> storage, IConfiguration config,
-        IHostEnvironment environment)
+        IHostEnvironment environment, ILogger<ResourceMonitor> logger)
     {
         ArgumentNullException.ThrowIfNull(storage);
+        _logger = logger;
         _clock = clock;
         _originals = storage.Value.RootPath;
         using var process = Process.GetCurrentProcess();
@@ -53,7 +59,22 @@ public sealed class ResourceMonitor : BackgroundService
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15), _clock);
         do
         {
-            Capture();
+            try
+            {
+                Capture();
+                _unavailable = false;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // A restricted /proc or a transient OS failure must not stop the host.
+                // Report once per outage and resume with a fresh CPU interval.
+                _stamp = null;
+                if (!_unavailable)
+                {
+                    _unavailable = true;
+                    LogCountersUnavailable(ex);
+                }
+            }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false));
     }
@@ -82,7 +103,7 @@ public sealed class ResourceMonitor : BackgroundService
     {
         Sample[] history;
         lock (_gate)
-            history = [.. _history];
+            history = _unavailable ? [] : [.. _history];
         return (_runtime, history, SystemCapacity.Volumes(_originals));
     }
 }
