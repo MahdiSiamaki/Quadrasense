@@ -248,7 +248,7 @@ const categories: Record<string, string> = {
                       <Button v-if="entry.correlationId" size="sm" :disabled="dirty" @click="narrow({ correlationId: entry.correlationId })">
                         {{ t('logs.correlate') }}
                       </Button>
-                      <bdi dir="ltr">{{ entry.occurredAt }}</bdi>
+                      <DateText :value="entry.occurredAt" as="time" />
                     </div>
                     <dl class="mb-2 flex flex-wrap gap-x-6 gap-y-1 text-xs">
                       <div>
@@ -261,7 +261,7 @@ const categories: Record<string, string> = {
                       </div>
                       <div>
                         <dt class="inline text-[var(--c-text-muted)]">{{ t('screens.audit.entry2') }}</dt>
-                        <dd class="inline font-mono"> {{ entry.entryId }}</dd>
+                        <dd class="inline font-mono"> <bdi dir="ltr">{{ entry.entryId }}</bdi></dd>
                       </div>
                     </dl>
 

@@ -9,7 +9,7 @@ import { reportInitOptions, useReportMode } from '@/lib/report-mode'
 import { setThemedOption } from '@/lib/chart-theme'
 import { chartColor } from '@/lib/chart-colors'
 import { tooltipBounds } from '@/lib/chart-tooltip'
-import { formatTime } from '@/lib/format'
+import { timeTick } from '@/lib/format'
 
 echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer])
 const props = defineProps<{
@@ -29,6 +29,7 @@ function render() {
   const ink = chartColor('--c-text-secondary')
   const border = chartColor('--c-border')
   const color = chartColor('--viz-1')
+  const ticks = props.points.map(p => timeTick(p.at))
   setThemedOption(chart, {
     animation: false,
     grid: { top: 16, bottom: 30, left: 102, right: 40 },
@@ -38,8 +39,9 @@ function render() {
       valueFormatter: (v: unknown) => typeof v === 'number' ? props.format(v) : '—',
     },
     xAxis: {
-      type: 'category', boundaryGap: false, data: props.points.map(p => formatTime(p.at)),
-      axisLine: { lineStyle: { color: border } }, axisLabel: { color: ink, hideOverlap: true },
+      type: 'category', boundaryGap: false, data: ticks.map(t => t.title),
+      axisLine: { lineStyle: { color: border } },
+      axisLabel: { color: ink, hideOverlap: true, formatter: (_: string, i: number) => ticks[i]?.label ?? '' },
     },
     yAxis: {
       type: 'value', min: 0, max: props.percent ? 100 : undefined, splitNumber: 4,

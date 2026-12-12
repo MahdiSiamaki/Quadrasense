@@ -288,6 +288,12 @@ export function formatTime(iso: string): string {
   return (persian() ? persianTime : timeOnly).format(new Date(iso))
 }
 
+/** Intraday chart ticks keep seconds. Hover identifies the day across midnight in both calendars. */
+export function timeTick(iso: string) {
+  const label = formatTime(iso)
+  return { label, title: formatDateTimeBoth(iso) + ' · ' + label }
+}
+
 /** The day a business date names, as the instant its UTC day begins. */
 function dayOf(iso: string): Date {
   return new Date(`${iso.slice(0, 10)}T00:00:00Z`)
