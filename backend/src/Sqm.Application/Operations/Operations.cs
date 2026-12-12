@@ -62,7 +62,7 @@ public sealed record SecurityNotice(
     string? LastError);
 
 /// <summary>An administrator a notice can reach: only through a contact they proved.</summary>
-public sealed record NoticeRecipient(string Username, string? Email, string? Phone);
+public sealed record NoticeRecipient(string Username, string? Email, string? Phone, bool Persian = false);
 
 /// <summary>The security notices and the conditions that raise them (ADR-029).</summary>
 public interface ISecurityNoticeStore

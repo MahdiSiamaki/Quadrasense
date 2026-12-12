@@ -13,6 +13,29 @@ namespace Sqm.Integration.Tests;
 /// </summary>
 public sealed class AccountDeliveryTests
 {
+    [Fact]
+    public void Persian_messages_keep_the_code_first_and_fit_one_unicode_part()
+    {
+        var lifetime = TimeSpan.FromMinutes(10);
+        var reset = AccountMessages.ResetCode("012345", "example", lifetime, persian: true);
+        var verify = AccountMessages.VerifyCode("012345", lifetime, persian: true);
+        Assert.Contains("example", reset.Text, StringComparison.Ordinal);
+        Assert.Contains("۱۰ دقیقه", reset.Text, StringComparison.Ordinal);
+        Assert.StartsWith("012345", reset.Brief, StringComparison.Ordinal);
+        Assert.StartsWith("012345", verify.Text, StringComparison.Ordinal);
+        Assert.Equal(AccountMessages.VerifyCode("012345", lifetime).Text, verify.LatinBrief);
+        Assert.Equal(AccountMessages.ResetCode("012345", "example", lifetime).Brief, reset.LatinBrief);
+        var messages = Enum.GetValues<AccountNotice>()
+            .Select(kind => AccountMessages.Notice(kind, "example", persian: true))
+            .Append(reset).Append(verify);
+        foreach (var message in messages)
+        {
+            Assert.True(Encoding.BigEndianUnicode.GetByteCount(message.Brief ?? message.Text) <= 140);
+            Assert.NotNull(message.LatinBrief);
+            Assert.All(message.LatinBrief, c => Assert.True(char.IsAscii(c)));
+        }
+    }
+
     private static readonly string Key = Convert.ToBase64String(Enumerable.Repeat((byte)7, 32).ToArray());
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

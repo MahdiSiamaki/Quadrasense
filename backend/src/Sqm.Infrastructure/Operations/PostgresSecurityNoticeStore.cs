@@ -190,7 +190,9 @@ public sealed class PostgresSecurityNoticeStore : ISecurityNoticeStore
         var sql = $"""
             SELECT u.username AS Username,
                    CASE WHEN u.email_verified_at IS NOT NULL THEN u.email END AS Email,
-                   CASE WHEN u.phone_verified_at IS NOT NULL THEN u.phone END AS Phone
+                   CASE WHEN u.phone_verified_at IS NOT NULL THEN u.phone END AS Phone,
+                   EXISTS (SELECT 1 FROM auth.user_appearance a
+                           WHERE a.user_id = u.id AND a.settings ->> 'language' = 'fa') AS Persian
             FROM auth.user_account u
             WHERE u.is_active
               AND @permission = ANY(ARRAY({IdentitySql.GrantedPermissionCodes("u.id")}))

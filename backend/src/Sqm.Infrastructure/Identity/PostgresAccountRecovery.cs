@@ -107,7 +107,7 @@ public sealed partial class PostgresAccountRecovery : IAccountRecovery
         {
             await _delivery.SendAsync(
                 channel, destination,
-                AccountMessages.ResetCode(code, account.Username, _options.CodeLifetime),
+                AccountMessages.ResetCode(code, account.Username, _options.CodeLifetime, account.Persian),
                 ct).ConfigureAwait(false);
         }
         catch (ContactDeliveryException ex)
@@ -139,7 +139,7 @@ public sealed partial class PostgresAccountRecovery : IAccountRecovery
             return;
         }
 
-        var message = AccountMessages.Notice(notice, account.Username);
+        var message = AccountMessages.Notice(notice, account.Username, account.Persian);
 
         foreach (var (channel, destination) in new[]
         {
@@ -285,7 +285,9 @@ public sealed partial class PostgresAccountRecovery : IAccountRecovery
     private const string AccountColumns = """
         id AS Id, username AS Username, display_name AS DisplayName,
         CASE WHEN email_verified_at IS NOT NULL THEN email END AS VerifiedEmail,
-        CASE WHEN phone_verified_at IS NOT NULL THEN phone END AS VerifiedPhone
+        CASE WHEN phone_verified_at IS NOT NULL THEN phone END AS VerifiedPhone,
+        EXISTS (SELECT 1 FROM auth.user_appearance a
+                WHERE a.user_id = user_account.id AND a.settings ->> 'language' = 'fa') AS Persian
         """;
 
     /// <summary>The active local account this identifier names, if any.</summary>
@@ -355,5 +357,5 @@ public sealed partial class PostgresAccountRecovery : IAccountRecovery
     }
 
     private sealed record AccountRow(
-        long Id, string Username, string DisplayName, string? VerifiedEmail, string? VerifiedPhone);
+        long Id, string Username, string DisplayName, string? VerifiedEmail, string? VerifiedPhone, bool Persian);
 }
