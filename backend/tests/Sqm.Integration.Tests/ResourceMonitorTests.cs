@@ -25,7 +25,7 @@ public sealed class ResourceMonitorTests
         var host = Host.CreateApplicationBuilder();
         var clock = new BrokenCounter();
         using var monitor = new ResourceMonitor(clock, Options.Create(new ImportStorageOptions()),
-            host.Configuration, host.Environment, NullLogger<ResourceMonitor>.Instance);
+            host.Configuration, host.Environment, NullLogger<ResourceMonitor>.Instance, new MonitoringBuffer());
         var ct = TestContext.Current.CancellationToken;
         await monitor.StartAsync(ct);
         await clock.Attempted.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
