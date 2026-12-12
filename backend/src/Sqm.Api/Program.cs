@@ -184,6 +184,8 @@ builder.Services.AddSingleton<IImportFileStore, DirectoryImportFileStore>();
 builder.Services.AddSingleton<ImportArrivals>();
 builder.Services.AddSingleton<ITacVersionStore, ClickHouseTacVersionStore>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<Sqm.Api.Operations.ResourceMonitor>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<Sqm.Api.Operations.ResourceMonitor>());
 
 // ------------------------------------------------------- the worker, optionally
 //

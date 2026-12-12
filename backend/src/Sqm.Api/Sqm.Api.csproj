@@ -1,5 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <!-- The runtime image has no compiler. Preserve the build settings for the system inventory. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="Sdk" Value="$(NETCoreSdkVersion)" />
+    <AssemblyMetadata Include="CSharp" Value="$(LangVersion)" />
+    <AssemblyMetadata Include="Target" Value="$(TargetFramework)" />
+    <AssemblyMetadata Include="TargetCSharp" Value="$(MaxSupportedLangVersion)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Sqm.Infrastructure\Sqm.Infrastructure.csproj" />
     <!-- So the API can host the import worker in development. See Import:RunWorkerInProcess. -->

@@ -1,0 +1,169 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Reflection;
+using System.Runtime;
+using System.Runtime.InteropServices;
+using Microsoft.Extensions.Options;
+using Sqm.Infrastructure.DataImport;
+
+namespace Sqm.Api.Operations;
+
+public sealed record Capacity(long TotalBytes, long AvailableBytes);
+public sealed record Volume(string Role, string? Drive, string? Format, Capacity? Space);
+public sealed record Sample(DateTimeOffset At, double? CpuPercent, long WorkingSet, long ManagedBytes,
+    int Threads, string MemoryScope, Capacity? Memory);
+public sealed record RuntimeInfo(string Os, string OsArchitecture, string Architecture, int Processors,
+    string Runtime, string? AspNet, string? Sdk, string? Target, string? CSharp, string? TargetCSharp,
+    string? Build, bool ServerGc, long GcBudget, DateTimeOffset StartedAt, bool WorkerInProcess);
+
+/// <summary>One hour per API instance. No disk writes, database polls or cluster privileges.</summary>
+public sealed class ResourceMonitor : BackgroundService
+{
+    private readonly Queue<Sample> _history = new();
+    private readonly Lock _gate = new();
+    private readonly TimeProvider _clock;
+    private readonly RuntimeInfo _runtime;
+    private readonly string _originals;
+    private TimeSpan _cpu;
+    private long? _stamp;
+
+    public ResourceMonitor(TimeProvider clock, IOptions<ImportStorageOptions> storage, IConfiguration config,
+        IHostEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(storage);
+        _clock = clock;
+        _originals = storage.Value.RootPath;
+        using var process = Process.GetCurrentProcess();
+        var assembly = typeof(ResourceMonitor).Assembly;
+        var build = assembly.GetCustomAttributes<AssemblyMetadataAttribute>().ToDictionary(a => a.Key, a => a.Value);
+        _runtime = new(RuntimeInformation.OSDescription, RuntimeInformation.OSArchitecture.ToString(),
+            RuntimeInformation.ProcessArchitecture.ToString(), Environment.ProcessorCount,
+            RuntimeInformation.FrameworkDescription, VersionOf(typeof(WebApplication).Assembly)?.Split('+')[0],
+            build.GetValueOrDefault("Sdk"), build.GetValueOrDefault("Target"), build.GetValueOrDefault("CSharp"),
+            build.GetValueOrDefault("TargetCSharp"), VersionOf(assembly), GCSettings.IsServerGC,
+            GC.GetGCMemoryInfo().TotalAvailableMemoryBytes, process.StartTime.ToUniversalTime(),
+            config.GetValue("Import:RunWorkerInProcess", environment.IsDevelopment()));
+    }
+
+    private static string? VersionOf(Assembly assembly) =>
+        assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15), _clock);
+        do
+        {
+            Capture();
+        }
+        while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false));
+    }
+
+    private void Capture()
+    {
+        using var process = Process.GetCurrentProcess();
+        var stamp = _clock.GetTimestamp();
+        var cpu = process.TotalProcessorTime;
+        var elapsed = _stamp is long previous ? _clock.GetElapsedTime(previous, stamp).TotalSeconds : 0;
+        double? percent = elapsed <= 0 ? null
+            : Math.Clamp(100 * (cpu - _cpu).TotalSeconds / elapsed / _runtime.Processors, 0, 100);
+        (_stamp, _cpu) = (stamp, cpu);
+        var (scope, memory) = SystemCapacity.Memory();
+        var point = new Sample(_clock.GetUtcNow(), percent, process.WorkingSet64, GC.GetTotalMemory(false),
+            process.Threads.Count, scope, memory);
+        lock (_gate)
+        {
+            _history.Enqueue(point);
+            while (_history.Count > 240 || point.At - _history.Peek().At > TimeSpan.FromHours(1))
+                _history.Dequeue();
+        }
+    }
+
+    public (RuntimeInfo Runtime, Sample[] History, Volume[] Volumes) Read()
+    {
+        Sample[] history;
+        lock (_gate)
+            history = [.. _history];
+        return (_runtime, history, SystemCapacity.Volumes(_originals));
+    }
+}
+
+public static class SystemCapacity
+{
+    // A GC budget is neither installed RAM nor free RAM. Prefer the process's Linux
+    // memory controller when constrained, otherwise show what the OS reports.
+    public static (string Scope, Capacity? Memory) Memory()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            var status = new MemoryStatus { Length = (uint)Marshal.SizeOf<MemoryStatus>() };
+            return ("os", GlobalMemoryStatusEx(ref status) ? new(status.Total, status.Available) : null);
+        }
+        if (!OperatingSystem.IsLinux()) return ("os", null);
+        var limit = ReadNumber("/sys/fs/cgroup/memory.max") ?? ReadNumber("/sys/fs/cgroup/memory/memory.limit_in_bytes");
+        var used = ReadNumber("/sys/fs/cgroup/memory.current") ?? ReadNumber("/sys/fs/cgroup/memory/memory.usage_in_bytes");
+        var info = TryRead(() => File.ReadAllLines("/proc/meminfo")) ?? [];
+        return LinuxMemory(info, limit, used);
+    }
+
+    public static (string Scope, Capacity? Memory) LinuxMemory(string[] info, long? limit, long? used)
+    {
+        long? Bytes(string field)
+        {
+            var value = info.FirstOrDefault(line => line.StartsWith(field, StringComparison.Ordinal))?
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1);
+            return long.TryParse(value, CultureInfo.InvariantCulture, out var kb) ? kb * 1024 : null;
+        }
+        var total = Bytes("MemTotal:");
+        if (limit is > 0 and < (1L << 60) && (total is null || limit <= total))
+            return ("cgroup", used is >= 0 ? new(limit.Value, Math.Max(0, limit.Value - used.Value)) : null);
+        var free = Bytes("MemAvailable:");
+        return ("os", total is > 0 && free is >= 0 && free <= total ? new(total.Value, free.Value) : null);
+    }
+
+    private static long? ReadNumber(string path) =>
+        long.TryParse(TryRead(() => File.ReadAllText(path)), CultureInfo.InvariantCulture, out var n) ? n : null;
+
+    private static T? TryRead<T>(Func<T> read) where T : class
+    {
+        try { return read(); }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
+    }
+
+    public static Volume[] Volumes(string originals)
+    {
+        var drives = TryRead(DriveInfo.GetDrives) ?? [];
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        // A Linux mount may sit below another one. Match directory boundaries, longest first.
+        DriveInfo? Find(string path) => drives.Where(d => path.StartsWith(d.Name, comparison) &&
+            (Path.EndsInDirectorySeparator(d.Name) || path.Length == d.Name.Length ||
+             path[d.Name.Length] == Path.DirectorySeparatorChar)).MaxBy(d => d.Name.Length);
+        var api = Find(AppContext.BaseDirectory);
+        var files = Directory.Exists(originals) ? Find(Path.GetFullPath(originals)) : null;
+        var volumes = new List<Volume>();
+        foreach (var drive in drives)
+        {
+            if (drive != api && drive != files && !(OperatingSystem.IsWindows() && drive.DriveType == DriveType.Fixed))
+                continue;
+            var role = drive == api ? drive == files ? "shared" : "api" : drive == files ? "originals" : "disk";
+            var letter = OperatingSystem.IsWindows() ? drive.Name[..2] : null;
+            var space = TryRead(() => new Capacity(drive.TotalSize, drive.AvailableFreeSpace));
+            volumes.Add(new(role, letter, TryRead(() => drive.DriveFormat), space?.TotalBytes > 0 ? space : null));
+        }
+        if (api is null) volumes.Add(new("api", null, null, null));
+        if (files is null && !string.IsNullOrWhiteSpace(originals)) volumes.Add(new("originals", null, null, null));
+        return [.. volumes];
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MemoryStatus
+    {
+        public uint Length, Load;
+        public long Total, Available, Page, AvailablePage, Virtual, AvailableVirtual, Extended;
+    }
+
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
+}
