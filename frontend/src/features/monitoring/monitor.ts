@@ -2,6 +2,7 @@ import type { Ref } from 'vue'
 import { computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/api/client'
+import type { Recording } from './archive'
 
 export interface Capacity { totalBytes: number; availableBytes: number }
 export interface Volume { role: string; drive: string | null; format: string | null; space: Capacity | null }
@@ -15,6 +16,7 @@ export interface Sample {
   memory: Capacity | null
 }
 export interface Snapshot {
+  recording?: Recording
   at: string
   runtime: {
     os: string; osArchitecture: string; architecture: string; processors: number; runtime: string

@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import Card from '@/design-system/Card.vue'
 import { formatBytes, formatDuration, formatFull, formatPercent } from '@/lib/format'
 import CapacityRow from './CapacityRow.vue'
+import RecordingState from './RecordingState.vue'
 import SnapshotPanel from './SnapshotPanel.vue'
 import { health } from './monitor'
 
@@ -33,6 +34,7 @@ const { t } = useI18n()
         </div>
       </dl>
     </Card>
+    <RecordingState v-if="s.recording" :recording="s.recording" />
     <div class="grid grid-cols-[1.25fr_1fr] items-start gap-4">
       <Card :title="t('monitor.capacity')" :subtitle="t('monitor.thresholds')">
         <div class="-my-3 divide-y">
