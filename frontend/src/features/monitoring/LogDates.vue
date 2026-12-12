@@ -8,8 +8,10 @@ const start = defineModel<string>('start', { required: true })
 const end = defineModel<string>('end', { required: true })
 const { t } = useI18n()
 function recent(days: number) {
-  end.value = today()
-  start.value = addDays(end.value, 1 - days)
+  // The parent propagates a controlled model on its next render.
+  const day = today()
+  end.value = day
+  start.value = addDays(day, 1 - days)
 }
 </script>
 

@@ -21,7 +21,7 @@ const props = withDefaults(
     percent: number | null
     label?: string
     detail?: string
-    tone?: 'accent' | 'success' | 'warning'
+    tone?: 'accent' | 'success' | 'warning' | 'danger'
   }>(),
   { tone: 'accent' },
 )
@@ -36,6 +36,7 @@ const colour = computed(
       accent: 'var(--c-accent)',
       success: 'var(--c-success)',
       warning: 'var(--c-warning)',
+      danger: 'var(--c-danger)',
     })[props.tone],
 )
 </script>

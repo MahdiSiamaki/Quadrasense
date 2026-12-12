@@ -57,8 +57,9 @@ export function health(snapshot: Snapshot) {
   const last = snapshot.history.at(-1)
   const capacities = [last?.memory, ...snapshot.volumes.map(v => v.space)]
   const levels = capacities.map(c => severity(c ? percent(c) : null))
-  if (snapshot.databases.some(db => !db.info) || levels.includes('unknown')) return 'partial'
-  return levels.includes('critical') ? 'critical' : levels.includes('warning') ? 'warning' : 'normal'
+  if (levels.includes('critical')) return 'critical'
+  if (levels.includes('warning')) return 'warning'
+  return snapshot.databases.some(db => !db.info) || levels.includes('unknown') ? 'partial' : 'normal'
 }
 
 export function stats(values: (number | null)[]) {

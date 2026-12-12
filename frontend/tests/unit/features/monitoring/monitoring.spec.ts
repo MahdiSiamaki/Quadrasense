@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import LogDates from '@/features/monitoring/LogDates.vue'
+import { addDays, today } from '@/lib/jalali'
 import { CURRENT_USER_KEY, type CurrentUser } from '@/api/auth'
 import { queryClient } from '@/lib/queryClient'
 import { router } from '@/router'
 import { groupsFor } from '@/features/shell/navigation'
 import { sectionsFor } from '@/features/settings/sections'
 import { dayRange } from '@/features/monitoring/logFilters'
-import { percent, severity, stats } from '@/features/monitoring/monitor'
+import { health, percent, severity, stats, type Snapshot } from '@/features/monitoring/monitor'
 
 afterEach(() => {
   queryClient.clear()
@@ -43,6 +46,17 @@ describe('monitoring navigation', () => {
 })
 
 describe('interpretation of readings and log dates', () => {
+  it('sets both ends of a quick range before the parent sends either prop back', async () => {
+    const dates = mount(LogDates, { props: { start: '', end: '', 'onUpdate:end': vi.fn(), 'onUpdate:start': vi.fn() } })
+    await dates.findAll('button')[1]!.trigger('click')
+    expect(dates.emitted('update:end')?.[0]).toEqual([today()])
+    expect(dates.emitted('update:start')?.[0]).toEqual([addDays(today(), -6)])
+    dates.unmount()
+  })
+  it('shows critical pressure even when a different drive is missing', () => {
+    const snapshot = { history: [], volumes: [{ space: null }, { space: { totalBytes: 100, availableBytes: 1 } }], databases: [] }
+    expect(health(snapshot as unknown as Snapshot)).toBe('critical')
+  })
   it('uses the following local midnight even across a year boundary', () => {
     expect(dayRange('2026-12-30', '2026-12-31')).toEqual({
       from: new Date(2026, 11, 30).toISOString(), to: new Date(2027, 0, 1).toISOString(),

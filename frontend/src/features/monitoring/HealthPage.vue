@@ -16,6 +16,8 @@ const { t } = useI18n()
         <div class="flex items-center gap-2">
           <span class="size-2.5 rounded-full" :class="health(s) === 'normal' ? 'bg-[var(--c-success)]' : health(s) === 'critical' ? 'bg-[var(--c-danger)]' : 'bg-[var(--c-warning)]'" />
           <h3 class="font-semibold">{{ t('monitor.' + health(s)) }}</h3>
+          <span v-if="health(s) !== 'partial' && (!last?.memory || s.volumes.some(v => !v.space) || s.databases.some(db => !db.info))"
+            class="text-xs text-[var(--c-text-secondary)]">{{ t('monitor.partial') }}</span>
         </div>
         <span class="text-xs text-[var(--c-text-secondary)]">{{ t('monitor.scope') }}</span>
       </div>
