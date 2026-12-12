@@ -172,6 +172,22 @@ running server generates - so it is the API as it runs - beside guides to import
 <tr>
 <td colspan="2" valign="top">
 
+#### Monitoring
+
+Health, performance, logs and versions in one section, in both languages. Memory, disks and both databases against
+their warning levels; the API's own processor and memory use over the last hour; its recent requests and faults, kept without a
+request value, a message or a stack trace; and the audit trail, filtered by person, day, address or request and
+exported as CSV or JSON, the export itself recorded. A system inventory gives every version in service - runtime,
+databases, libraries - as a file for the system's own documentation. Memory is read as `docker stats` reads it: after a
+900 MB upload into a 512 MB container the raw counter said 100%, where 4% was in use.
+
+[Monitoring](docs/operations/monitoring.md)
+
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
 #### Held to MCI's security red lines
 
 The administrators are told by e-mail or SMS when something needs them - the audit chain broken, the SIEM
@@ -312,8 +328,8 @@ Before the first sign-in come the grants, the seed and the first administrator.
 how the tests behave.
 
 ```bash
-dotnet test backend/Sqm.slnx    # 1,650 tests (259 Domain, 208 Ingestion, 316 Application, 867 Integration)
-cd frontend && npm test         # 1,230 tests in 91 files, including one intentional skip
+dotnet test backend/Sqm.slnx    # 1,657 tests (259 Domain, 208 Ingestion, 316 Application, 874 Integration)
+cd frontend && npm test         # 1,237 tests in 92 files, including one intentional skip
 ```
 
 Integration tests run against a real PostgreSQL and ClickHouse, connected as the least-privileged
@@ -371,6 +387,7 @@ chosen because of that is [listed](docs/operations/dedicated-hardware.md), to re
 | [Data model](docs/architecture/03-data-model.md) | entities, tables, quality rules |
 | [Data profiling report](docs/discovery/01-data-profiling-report.md) | what the data actually is, measured |
 | [Running the system](docs/operations/running-the-system.md) | setup, every batch command, the tests |
+| [Monitoring](docs/operations/monitoring.md) | what each monitoring page reads, and how to follow an event |
 | [Deployment](docs/operations/deployment/) | the containers, the department VM, MCI's OpenShift, the red lines, CI/CD |
 | [Integration](docs/integration/) | the API the estate's systems use: catalogue, matrix and gap analysis, architecture, OpenAPI; and MCI's Bulk Sender, which PI sends its SMS through |
 | [Backlog](docs/backlog.md) | suggestions not built yet, with their evidence and cost |
@@ -460,6 +477,7 @@ docs/
     23-persian-glossary.md         one Persian name for each thing, and what stays in English
   operations/
     running-the-system.md          the development setup, every batch command, the tests
+    monitoring.md                  what each monitoring page reads, and how to follow an event
     dedicated-hardware.md          every setting chosen because of the laptop, to revisit on real hardware
     deployment/                    the containers, the department VM, MCI's OpenShift, red lines, CI/CD
   adr/             Architecture Decision Records
@@ -473,7 +491,7 @@ backend/
   src/Sqm.Api            minimal-API endpoints
   src/Sqm.Ingestion      the import worker, and the batch commands
   src/Sqm.Migrator       forward-only schema migrator for both stores
-frontend/          Vue 3 SPA: dashboards, Import Center, Explorer, devices, risk, planning, feed quality, users, roles, audit, help
+frontend/          Vue 3 SPA: dashboards, Import Center, Explorer, devices, risk, planning, feed quality, monitoring, users, roles, help
 db/
   analytics/       ClickHouse migrations, batch jobs and seeds
   operational/
