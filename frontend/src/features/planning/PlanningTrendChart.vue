@@ -9,6 +9,7 @@ import { useChartRevision } from '@/lib/appearance'
 import { setThemedOption } from '@/lib/chart-theme'
 import { edgeDateLabels } from '@/lib/chart-axis'
 import { chartColor } from '@/lib/chart-colors'
+import { legendPlace } from '@/lib/chart-legend'
 import { tooltipBounds } from '@/lib/chart-tooltip'
 import { reportInitOptions, useReportMode } from '@/lib/report-mode'
 import type { TrendPoint } from './trend'
@@ -52,7 +53,7 @@ function render() {
     chart.value,
     {
       animation: false,
-      legend: { top: 0, right: 0, textStyle: { color: text, fontSize: 11 }, itemWidth: 10, itemHeight: 10 },
+      legend: { ...legendPlace(props.series.map((s) => ({ name: s.label }))), textStyle: { color: text, fontSize: 11 }, itemWidth: 10, itemHeight: 10 },
       grid: { left: 8, right: 8, top: 30, bottom: 24, containLabel: true },
       tooltip: {
         ...tooltipBounds,

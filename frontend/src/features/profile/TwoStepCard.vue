@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
@@ -10,6 +11,8 @@ import RecoveryCodesList from '@/features/auth/RecoveryCodesList.vue'
 import TwoStepSetup from '@/features/auth/TwoStepSetup.vue'
 import { useDisableTwoStep, useNewRecoveryCodes, useSignInOptions, useTwoStepStatus } from '@/api/auth'
 import { ApiError } from '@/api/client'
+
+const { t } = useI18n()
 
 /**
  * Two-step sign-in, on the person's own profile.
@@ -54,8 +57,8 @@ const failure = computed(() => {
   const error = dialog.value === 'codes' ? newCodes.error.value : disable.error.value
   if (!error) return null
   if (error instanceof ApiError && error.fieldErrors.length > 0) return null
-  if (error instanceof ApiError) return error.problem?.detail ?? 'Something went wrong.'
-  return 'Could not reach the server. Check your connection and try again.'
+  if (error instanceof ApiError) return error.problem?.detail ?? t('dashboard.errors.somethingWrong')
+  return t('auth.errors.unreachable')
 })
 
 function field(error: unknown, name: string): string | null {
@@ -90,52 +93,51 @@ async function turnOff() {
 <template>
   <Card
     v-if="status.data.value?.available || enabled"
-    title="Two-step sign-in"
-    :subtitle="enabled ? 'On' : 'Off'"
+    :title="t('auth.secondStep.heading')"
+    :subtitle="enabled ? t('common.on') : t('common.off')"
   >
     <template v-if="enabled">
       <p class="text-xs text-[var(--c-text-secondary)]">
         <template v-if="status.data.value?.enabledAt">
-          On since
+          {{ t('screens.profile.onSince') }}
           <DateText :value="status.data.value.enabledAt" as="relative" />.
         </template>
-        {{ left }} recovery {{ left === 1 ? 'code' : 'codes' }} left.
+        {{ left }} {{ t('screens.profile.recovery') }} {{ left === 1 ? t('screens.profile.code') : t('screens.profile.codes') }} {{ t('screens.profile.left') }}
       </p>
 
       <FormMessage v-if="left <= 2" tone="warning" class="mt-3">
-        You are running out of recovery codes. Make new ones before you need them.
+        {{ t('screens.profile.youAreRunningOutOfRecoveryCodes') }}
       </FormMessage>
 
       <div class="mt-3 flex flex-wrap gap-2">
-        <Button size="sm" @click="open('codes')">New recovery codes</Button>
-        <Button v-if="!required" size="sm" variant="danger" @click="open('disable')">Turn off</Button>
+        <Button size="sm" @click="open('codes')">{{ t('screens.profile.newRecoveryCodes') }}</Button>
+        <Button v-if="!required" size="sm" variant="danger" @click="open('disable')">{{ t('screens.profile.turnOff') }}</Button>
       </div>
 
       <p v-if="required" class="mt-3 text-xs text-[var(--c-text-muted)]">
-        <template v-if="everyone">Every account needs it, so it cannot be turned off.</template>
-        <template v-else>A role you hold requires it, so it cannot be turned off here.</template>
+        <template v-if="everyone">{{ t('screens.profile.everyAccountNeedsItSoItCannot') }}</template>
+        <template v-else>{{ t('screens.profile.aRoleYouHoldRequiresItSo') }}</template>
       </p>
     </template>
 
     <template v-else>
       <p class="text-xs text-[var(--c-text-secondary)]">
-        Ask for a code from an authenticator app as well as your password, so that a stolen password
-        is not enough.
+        {{ t('screens.profile.askForACodeFromAnAuthenticator') }}
       </p>
       <div class="mt-3">
-        <Button size="sm" variant="primary" @click="open('setup')">Turn on</Button>
+        <Button size="sm" variant="primary" @click="open('setup')">{{ t('auth.twoStep.turnOn') }}</Button>
       </div>
     </template>
   </Card>
 
-  <Modal :open="dialog === 'setup'" title="Set up two-step sign-in" @close="close">
+  <Modal :open="dialog === 'setup'" :title="t('pages.setUpTwoStep')" @close="close">
     <TwoStepSetup v-if="dialog === 'setup'" @finished="close" />
   </Modal>
 
   <Modal
     :open="dialog === 'codes'"
-    title="New recovery codes"
-    description="These replace every code you have now."
+    :title="t('screens.profile.newRecoveryCodes')"
+    :description="t('screens.profile.theseReplaceEveryCodeYouHaveNow')"
     :busy="newCodes.isPending.value"
     @close="close"
     @submit="regenerate"
@@ -145,7 +147,7 @@ async function turnOff() {
     <div v-else class="flex flex-col gap-3.5">
       <TextField
         v-model="password"
-        label="Your password"
+        :label="t('auth.twoStep.password')"
         type="password"
         revealable
         autocomplete="current-password"
@@ -157,16 +159,16 @@ async function turnOff() {
     </div>
 
     <template #actions>
-      <Button v-if="shownCodes.length > 0" variant="primary" @click="close">Done</Button>
+      <Button v-if="shownCodes.length > 0" variant="primary" @click="close">{{ t('actions.done') }}</Button>
       <template v-else>
-        <Button :disabled="newCodes.isPending.value" @click="close">Cancel</Button>
+        <Button :disabled="newCodes.isPending.value" @click="close">{{ t('actions.cancel') }}</Button>
         <Button
           type="submit"
           variant="primary"
           :pending="newCodes.isPending.value"
           :disabled="!password"
         >
-          Make new codes
+          {{ t('screens.profile.makeNewCodes') }}
         </Button>
       </template>
     </template>
@@ -174,8 +176,8 @@ async function turnOff() {
 
   <Modal
     :open="dialog === 'disable'"
-    title="Turn off two-step sign-in"
-    description="A password alone will then sign you in. Your recovery codes stop working."
+    :title="t('screens.profile.turnOffTwoStepSignIn')"
+    :description="t('screens.profile.aPasswordAloneWillThenSignYou')"
     :busy="disable.isPending.value"
     @close="close"
     @submit="turnOff"
@@ -183,7 +185,7 @@ async function turnOff() {
     <div class="flex flex-col gap-3.5">
       <TextField
         v-model="password"
-        label="Your password"
+        :label="t('auth.twoStep.password')"
         type="password"
         revealable
         autocomplete="current-password"
@@ -192,7 +194,7 @@ async function turnOff() {
       />
       <TextField
         v-model="code"
-        label="Code from your authenticator, or a recovery code"
+        :label="t('screens.profile.codeFromYourAuthenticatorOrARecovery')"
         autocomplete="one-time-code"
         :error="disableError"
         :disabled="disable.isPending.value"
@@ -201,14 +203,14 @@ async function turnOff() {
     </div>
 
     <template #actions>
-      <Button :disabled="disable.isPending.value" @click="close">Cancel</Button>
+      <Button :disabled="disable.isPending.value" @click="close">{{ t('actions.cancel') }}</Button>
       <Button
         type="submit"
         variant="danger"
         :pending="disable.isPending.value"
         :disabled="!password || !code.trim()"
       >
-        Turn off
+        {{ t('screens.profile.turnOff') }}
       </Button>
     </template>
   </Modal>

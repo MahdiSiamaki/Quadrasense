@@ -12,6 +12,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Added
 
+- Persian: every other page, the guides and the API reference; the API's sentences, account messages and
+  CSV downloads in the reader's language ([#116])
 - A licence (all rights reserved), this changelog and a guide to contributing ([#114])
 - Persian: what every dashboard card draws ([#113])
 - Persian: the dashboard's catalogue and every widget's settings ([#112])
@@ -223,6 +225,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#116]: https://github.com/MahdiSiamaki/Quadrasense/pull/116
 [#115]: https://github.com/MahdiSiamaki/Quadrasense/pull/115
 [#114]: https://github.com/MahdiSiamaki/Quadrasense/pull/114
 [#113]: https://github.com/MahdiSiamaki/Quadrasense/pull/113

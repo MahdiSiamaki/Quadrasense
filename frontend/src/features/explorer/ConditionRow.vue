@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import { serviceText } from '@/i18n/service'
+import { useI18n } from 'vue-i18n'
 import { computed, useId } from 'vue'
 import type { ExplorerField, ExplorerOperator } from '@/api/explorer'
 import DateField from '@/design-system/DateField.vue'
 import { arity, blankValues, isList, operatorLabel, type ConditionDraft } from './model'
 import { control, DIGIT_TYPES, iconButton, mono } from './ui'
+
+const { t } = useI18n()
 
 /**
  * One condition: NOT, a field, an operator, and the values that operator takes.
@@ -58,7 +62,7 @@ function setOperator(op: ExplorerOperator) {
 const digits = computed(() => DIGIT_TYPES.has(field.value?.type ?? ''))
 
 /** What a value is called aloud; of two, which of them it is. */
-const valueName = (i: number) => (bounds.value.min > 1 ? `${field.value?.label}, ${i === 0 ? 'from' : 'to'}` : `${field.value?.label} value`)
+const valueName = (i: number) => (bounds.value.min > 1 ? `${serviceText(field.value?.label)}, ${i === 0 ? t('phrases.from') : t('screens.lookup.to')}` : t('screens.explorer.value', { v0: serviceText(field.value?.label) }))
 </script>
 
 <template>
@@ -69,10 +73,10 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${field.value?.label},
     <div class="flex flex-wrap items-center gap-1.5">
       <label
         class="inline-flex items-center gap-1 text-2xs font-medium text-[var(--c-text-muted)]"
-        :title="'Negates this condition'"
+        :title="t('screens.explorer.negatesThisCondition')"
       >
         <input v-model="node.not" type="checkbox" />
-        NOT
+        {{ t('screens.explorer.not') }}
       </label>
 
       <select
@@ -80,12 +84,12 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${field.value?.label},
         :value="node.field"
         :class="control"
         class="min-w-36"
-        aria-label="Field"
+        :aria-label="t('screens.explorer.field')"
         @change="setField(($event.target as HTMLSelectElement).value)"
       >
-        <option value="" disabled>Choose a field…</option>
+        <option value="" disabled>{{ t('screens.explorer.chooseAField') }}</option>
         <option v-for="f in fields" :key="f.name" :value="f.name" :disabled="!allowed(f)">
-          {{ f.label }}{{ allowed(f) ? '' : ` — needs ${f.permission}` }}
+          {{ serviceText(f.label) }}{{ allowed(f) ? '' : t('screens.explorer.needs', { v0: f.permission }) }}
         </option>
       </select>
 
@@ -93,7 +97,7 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${field.value?.label},
         v-if="field"
         :value="node.operator"
         :class="control"
-        aria-label="Comparison"
+        :aria-label="t('screens.explorer.comparison')"
         @change="setOperator(($event.target as HTMLSelectElement).value as ExplorerOperator)"
       >
         <option v-for="op in operators" :key="op" :value="op">{{ operatorLabel(op, field.type) }}</option>
@@ -108,31 +112,31 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${field.value?.label},
           :dir="digits ? 'ltr' : undefined"
           :class="digits ? mono : control"
           class="min-w-56 flex-1 resize-y"
-          aria-label="Values, separated by commas or new lines"
-          placeholder="Values, separated by commas or new lines"
+          :aria-label="t('screens.explorer.valuesSeparatedByCommasOrNewLines')"
+          :placeholder="t('screens.explorer.valuesSeparatedByCommasOrNewLines')"
         />
 
         <template v-else>
           <template v-for="(_, i) in bounds.min" :key="i">
-            <span v-if="i > 0" class="text-2xs text-[var(--c-text-muted)]">and</span>
+            <span v-if="i > 0" class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.devices.and') }}</span>
 
             <select
               v-if="field.type === 'Boolean'"
               v-model="node.values[i]"
               :class="control"
-              :aria-label="`${field.label} value`"
+              :aria-label="t('screens.explorer.value', { v0: serviceText(field.label) })"
             >
-              <option value="true">{{ field.name === 'active' ? 'active' : 'yes' }}</option>
-              <option value="false">{{ field.name === 'active' ? 'ended' : 'no' }}</option>
+              <option value="true">{{ field.name === 'active' ? t('charts.tooltip.active') : t('screens.explorer.yes') }}</option>
+              <option value="false">{{ field.name === 'active' ? t('screens.explorer.ended') : t('screens.explorer.no') }}</option>
             </select>
 
             <select
               v-else-if="field.type === 'Label' && field.values"
               v-model="node.values[i]"
               :class="control"
-              :aria-label="`${field.label} value`"
+              :aria-label="t('screens.explorer.value', { v0: serviceText(field.label) })"
             >
-              <option value="" disabled>Choose…</option>
+              <option value="" disabled>{{ t('screens.explorer.choose') }}</option>
               <option v-for="v in field.values" :key="v" :value="v">{{ v }}</option>
             </select>
 
@@ -162,13 +166,13 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${field.value?.label},
         </template>
       </template>
 
-      <button type="button" :class="iconButton" class="ml-auto" aria-label="Remove condition" @click="$emit('remove')">
+      <button type="button" :class="iconButton" class="ms-auto" :aria-label="t('screens.explorer.removeCondition')" @click="$emit('remove')">
         <span aria-hidden="true" class="text-lg leading-none">&times;</span>
       </button>
     </div>
 
     <p v-if="field?.description" class="text-2xs text-pretty text-[var(--c-text-muted)]">
-      {{ field.description }}
+      {{ serviceText(field.description) }}
     </p>
     <p v-for="(message, i) in problems" :key="i" class="text-2xs text-[var(--c-danger-text)]" role="alert">
       {{ message }}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
 import { RouterLink, useRoute, useRouter, type LocationQuery } from 'vue-router'
@@ -16,6 +17,8 @@ import {
 } from '@/api/devices'
 import { formatCompact, formatFull } from '@/lib/format'
 import { recall, remember } from '@/lib/session-memory'
+
+const { t } = useI18n()
 
 /**
  * The device catalogue: ~98,000 models, searchable by name or by any identifier.
@@ -208,8 +211,8 @@ function sortMark(column: DeviceSort): string {
  * searched for 000000, labelled the way the dashboard labels it.
  */
 function displayName(d: DeviceSummary): string {
-  if (!d.tac) return '(unknown device)'
-  return d.marketingName || d.model || d.brand || '(no model name)'
+  if (!d.tac) return t('buckets.unknownDevice')
+  return d.marketingName || d.model || d.brand || t('screens.devices.noModelName')
 }
 
 /** Whether this row has a detail page. The unknown bucket has no TAC, so it has no page. */
@@ -217,11 +220,11 @@ function isRealDevice(d: DeviceSummary): boolean {
   return d.tac.length > 0
 }
 
-// Alignment is left out on purpose and set per column. With `text-right` in here, the TAC header
-// carried both `text-right` and `text-left`, and whichever Tailwind emits later wins - not the
+// Alignment is left out on purpose and set per column. With `text-end` in here, the TAC header
+// carried both `text-end` and `text-start`, and whichever Tailwind emits later wins - not the
 // one written last in the template - so the header sat right while its values sat left.
 const sortableClass = 'px-3 py-2 font-medium'
-const columnClass = `${sortableClass} text-right`
+const columnClass = `${sortableClass} text-end`
 
 // The sort is a button inside the header, not a click on the header cell: a cell cannot take
 // focus, so sorting was mouse-only and screen readers were never told the column was actionable.
@@ -236,10 +239,10 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
 <template>
   <div class="flex flex-col gap-5">
     <header>
-      <h1 class="text-xl font-semibold tracking-tight">Devices</h1>
+      <h1 class="text-xl font-semibold tracking-tight">{{ t('nav.devices') }}</h1>
       <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-        Every device model on the network, by name or by any identifier.
-        <RouterLink to="/devices/new-models" class="ml-1 text-[var(--c-accent)] hover:underline">New models →</RouterLink>
+        {{ t('screens.devices.everyDeviceModelOnTheNetworkBy') }}
+        <RouterLink to="/devices/new-models" class="ms-1 text-[var(--c-accent)] hover:underline">{{ t('screens.devices.newModels') }}</RouterLink>
       </p>
     </header>
 
@@ -247,13 +250,13 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
       <form class="flex flex-col gap-3" @submit.prevent="submit">
         <div class="flex flex-wrap items-start gap-3">
           <div class="min-w-0 flex-1">
-            <label for="device-q" class="sr-only">Search devices</label>
+            <label for="device-q" class="sr-only">{{ t('screens.devices.searchDevices') }}</label>
             <input
               id="device-q"
               v-model="query"
               type="search"
               autocomplete="off"
-              placeholder="Model name, brand, TAC, IMEI, IMSI or number"
+              :placeholder="t('screens.devices.modelNameBrandTACIMEIIMSIOr')"
               class="w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-3 py-2 text-sm"
             />
             <p
@@ -264,16 +267,16 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
             </p>
           </div>
 
-          <Button type="submit" variant="primary" size="lg">Search</Button>
+          <Button type="submit" variant="primary" size="lg">{{ t('screens.audit.search') }}</Button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 border-t pt-3">
           <select
             v-model="manufacturer"
             class="max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1.5 text-xs"
-            aria-label="Manufacturer"
+            :aria-label="t('dashboard.cards.top.headers.manufacturer')"
           >
-            <option value="">All manufacturers</option>
+            <option value="">{{ t('screens.devices.allManufacturers') }}</option>
             <option v-for="m in facets.data.value?.manufacturers ?? []" :key="m.value" :value="m.value">
               {{ m.value }} ({{ formatCompact(m.models) }})
             </option>
@@ -282,9 +285,9 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
           <select
             v-model="deviceType"
             class="max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1.5 text-xs"
-            aria-label="Device type"
+            :aria-label="t('dashboard.lens.filters.deviceType')"
           >
-            <option value="">All device types</option>
+            <option value="">{{ t('screens.devices.allDeviceTypes') }}</option>
             <option v-for="t in facets.data.value?.deviceTypes ?? []" :key="t.value" :value="t.value">
               {{ t.value }} ({{ formatCompact(t.models) }})
             </option>
@@ -293,9 +296,9 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
           <select
             v-model="operatingSystem"
             class="max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1.5 text-xs"
-            aria-label="Operating system"
+            :aria-label="t('dashboard.form.filters.operatingSystem')"
           >
-            <option value="">All operating systems</option>
+            <option value="">{{ t('screens.devices.allOperatingSystems') }}</option>
             <option v-for="o in facets.data.value?.operatingSystems ?? []" :key="o.value" :value="o.value">
               {{ o.value }} ({{ formatCompact(o.models) }})
             </option>
@@ -307,15 +310,15 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
             class="rounded-[var(--radius-md)] px-2 py-1.5 text-xs text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
             @click="clearAll"
           >
-            Clear
+            {{ t('dateField.clear') }}
           </button>
 
           <p
             v-if="data"
-            class="tabular ml-auto text-2xs text-[var(--c-text-muted)]"
+            class="tabular ms-auto text-2xs text-[var(--c-text-muted)]"
           >
-            {{ formatFull(data.total) }} model{{ data.total === 1 ? '' : 's' }}
-            · {{ formatFull(data.timing.elapsedMs) }} ms
+            {{ formatFull(data.total) }} {{ t('screens.devices.model', data.total) }}
+            · {{ formatFull(data.timing.elapsedMs) }} {{ t('screens.devices.ms3') }}
           </p>
         </div>
       </form>
@@ -349,7 +352,7 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
         <template v-if="data">
           <div v-if="data.items.length === 0" class="px-4 py-14 text-center">
             <p class="text-sm text-[var(--c-text-secondary)]">
-              No device models match.
+              {{ t('screens.devices.noDeviceModelsMatch') }}
             </p>
             <button
               v-if="hasFilters"
@@ -357,7 +360,7 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
               class="mt-2 text-xs text-[var(--c-accent)] hover:underline"
               @click="clearAll"
             >
-              Clear the filters
+              {{ t('screens.devices.clearTheFilters') }}
             </button>
           </div>
 
@@ -367,36 +370,36 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
                 class="border-b text-xs text-[var(--c-text-secondary)]"
               >
                 <tr>
-                  <th scope="col" class="px-3 py-2 text-left font-medium">Device</th>
-                  <th scope="col" :class="[sortableClass, 'text-left']" :aria-sort="ariaSort('tac')">
+                  <th scope="col" class="px-3 py-2 text-start font-medium">{{ t('pages.device') }}</th>
+                  <th scope="col" :class="[sortableClass, 'text-start']" :aria-sort="ariaSort('tac')">
                     <button type="button" :class="sortButtonClass" @click="sortBy('tac')">
-                      TAC{{ sortMark('tac') }}
+                      {{ t('risk.columns.tac') }}{{ sortMark('tac') }}
                     </button>
                   </th>
-                  <th scope="col" class="px-3 py-2 text-left font-medium">Type</th>
+                  <th scope="col" class="px-3 py-2 text-start font-medium">{{ t('screens.devices.type') }}</th>
                   <th scope="col" :class="columnClass" :aria-sort="ariaSort('bindings')">
                     <button type="button" :class="sortButtonClass" @click="sortBy('bindings')">
-                      Bindings{{ sortMark('bindings') }}
+                      {{ t('dashboard.lens.units.bindings') }}{{ sortMark('bindings') }}
                     </button>
                   </th>
                   <th scope="col" :class="columnClass" :aria-sort="ariaSort('handsets')">
                     <button type="button" :class="sortButtonClass" @click="sortBy('handsets')">
-                      Handsets{{ sortMark('handsets') }}
+                      {{ t('dashboard.lens.units.handsets') }}{{ sortMark('handsets') }}
                     </button>
                   </th>
                   <th scope="col" :class="columnClass" :aria-sort="ariaSort('sims')">
                     <button type="button" :class="sortButtonClass" @click="sortBy('sims')">
-                      SIMs{{ sortMark('sims') }}
+                      {{ t('dashboard.cards.risk.deviceTypes.unit.sims') }}{{ sortMark('sims') }}
                     </button>
                   </th>
                   <th scope="col" :class="columnClass" :aria-sort="ariaSort('subscribers')">
                     <button type="button" :class="sortButtonClass" @click="sortBy('subscribers')">
-                      Numbers{{ sortMark('subscribers') }}
+                      {{ t('dashboard.widget.options.numbers') }}{{ sortMark('subscribers') }}
                     </button>
                   </th>
                   <th scope="col" :class="columnClass" :aria-sort="ariaSort('lastSeen')">
                     <button type="button" :class="sortButtonClass" @click="sortBy('lastSeen')">
-                      Last seen{{ sortMark('lastSeen') }}
+                      {{ t('screens.devices.lastSeen') }}{{ sortMark('lastSeen') }}
                     </button>
                   </th>
                 </tr>
@@ -423,14 +426,14 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
                         size="sm"
                       />
                       <span class="min-w-0">
-                        <span class="block truncate font-medium">{{ displayName(d) }}</span>
+                        <bdi class="truncate-name font-medium">{{ displayName(d) }}</bdi>
                         <span
-                          class="block truncate text-2xs text-[var(--c-text-muted)]"
+                          dir="auto" class="block truncate text-2xs text-[var(--c-text-muted)]"
                         >
                           {{
                             isRealDevice(d)
-                              ? (d.vendor ?? d.manufacturer ?? 'Unknown manufacturer')
-                              : 'IMEI identifies no model'
+                              ? (d.vendor ?? d.manufacturer ?? t('screens.devices.unknownManufacturer'))
+                              : t('screens.devices.imeiIdentifiesNoModel')
                           }}
                         </span>
                       </span>
@@ -442,25 +445,25 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
                   <td class="px-3 py-2 text-xs text-[var(--c-text-secondary)]">
                     {{ d.deviceType ?? '—' }}
                   </td>
-                  <td class="tabular px-3 py-2 text-right">{{ formatFull(d.bindings) }}</td>
-                  <td class="tabular px-3 py-2 text-right text-[var(--c-text-secondary)]">
+                  <td class="tabular px-3 py-2 text-end">{{ formatFull(d.bindings) }}</td>
+                  <td class="tabular px-3 py-2 text-end text-[var(--c-text-secondary)]">
                     {{ formatFull(d.handsets) }}
                   </td>
-                  <td class="tabular px-3 py-2 text-right text-[var(--c-text-secondary)]">
+                  <td class="tabular px-3 py-2 text-end text-[var(--c-text-secondary)]">
                     {{ formatFull(d.sims) }}
                   </td>
-                  <td class="tabular px-3 py-2 text-right text-[var(--c-text-secondary)]">
+                  <td class="tabular px-3 py-2 text-end text-[var(--c-text-secondary)]">
                     {{ formatFull(d.subscribers) }}
                   </td>
                   <td
-                    class="tabular whitespace-nowrap px-3 py-2 text-right text-xs text-[var(--c-text-muted)]"
+                    class="tabular whitespace-nowrap px-3 py-2 text-end text-xs text-[var(--c-text-muted)]"
                     :title="
                       d.lastSeen
                         ? undefined
-                        : 'No daily file has ever named a binding of this model. It is here because the initial dump listed it.'
+                        : t('screens.devices.noDailyFileHasEverNamedA2')
                     "
                   >
-                    <DateText :value="d.lastSeen" empty="dump only" />
+                    <DateText :value="d.lastSeen" :empty="t('screens.devices.dumpOnly')" />
                   </td>
                 </tr>
               </tbody>
@@ -481,10 +484,7 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
     </Card>
 
     <p class="text-2xs text-[var(--c-text-muted)]">
-      A device is a <strong>model</strong>, identified by its 8-digit TAC. Handset, SIM and number
-      counts are HyperLogLog estimates at roughly 0.5% error — the same estimator the dashboard
-      uses, so the two cannot disagree about one population. Handsets sit below bindings whenever a
-      handset carries more than one SIM.
+      {{ t('screens.devices.aDeviceIsA') }} <strong>{{ t('screens.devices.model', 1) }}</strong>{{ t('screens.devices.identifiedByIts8DigitTACHandset') }}
     </p>
   </div>
 </template>

@@ -1,3 +1,4 @@
+import { formatDateBoth, formatFull } from '@/lib/format'
 import { useMutation, useQuery } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
@@ -277,4 +278,75 @@ export const CHECK_LABELS: Record<string, string> = messages(
 export function columnLabel(column: RiskColumn): string {
   const key = `risk.columns.${column.name}`
   return i18n.global.te(key) ? i18n.global.t(key) : column.label
+}
+
+const descriptions: Record<string, string> = {
+  SharedImeiSims30: 'service.riskSim',
+  SharedImeiNumbers30: 'service.riskNumbers',
+  SharedImeiSimsEver: 'service.riskEver',
+  SharedImeiSimsNotRemoved: 'service.riskHeld',
+  HighDeviceCount30: 'service.riskDevices',
+  RapidDeviceChange7: 'service.riskDevices',
+  Randomisation20: 'service.riskDevices',
+  RepeatedSimChange7: 'service.riskChanges',
+}
+
+export function riskDescription(rule: RiskRule): string {
+  const key = descriptions[rule.rule]
+  return key && i18n.global.locale.value === 'fa' ? i18n.global.t(key) : [rule.unit, rule.what].join(' ')
+}
+
+/**
+ * The level and count come from the server. RiskRules.Counted and Limit still send the dates,
+ * secondary TAC threshold and evidence caveats only in their sentence. Retain the complete
+ * original on a new format, so a failed translation cannot silently remove a qualification.
+ */
+export function riskReason(reason: RiskReason | undefined): string {
+  if (!reason) return ''
+  const text = reason.text
+  const key = descriptions[reason.rule]
+  if (!key || i18n.global.locale.value !== 'fa') return text
+  const version = /[;(] ?rules ([^)]+)\)\./.exec(text)
+  if (!version) return text
+
+  const t = i18n.global.t
+  const count = (n: string) => formatFull(Number(n.replaceAll(',', '')))
+  const parts = [t('service.riskCount', { name: t(key), count: formatFull(reason.value) })]
+  const tacs = / across ([\d,]+) TACs/.exec(text)
+  if (tacs) parts.push(t('service.riskTacs', { count: count(tacs[1]!) }))
+  const window = / in the (\d+) days to (\d{4}-\d\d-\d\d) \((\d+) of \d+ days have data\)/.exec(text)
+  if (window) {
+    parts.push(t('service.riskWindow', { days: count(window[1]!), end: formatDateBoth(window[2]!), seen: count(window[3]!) }))
+  } else if (reason.rule !== 'SharedImeiSimsEver' && reason.rule !== 'SharedImeiSimsNotRemoved') return text
+
+  const both = / and more than ([\d,]+) TACs/.exec(text)
+  if (reason.threshold === null) {
+    if (!text.includes('no calibrated threshold')) return text
+    parts.push(t('service.riskUncalibrated'))
+  } else if (both) {
+    parts.push(t('service.riskLimits', { n: formatFull(reason.threshold), tacs: count(both[1]!) }))
+  } else {
+    if (!text.includes('threshold: more than ')) return text
+    parts.push(t('service.riskLimit', { n: formatFull(reason.threshold) }))
+  }
+  parts.push(t('service.riskVersion', { version: version[1] }))
+  const caveat = text.slice(version.index + version[0].length).trim()
+  if (caveat.startsWith('An all-time count accumulates ')) parts.push(t('service.riskLifetime'))
+  else if (caveat.startsWith("Most of this entity's evidence ")) parts.push(t('service.riskDefects'))
+  else if (caveat) {
+    const flagged = /^Shown as an anomaly: (\d+) of the window's days are flagged by the feed-quality monitor \(([^;]+); (\d{4}-\d\d-\d\d) to (\d{4}-\d\d-\d\d)\), so the count may carry feed defects\.$/.exec(caveat)
+    if (!flagged) return text
+    const names: Record<string, string> = {
+      'shifted IMEIs': 'ShiftedImei', 'SIMs with several numbers': 'MultiNumberSim',
+      'malformed IMEIs': 'MalformedImei', 'unknown devices': 'UnknownDevice',
+    }
+    const checks = flagged[2]!.split(', ').map((name) => CHECK_LABELS[names[name]!] ?? name)
+    parts.push(t('service.riskFlagged', {
+      checks: checks.join(t('lists.separator')), n: count(flagged[1]!),
+      start: formatDateBoth(flagged[3]!), end: formatDateBoth(flagged[4]!),
+    }))
+  } else if (reason.capped || reason.level === 'Anomaly') return text
+
+  if (reason.level === 'RiskSignal') parts.unshift(t('service.riskPotential'))
+  return parts.join(' ')
 }

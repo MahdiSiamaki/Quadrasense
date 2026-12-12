@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { onBeforeUnmount, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from '@/design-system/Button.vue'
 import ProgressBar from '@/design-system/ProgressBar.vue'
-import { formatBytes, formatRate, formatTimeLeft } from '@/lib/format'
+import { formatFull, formatBytes, formatRate, formatTimeLeft } from '@/lib/format'
 import { timeLeftMs } from '@/lib/transfer-rate'
 import {
   cancel,
@@ -15,6 +16,8 @@ import {
   type UploadItem,
   type UploadStatus,
 } from './uploadQueue'
+
+const { t } = useI18n()
 
 /**
  * Upload area for daily and TAC files.
@@ -65,8 +68,8 @@ function onPick(event: Event) {
 
 /** "4.2 MB/s · about 3 min left", or what is known so far. */
 function pace(rate: number | null, bytesLeft: number): string {
-  if (rate === null) return 'Measuring speed…'
-  if (rate === 0) return 'Stalled - waiting for the connection'
+  if (rate === null) return t('screens.imports.measuringSpeed')
+  if (rate === 0) return t('screens.imports.stalledWaitingForTheConnection')
   const left = formatTimeLeft(timeLeftMs(bytesLeft, rate))
   return left ? `${formatRate(rate)} · ${left}` : formatRate(rate)
 }
@@ -123,15 +126,15 @@ const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status
       @drop.prevent="onDrop"
     >
       <span class="text-sm font-medium text-[var(--c-text)]">
-        Drop {{ sourceCode }} files here, or choose files
+        {{ t('screens.imports.drop') }} {{ sourceCode }} {{ t('screens.imports.filesHereOrChooseFiles') }}
       </span>
       <span class="text-xs text-[var(--c-text-muted)]">
         {{
           hint ??
-          'Several files can be queued at once; they upload one after another, and a broken connection resumes where it stopped.'
+          t('screens.imports.severalFilesCanBeQueuedAtOnce')
         }}
       </span>
-      <span class="text-2xs text-[var(--c-text-muted)]">CSV, or a CSV packed as ZIP, RAR or GZ</span>
+      <span class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.imports.csvOrACSVPackedAsZIP') }}</span>
     </button>
 
     <!-- Out of the Tab order: the drop zone above opens the same picker, and a stop on an input
@@ -153,11 +156,11 @@ const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status
       aria-live="polite"
     >
       <span class="tabular">
-        {{ totals.files }} {{ totals.files === 1 ? 'file' : 'files' }} ·
-        {{ formatBytes(totals.bytesLeft) }} left · {{ pace(totals.rate, totals.bytesLeft) }}
+        {{ formatFull(totals.files) }} {{ totals.files === 1 ? t('screens.imports.file') : t('screens.imports.files') }} ·
+        {{ formatBytes(totals.bytesLeft) }} {{ t('screens.imports.left2') }} {{ pace(totals.rate, totals.bytesLeft) }}
       </span>
       <Button v-if="totals.files > 1" size="sm" variant="ghost" @click="cancelAll(sourceCode)">
-        Cancel all
+        {{ t('screens.imports.cancelAll') }}
       </Button>
     </div>
 
@@ -175,10 +178,10 @@ const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status
               v-if="stoppable(item)"
               size="sm"
               variant="ghost"
-              :aria-label="`Cancel the upload of ${item.file.name}`"
+              :aria-label="t('screens.imports.cancelTheUploadOf', { v0: item.file.name })"
               @click="cancel(item.id)"
             >
-              Cancel
+              {{ t('actions.cancel') }}
             </Button>
           </span>
         </div>
@@ -187,14 +190,14 @@ const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status
           <ProgressBar
             class="mt-1.5"
             :percent="item.file.size ? (item.sent / item.file.size) * 100 : null"
-            :detail="`${formatBytes(item.sent)} of ${formatBytes(item.file.size)}`"
+            :detail="t('screens.imports.of2', { v0: formatBytes(item.sent), v1: formatBytes(item.file.size) })"
           />
           <p
             v-if="item.reconnecting"
             class="mt-1 text-2xs text-[var(--c-warning-text)]"
             aria-live="polite"
           >
-            Connection lost - resuming where it stopped (try {{ item.reconnecting }})
+            {{ t('screens.imports.connectionLostResumingWhereItStoppedTry') }} {{ item.reconnecting }})
           </p>
           <p v-else class="tabular mt-1 text-2xs text-[var(--c-text-muted)]">
             {{ pace(item.rate, item.file.size - item.sent) }}
@@ -207,22 +210,22 @@ const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status
             <RouterLink
               v-if="item.status === 'queued' && item.jobId"
               :to="`/imports/${item.jobId}`"
-              class="ml-1 underline hover:text-[var(--c-text)]"
+              class="ms-1 underline hover:text-[var(--c-text)]"
             >
-              Follow it
+              {{ t('screens.imports.followIt') }}
             </RouterLink>
             <!-- Where its date is asked for: the list at the top of the Import Center. -->
             <a
               v-if="item.status === 'needsDate'"
               href="#files-waiting-for-a-date"
-              class="ml-1 underline hover:text-[var(--c-text)]"
+              class="ms-1 underline hover:text-[var(--c-text)]"
             >
-              Give its date
+              {{ t('screens.imports.giveItsDate') }}
             </a>
           </p>
 
           <!-- An archive: what became of each file it held, and what was left out of it. -->
-          <ul v-if="item.lines?.length" class="mt-1.5 space-y-1 border-l pl-2">
+          <ul v-if="item.lines?.length" class="mt-1.5 space-y-1 border-s ps-2">
             <li v-for="line in item.lines" :key="line.name" class="text-2xs">
               <span class="font-medium wrap-anywhere">{{ line.name }}</span>
               <span class="wrap-anywhere" :style="{ color: lineTone[line.tone] }">
@@ -230,16 +233,16 @@ const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status
                 <RouterLink
                   v-if="line.jobId"
                   :to="`/imports/${line.jobId}`"
-                  class="ml-1 underline hover:text-[var(--c-text)]"
+                  class="ms-1 underline hover:text-[var(--c-text)]"
                 >
-                  Follow it
+                  {{ t('screens.imports.followIt') }}
                 </RouterLink>
               </span>
             </li>
           </ul>
         </template>
 
-        <p v-else class="mt-1 text-2xs text-[var(--c-text-muted)]">Waiting…</p>
+        <p v-else class="mt-1 text-2xs text-[var(--c-text-muted)]">{{ t('screens.imports.waiting') }}</p>
 
         <!-- Known from the name before a byte is sent: better said now than after the upload. -->
         <p
@@ -257,7 +260,7 @@ const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status
         class="text-xs font-medium text-[var(--c-text-secondary)] hover:text-[var(--c-text)] hover:underline"
         @click="clearFinished(sourceCode)"
       >
-        Clear list
+        {{ t('screens.imports.clearList') }}
       </button>
     </div>
   </div>

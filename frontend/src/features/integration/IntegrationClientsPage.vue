@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
@@ -15,6 +16,8 @@ import {
   type IssuedSecret,
 } from '@/api/integration'
 import { formatDateTimeBoth } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * The systems that call PI's integration API (ADR-024): who they are, what each may ask for, and
@@ -66,7 +69,7 @@ async function renew() {
     issued.value = secret
   } catch (error) {
     renewProblem.value =
-      error instanceof ApiError ? (error.problem?.detail ?? error.problem?.title ?? null) : 'Could not reach the server.'
+      error instanceof ApiError ? (error.problem?.detail ?? error.problem?.title ?? null) : t('dashboard.errors.unreachable')
   }
 }
 </script>
@@ -75,12 +78,12 @@ async function renew() {
   <div class="flex flex-col gap-5">
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 class="text-lg font-semibold tracking-tight">API clients</h2>
+        <h2 class="text-lg font-semibold tracking-tight">{{ t('settings.sections.apiClients') }}</h2>
         <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-          The systems that call PI's integration API, what each may ask for, and when it last did.
+          {{ t('screens.integration.theSystemsThatCallPISIntegration') }}
         </p>
       </div>
-      <Button variant="primary" @click="editing = 'new'">Register a system</Button>
+      <Button variant="primary" @click="editing = 'new'">{{ t('screens.integration.registerASystem') }}</Button>
     </header>
 
     <Card flush>
@@ -89,7 +92,7 @@ async function renew() {
         :is-error="clients.isError.value"
         :error="clients.error.value"
         :is-empty="list.length === 0"
-        empty-message="No system is registered yet. A system calls the integration API with a client id and a secret issued here."
+        :empty-message="t('screens.integration.noSystemIsRegisteredYetASystem')"
         min-height="14rem"
         gap="none"
         @retry="clients.refetch()"
@@ -100,23 +103,23 @@ async function renew() {
           the whole page by 81px (measured, 2026-11-12).
         -->
         <div class="relative overflow-x-auto">
-          <table class="w-full text-left text-sm">
+          <table class="w-full text-start text-sm">
             <thead class="border-b text-2xs tracking-wide whitespace-nowrap text-[var(--c-text-muted)] uppercase">
               <tr>
-                <th scope="col" class="px-4 py-2 font-medium">System</th>
-                <th scope="col" class="px-4 py-2 font-medium">May ask for</th>
-                <th scope="col" class="px-4 py-2 font-medium">Status</th>
-                <th scope="col" class="px-4 py-2 font-medium">Last token</th>
-                <th scope="col" class="px-4 py-2 font-medium"><span class="sr-only">Actions</span></th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('appearance.theme.system') }}</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.integration.mayAskFor') }}</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('dashboard.cards.risk.list.column.status') }}</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.integration.lastToken') }}</th>
+                <th scope="col" class="px-4 py-2 font-medium"><span class="sr-only">{{ t('screens.explorer.actions') }}</span></th>
               </tr>
             </thead>
             <tbody class="divide-y">
               <tr v-for="client in list" :key="client.id" class="align-top hover:bg-[var(--c-surface-hover)]">
                 <td class="px-4 py-2.5">
-                  <p class="font-medium">{{ client.displayName }}</p>
-                  <p class="font-mono text-2xs text-[var(--c-text-muted)]">{{ client.clientId }}</p>
+                  <p class="font-medium"><bdi>{{ client.displayName }}</bdi></p>
+                  <p class="font-mono text-2xs text-[var(--c-text-muted)]"><bdi>{{ client.clientId }}</bdi></p>
                   <p v-if="client.description" class="mt-0.5 max-w-prose text-2xs text-[var(--c-text-secondary)]">
-                    {{ client.description }}
+                    <bdi>{{ client.description }}</bdi>
                   </p>
                 </td>
 
@@ -143,10 +146,10 @@ async function renew() {
                       :style="{ backgroundColor: client.isActive ? 'var(--c-success)' : 'var(--c-text-muted)' }"
                       aria-hidden="true"
                     />
-                    {{ client.isActive ? 'Active' : 'Deactivated' }}
+                    {{ client.isActive ? t('screens.users.active2') : t('screens.users.deactivated') }}
                   </span>
                   <p class="mt-0.5 text-2xs text-[var(--c-text-muted)]" :title="formatDateTimeBoth(client.secretSetAt)">
-                    secret set <DateText :value="client.secretSetAt" as="relative" />
+                    {{ t('screens.integration.secretSet') }} <DateText :value="client.secretSetAt" as="relative" />
                   </p>
                   <p
                     v-if="client.secretExpiresAt"
@@ -155,31 +158,31 @@ async function renew() {
                     :title="formatDateTimeBoth(client.secretExpiresAt)"
                     :data-testid="`expiry-${client.clientId}`"
                   >
-                    {{ expiry(client) === 'expired' ? 'secret expired' : 'secret expires' }} <DateText :value="client.secretExpiresAt" as="relative" />
+                    {{ expiry(client) === 'expired' ? t('screens.integration.secretExpired') : t('screens.integration.secretExpires') }} <DateText :value="client.secretExpiresAt" as="relative" />
                   </p>
                   <p v-if="client.allowedNetworks.length" class="mt-0.5 font-mono text-2xs text-[var(--c-text-muted)]">
-                    from {{ client.allowedNetworks.join(', ') }}
+                    {{ t('screens.integration.from') }} {{ client.allowedNetworks.join(', ') }}
                   </p>
                 </td>
 
                 <td class="tabular px-4 py-2.5 text-xs text-[var(--c-text-secondary)]">
                   <DateText v-if="client.lastTokenAt" :value="client.lastTokenAt" as="relative" />
-                  <span v-else class="text-[var(--c-text-muted)]">never</span>
+                  <span v-else class="text-[var(--c-text-muted)]">{{ t('time.never') }}</span>
                 </td>
 
                 <td class="px-4 py-2.5">
                   <div class="flex justify-end gap-1.5">
-                    <Button size="sm" :aria-label="`Change ${client.displayName}`" @click="editing = client">
-                      Change
+                    <Button size="sm" :aria-label="t('screens.integration.change', { v0: client.displayName })" @click="editing = client">
+                      {{ t('dashboard.cards.vendorMovement.column.change') }}
                     </Button>
                     <Button
                       size="sm"
                       :disabled="!client.isActive"
-                      :aria-label="`Issue a new secret for ${client.displayName}`"
-                      :title="client.isActive ? undefined : 'Activate it first: a deactivated system obtains no token.'"
+                      :aria-label="t('screens.integration.issueANewSecretFor', { v0: client.displayName })"
+                      :title="client.isActive ? undefined : t('screens.integration.activateItFirstADeactivatedSystemObtains')"
                       @click="(renewing = client), (renewProblem = null)"
                     >
-                      New secret
+                      {{ t('screens.integration.newSecret') }}
                     </Button>
                   </div>
                 </td>
@@ -202,16 +205,16 @@ async function renew() {
     <Modal
       :open="renewing !== null"
       size="sm"
-      :title="`A new secret for ${renewing?.displayName ?? ''}`"
-      description="The current secret stops working now, and so does every token issued with it. The system can call nothing until it holds the new one."
+      :title="t('screens.integration.aNewSecretFor', { v0: renewing?.displayName ?? '' })"
+      :description="t('screens.integration.theCurrentSecretStopsWorkingNowAnd')"
       :busy="rotate.isPending.value"
       @close="renewing = null"
       @submit="renew"
     >
       <p v-if="renewProblem" class="text-xs text-[var(--c-danger-text)]" role="alert">{{ renewProblem }}</p>
       <template #actions>
-        <Button :disabled="rotate.isPending.value" @click="renewing = null">Cancel</Button>
-        <Button type="submit" variant="danger" :pending="rotate.isPending.value">Issue a new secret</Button>
+        <Button :disabled="rotate.isPending.value" @click="renewing = null">{{ t('actions.cancel') }}</Button>
+        <Button type="submit" variant="danger" :pending="rotate.isPending.value">{{ t('screens.integration.issueANewSecret') }}</Button>
       </template>
     </Modal>
 

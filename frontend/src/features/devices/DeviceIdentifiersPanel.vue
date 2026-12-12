@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
@@ -10,6 +11,8 @@ import { useDeviceIdentifiers } from '@/api/devices'
 import { ApiError } from '@/api/client'
 import { formatFull } from '@/lib/format'
 import DerivedIccid from '@/features/lookup/DerivedIccid.vue'
+
+const { t } = useI18n()
 
 /**
  * Every IMEI, SIM and number bound to one device model.
@@ -79,30 +82,30 @@ const problem = computed(() => {
   const error = query.error.value
   if (!error) return null
   if (error instanceof ApiError) {
-    return error.problem?.detail ?? error.problem?.title ?? `Server responded ${error.status}.`
+    return error.problem?.detail ?? error.problem?.title ?? t('screens.roles.serverResponded', { v0: error.status })
   }
-  return 'Could not reach the server.'
+  return t('dashboard.errors.unreachable')
 })
 </script>
 
 <template>
-  <Card title="Identifiers" subtitle="Every IMEI, SIM and number bound to this model.">
+  <Card :title="t('dashboard.widget.options.identifiers')" :subtitle="t('screens.devices.everyIMEISIMAndNumberBoundTo')">
     <template #actions>
       <div v-if="opened" class="flex flex-wrap items-end gap-2">
         <label
           class="flex items-center gap-1.5 text-xs text-[var(--c-text-secondary)]"
         >
           <input v-model="activeOnly" type="checkbox" />
-          active only
+          {{ t('screens.devices.activeOnly') }}
         </label>
         <DateField
           v-model="from"
-          label="Changed from"
+          :label="t('screens.devices.changedFrom')"
           class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
         />
         <DateField
           v-model="to"
-          label="Changed to"
+          :label="t('screens.devices.changedTo')"
           class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
         />
       </div>
@@ -110,15 +113,14 @@ const problem = computed(() => {
 
     <!-- Closed until asked. -->
     <div v-if="!opened" class="py-6 text-center">
-      <Button variant="primary" size="lg" @click="load(1)">Load identifiers</Button>
+      <Button variant="primary" size="lg" @click="load(1)">{{ t('screens.devices.loadIdentifiers') }}</Button>
       <p class="mx-auto mt-2 max-w-md text-2xs text-[var(--c-text-muted)]">
-        This is bulk personal data and every request is recorded in the audit log with your name
-        and the number of rows returned. It loads only when you ask for it.
+        {{ t('screens.devices.thisIsBulkPersonalDataAndEvery') }}
       </p>
     </div>
 
     <p v-else-if="query.isPending.value" class="py-6 text-center text-sm text-[var(--c-text-muted)]">
-      Loading…
+      {{ t('dashboard.sharing.loading') }}
     </p>
 
     <p
@@ -133,18 +135,16 @@ const problem = computed(() => {
         v-if="masked"
         class="mb-3 rounded-[var(--radius-md)] border px-2.5 py-1.5 text-xs text-[var(--c-text-secondary)]"
       >
-        Identifiers are redacted because you do not have the
-        <code class="text-2xs">identifier.reveal</code> permission. The complete
-        values were never sent to this page.
+        {{ t('screens.devices.identifiersAreRedactedBecauseYouDoNot') }}
+        <code dir="ltr" class="text-2xs">identifier.reveal</code> {{ t('screens.devices.permissionTheCompleteValuesWereNeverSent') }}
       </div>
 
       <div v-if="data.items.length === 0" class="py-8 text-center">
         <p class="text-sm text-[var(--c-text-secondary)]">
-          No bindings match.
+          {{ t('screens.devices.noBindingsMatch') }}
         </p>
         <p v-if="from || to" class="mt-1 text-2xs text-[var(--c-text-muted)]">
-          A date range excludes every binding the daily feed has never mentioned, which is most of
-          the tail.
+          {{ t('screens.devices.aDateRangeExcludesEveryBindingThe') }}
         </p>
       </div>
 
@@ -152,11 +152,11 @@ const problem = computed(() => {
         <table class="w-full border-collapse text-sm">
           <thead class="border-b text-xs text-[var(--c-text-secondary)]">
             <tr>
-              <th scope="col" class="px-2 py-1.5 text-left font-medium">IMEI</th>
-              <th scope="col" class="px-2 py-1.5 text-left font-medium">IMSI</th>
-              <th scope="col" class="px-2 py-1.5 text-left font-medium">Number</th>
-              <th scope="col" class="px-2 py-1.5 text-left font-medium">State</th>
-              <th scope="col" class="px-2 py-1.5 text-right font-medium">Last change</th>
+              <th scope="col" class="px-2 py-1.5 text-start font-medium">{{ t('dashboard.cards.risk.list.kind.imei') }}</th>
+              <th scope="col" class="px-2 py-1.5 text-start font-medium">{{ t('screens.devices.imsi') }}</th>
+              <th scope="col" class="px-2 py-1.5 text-start font-medium">{{ t('screens.devices.number') }}</th>
+              <th scope="col" class="px-2 py-1.5 text-start font-medium">{{ t('screens.security.state') }}</th>
+              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('screens.devices.lastChange') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -176,14 +176,14 @@ const problem = computed(() => {
                   class="rounded-[var(--radius-sm)] px-1.5 py-0.5 text-2xs font-medium"
                   :style="{ color: row.isActive ? 'var(--viz-3)' : 'var(--c-text-muted)' }"
                 >
-                  {{ row.isActive ? 'active' : 'removed' }}
+                  {{ row.isActive ? t('charts.tooltip.active') : t('charts.tooltip.removed') }}
                 </span>
               </td>
               <td
-                class="tabular px-2 py-1.5 text-right text-xs text-[var(--c-text-muted)]"
-                :title="row.lastChangeDate ? undefined : 'No daily file has ever named this binding.'"
+                class="tabular px-2 py-1.5 text-end text-xs text-[var(--c-text-muted)]"
+                :title="row.lastChangeDate ? undefined : t('screens.devices.noDailyFileHasEverNamedThis')"
               >
-                <DateText :value="row.lastChangeDate" empty="dump only" />
+                <DateText :value="row.lastChangeDate" :empty="t('screens.devices.dumpOnly')" />
               </td>
             </tr>
           </tbody>
@@ -201,11 +201,9 @@ const problem = computed(() => {
       />
 
       <p class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]">
-        <span class="tabular">{{ formatFull(data.total) }}</span> binding{{ data.total === 1 ? '' : 's' }}
-        · {{ data.timing.elapsedMs }} ms ·
-        <span class="tabular">{{ formatFull(data.timing.rowsExamined) }}</span> rows examined.
-        Served from an IMEI-ordered copy of current state, where this model is a contiguous range —
-        the same filter on the primary table reads all 295 million rows.
+        <span class="tabular">{{ formatFull(data.total) }}</span> {{ t('screens.devices.bindingTerm', data.total) }}
+        · {{ formatFull(data.timing.elapsedMs) }} {{ t('screens.devices.ms2') }}
+        <span class="tabular">{{ formatFull(data.timing.rowsExamined) }}</span> {{ t('screens.devices.rowsExaminedServedFromAnIMEIOrdered') }}
       </p>
     </template>
   </Card>

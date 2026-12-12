@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import type {
   ExplorerAggregate,
   ExplorerDataset,
@@ -106,29 +107,29 @@ export function arity(op: ExplorerOperator): { min: number; max: number } {
 export const isList = (op: ExplorerOperator): boolean => op === 'In' || op === 'NotIn'
 
 const DATE_WORDS: Partial<Record<ExplorerOperator, string>> = {
-  Equals: 'on',
-  NotEquals: 'not on',
-  GreaterThan: 'after',
-  GreaterOrEqual: 'on or after',
-  LessThan: 'before',
-  LessOrEqual: 'on or before',
-  Between: 'between',
+  get Equals() { return i18n.global.t('screens.lookup.on') },
+  get NotEquals() { return i18n.global.t('screens.explorer.notOn') },
+  get GreaterThan() { return i18n.global.t('screens.explorer.after') },
+  get GreaterOrEqual() { return i18n.global.t('screens.explorer.onOrAfter') },
+  get LessThan() { return i18n.global.t('screens.explorer.before') },
+  get LessOrEqual() { return i18n.global.t('screens.explorer.onOrBefore') },
+  get Between() { return i18n.global.t('screens.explorer.between') },
 }
 
 const WORDS: Record<ExplorerOperator, string> = {
-  Equals: 'is',
-  NotEquals: 'is not',
-  GreaterThan: 'more than',
-  GreaterOrEqual: 'at least',
-  LessThan: 'fewer than',
-  LessOrEqual: 'at most',
-  In: 'is any of',
-  NotIn: 'is none of',
-  Contains: 'contains',
-  StartsWith: 'starts with',
-  Between: 'between',
-  IsNull: 'is empty',
-  IsNotNull: 'is not empty',
+  get Equals() { return i18n.global.t('phrases.equal') },
+  get NotEquals() { return i18n.global.t('screens.explorer.isNot') },
+  get GreaterThan() { return i18n.global.t('screens.explorer.moreThan') },
+  get GreaterOrEqual() { return i18n.global.t('screens.explorer.atLeast') },
+  get LessThan() { return i18n.global.t('screens.explorer.fewerThan') },
+  get LessOrEqual() { return i18n.global.t('screens.explorer.atMost') },
+  get In() { return i18n.global.t('screens.explorer.isAnyOf') },
+  get NotIn() { return i18n.global.t('screens.explorer.isNoneOf') },
+  get Contains() { return i18n.global.t('screens.explorer.contains') },
+  get StartsWith() { return i18n.global.t('screens.explorer.startsWith') },
+  get Between() { return i18n.global.t('screens.explorer.between') },
+  get IsNull() { return i18n.global.t('screens.explorer.isEmpty') },
+  get IsNotNull() { return i18n.global.t('screens.explorer.isNotEmpty') },
 }
 
 /** An operator in words, for the field it applies to. */

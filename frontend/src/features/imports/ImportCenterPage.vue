@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, reactive, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
@@ -19,9 +20,11 @@ import {
   useFreshness,
   useStageDurations,
 } from './useImportQueries'
-import { formatBytes, plainDay } from '@/lib/format'
+import { formatFull, formatBytes, plainDay } from '@/lib/format'
 import { ApiError } from '@/api/client'
 import type { ImportHistoryQuery, UnqueuedFile } from '@/api/imports'
+
+const { t } = useI18n()
 
 /**
  * Import Center: bring files in, and see what happened to the ones already brought in.
@@ -74,16 +77,16 @@ const latestDate = computed(() => new Date(Date.now() + 86_400_000).toISOString(
 
 /** What is being asked, in the terms of the file's source. */
 function question(file: UnqueuedFile): string {
-  const what = file.sourceCode === 'TAC' ? "the dataset's own date" : 'the day it describes'
+  const what = file.sourceCode === 'TAC' ? t('screens.imports.theDatasetSOwnDate') : t('screens.imports.theDayItDescribes')
   switch (file.dateState) {
     case 'ambiguous':
-      return `The date in its name can be read two ways. Which is ${what}?`
+      return t('screens.imports.theDateInItsNameCanBe', { v0: what })
     case 'several':
-      return `Its name holds more than one date. Which is ${what}?`
+      return t('screens.imports.itsNameHoldsMoreThanOneDate', { v0: what })
     case 'future':
-      return `The date in its name has not happened yet, so it was not taken. What is ${what}?`
+      return t('screens.imports.theDateInItsNameHasNot', { v0: what })
     default:
-      return `Its name has no date. What is ${what}?`
+      return t('screens.imports.itsNameHasNoDateWhatIs', { v0: what })
   }
 }
 
@@ -99,7 +102,7 @@ function queueStored(file: UnqueuedFile, date?: string) {
         queueProblem.value =
           error instanceof ApiError && error.problem?.detail
             ? error.problem.detail
-            : `${file.originalFileName} could not be queued.`
+            : t('screens.imports.couldNotBeQueued', { v0: file.originalFileName })
       },
     },
   )
@@ -110,17 +113,17 @@ const queueing = (file: UnqueuedFile) =>
 
 /** Status groupings an operator actually filters by, not the seventeen raw statuses. */
 const STATUS_PRESETS = [
-  { value: '', label: 'All' },
-  { value: 'Completed,PartiallyCompleted', label: 'Succeeded' },
-  { value: 'Failed,Quarantined', label: 'Failed' },
+  { value: '', get label() { return t('dashboard.form.all') } },
+  { value: 'Completed,PartiallyCompleted', get label() { return t('screens.imports.succeeded') } },
+  { value: 'Failed,Quarantined', get label() { return t('imports.status.Failed') } },
   // Every non-terminal status. Deduplicating (a daily file) and Enriching (a TAC file) were
   // missing, so a job in either stage disappeared from "In flight" while it was running.
   {
     value:
       'Uploaded,Queued,Retrying,Validating,Parsing,Normalizing,Deduplicating,Enriching,Importing,Aggregating,Finalizing',
-    label: 'In flight',
+    get label() { return t('screens.imports.inFlight') },
   },
-  { value: 'Duplicate', label: 'Duplicates' },
+  { value: 'Duplicate', get label() { return t('screens.imports.duplicates') } },
 ]
 
 function resetPaging() {
@@ -137,10 +140,9 @@ function refreshAfterUpload() {
   <div class="space-y-5">
     <header class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="text-xl font-semibold tracking-tight">Import Center</h1>
+        <h1 class="text-xl font-semibold tracking-tight">{{ t('pages.importCenter') }}</h1>
         <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-          Daily subscriber changes and GSMA TAC snapshots. Every file is kept, every import is
-          repeatable, and re-importing a day replaces it rather than adding to it.
+          {{ t('screens.imports.dailySubscriberChangesAndGSMATACSnapshots') }}
         </p>
       </div>
 
@@ -158,15 +160,15 @@ function refreshAfterUpload() {
             aria-hidden="true"
           />
           <span class="text-[var(--c-text-secondary)]">
-            {{ health.data.value.activeWorkers }} worker{{ health.data.value.activeWorkers === 1 ? '' : 's' }}
-            <template v-if="health.data.value.workerHostedInApi">(in the API)</template>
+            {{ formatFull(health.data.value.activeWorkers) }} {{ t('screens.imports.worker', health.data.value.activeWorkers) }}
+            <template v-if="health.data.value.workerHostedInApi">{{ t('screens.imports.inTheAPI') }}</template>
           </span>
         </span>
         <span class="text-[var(--c-text-secondary)]">
-          {{ health.data.value.queued }} queued · {{ health.data.value.running }} running
+          {{ formatFull(health.data.value.queued) }} {{ t('screens.imports.queued') }} {{ formatFull(health.data.value.running) }} {{ t('screens.imports.running') }}
         </span>
         <span v-if="health.data.value.staleLeases > 0" class="font-medium text-[var(--c-danger-text)]">
-          {{ health.data.value.staleLeases }} stale lease(s)
+          {{ formatFull(health.data.value.staleLeases) }} {{ t('screens.imports.staleLeaseS') }}
         </span>
       </div>
     </header>
@@ -185,23 +187,20 @@ function refreshAfterUpload() {
       role="alert"
     >
       <p class="text-sm font-semibold">
-        {{ health.data.value.queued }} job{{ health.data.value.queued === 1 ? '' : 's' }} queued,
-        and no import worker is running.
+        {{ formatFull(health.data.value.queued) }} {{ t('screens.imports.job', health.data.value.queued) }} {{ t('screens.imports.queuedAndNoImportWorkerIsRunning') }}
       </p>
       <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
-        Nothing will be imported until one starts. In development the API hosts the worker itself,
-        so this usually means the API was started with
-        <code class="text-xs">Import:RunWorkerInProcess=false</code>, or the worker
-        process has stopped. Start one with:
+        {{ t('screens.imports.nothingWillBeImportedUntilOneStarts') }}
+        <code dir="ltr" class="text-xs">Import:RunWorkerInProcess=false</code>{{ t('screens.imports.orTheWorkerProcessHasStoppedStart') }}
       </p>
       <pre
         class="mt-2 overflow-x-auto rounded-[var(--radius-md)] bg-[var(--c-surface-sunken)] px-3 py-2 text-xs"
-      ><code>dotnet run --project backend/src/Sqm.Ingestion</code></pre>
+      ><code dir="ltr">dotnet run --project backend/src/Sqm.Ingestion</code></pre>
       <p
         v-if="health.data.value.oldestQueuedAt"
         class="mt-2 text-2xs text-[var(--c-text-muted)]"
       >
-        The oldest has been waiting since <DateText :value="health.data.value.oldestQueuedAt" as="datetime" />.
+        {{ t('screens.imports.theOldestHasBeenWaitingSince') }} <DateText :value="health.data.value.oldestQueuedAt" as="datetime" />.
       </p>
     </div>
 
@@ -215,14 +214,13 @@ function refreshAfterUpload() {
       class="rounded-[var(--radius-md)] border border-[var(--c-warning)] p-4"
       role="alert"
     >
-      <p class="text-sm font-semibold">Imports are paused: the file store cannot be reached.</p>
+      <p class="text-sm font-semibold">{{ t('screens.imports.importsArePausedTheFileStoreCannot') }}</p>
       <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
-        Check that the disk holding the uploaded files is connected. Nothing has failed:
+        {{ t('screens.imports.checkThatTheDiskHoldingTheUploaded') }}
         <template v-if="health.data.value.queued > 0">
-          {{ health.data.value.queued }} queued job{{ health.data.value.queued === 1 ? '' : 's' }} will
-          start by themselves when it returns.
+          {{ formatFull(health.data.value.queued) }} {{ t('screens.imports.queuedJob', health.data.value.queued) }} {{ t('screens.imports.willStartByThemselvesWhenItReturns') }}
         </template>
-        <template v-else>imports start again by themselves when it returns.</template>
+        <template v-else>{{ t('screens.imports.importsStartAgainByThemselvesWhenIt') }}</template>
       </p>
     </div>
 
@@ -238,15 +236,14 @@ function refreshAfterUpload() {
       role="alert"
     >
       <p class="text-sm font-semibold">
-        {{ b.waiting }} {{ b.sourceCode }} file{{ b.waiting === 1 ? ' is' : 's are' }} waiting behind
-        <DateText :value="b.businessDate" />, whose import {{ b.status === 'CANCELLED' ? 'was cancelled' : 'failed' }}.
+        {{ formatFull(b.waiting) }} {{ b.sourceCode }} {{ t('screens.imports.file') }}{{ b.waiting === 1 ? t('screens.imports.is') : t('screens.imports.sAre') }} {{ t('screens.imports.waitingBehind') }}
+        <DateText :value="b.businessDate" />{{ t('screens.imports.whoseImport') }} {{ b.status === 'CANCELLED' ? t('screens.imports.wasCancelled') : t('dashboard.cards.blockages.failed') }}.
       </p>
       <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
-        Days of a source are imported in order, so that no day is applied over a gap. Open that day and
-        choose <span class="font-medium">Import again</span>; the waiting files follow on their own.
+        {{ t('screens.imports.daysOfASourceAreImportedIn') }} <span class="font-medium">{{ t('screens.imports.importAgain') }}</span>{{ t('screens.imports.theWaitingFilesFollowOnTheirOwn') }}
       </p>
       <RouterLink :to="`/imports/${b.jobId}`" class="mt-2 inline-block text-sm font-medium text-[var(--c-accent)] hover:underline">
-        Open <DateText :value="b.businessDate" />
+        {{ t('dashboard.cards.quickLookup.open') }} <DateText :value="b.businessDate" />
       </RouterLink>
     </div>
 
@@ -263,13 +260,10 @@ function refreshAfterUpload() {
       role="alert"
     >
       <p class="text-sm font-semibold">
-        {{ waitingForDate.length }} uploaded file{{ waitingForDate.length === 1 ? ' waits' : 's wait' }} for
-        {{ waitingForDate.length === 1 ? 'its date' : 'their dates' }}.
+        {{ t('phrases.waitingDate', { n: formatFull(waitingForDate.length) }, waitingForDate.length) }}
       </p>
       <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
-        A file's date is read from its name. Where the name gives none, or can be read two ways, the file
-        is stored and nothing is guessed. Say which date is its own, and it is imported from the stored
-        copy: nothing has to be uploaded again.
+        {{ t('screens.imports.aFileSDateIsReadFrom') }}
       </p>
       <ul class="mt-2 divide-y">
         <li
@@ -280,10 +274,10 @@ function refreshAfterUpload() {
           <div class="min-w-0">
             <p class="text-sm wrap-anywhere">
               <bdi>{{ file.originalFileName }}</bdi>
-              <span v-if="file.archiveName" class="text-[var(--c-text-muted)]">· from <bdi>{{ file.archiveName }}</bdi></span>
+              <span v-if="file.archiveName" class="text-[var(--c-text-muted)]">{{ t('screens.imports.from') }} <bdi>{{ file.archiveName }}</bdi></span>
             </p>
             <p class="text-xs text-[var(--c-text-muted)]">
-              {{ file.sourceCode }} · {{ formatBytes(file.sizeBytes) }} · uploaded by {{ file.uploadedBy }},
+              {{ file.sourceCode }} · {{ formatBytes(file.sizeBytes) }} {{ t('screens.imports.uploadedBy') }} {{ file.uploadedBy }},
               <DateText :value="file.uploadedAt" as="relative" />
             </p>
             <p class="mt-0.5 text-xs text-[var(--c-text-secondary)]">{{ question(file) }}</p>
@@ -313,7 +307,7 @@ function refreshAfterUpload() {
               :model-value="typedDate[file.fileId] ?? ''"
               required
               :max="latestDate"
-              :label="`The date of ${file.originalFileName}`"
+              :label="t('screens.imports.theDateOf', { v0: file.originalFileName })"
               class="rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
               @update:model-value="typedDate[file.fileId] = $event"
             />
@@ -323,7 +317,7 @@ function refreshAfterUpload() {
               :pending="queueing(file)"
               :disabled="queueFile.isPending.value || !typedDate[file.fileId]"
             >
-              Queue import
+              {{ t('screens.imports.queueImport') }}
             </Button>
           </form>
         </li>
@@ -342,12 +336,11 @@ function refreshAfterUpload() {
       role="alert"
     >
       <p class="text-sm font-semibold">
-        {{ leftBehind.length }} uploaded file{{ leftBehind.length === 1 ? ' has' : 's have' }}
-        no import.
+        {{ formatFull(leftBehind.length) }} {{ t('screens.imports.uploadedFile') }}{{ leftBehind.length === 1 ? t('screens.imports.has') : t('screens.imports.sHave') }}
+        {{ t('screens.imports.noImport') }}
       </p>
       <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
-        The upload ended before the file reached the queue, so its day will not arrive by itself.
-        The file is stored: queue it here, and nothing has to be uploaded again.
+        {{ t('screens.imports.theUploadEndedBeforeTheFileReached') }}
       </p>
       <ul class="mt-2 divide-y">
         <li
@@ -358,13 +351,13 @@ function refreshAfterUpload() {
           <div class="min-w-0">
             <p class="text-sm wrap-anywhere"><bdi>{{ file.originalFileName }}</bdi></p>
             <p class="text-xs text-[var(--c-text-muted)]">
-              {{ file.sourceCode }} · {{ formatBytes(file.sizeBytes) }} · uploaded by {{ file.uploadedBy }},
+              {{ file.sourceCode }} · {{ formatBytes(file.sizeBytes) }} {{ t('screens.imports.uploadedBy') }} {{ file.uploadedBy }},
               <DateText :value="file.uploadedAt" as="relative" />
-              <template v-if="file.date"> · dated <DateText :value="file.date" /></template>
+              <template v-if="file.date"> {{ t('screens.imports.dated') }} <DateText :value="file.date" /></template>
             </p>
           </div>
           <Button size="sm" :pending="queueing(file)" :disabled="queueFile.isPending.value" @click="queueStored(file)">
-            Queue import
+            {{ t('screens.imports.queueImport') }}
           </Button>
         </li>
       </ul>
@@ -391,14 +384,14 @@ function refreshAfterUpload() {
             </p>
             <!-- A snapshot's date is its dataset's, from the file name: not a day of data. -->
             <p class="text-xs text-[var(--c-text-secondary)]">
-              {{ row.isSnapshot ? 'dataset date of the newest snapshot' : 'latest day imported' }}<template v-if="row.latestImportedAt">
-                · loaded
+              {{ row.isSnapshot ? t('screens.imports.datasetDateOfTheNewestSnapshot') : t('screens.imports.latestDayImported') }}<template v-if="row.latestImportedAt">
+                {{ t('screens.imports.loaded') }}
                 <DateText :value="row.latestImportedAt" as="relative" />
               </template>
             </p>
           </div>
 
-          <div class="shrink-0 space-y-1 text-right">
+          <div class="shrink-0 space-y-1 text-end">
             <p
               v-if="row.daysBehind !== null"
               class="text-xs font-medium"
@@ -411,17 +404,17 @@ function refreshAfterUpload() {
                       : 'var(--c-text-secondary)',
               }"
             >
-              {{ row.daysBehind }} {{ row.isSnapshot ? 'days old' : 'days behind' }}
+              {{ formatFull(row.daysBehind) }} {{ row.isSnapshot ? t('screens.imports.daysOld') : t('screens.imports.daysBehind') }}
             </p>
             <p
               v-if="row.missingBusinessDates.length"
               class="text-xs text-[var(--c-warning-text)]"
               :title="row.missingBusinessDates.slice(0, 20).map(plainDay).join(', ')"
             >
-              {{ row.missingBusinessDates.length }} day(s) missing
+              {{ formatFull(row.missingBusinessDates.length) }} {{ t('screens.imports.daySMissing') }}
             </p>
             <p v-if="row.failedLast7Days" class="text-xs text-[var(--c-danger-text)]">
-              {{ row.failedLast7Days }} failed this week
+              {{ formatFull(row.failedLast7Days) }} {{ t('screens.imports.failedThisWeek') }}
             </p>
           </div>
         </div>
@@ -431,30 +424,30 @@ function refreshAfterUpload() {
     <!-- minmax(0, 1fr): the history table scrolls inside its card instead of widening the column. -->
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <!-- History -->
-      <Card title="Import history" flush>
+      <Card :title="t('screens.imports.importHistory')" flush>
         <template #actions>
           <div class="flex flex-wrap items-center gap-2">
             <input
               v-model="fileName"
               type="search"
-              placeholder="Filter by file name"
+              :placeholder="t('screens.imports.filterByFileName')"
               class="w-44 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
               @input="resetPaging"
             />
             <select
               v-model="source"
               class="rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
-              aria-label="Data source"
+              :aria-label="t('screens.imports.dataSource')"
               @change="resetPaging"
             >
-              <option value="">All sources</option>
-              <option value="SQM">SQM</option>
-              <option value="TAC">TAC</option>
+              <option value="">{{ t('screens.devices.allSources') }}</option>
+              <option value="SQM">{{ t('screens.imports.sqm') }}</option>
+              <option value="TAC">{{ t('risk.columns.tac') }}</option>
             </select>
             <select
               v-model="statusFilter"
               class="rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
-              aria-label="Status"
+              :aria-label="t('dashboard.cards.risk.list.column.status')"
               @change="resetPaging"
             >
               <option v-for="preset in STATUS_PRESETS" :key="preset.label" :value="preset.value">
@@ -470,7 +463,7 @@ function refreshAfterUpload() {
           :is-error="history.isError.value"
           :error="history.error.value"
           :is-empty="history.data.value?.items.length === 0"
-          empty-message="Nothing has been imported yet."
+          :empty-message="t('screens.imports.nothingHasBeenImportedYet')"
           min-height="20rem"
           @retry="history.refetch()"
         >
@@ -494,18 +487,18 @@ function refreshAfterUpload() {
       <!-- Upload -->
       <div class="space-y-5">
         <!-- A file that arrives may wait for its date: the list of those is asked again with the history. -->
-        <Card title="Daily subscriber changes" subtitle="One file per day, named with its date">
+        <Card :title="t('screens.imports.dailySubscriberChanges')" :subtitle="t('screens.imports.oneFilePerDayNamedWithIts')">
           <UploadDropzone
             source-code="SQM"
-            hint="daily_subs_device_sim_info_YYYY-MM-DD.csv - the day is read from the name, however it writes the date."
+            :hint="t('screens.imports.dailySubsDeviceSimInfoYYYYMM')"
             @uploaded="refreshAfterUpload"
           />
         </Card>
 
-        <Card title="GSMA TAC database" subtitle="A full snapshot; activated separately">
+        <Card :title="t('screens.imports.gsmaTACDatabase')" :subtitle="t('screens.imports.aFullSnapshotActivatedSeparately')">
           <UploadDropzone
             source-code="TAC"
-            hint="As GSMA delivers it, .rar and all. Uploading does not change the dashboard: an administrator activates the version."
+            :hint="t('screens.imports.asGSMADeliversItRarAndAll')"
             @uploaded="refreshAfterUpload"
           />
         </Card>

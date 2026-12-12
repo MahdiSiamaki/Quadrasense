@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { HELP_SECTIONS, type HelpSection } from './sections'
+
+const { t } = useI18n()
 
 /**
  * The frame every Help page sits in, like Settings': the guides listed beside the page, grouped,
@@ -38,9 +41,9 @@ const isCurrent = (to: string) => route.path === to || route.path.startsWith(`${
 <template>
   <div class="flex flex-col gap-6 lg:flex-row lg:gap-8">
     <aside class="shrink-0 lg:sticky lg:top-20 lg:w-56 lg:self-start">
-      <h1 class="mb-3 text-xl font-semibold tracking-tight lg:mb-5">Help</h1>
+      <h1 class="mb-3 text-xl font-semibold tracking-tight lg:mb-5">{{ t('nav.help') }}</h1>
 
-      <nav aria-label="Help">
+      <nav :aria-label="t('nav.help')">
         <div class="hidden flex-col gap-5 lg:flex">
           <div v-for="group in groups" :key="group.name">
             <p class="mb-1.5 px-2.5 text-2xs font-semibold tracking-wider text-[var(--c-text-muted)] uppercase">

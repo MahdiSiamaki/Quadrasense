@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
@@ -19,7 +20,9 @@ import {
   type ContactRouteName,
 } from '@/api/auth'
 import { ApiError } from '@/api/client'
-import { formatDateTimeBoth } from '@/lib/format'
+import { formatFull, formatDateTimeBoth } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * A user's own account.
@@ -103,9 +106,9 @@ function submit() {
 <template>
   <div class="flex flex-col gap-5">
     <header>
-      <h1 class="text-xl font-semibold tracking-tight">Your profile</h1>
+      <h1 class="text-xl font-semibold tracking-tight">{{ t('userMenu.profile') }}</h1>
       <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-        {{ user?.username }} · {{ user?.roles.join(', ') || 'no role assigned' }}
+        {{ user?.username }} · {{ user?.roles.join(', ') || t('userMenu.noRole') }}
       </p>
     </header>
 
@@ -118,47 +121,47 @@ function submit() {
     >
       <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div class="flex flex-col gap-5">
-          <Card title="Details" subtitle="Everything here is visible to administrators.">
+          <Card :title="t('screens.explorer.details')" :subtitle="t('screens.profile.everythingHereIsVisibleToAdministrators')">
             <form class="grid gap-3.5 sm:grid-cols-2" @submit.prevent="submit">
               <TextField
                 v-model="displayName"
-                label="Display name"
+                :label="t('screens.users.displayName')"
                 required
                 :error="fieldErrors['displayName'] ?? null"
-                hint="How your name appears in the audit log."
+                :hint="t('screens.profile.howYourNameAppearsInTheAudit')"
               />
               <TextField
                 v-model="jobTitle"
-                label="Job title"
-                optional-note="optional"
+                :label="t('screens.users.jobTitle')"
+                :optional-note="t('dashboard.form.optional')"
                 :error="fieldErrors['jobTitle'] ?? null"
               />
               <TextField
                 v-model="email"
-                label="Email"
+                :label="t('auth.recover.channels.Email')"
                 type="email"
-                optional-note="optional"
+                :optional-note="t('dashboard.form.optional')"
                 :error="fieldErrors['email'] ?? null"
-                hint="Once verified, it can be used to reset your password."
+                :hint="t('screens.profile.onceVerifiedItCanBeUsedTo')"
               />
               <TextField
                 v-model="phone"
-                label="Phone"
-                optional-note="optional"
+                :label="t('screens.profile.phone')"
+                :optional-note="t('dashboard.form.optional')"
                 :error="fieldErrors['phone'] ?? null"
-                hint="Once verified, it can be used to reset your password."
+                :hint="t('screens.profile.onceVerifiedItCanBeUsedTo')"
               />
 
               <div class="flex items-center gap-3 sm:col-span-2">
                 <Button type="submit" variant="primary" :disabled="!dirty" :pending="save.isPending.value">
-                  Save changes
+                  {{ t('screens.explorer.saveChanges') }}
                 </Button>
                 <span
                   v-if="save.isSuccess.value && !dirty"
                   class="text-xs text-[var(--c-success-text)]"
                   role="status"
                 >
-                  Saved.
+                  {{ t('screens.profile.saved') }}
                 </span>
               </div>
             </form>
@@ -169,28 +172,28 @@ function submit() {
               incomplete.
             -->
             <p class="mt-4 border-t pt-3 text-xs text-[var(--c-text-muted)]">
-              Your username, roles and permissions can only be changed by an administrator.
+              {{ t('screens.profile.yourUsernameRolesAndPermissionsCanOnly') }}
             </p>
           </Card>
 
           <Card
             v-if="options.data.value?.recoverByEmail || options.data.value?.recoverBySms"
-            title="Password recovery"
-            subtitle="A verified contact can receive a code if you forget your password."
+            :title="t('screens.profile.passwordRecovery')"
+            :subtitle="t('screens.profile.aVerifiedContactCanReceiveACode')"
           >
             <ul class="flex flex-col gap-2.5">
               <li
                 v-for="contact in [
                   {
                     channel: 'email' as const,
-                    label: 'Email',
+                    label: t('auth.recover.channels.Email'),
                     value: user?.email,
                     verified: user?.emailVerified,
                     offered: options.data.value?.recoverByEmail,
                   },
                   {
                     channel: 'sms' as const,
-                    label: 'Phone',
+                    label: t('phrases.phone'),
                     value: user?.phone,
                     verified: user?.phoneVerified,
                     offered: options.data.value?.recoverBySms,
@@ -202,30 +205,30 @@ function submit() {
                 <div class="min-w-0">
                   <p class="text-xs text-[var(--c-text-muted)]">{{ contact.label }}</p>
                   <p class="truncate text-sm">
-                    {{ contact.value || 'Not set' }}
+                    {{ contact.value || t('dashboard.form.notSet') }}
                   </p>
                 </div>
-                <span v-if="contact.verified" class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium" :style="{ backgroundColor: 'var(--c-success-subtle)', color: 'var(--c-success-text)' }">Verified</span>
+                <span v-if="contact.verified" class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium" :style="{ backgroundColor: 'var(--c-success-subtle)', color: 'var(--c-success-text)' }">{{ t('screens.devices.verified') }}</span>
                 <Button
                   v-else
                   size="sm"
                   :disabled="!contact.value || dirty"
-                  :title="dirty ? 'Save your changes first' : undefined"
+                  :title="dirty ? t('screens.profile.saveYourChangesFirst') : undefined"
                   @click="verifying = contact.channel"
                 >
-                  Verify
+                  {{ t('auth.secondStep.verify') }}
                 </Button>
               </li>
             </ul>
           </Card>
 
-          <Card title="Password">
+          <Card :title="t('auth.signIn.password')">
             <ChangePasswordForm />
           </Card>
         </div>
 
         <div class="flex flex-col gap-5">
-          <Card title="Security">
+          <Card :title="t('settings.sections.security')">
             <!--
               "Last sign-in" is the PREVIOUS one, not the current session. Showing someone the
               session they are looking at tells them nothing; showing the one before it is how a
@@ -234,28 +237,28 @@ function submit() {
             <dl class="flex flex-col gap-3">
               <div>
                 <dt class="text-xs text-[var(--c-text-muted)]">
-                  Previous sign-in
+                  {{ t('screens.profile.previousSignIn') }}
                 </dt>
                 <dd class="tabular mt-0.5 text-sm">
                   <template v-if="user?.previousLoginAt">
                     <DateText :value="user.previousLoginAt" as="relative" />
                   </template>
                   <span v-else class="text-[var(--c-text-muted)]">
-                    this is your first sign-in
+                    {{ t('screens.profile.thisIsYourFirstSignIn') }}
                   </span>
                 </dd>
               </div>
 
               <div>
-                <dt class="text-xs text-[var(--c-text-muted)]">This sign-in</dt>
+                <dt class="text-xs text-[var(--c-text-muted)]">{{ t('screens.profile.thisSignIn') }}</dt>
                 <dd class="tabular mt-0.5 text-sm">
                   <!-- The space is inside the span: between two elements on two lines it would be dropped. -->
-                  <DateText :value="user?.lastLoginAt" as="datetime" /><span v-if="user?.lastLoginIp" class="text-[var(--c-text-muted)]"> from {{ user.lastLoginIp }}</span>
+                  <DateText :value="user?.lastLoginAt" as="datetime" /><span v-if="user?.lastLoginIp" class="text-[var(--c-text-muted)]"> {{ t('screens.integration.from') }} {{ user.lastLoginIp }}</span>
                 </dd>
               </div>
 
               <div>
-                <dt class="text-xs text-[var(--c-text-muted)]">Password set</dt>
+                <dt class="text-xs text-[var(--c-text-muted)]">{{ t('screens.users.passwordSet') }}</dt>
                 <dd class="tabular mt-0.5 text-sm">
                   <DateText v-if="user?.passwordUpdatedAt" :value="user.passwordUpdatedAt" as="relative" />
                   <span v-else class="text-[var(--c-text-muted)]">—</span>
@@ -263,10 +266,10 @@ function submit() {
               </div>
 
               <div>
-                <dt class="text-xs text-[var(--c-text-muted)]">Session expires</dt>
+                <dt class="text-xs text-[var(--c-text-muted)]">{{ t('screens.profile.sessionExpires') }}</dt>
                 <dd class="tabular mt-0.5 text-sm">
                   <span v-if="user" :title="formatDateTimeBoth(user.sessionIdleExpiresAt)">
-                    <DateText :value="user.sessionIdleExpiresAt" as="relative" /> if idle
+                    <DateText :value="user.sessionIdleExpiresAt" as="relative" /> {{ t('screens.profile.ifIdle') }}
                   </span>
                 </dd>
               </div>
@@ -276,8 +279,8 @@ function submit() {
           <TwoStepCard />
 
           <Card
-            title="Signed-in devices"
-            :subtitle="`${sessions.data.value?.filter((s) => !s.revokedAt).length ?? 0} active`"
+            :title="t('screens.users.signedInDevices')"
+            :subtitle="t('screens.users.active', { v0: formatFull(sessions.data.value?.filter((s) => !s.revokedAt).length ?? 0) })"
             flush
           >
             <SessionList
@@ -291,7 +294,7 @@ function submit() {
                 :pending="revokeOthers.isPending.value"
                 @click="revokeOthers.mutate()"
               >
-                Sign out {{ otherSessions === 1 ? 'the other device' : `all ${otherSessions} other devices` }}
+                {{ t('userMenu.signOut') }} {{ otherSessions === 1 ? t('screens.profile.theOtherDevice') : t('screens.profile.allOtherDevices', { v0: formatFull(otherSessions) }) }}
               </Button>
             </div>
           </Card>

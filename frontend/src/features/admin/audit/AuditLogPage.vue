@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Card from '@/design-system/Card.vue'
@@ -8,6 +9,8 @@ import Pagination from '@/design-system/Pagination.vue'
 import { useAuditActions, useAuditLog, type AuditRecord, type AuditFilters } from '@/api/admin'
 import AuditIntegrityBanner from './AuditIntegrityBanner.vue'
 import { formatFull } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * The audit log.
@@ -73,14 +76,14 @@ const selectClass =
   <div class="flex flex-col gap-5">
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 class="text-lg font-semibold tracking-tight">Audit log</h2>
+        <h2 class="text-lg font-semibold tracking-tight">{{ t('settings.sections.audit') }}</h2>
         <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-          Append-only. Sign-ins, administrative changes, imports and every refused request.
+          {{ t('screens.audit.appendOnlySignInsAdministrativeChangesImports') }}
         </p>
       </div>
       <!-- Only once loaded: "0 entries" while the first page was still on its way read as an empty log. -->
       <p v-if="log.data.value" class="tabular text-xs text-[var(--c-text-muted)]">
-        {{ formatFull(log.data.value.total) }} {{ log.data.value.total === 1 ? 'entry' : 'entries' }}
+        {{ formatFull(log.data.value.total) }} {{ log.data.value.total === 1 ? t('screens.audit.entry') : t('screens.audit.entries') }}
       </p>
     </header>
 
@@ -88,37 +91,37 @@ const selectClass =
 
     <Card flush>
       <div class="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
-        <label class="sr-only" for="audit-search">Search</label>
+        <label class="sr-only" for="audit-search">{{ t('screens.audit.search') }}</label>
         <input
           id="audit-search"
           v-model="search"
           type="search"
-          placeholder="Search actor, action or target"
+          :placeholder="t('screens.audit.searchActorActionOrTarget')"
           class="min-w-0 flex-1 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 text-sm placeholder:text-[var(--c-text-muted)]"
         />
 
-        <label class="sr-only" for="audit-outcome">Outcome</label>
+        <label class="sr-only" for="audit-outcome">{{ t('screens.audit.outcome') }}</label>
         <select id="audit-outcome" v-model="outcome" :class="selectClass">
-          <option value="">Every outcome</option>
-          <option value="denied">Denied only</option>
-          <option value="failure">Failures only</option>
-          <option value="success">Successes only</option>
+          <option value="">{{ t('screens.audit.everyOutcome') }}</option>
+          <option value="denied">{{ t('screens.audit.deniedOnly') }}</option>
+          <option value="failure">{{ t('screens.audit.failuresOnly') }}</option>
+          <option value="success">{{ t('screens.audit.successesOnly') }}</option>
         </select>
 
-        <label class="sr-only" for="audit-category">Category</label>
+        <label class="sr-only" for="audit-category">{{ t('dashboard.cards.enrichment.column.category') }}</label>
         <select id="audit-category" v-model="category" :class="selectClass">
-          <option value="">All areas</option>
-          <option value="authentication">Authentication</option>
-          <option value="user">Users</option>
-          <option value="role">Roles</option>
-          <option value="data">Data access</option>
-          <option value="import">Imports</option>
-          <option value="system">System</option>
+          <option value="">{{ t('screens.audit.allAreas') }}</option>
+          <option value="authentication">{{ t('screens.audit.authentication') }}</option>
+          <option value="user">{{ t('settings.sections.users') }}</option>
+          <option value="role">{{ t('settings.sections.roles') }}</option>
+          <option value="data">{{ t('screens.audit.dataAccess') }}</option>
+          <option value="import">{{ t('nav.imports') }}</option>
+          <option value="system">{{ t('appearance.theme.system') }}</option>
         </select>
 
-        <label class="sr-only" for="audit-action">Action</label>
+        <label class="sr-only" for="audit-action">{{ t('screens.audit.action') }}</label>
         <select id="audit-action" v-model="action" :class="selectClass">
-          <option value="">All actions</option>
+          <option value="">{{ t('screens.audit.allActions') }}</option>
           <option v-for="code in actions.data.value ?? []" :key="code" :value="code">
             {{ code }}
           </option>
@@ -130,22 +133,22 @@ const selectClass =
         :is-error="log.isError.value"
         :error="log.error.value"
         :is-empty="(log.data.value?.items.length ?? 0) === 0"
-        empty-message="Nothing matches these filters."
+        :empty-message="t('screens.audit.nothingMatchesTheseFilters')"
         min-height="24rem"
         gap="none"
         @retry="log.refetch()"
       >
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
+          <table class="w-full text-start text-sm">
             <thead
               class="border-b text-2xs tracking-wide text-[var(--c-text-muted)] uppercase"
             >
               <tr>
-                <th scope="col" class="px-4 py-2 font-medium">When</th>
-                <th scope="col" class="px-4 py-2 font-medium">Who</th>
-                <th scope="col" class="px-4 py-2 font-medium">Action</th>
-                <th scope="col" class="px-4 py-2 font-medium">Target</th>
-                <th scope="col" class="px-4 py-2 font-medium">Source</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.audit.when') }}</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.audit.who') }}</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.audit.action') }}</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.audit.target') }}</th>
+                <th scope="col" class="px-4 py-2 font-medium">{{ t('dashboard.catalogue.about.source') }}</th>
               </tr>
             </thead>
 
@@ -185,7 +188,7 @@ const selectClass =
                     </span>
                     <span
                       v-if="entry.outcome !== 'success'"
-                      class="ml-1.5 rounded-full px-1.5 py-0.5 text-2xs font-medium"
+                      class="ms-1.5 rounded-full px-1.5 py-0.5 text-2xs font-medium"
                       :style="{
                         backgroundColor: 'var(--c-surface)',
                         color: tone[entry.outcome]?.fg,
@@ -214,15 +217,15 @@ const selectClass =
                   <td colspan="5" class="bg-[var(--c-surface-sunken)] px-4 py-3">
                     <dl class="mb-2 flex flex-wrap gap-x-6 gap-y-1 text-xs">
                       <div>
-                        <dt class="inline text-[var(--c-text-muted)]">Exact time:</dt>
+                        <dt class="inline text-[var(--c-text-muted)]">{{ t('screens.audit.exactTime') }}</dt>
                         <dd class="tabular inline"> <DateText :value="entry.occurredAt" as="datetime" /></dd>
                       </div>
                       <div v-if="entry.correlationId">
-                        <dt class="inline text-[var(--c-text-muted)]">Correlation:</dt>
+                        <dt class="inline text-[var(--c-text-muted)]">{{ t('screens.audit.correlation') }}</dt>
                         <dd class="inline font-mono"> {{ entry.correlationId }}</dd>
                       </div>
                       <div>
-                        <dt class="inline text-[var(--c-text-muted)]">Entry:</dt>
+                        <dt class="inline text-[var(--c-text-muted)]">{{ t('screens.audit.entry2') }}</dt>
                         <dd class="inline font-mono"> {{ entry.entryId }}</dd>
                       </div>
                     </dl>
@@ -233,7 +236,7 @@ const selectClass =
                       >{{ detailText(entry) }}</pre
                     >
                     <p v-else class="text-xs text-[var(--c-text-muted)]">
-                      No additional detail recorded.
+                      {{ t('screens.audit.noAdditionalDetailRecorded') }}
                     </p>
                   </td>
                 </tr>
@@ -253,9 +256,7 @@ const selectClass =
     </Card>
 
     <p class="text-xs text-[var(--c-text-muted)]">
-      Subscriber numbers are never recorded here. A lookup is audited as who, when and how many
-      results — an audit log full of MSISDNs would be a second copy of the data it exists to
-      protect.
+      {{ t('screens.audit.subscriberNumbersAreNeverRecordedHereA') }}
     </p>
   </div>
 </template>

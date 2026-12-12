@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { ApiError, saveFile } from '@/api/client'
-import { RULE_TITLES, columnLabel, useRiskExport, useRiskList, type RiskColumn, type RiskListRequest } from '@/api/risk'
+import { RULE_TITLES, riskReason, columnLabel, useRiskExport, useRiskList, type RiskColumn, type RiskListRequest } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -209,7 +209,7 @@ const thresholdKey = computed(() => {
                 </td>
                 <td class="px-2 py-1.5 text-[var(--c-text-secondary)]">
                   <!-- A reason is the API's own sentence, English until the API's words are translated (doc 22, step 5). -->
-                  <p class="line-clamp-2" :title="row.reasons.map((r) => r.text).join('\n')"><bdi>{{ row.reasons[0]?.text }}</bdi></p>
+                  <p class="line-clamp-2" :title="row.reasons.map(riskReason).join('\n')">{{ riskReason(row.reasons[0]) }}</p>
                 </td>
               </tr>
             </tbody>

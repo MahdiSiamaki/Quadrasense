@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -19,6 +20,8 @@ import {
 import { isTerminal, isRunning } from '@/api/imports'
 import { ApiError } from '@/api/client'
 import { formatBytes, formatDuration, formatFull } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * One import, in full.
@@ -66,7 +69,7 @@ const waiting = computed(() => !!summary.value && running.value && !isRunning(su
 const cancelError = computed(() => {
   const error = cancel.error.value
   if (!error) return null
-  return error instanceof ApiError ? (error.problem?.detail ?? error.message) : 'The cancel was not taken.'
+  return error instanceof ApiError ? (error.problem?.detail ?? error.message) : t('screens.imports.theCancelWasNotTaken')
 })
 
 function confirmCancel() {
@@ -86,11 +89,11 @@ const counters = computed(() => {
   if (!s) return []
 
   return [
-    { label: 'Rows read', value: formatFull(s.rowsInput) },
-    { label: 'Rows imported', value: formatFull(s.rowsInserted) },
-    ...(s.rowsInvalid > 0 ? [{ label: 'Quarantined', value: formatFull(s.rowsInvalid), warn: true }] : []),
-    { label: 'Attempt', value: String(s.attempt) },
-    { label: 'Duration', value: formatDuration(s.durationMs) },
+    { get label() { return t('screens.imports.rowsRead') }, value: formatFull(s.rowsInput) },
+    { get label() { return t('screens.imports.rowsImported') }, value: formatFull(s.rowsInserted) },
+    ...(s.rowsInvalid > 0 ? [{ get label() { return t('imports.status.Quarantined') }, value: formatFull(s.rowsInvalid), warn: true }] : []),
+    { get label() { return t('screens.imports.attempt') }, value: String(s.attempt) },
+    { get label() { return t('screens.imports.duration') }, value: formatDuration(s.durationMs) },
   ]
 })
 
@@ -105,7 +108,7 @@ function toggleRule(summaryId: number) {
       to="/imports"
       class="inline-flex items-center gap-1 text-xs font-medium text-[var(--c-text-secondary)] hover:text-[var(--c-text)]"
     >
-      ← Import Center
+      {{ t('screens.imports.importCenter') }}
     </RouterLink>
 
     <AsyncBoundary
@@ -127,9 +130,9 @@ function toggleRule(summaryId: number) {
               <span
                 v-if="summary.isEffective"
                 class="rounded-full bg-[var(--c-success-subtle)] px-2 py-0.5 text-2xs font-medium text-[var(--c-success-text)]"
-                title="This import is the one currently in effect for its business day."
+                :title="t('screens.imports.thisImportIsTheOneCurrentlyIn')"
               >
-                In effect
+                {{ t('screens.imports.inEffect') }}
               </span>
             </div>
             <!--
@@ -137,7 +140,7 @@ function toggleRule(summaryId: number) {
               wrap-anywhere: a user name has no length limit and must not widen a phone's page.
             -->
             <p class="mt-1 text-sm wrap-anywhere text-[var(--c-text-secondary)]">
-              {{ summary.sourceCode }}<template v-if="summary.businessDate"> · <DateText :value="summary.businessDate" /></template> · {{ formatBytes(summary.fileBytes) }} · uploaded by {{ summary.createdBy }}
+              {{ summary.sourceCode }}<template v-if="summary.businessDate"> · <DateText :value="summary.businessDate" /></template> · {{ formatBytes(summary.fileBytes) }} {{ t('screens.imports.uploadedBy') }} {{ summary.createdBy }}
             </p>
           </div>
 
@@ -148,16 +151,16 @@ function toggleRule(summaryId: number) {
               size="sm"
               @click="confirmingCancel = true"
             >
-              Cancel
+              {{ t('actions.cancel') }}
             </Button>
-            <Button v-if="stopping" variant="danger" size="sm" pending>Stopping…</Button>
+            <Button v-if="stopping" variant="danger" size="sm" pending>{{ t('screens.imports.stopping') }}</Button>
             <Button
               v-if="!running && detail.data.value.isBlobPresent"
               size="sm"
               :pending="reprocess.isPending.value"
               @click="importAgain"
             >
-              Import again
+              {{ t('screens.imports.importAgain') }}
             </Button>
           </div>
         </header>
@@ -168,8 +171,8 @@ function toggleRule(summaryId: number) {
         >
           {{
             summary.sourceCode === 'TAC'
-              ? 'This import is registering its TAC version, so it can no longer be cancelled. Once it finishes, the version waits for an administrator to activate it - or to leave it inactive.'
-              : 'This import has loaded its data and is folding it into the history and the dashboards, so it can no longer be cancelled: stopping now would leave them half-updated. Once it finishes, the file can be imported again.'
+              ? t('screens.imports.thisImportIsRegisteringItsTACVersion')
+              : t('screens.imports.thisImportHasLoadedItsDataAnd')
           }}
         </p>
         <p
@@ -182,27 +185,24 @@ function toggleRule(summaryId: number) {
 
         <Modal
           :open="confirmingCancel"
-          title="Cancel this import?"
+          :title="t('screens.imports.cancelThisImport')"
           size="sm"
           :busy="cancel.isPending.value"
           @close="confirmingCancel = false"
         >
           <p v-if="waiting" class="text-sm">
-            It has not started, so it simply will not run. The file stays stored and can be
-            imported again later.
+            {{ t('screens.imports.itHasNotStartedSoItSimply') }}
           </p>
           <p v-else class="text-sm">
-            It stops within a few seconds, and whatever it has loaded so far is removed. If this file
-            is replacing a day that was already loaded, that day stays empty until a file for it is
-            imported again.
+            {{ t('screens.imports.itStopsWithinAFewSecondsAnd') }}
           </p>
 
           <template #actions>
             <Button :disabled="cancel.isPending.value" @click="confirmingCancel = false">
-              Keep it
+              {{ t('screens.imports.keepIt') }}
             </Button>
             <Button variant="danger" :pending="cancel.isPending.value" @click="confirmCancel">
-              Cancel the import
+              {{ t('screens.imports.cancelTheImport') }}
             </Button>
           </template>
         </Modal>
@@ -222,7 +222,7 @@ function toggleRule(summaryId: number) {
           class="rounded-[var(--radius-md)] border border-[var(--c-danger)] bg-[var(--c-danger-subtle)] p-4"
           role="alert"
         >
-          <p class="text-sm font-semibold">Why it failed</p>
+          <p class="text-sm font-semibold">{{ t('screens.imports.whyItFailed') }}</p>
           <p class="mt-1 text-sm wrap-anywhere">{{ summary.errorSummary }}</p>
         </div>
 
@@ -245,7 +245,7 @@ function toggleRule(summaryId: number) {
         -->
         <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div class="min-w-0 space-y-5">
-            <Card title="The file as delivered" subtitle="The first rows, exactly as they arrived">
+            <Card :title="t('screens.imports.theFileAsDelivered')" :subtitle="t('screens.imports.theFirstRowsExactlyAsTheyArrived')">
               <template #actions>
                 <button
                   type="button"
@@ -253,23 +253,23 @@ function toggleRule(summaryId: number) {
                   :aria-expanded="showPreview"
                   @click="showPreview = !showPreview"
                 >
-                  {{ showPreview ? 'Hide' : 'Show first rows' }}
+                  {{ showPreview ? t('dashboard.form.hideUnknown') : t('screens.imports.showFirstRows') }}
                 </button>
               </template>
               <FilePreview :job-id="jobId" :open="showPreview" />
               <p v-if="!showPreview" class="text-xs text-[var(--c-text-muted)]">
-                Not loaded until asked for — these files reach a gigabyte.
+                {{ t('screens.imports.notLoadedUntilAskedForTheseFiles') }}
               </p>
             </Card>
 
-            <Card title="What happened" subtitle="Recorded by the worker as it ran">
+            <Card :title="t('screens.imports.whatHappened')" :subtitle="t('screens.imports.recordedByTheWorkerAsItRan')">
               <EventTimeline :events="detail.data.value.events" />
             </Card>
 
             <Card
               v-if="detail.data.value.quarantine.length"
-              title="Quarantine"
-              subtitle="Rows grouped by the rule they broke, with examples"
+              :title="t('screens.imports.quarantine')"
+              :subtitle="t('screens.imports.rowsGroupedByTheRuleTheyBroke')"
               flush
             >
               <ul>
@@ -280,7 +280,7 @@ function toggleRule(summaryId: number) {
                 >
                   <button
                     type="button"
-                    class="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-[var(--c-surface-hover)]"
+                    class="flex w-full items-start gap-3 px-4 py-3 text-start hover:bg-[var(--c-surface-hover)]"
                     :aria-expanded="openRule === group.summaryId"
                     @click="toggleRule(group.summaryId)"
                   >
@@ -298,9 +298,9 @@ function toggleRule(summaryId: number) {
                       </span>
                       <span class="block text-2xs text-[var(--c-text-muted)]">
                         {{ group.ruleCode
-                        }}<template v-if="group.columnName"> · column {{ group.columnName }}</template>
+                        }}<template v-if="group.columnName"> {{ t('screens.imports.column2') }} {{ group.columnName }}</template>
                         <template v-if="group.firstRowNumber">
-                          · first at line {{ formatFull(group.firstRowNumber) }}</template
+                          {{ t('screens.imports.firstAtLine') }} {{ formatFull(group.firstRowNumber) }}</template
                         >
                       </span>
                     </span>
@@ -311,31 +311,31 @@ function toggleRule(summaryId: number) {
 
                   <div v-if="openRule === group.summaryId" class="px-4 pb-3">
                     <p v-if="samples.isPending.value" class="text-xs text-[var(--c-text-muted)]">
-                      Loading examples…
+                      {{ t('screens.imports.loadingExamples') }}
                     </p>
                     <!-- An error is not an absence: "no examples" would misreport a failed request. -->
                     <p v-else-if="samples.isError.value" class="text-xs text-[var(--c-danger-text)]">
-                      The examples could not be loaded.
-                      <button type="button" class="underline" @click="samples.refetch()">Try again</button>
+                      {{ t('screens.imports.theExamplesCouldNotBeLoaded') }}
+                      <button type="button" class="underline" @click="samples.refetch()">{{ t('states.tryAgain') }}</button>
                     </p>
                     <table v-else-if="samples.data.value?.length" class="w-full text-2xs">
-                      <thead class="text-left text-[var(--c-text-muted)]">
+                      <thead class="text-start text-[var(--c-text-muted)]">
                         <tr>
-                          <th scope="col" class="py-1 pr-3 font-medium">Line</th>
-                          <th scope="col" class="py-1 pr-3 font-medium">Row as delivered</th>
-                          <th scope="col" class="py-1 font-medium">Offending value</th>
+                          <th scope="col" class="py-1 pe-3 font-medium">{{ t('dashboard.widget.options.line') }}</th>
+                          <th scope="col" class="py-1 pe-3 font-medium">{{ t('screens.imports.rowAsDelivered') }}</th>
+                          <th scope="col" class="py-1 font-medium">{{ t('screens.imports.offendingValue') }}</th>
                         </tr>
                       </thead>
                       <tbody class="font-mono">
                         <tr v-for="sample in samples.data.value" :key="sample.rowNumber" class="border-t">
-                          <td class="tabular py-1 pr-3 align-top">{{ formatFull(sample.rowNumber) }}</td>
-                          <td class="py-1 pr-3 align-top wrap-anywhere"><bdi dir="ltr">{{ sample.rawLine }}</bdi></td>
+                          <td class="tabular py-1 pe-3 align-top">{{ formatFull(sample.rowNumber) }}</td>
+                          <td class="py-1 pe-3 align-top wrap-anywhere"><bdi dir="ltr">{{ sample.rawLine }}</bdi></td>
                           <td class="py-1 align-top wrap-anywhere"><bdi dir="ltr">{{ sample.offendingValue ?? '—' }}</bdi></td>
                         </tr>
                       </tbody>
                     </table>
                     <p v-else class="text-xs text-[var(--c-text-muted)]">
-                      No examples were retained for this rule.
+                      {{ t('screens.imports.noExamplesWereRetainedForThisRule') }}
                     </p>
                   </div>
                 </li>
@@ -344,49 +344,47 @@ function toggleRule(summaryId: number) {
           </div>
 
           <!-- File facts and lineage -->
-          <Card title="File">
+          <Card :title="t('dashboard.cards.recentImports.column.file')">
             <dl class="space-y-3 text-xs">
               <div>
-                <dt class="text-[var(--c-text-muted)]">Content hash (SHA-256)</dt>
+                <dt class="text-[var(--c-text-muted)]">{{ t('screens.imports.contentHashSHA256') }}</dt>
                 <dd class="mt-0.5 font-mono wrap-anywhere">
                   {{ detail.data.value.sha256 }}
                 </dd>
                 <dd class="mt-0.5 text-2xs text-[var(--c-text-muted)]">
-                  A file is identified by its content, never its name. This hash is what makes a
-                  re-upload detectable.
+                  {{ t('screens.imports.aFileIsIdentifiedByItsContent') }}
                 </dd>
               </div>
 
               <!-- The archive is not kept: the file inside is what was stored, and hashed above. -->
               <div v-if="detail.data.value.archiveName">
-                <dt class="text-[var(--c-text-muted)]">Unpacked from</dt>
+                <dt class="text-[var(--c-text-muted)]">{{ t('screens.imports.unpackedFrom') }}</dt>
                 <dd class="mt-0.5 wrap-anywhere"><bdi>{{ detail.data.value.archiveName }}</bdi></dd>
                 <dd class="mt-0.5 text-2xs text-[var(--c-text-muted)]">
-                  The archive it arrived in. Only the file inside is kept, so the same file sent
-                  bare is recognised as this one.
+                  {{ t('screens.imports.theArchiveItArrivedInOnlyThe') }}
                 </dd>
               </div>
 
               <div>
-                <dt class="text-[var(--c-text-muted)]">Stored at</dt>
+                <dt class="text-[var(--c-text-muted)]">{{ t('screens.imports.storedAt') }}</dt>
                 <dd class="mt-0.5 font-mono wrap-anywhere">
                   <bdi dir="ltr">{{ detail.data.value.storedPath }}</bdi>
                   <span v-if="!detail.data.value.isBlobPresent" class="text-[var(--c-danger-text)]">
-                    (deleted)
+                    {{ t('screens.imports.deleted') }}
                   </span>
                 </dd>
               </div>
 
               <div>
-                <dt class="text-[var(--c-text-muted)]">Queued</dt>
+                <dt class="text-[var(--c-text-muted)]">{{ t('imports.status.Queued') }}</dt>
                 <dd class="mt-0.5"><DateText :value="summary.createdAt" as="datetime" /></dd>
               </div>
               <div v-if="summary.startedAt">
-                <dt class="text-[var(--c-text-muted)]">Started</dt>
+                <dt class="text-[var(--c-text-muted)]">{{ t('screens.imports.started') }}</dt>
                 <dd class="mt-0.5"><DateText :value="summary.startedAt" as="datetime" /></dd>
               </div>
               <div v-if="summary.finishedAt">
-                <dt class="text-[var(--c-text-muted)]">Finished</dt>
+                <dt class="text-[var(--c-text-muted)]">{{ t('dashboard.cards.recentImports.column.finished') }}</dt>
                 <dd class="mt-0.5"><DateText :value="summary.finishedAt" as="datetime" /></dd>
               </div>
 
@@ -398,34 +396,34 @@ function toggleRule(summaryId: number) {
                 "
                 class="border-t pt-3"
               >
-                <dt class="text-[var(--c-text-muted)]">Lineage</dt>
+                <dt class="text-[var(--c-text-muted)]">{{ t('screens.imports.lineage') }}</dt>
                 <dd class="mt-1 space-y-1">
                   <p v-if="detail.data.value.reprocessOfJobId">
-                    Re-run of
+                    {{ t('screens.imports.reRunOf') }}
                     <RouterLink
                       :to="`/imports/${detail.data.value.reprocessOfJobId}`"
                       class="font-medium text-[var(--c-accent)] hover:underline"
                     >
-                      import {{ detail.data.value.reprocessOfJobId }}
+                      {{ t('screens.imports.import') }} {{ detail.data.value.reprocessOfJobId }}
                     </RouterLink>
                   </p>
                   <p v-if="detail.data.value.supersedesJobId">
-                    Replaced
+                    {{ t('screens.imports.replaced') }}
                     <RouterLink
                       :to="`/imports/${detail.data.value.supersedesJobId}`"
                       class="font-medium text-[var(--c-accent)] hover:underline"
                     >
-                      import {{ detail.data.value.supersedesJobId }}
+                      {{ t('screens.imports.import') }} {{ detail.data.value.supersedesJobId }}
                     </RouterLink>
-                    for this day
+                    {{ t('screens.imports.forThisDay') }}
                   </p>
                   <p v-if="detail.data.value.supersededByJobId" class="text-[var(--c-warning-text)]">
-                    Superseded by
+                    {{ t('screens.imports.supersededBy') }}
                     <RouterLink
                       :to="`/imports/${detail.data.value.supersededByJobId}`"
                       class="font-medium hover:underline"
                     >
-                      import {{ detail.data.value.supersededByJobId }}
+                      {{ t('screens.imports.import') }} {{ detail.data.value.supersededByJobId }}
                     </RouterLink>
                   </p>
                 </dd>

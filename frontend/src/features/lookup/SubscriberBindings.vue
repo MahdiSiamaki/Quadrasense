@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatFull } from '@/lib/format'
+import { useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
 import { lookupMsisdn, type LookupResult } from '@/api/dashboard'
 import { ApiError } from '@/api/client'
@@ -6,6 +8,8 @@ import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import DerivedIccid from './DerivedIccid.vue'
+
+const { t } = useI18n()
 
 /**
  * Every device-SIM binding for one subscriber number, active and historical.
@@ -47,9 +51,9 @@ function errorMessage(e: unknown): string {
   if (e instanceof ApiError) {
     const fields = e.fieldErrors.map((f) => f.message)
     if (fields.length) return fields.join(' ')
-    return e.problem?.title ?? 'Lookup failed'
+    return e.problem?.title ?? t('screens.lookup.lookupFailed')
   }
-  return 'Lookup failed'
+  return t('screens.lookup.lookupFailed')
 }
 
 function correlationId(e: unknown): string | null {
@@ -59,7 +63,7 @@ function correlationId(e: unknown): string | null {
 
 <template>
   <div class="flex flex-col gap-5">
-    <p v-if="isLoading && !result" class="text-sm text-[var(--c-text-muted)]" role="status">Looking up…</p>
+    <p v-if="isLoading && !result" class="text-sm text-[var(--c-text-muted)]" role="status">{{ t('screens.lookup.lookingUp') }}</p>
 
     <div
       v-if="error"
@@ -68,17 +72,17 @@ function correlationId(e: unknown): string | null {
     >
       <p class="text-sm font-semibold">{{ errorMessage(error) }}</p>
       <p v-if="correlationId(error)" class="mt-1 font-mono text-2xs text-[var(--c-text-muted)]">
-        Reference: {{ correlationId(error) }}
+        {{ t('screens.lookup.reference') }} {{ correlationId(error) }}
       </p>
     </div>
 
     <Card
       v-if="result"
-      :title="`${result.count} binding${result.count === 1 ? '' : 's'}`"
+      :title="t('screens.devices.binding', { v0: formatFull(result.count) }, result.count)"
       flush
     >
       <template #subtitle>
-        <IdentifierText :value="result.msisdn" :kind="result.wellFormed ? 'msisdn' : null" /><template v-if="!result.wellFormed"> — unusual length, shown for review</template>
+        <IdentifierText :value="result.msisdn" :kind="result.wellFormed ? 'msisdn' : null" /><template v-if="!result.wellFormed"> {{ t('screens.lookup.unusualLengthShownForReview') }}</template>
       </template>
 
       <!-- Masking is a server decision; the page reports it rather than performing it. -->
@@ -86,23 +90,23 @@ function correlationId(e: unknown): string | null {
         v-if="result.identifiers === 'Masked'"
         class="mx-4 my-3 rounded-[var(--radius-md)] bg-[var(--c-warning-subtle)] px-3 py-2 text-xs"
       >
-        SIM and handset identifiers are shown masked. Your account does not hold
-        <code class="font-mono">identifier.reveal</code>, so the server redacted them before sending.
+        {{ t('screens.lookup.simAndHandsetIdentifiersAreShownMasked') }}
+        <code dir="ltr" class="font-mono">identifier.reveal</code>{{ t('screens.lookup.soTheServerRedactedThemBeforeSending3') }}
       </p>
 
       <div v-if="result.count === 0" class="px-4 py-8 text-center text-sm text-[var(--c-text-secondary)]">
-        {{ result.leftOut ? 'This number holds no handset.' : 'No bindings found for this number.' }}
+        {{ result.leftOut ? t('screens.lookup.thisNumberHoldsNoHandset') : t('screens.lookup.noBindingsFoundForThisNumber') }}
       </div>
 
       <div v-else class="overflow-x-auto">
         <table class="w-full text-sm">
           <thead>
-            <tr class="border-b text-left text-xs text-[var(--c-text-muted)]">
-              <th class="px-4 py-2 font-medium">Status</th>
-              <th class="px-4 py-2 font-medium">IMEI</th>
-              <th class="px-4 py-2 font-medium">Device</th>
-              <th class="px-4 py-2 font-medium">Type</th>
-              <th class="px-4 py-2 font-medium">IMSI</th>
+            <tr class="border-b text-start text-xs text-[var(--c-text-muted)]">
+              <th class="px-4 py-2 font-medium">{{ t('dashboard.cards.risk.list.column.status') }}</th>
+              <th class="px-4 py-2 font-medium">{{ t('dashboard.cards.risk.list.kind.imei') }}</th>
+              <th class="px-4 py-2 font-medium">{{ t('pages.device') }}</th>
+              <th class="px-4 py-2 font-medium">{{ t('screens.devices.type') }}</th>
+              <th class="px-4 py-2 font-medium">{{ t('screens.devices.imsi') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -120,7 +124,7 @@ function correlationId(e: unknown): string | null {
                       : 'bg-[var(--c-surface-sunken)] text-[var(--c-text-muted)]'
                   "
                 >
-                  {{ b.isActive ? 'Active' : 'Inactive' }}
+                  {{ b.isActive ? t('screens.users.active2') : t('screens.lookup.inactive') }}
                 </span>
                 <!--
                   A binding no daily file has ever mentioned is active only because the initial
@@ -132,15 +136,15 @@ function correlationId(e: unknown): string | null {
                 <span
                   v-if="b.isActive && !b.lastChangeDate"
                   class="mt-0.5 block text-2xs text-[var(--c-text-muted)]"
-                  title="Listed in the initial dump (2025-12-27 to 2026-01-25) and never mentioned by a daily file since. Not confirmed, and not contradicted."
+                  :title="t('screens.lookup.listedInTheInitialDump202512')"
                 >
-                  from initial dump, unconfirmed
+                  {{ t('screens.lookup.fromInitialDumpUnconfirmed') }}
                 </span>
                 <span
                   v-else-if="b.lastChangeDate"
                   class="mt-0.5 block text-2xs text-[var(--c-text-muted)]"
                 >
-                  {{ b.isActive ? 'confirmed' : 'removed' }} <DateText :value="b.lastChangeDate" />
+                  {{ b.isActive ? t('screens.lookup.confirmed') : t('charts.tooltip.removed') }} <DateText :value="b.lastChangeDate" />
                 </span>
               </td>
               <td class="px-4 py-2.5 font-mono text-xs tabular">
@@ -148,8 +152,8 @@ function correlationId(e: unknown): string | null {
               </td>
               <td class="px-4 py-2.5">
                 <span v-if="b.marketingName">{{ b.marketingName }}</span>
-                <span v-else class="text-[var(--c-text-muted)] italic">unknown device</span>
-                <span v-if="b.manufacturer" class="ml-1.5 text-xs text-[var(--c-text-muted)]">
+                <span v-else class="text-[var(--c-text-muted)] italic">{{ t('screens.lookup.unknownDevice') }}</span>
+                <span v-if="b.manufacturer" class="ms-1.5 text-xs text-[var(--c-text-muted)]">
                   {{ b.manufacturer }}
                 </span>
               </td>

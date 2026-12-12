@@ -1,3 +1,5 @@
+import { formatFull } from '@/lib/format'
+import { i18n } from '@/i18n'
 import { computed, reactive } from 'vue'
 import { uploadImportFile, type UploadPreflight, type UploadResult } from '@/api/imports'
 import { ApiError } from '@/api/client'
@@ -84,7 +86,7 @@ export function cancel(id: number): void {
 
   if (item.status === 'waiting') {
     item.status = 'cancelled'
-    item.message = 'Cancelled before it started'
+    item.message = i18n.global.t('screens.imports.cancelledBeforeItStarted')
     return
   }
   // The upload's promise rejects with an AbortError and drain() records the outcome; the server
@@ -162,13 +164,13 @@ async function send(item: UploadItem): Promise<void> {
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
       item.status = 'cancelled'
-      item.message = 'Cancelled - nothing was kept'
+      item.message = i18n.global.t('screens.imports.cancelledNothingWasKept')
     } else {
       item.status = 'failed'
       item.message =
         error instanceof ApiError
           ? (error.problem?.detail ?? error.message)
-          : 'The upload did not complete.'
+          : i18n.global.t('screens.imports.theUploadDidNotComplete')
     }
   } finally {
     controllers.delete(item.id)
@@ -185,13 +187,13 @@ async function send(item: UploadItem): Promise<void> {
 function dateNote(preflight: UploadPreflight): string | undefined {
   switch (preflight.dateState) {
     case 'ambiguous':
-      return 'The date in this name can be read two ways. You will be asked which when the upload finishes.'
+      return i18n.global.t('screens.imports.theDateInThisNameCanBe')
     case 'several':
-      return 'This name holds more than one date. You will be asked which is the file\'s when the upload finishes.'
+      return i18n.global.t('screens.imports.thisNameHoldsMoreThanOneDate')
     case 'missing':
-      return 'There is no date in this name. You will be asked for it when the upload finishes.'
+      return i18n.global.t('screens.imports.thereIsNoDateInThisName')
     case 'future':
-      return 'The date in this name has not happened yet. You will be asked for the file\'s date when the upload finishes.'
+      return i18n.global.t('screens.imports.theDateInThisNameHasNot')
     default:
       return undefined
   }
@@ -200,7 +202,7 @@ function dateNote(preflight: UploadPreflight): string | undefined {
 /** "dated Nov 9, 2026", and where that came from when it was not the file's own name. */
 function dated(date: string | null | undefined, from: string | null | undefined): string {
   if (!date) return ''
-  return ` · dated ${formatDateBoth(date)}${from === 'archive' ? ', from the archive\'s name' : ''}`
+  return i18n.global.t('screens.imports.dated2', { v0: formatDateBoth(date), v1: from === 'archive' ? i18n.global.t('phrases.archiveName') : '' })
 }
 
 function apply(item: UploadItem, result: UploadResult): void {
@@ -211,36 +213,36 @@ function apply(item: UploadItem, result: UploadResult): void {
     case 'queued':
       item.status = 'queued'
       item.jobId = result.jobId
-      item.message = `Queued as import ${result.jobId}${dated(result.date, result.dateFrom)}`
+      item.message = i18n.global.t('screens.imports.queuedAsImport', { v0: result.jobId, v1: dated(result.date, result.dateFrom) })
       return
 
     case 'duplicate':
       item.status = 'duplicate'
       item.message = result.existingJobId
-        ? `Already imported — see import ${result.existingJobId}`
-        : 'This exact file has already been uploaded'
+        ? i18n.global.t('screens.imports.alreadyImportedSeeImport', { v0: result.existingJobId })
+        : i18n.global.t('screens.imports.thisExactFileHasAlreadyBeenUploaded')
       return
 
     case 'needsDate':
       // Stored: nothing has to be sent again. The page lists it, with what its name can mean.
       item.status = 'needsDate'
-      item.message = `Stored, not queued yet. ${result.message}`
+      item.message = i18n.global.t('screens.imports.storedNotQueuedYet', { v0: result.message })
       return
 
     case 'archive': {
       const count = (outcome: string) => result.files.filter((f) => f.outcome === outcome).length
       const parts = [
-        [count('queued'), 'queued'],
-        [count('waiting'), `waiting for ${count('waiting') === 1 ? 'its date' : 'their dates'}`],
-        [count('duplicate'), 'already imported'],
+        [count('queued'), i18n.global.t('phrases.queued')],
+        [count('waiting'), i18n.global.t('screens.imports.waitingFor', { v0: count('waiting') === 1 ? i18n.global.t('screens.imports.itsDate') : i18n.global.t('screens.imports.theirDates') })],
+        [count('duplicate'), i18n.global.t('screens.imports.alreadyImported')],
       ]
         .filter(([n]) => (n as number) > 0)
-        .map(([n, what]) => `${n} ${what}`)
+        .map(([n, what]) => `${formatFull(n as number)} ${what}`)
 
       item.status = 'unpacked'
       item.message =
-        `Unpacked: ${result.files.length} ${result.files.length === 1 ? 'file' : 'files'} - ${parts.join(', ')}` +
-        (result.skipped.length ? `; ${result.skipped.length} left out` : '')
+        i18n.global.t('screens.imports.unpacked', { v0: formatFull(result.files.length), v1: result.files.length === 1 ? i18n.global.t('screens.imports.file') : i18n.global.t('screens.imports.files'), v2: parts.join(i18n.global.t('lists.separator')) }) +
+        (result.skipped.length ? i18n.global.t('screens.imports.leftOut', { v0: formatFull(result.skipped.length) }) : '')
       item.lines = [
         ...result.files.map(
           (f): UploadLine => ({
@@ -248,16 +250,16 @@ function apply(item: UploadItem, result: UploadResult): void {
             tone: f.outcome === 'queued' ? 'success' : 'warning',
             text:
               f.outcome === 'queued'
-                ? `Queued as import ${f.jobId}${dated(f.date, f.dateFrom)}`
+                ? i18n.global.t('screens.imports.queuedAsImport', { v0: f.jobId, v1: dated(f.date, f.dateFrom) })
                 : f.outcome === 'duplicate'
                   ? f.existingJobId
-                    ? `Already imported — see import ${f.existingJobId}`
-                    : 'This exact file has already been uploaded'
-                  : `Stored, not queued yet. ${f.message}`,
+                    ? i18n.global.t('screens.imports.alreadyImportedSeeImport', { v0: f.existingJobId })
+                    : i18n.global.t('screens.imports.thisExactFileHasAlreadyBeenUploaded')
+                  : i18n.global.t('screens.imports.storedNotQueuedYet', { v0: f.message }),
             jobId: f.outcome === 'queued' ? (f.jobId ?? undefined) : undefined,
           }),
         ),
-        ...result.skipped.map((s): UploadLine => ({ name: s.name, tone: 'muted', text: `Left out. ${s.reason}` })),
+        ...result.skipped.map((s): UploadLine => ({ name: s.name, tone: 'muted', text: i18n.global.t('screens.imports.leftOut2', { v0: s.reason }) })),
       ]
       return
     }

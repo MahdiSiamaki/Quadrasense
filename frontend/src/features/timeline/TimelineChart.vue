@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { TimelineEvent, TimelinePeriod } from '@/api/timeline'
 import DateText from '@/design-system/DateText.vue'
 import { formatDate, formatDateBoth, monthStarts } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * Bindings or groups as bars on one shared time axis.
@@ -116,7 +119,7 @@ interface Segment {
 function segments(row: ChartRow): Segment[] {
   return row.periods.flatMap((p) => {
     const endPct = p.end ? xEnd(p.end) : 100
-    const title = `${p.startsInDump ? 'In the initial dump' : formatDateBoth(p.start)} → ${p.end ? formatDateBoth(p.end) : 'not yet removed'}`
+    const title = `${p.startsInDump ? t('screens.timeline.inTheInitialDump2') : formatDateBoth(p.start)} → ${p.end ? formatDateBoth(p.end) : t('screens.timeline.notYetRemoved')}`
     const left = x(p.start)
 
     // The part inside the dump window is pale: seen at some point in it, not throughout.
@@ -134,14 +137,14 @@ function marker(e: TimelineEvent) {
   return {
     left: x(e.date) + (xEnd(e.date) - x(e.date)) / 2,
     odd: e.effect !== 'applied',
-    title: `${formatDateBoth(e.date)}: ${e.change}${e.effect === 'redundant' ? ' (already held)' : e.effect === 'orphan' ? ' (not held)' : ''}`,
+    title: `${formatDateBoth(e.date)}: ${e.change === 'add' ? t('phrases.addEvent') : t('phrases.removeEvent')}${e.effect === 'redundant' ? t('screens.timeline.alreadyHeld') : e.effect === 'orphan' ? t('screens.timeline.notHeld') : ''}`,
   }
 }
 
 function describe(row: ChartRow): string {
-  if (row.periods.length === 0) return 'Never held by the feed.'
+  if (row.periods.length === 0) return t('screens.timeline.neverHeldByTheFeed')
   return row.periods
-    .map((p) => `${p.startsInDump ? 'in the initial dump' : formatDateBoth(p.start)} to ${p.end ? formatDateBoth(p.end) : 'not yet removed'}`)
+    .map((p) => t('screens.timeline.to', { v0: p.startsInDump ? t('phrases.initial') : formatDateBoth(p.start), v1: p.end ? formatDateBoth(p.end) : t('screens.timeline.notYetRemoved') }))
     .join('; ')
 }
 </script>
@@ -153,35 +156,35 @@ function describe(row: ChartRow): string {
       The scale. The axis's first day sits in the label column, against the axis's origin; its
       last day at the right end; month labels between, on one baseline, only where they fit.
     -->
-    <div class="flex">
-      <div class="w-52 shrink-0 self-end pr-2 text-right text-2xs leading-5 whitespace-nowrap text-[var(--c-text-muted)]">
+    <div dir="ltr" class="flex">
+      <div class="w-52 shrink-0 self-end pe-2 text-end text-2xs leading-5 whitespace-nowrap text-[var(--c-text-muted)]">
         <DateText :value="from" />
       </div>
       <div ref="scale" class="relative h-5 flex-1 border-b text-2xs text-[var(--c-text-muted)]" aria-hidden="true">
         <span
           v-for="m in months"
           :key="`tick-${m.left}`"
-          class="absolute bottom-0 h-1.5 border-l border-[var(--c-border-strong)]"
+          class="absolute bottom-0 h-1.5 border-s border-[var(--c-border-strong)]"
           :style="{ left: `${m.left}%` }"
         />
         <span
           v-for="m in labels"
           :key="`label-${m.left}`"
-          class="absolute top-0 pl-1 leading-4 whitespace-nowrap"
+          class="absolute top-0 ps-1 leading-4 whitespace-nowrap"
           :style="{ left: `${m.left}%` }"
         >{{ m.label }}</span>
-        <DateText :value="to" class="absolute top-0 right-0 leading-4 whitespace-nowrap" />
+        <DateText :value="to" class="absolute top-0 end-0 leading-4 whitespace-nowrap" />
       </div>
     </div>
 
-    <ul class="flex flex-col">
+    <ul dir="ltr" class="flex flex-col">
       <li v-for="row in rows" :key="row.id" class="flex items-center border-b border-[var(--c-border)]/60 py-1">
-        <div class="w-52 shrink-0 truncate pr-2">
+        <div class="w-52 shrink-0 truncate pe-2">
           <button
             v-if="row.drill"
             type="button"
             class="tabular font-mono hover:text-[var(--c-accent)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
-            :aria-label="`Open ${row.label}`"
+            :aria-label="t('screens.timeline.open', { v0: row.label })"
             @click="emit('drill', row.drill)"
           >
             {{ row.label }}
@@ -194,13 +197,13 @@ function describe(row: ChartRow): string {
           <span class="sr-only">{{ describe(row) }}</span>
 
           <!-- The dump window, behind everything. -->
-          <div class="hatch absolute inset-y-0 left-0" :style="{ width: `${dumpWidth}%` }" aria-hidden="true" />
+          <div class="hatch absolute inset-y-0 start-0" :style="{ width: `${dumpWidth}%` }" aria-hidden="true" />
 
           <div
             v-for="(s, i) in segments(row)"
             :key="i"
             class="absolute top-1 bottom-1 rounded-[2px]"
-            :class="s.open ? 'rounded-r-none' : ''"
+            :class="s.open ? 'rounded-e-none' : ''"
             :style="{
               left: `${s.left}%`,
               width: `${s.width}%`,
@@ -214,7 +217,7 @@ function describe(row: ChartRow): string {
           <!-- Still held: the bar runs to the end of the data, and says so. -->
           <span
             v-if="row.periods.some((p) => !p.end)"
-            class="absolute top-0 right-0 text-[length:calc(0.625rem*var(--text-scale))] leading-5 text-[var(--c-accent)]"
+            class="absolute top-0 end-0 text-[length:calc(0.625rem*var(--text-scale))] leading-5 text-[var(--c-accent)]"
             aria-hidden="true"
           >▶</span>
 

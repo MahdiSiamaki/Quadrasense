@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
 import type { SessionInfo } from '@/api/auth'
 import { formatDateTimeBoth } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * The devices an account has signed in from.
@@ -44,7 +47,7 @@ function isLive(session: SessionInfo): boolean {
  * would be user-agent parsing, which is a library, a dependency and a source of wrong answers.
  */
 function describe(agent: string | null): string {
-  if (!agent) return 'Unknown device'
+  if (!agent) return t('buckets.unknownDeviceClass')
 
   const browser =
     /Edg\//.test(agent) ? 'Edge'
@@ -63,7 +66,7 @@ function describe(agent: string | null): string {
     : /Linux/.test(agent) ? 'Linux'
     : null
 
-  if (browser && platform) return `${browser} on ${platform}`
+  if (browser && platform) return t('screens.profile.on', { v0: browser, v1: platform })
   if (browser) return browser
   if (platform) return platform
   return agent.slice(0, 40)
@@ -82,7 +85,7 @@ function describe(agent: string | null): string {
       v-if="sessions.length === 0"
       class="px-4 py-6 text-center text-xs text-[var(--c-text-muted)]"
     >
-      No sessions recorded.
+      {{ t('screens.profile.noSessionsRecorded') }}
     </p>
 
     <ul v-else class="divide-y">
@@ -111,26 +114,26 @@ function describe(agent: string | null): string {
                 color: 'var(--c-accent)',
               }"
             >
-              this browser
+              {{ t('screens.profile.thisBrowser') }}
             </span>
             <span
               v-if="session.remembered && isLive(session)"
               class="shrink-0 rounded-full border px-1.5 py-0.5 text-2xs text-[var(--c-text-muted)]"
-              :title="`Stays signed in until ${formatDateTimeBoth(session.absoluteExpiresAt)}`"
+              :title="t('screens.profile.staysSignedInUntil', { v0: formatDateTimeBoth(session.absoluteExpiresAt) })"
             >
-              remembered
+              {{ t('screens.profile.remembered') }}
             </span>
           </p>
 
           <p class="tabular mt-0.5 text-2xs text-[var(--c-text-muted)]">
             <span v-if="session.ip">{{ session.ip }} · </span>
             <span :title="formatDateTimeBoth(session.lastSeenAt)">
-              last used <DateText :value="session.lastSeenAt" as="relative" />
+              {{ t('screens.profile.lastUsed') }} <DateText :value="session.lastSeenAt" as="relative" />
             </span>
             <template v-if="session.revokedAt">
-              · ended <DateText :value="session.revokedAt" as="relative" /><template v-if="session.revokedReason"> ({{ session.revokedReason }})</template>
+              {{ t('screens.profile.ended') }} <DateText :value="session.revokedAt" as="relative" /><template v-if="session.revokedReason"> ({{ session.revokedReason }})</template>
             </template>
-            <template v-else-if="!isLive(session)"> · expired</template>
+            <template v-else-if="!isLive(session)"> {{ t('screens.profile.expired') }}</template>
           </p>
         </div>
 
@@ -141,7 +144,7 @@ function describe(agent: string | null): string {
           :disabled="revoking"
           @click="$emit('revoke', session.id)"
         >
-          Sign out
+          {{ t('userMenu.signOut') }}
         </button>
       </li>
     </ul>

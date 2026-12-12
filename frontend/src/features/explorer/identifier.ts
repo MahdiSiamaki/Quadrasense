@@ -1,3 +1,5 @@
+import { formatFull } from '@/lib/format'
+import { i18n } from '@/i18n'
 import { describeTerm, IMSI_CONSTANT_PREFIX, IMSI_LENGTH, MIN_IMSI_PREFIX } from '@/api/imsi'
 import { ICCID_LENGTH, imsiFromIccid, looksLikeIccid } from '@/api/iccid'
 import { Permission } from '@/features/auth/useAuth'
@@ -36,9 +38,9 @@ export const KIND_PERMISSION: Record<Resolved['kind'], string> = {
 }
 
 export const KIND_NAME: Record<Resolved['kind'], string> = {
-  msisdn: 'subscriber number',
-  imsi: 'SIM (IMSI)',
-  imei: 'handset (IMEI)',
+  get msisdn() { return i18n.global.t('screens.explorer.subscriberNumber') },
+  get imsi() { return i18n.global.t('dashboard.cards.risk.list.kind.imsi') },
+  get imei() { return i18n.global.t('screens.explorer.handsetIMEI2') },
 }
 
 /** The feed's lengths, which do not overlap - the reason "Auto" can work at all (DeviceSearchTerm). */
@@ -64,10 +66,10 @@ export function nationalNumber(digits: string): string | null {
 function asNumber(digits: string): Reading {
   const national = nationalNumber(digits)
   return national
-    ? { ok: true, resolved: { kind: 'msisdn', value: national, prefix: false }, note: 'A subscriber number.' }
+    ? { ok: true, resolved: { kind: 'msisdn', value: national, prefix: false }, note: i18n.global.t('screens.explorer.aSubscriberNumber') }
     : {
         ok: false,
-        problem: `A subscriber number is ${MSISDN_LENGTH} digits, or written with 0, +98 or 0098 in front.`,
+        problem: i18n.global.t('screens.explorer.aSubscriberNumberIsDigitsOrWritten', { v0: formatFull(MSISDN_LENGTH) }),
       }
 }
 
@@ -79,9 +81,9 @@ function asImsi(raw: string): Reading {
     resolved: { kind: 'imsi', value: term.digits, prefix: !term.isExact },
     note: term.isExact
       ? term.digits.length === IMSI_LENGTH
-        ? 'A complete IMSI: one SIM.'
-        : `${term.digits.length} digits: an IMSI is ${IMSI_LENGTH}, so this is shown for review.`
-      : `${term.digits.length} digits: a prefix search over many SIMs.`,
+        ? i18n.global.t('screens.explorer.aCompleteIMSIOneSIM')
+        : i18n.global.t('screens.explorer.digitsAnIMSIIsSoThisIs', { v0: formatFull(term.digits.length), v1: formatFull(IMSI_LENGTH) })
+      : i18n.global.t('screens.explorer.digitsAPrefixSearchOverManySIMs', { v0: formatFull(term.digits.length) }),
   }
 }
 
@@ -92,22 +94,22 @@ function asImsi(raw: string): Reading {
 function asIccid(digits: string): Reading {
   const imsi = imsiFromIccid(digits)
   return imsi
-    ? { ok: true, resolved: { kind: 'imsi', value: imsi, prefix: false }, note: `An ICCID: the SIM with IMSI ${imsi}.` }
+    ? { ok: true, resolved: { kind: 'imsi', value: imsi, prefix: false }, note: i18n.global.t('screens.explorer.anICCIDTheSIMWithIMSI', { v0: imsi }) }
     : {
         ok: false,
-        problem: `An ICCID here is ${ICCID_LENGTH} digits, beginning 8998, with 000 in digits 9 to 11 - derived from the IMSI.`,
+        problem: i18n.global.t('screens.explorer.anICCIDHereIsDigitsBeginning8998', { v0: formatFull(ICCID_LENGTH) }),
       }
 }
 
 function asImei(digits: string): Reading {
   return digits.length === IMEI_LENGTH
-    ? { ok: true, resolved: { kind: 'imei', value: digits, prefix: false }, note: 'A handset (IMEI).' }
+    ? { ok: true, resolved: { kind: 'imei', value: digits, prefix: false }, note: i18n.global.t('screens.explorer.aHandsetIMEI') }
     : {
         ok: false,
         problem:
           digits.length === IMEI_LENGTH + 1
-            ? `This feed carries IMEIs as ${IMEI_LENGTH} digits, without the check digit. Leave off the last digit.`
-            : `A handset (IMEI) is ${IMEI_LENGTH} digits in this feed.`,
+            ? i18n.global.t('screens.explorer.thisFeedCarriesIMEIsAsDigitsWithout', { v0: formatFull(IMEI_LENGTH) })
+            : i18n.global.t('screens.explorer.aHandsetIMEIIsDigitsInThis', { v0: formatFull(IMEI_LENGTH) }),
       }
 }
 
@@ -117,7 +119,7 @@ export function readIdentifier(raw: string, choice: KindChoice): Reading {
   if (text === '') return { ok: false, problem: null }
 
   const digits = text.replace(SEPARATORS, '')
-  if (!/^\d+$/.test(digits)) return { ok: false, problem: 'Digits only: a number, an IMSI, an ICCID or an IMEI.' }
+  if (!/^\d+$/.test(digits)) return { ok: false, problem: i18n.global.t('screens.explorer.digitsOnlyANumberAnIMSIAn') }
 
   switch (choice) {
     case 'msisdn':
@@ -140,14 +142,14 @@ export function readIdentifier(raw: string, choice: KindChoice): Reading {
   if (looksLikeIccid(digits)) return asIccid(digits)
   if (digits.length >= IMSI_LENGTH) return asImsi(text)
   if (digits.length === TAC_LENGTH) {
-    return { ok: false, problem: '8 digits is a model (TAC), not one identifier.', tac: digits }
+    return { ok: false, problem: i18n.global.t('screens.explorer.label8DigitsIsAModelTACNot'), tac: digits }
   }
   if (digits.startsWith(IMSI_CONSTANT_PREFIX) && digits.length >= MIN_IMSI_PREFIX) return asImsi(text)
 
   return {
     ok: false,
     problem:
-      `${digits.length} digits does not say what it is: a number is ${MSISDN_LENGTH}, a handset ` +
-      `${IMEI_LENGTH}, a SIM ${IMSI_LENGTH}. To search SIMs by the start of their IMSI, choose IMSI.`,
+      i18n.global.t('screens.explorer.digitsDoesNotSayWhatItIs', { v0: formatFull(digits.length), v1: formatFull(MSISDN_LENGTH) }) +
+      i18n.global.t('screens.explorer.aSIMToSearchSIMsByThe', { v0: formatFull(IMEI_LENGTH), v1: formatFull(IMSI_LENGTH) }),
   }
 }

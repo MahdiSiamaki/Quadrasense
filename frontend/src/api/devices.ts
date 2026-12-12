@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n'
+import { formatFull } from '@/lib/format'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
@@ -333,31 +335,31 @@ export function classifyTerm(raw: string): {
 
   switch (digits.length) {
     case 8:
-      return { kind: 'Tac', digits, hint: 'An 8-digit TAC — a device model.' }
+      return { kind: 'Tac', digits, hint: i18n.global.t('phrases.devices0') }
     case 10:
-      return { kind: 'Msisdn', digits, hint: 'A subscriber number. Shows the handsets bound to it.' }
+      return { kind: 'Msisdn', digits, hint: i18n.global.t('phrases.devices1') }
     case 14:
-      return { kind: 'Imei', digits, hint: 'An IMEI — one handset. Its first 8 digits are its model.' }
+      return { kind: 'Imei', digits, hint: i18n.global.t('phrases.devices2') }
     case 15:
       return {
         kind: 'Imsi',
         digits,
         hint: digits.startsWith(IMSI_CONSTANT_PREFIX)
-          ? 'An IMSI — one SIM. Shows the handsets it has been in.'
-          : `15 digits, so it is read as an IMSI — though every IMSI here starts ${IMSI_CONSTANT_PREFIX}.`,
+          ? i18n.global.t('phrases.devices3')
+          : i18n.global.t('phrases.devices4', { prefix: IMSI_CONSTANT_PREFIX }),
       }
     default:
       if (digits === '000000') {
         return {
           kind: 'UnknownDeviceSentinel',
           digits,
-          hint: 'The source’s marker for “device not known”, not a handset.',
+          hint: i18n.global.t('phrases.devices5'),
         }
       }
       return {
         kind: 'Text',
         digits: '',
-        hint: `${digits.length} digits matches no identifier here — searched as text instead.`,
+        hint: i18n.global.t('phrases.devices6', { n: formatFull(digits.length) }),
       }
   }
 }

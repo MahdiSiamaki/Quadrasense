@@ -25,6 +25,7 @@ public sealed partial class ContactDelivery : IContactDelivery, IDisposable
     private readonly SmtpEmailSender? _email;
     private readonly ISmsSender? _sms;
     private readonly bool _writeToLog;
+    private readonly bool _latinSmsOnly;
     private readonly ILogger<ContactDelivery> _logger;
 
     /// <summary>Creates the delivery.</summary>
@@ -43,6 +44,7 @@ public sealed partial class ContactDelivery : IContactDelivery, IDisposable
         _logger = logger;
         _email = options.Email.IsConfigured ? new SmtpEmailSender(options.Email) : null;
         _sms = SmsSender(options, smsHandler);
+        _latinSmsOnly = _sms is SmppSmsSender && options.Smpp.DataCoding != 8;
         _writeToLog = options.WriteToLog && isDevelopment;
 
         if (options.WriteToLog && !isDevelopment)
@@ -78,7 +80,8 @@ public sealed partial class ContactDelivery : IContactDelivery, IDisposable
                 break;
 
             case ContactChannel.Sms when _sms is not null:
-                await _sms.SendAsync(destination, message.Brief ?? message.Text, ct)
+                var brief = _latinSmsOnly ? message.LatinBrief ?? message.Brief : message.Brief;
+                await _sms.SendAsync(destination, brief ?? message.Text, ct)
                     .ConfigureAwait(false);
                 break;
 

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { serviceText } from '@/i18n/service'
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { ApiError, saveFile, type ProblemDetails } from '@/api/client'
 import {
@@ -44,6 +46,8 @@ import ShapeEditor from './ShapeEditor.vue'
 import TemplatesPanel from './TemplatesPanel.vue'
 import TimelineView from '@/features/timeline/TimelineView.vue'
 import type { ExplorerTemplate } from './templates'
+
+const { t } = useI18n()
 
 /**
  * The Explorer's Advanced mode: ask questions of current bindings and the dated event log.
@@ -125,9 +129,9 @@ watch(
 )
 
 const tabs = computed<Array<{ id: Tab; label: string }>>(() => [
-  { id: 'build', label: 'Build' },
-  { id: 'templates', label: 'Templates' },
-  { id: 'saved', label: `My queries${saved.data.value ? ` (${saved.data.value.length})` : ''}` },
+  { id: 'build', get label() { return t('screens.explorer.build') } },
+  { id: 'templates', get label() { return t('dashboard.switcher.templates') } },
+  { id: 'saved', get label() { return t('screens.explorer.myQueries2', { v0: saved.data.value ? ` (${saved.data.value.length})` : '' }) } },
 ])
 
 /**
@@ -195,7 +199,7 @@ function clearFeedback() {
 /** Turns a refusal into something next to what caused it. */
 function explain(error: unknown, paths: Map<string, string>) {
   if (!(error instanceof ApiError)) {
-    message.value = { tone: 'danger', text: 'Could not reach the server.' }
+    message.value = { tone: 'danger', text: t('dashboard.errors.unreachable') }
     return
   }
 
@@ -206,18 +210,18 @@ function explain(error: unknown, paths: Map<string, string>) {
     case 400:
       problems.value = placeProblems(problem?.errors ?? {}, paths)
       if (problems.value.byNode.size + problems.value.general.length === 0) {
-        message.value = { tone: 'danger', text: problem?.title ?? 'The query cannot run as written.' }
+        message.value = { tone: 'danger', text: problem?.title ?? t('screens.explorer.theQueryCannotRunAsWritten') }
       }
       return
     case 422:
       if (problem?.plan) shownPlan.value = problem.plan
-      message.value = { tone: 'warning', text: problem?.detail ?? 'Over the query budget.' }
+      message.value = { tone: 'warning', text: problem?.detail ?? t('screens.explorer.overTheQueryBudget') }
       return
     case 429:
-      message.value = { tone: 'warning', text: problem?.detail ?? 'Busy - try again in a moment.' }
+      message.value = { tone: 'warning', text: problem?.detail ?? t('screens.explorer.busyTryAgainInAMoment') }
       return
     default:
-      message.value = { tone: 'danger', text: problem?.detail ?? problem?.title ?? `Server responded ${error.status}.` }
+      message.value = { tone: 'danger', text: problem?.detail ?? problem?.title ?? t('screens.roles.serverResponded', { v0: error.status }) }
   }
 }
 
@@ -374,7 +378,7 @@ function duplicateSaved(q: SavedQuery) {
   template.value = null
   load(q.query, false)
   saveQuery.reset()
-  dialog.value = { mode: 'save', target: null, suggestion: `${q.name} (copy)`.slice(0, 100) }
+  dialog.value = { mode: 'save', target: null, suggestion: t('screens.explorer.copy', { v0: q.name }).slice(0, 100) }
 }
 
 function renameSaved(q: SavedQuery) {
@@ -395,7 +399,7 @@ function removeSaved() {
 
 const eventsNote = computed(() =>
   draft.value.dataset === 'Events' && dataThrough.value
-    ? `A date range is required, at the top level. One day of the log is 11-13 million rows; a number, SIM or handset narrows it to a few thousand. Last 90 days: ${daysBefore(dataThrough.value, 89)} to ${dataThrough.value}.`
+    ? t('screens.explorer.aDateRangeIsRequiredAtThe', { v0: daysBefore(dataThrough.value, 89), v1: dataThrough.value })
     : null,
 )
 </script>
@@ -409,16 +413,16 @@ const eventsNote = computed(() =>
         tabs
         panel-id="explorer-panel"
         :options="tabs.map((t) => ({ value: t.id, label: t.label }))"
-        label="Explorer"
+        :label="t('nav.explorer')"
       />
 
       <p
         v-if="dataThrough"
         class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-[var(--c-text-secondary)]"
-        title="The latest day in the event log. Every answer here is as of this day."
+        :title="t('screens.explorer.theLatestDayInTheEventLog')"
       >
         <span class="size-1.5 rounded-full bg-[var(--c-success)]" aria-hidden="true" />
-        <span>Data through <DateText :value="dataThrough" /></span>
+        <span>{{ t('dashboard.cards.freshness.dataThrough') }} <DateText :value="dataThrough" /></span>
       </p>
     </div>
 
@@ -439,23 +443,23 @@ const eventsNote = computed(() =>
           <div class="flex flex-wrap items-center gap-3">
             <SegmentedControl
               :model-value="draft.dataset"
-              :options="(catalogue.data.value?.datasets ?? []).map((d) => ({ value: d.dataset, label: d.label, title: d.description }))"
-              label="Dataset"
+              :options="(catalogue.data.value?.datasets ?? []).map((d) => ({ value: d.dataset, label: serviceText(d.label), title: serviceText(d.description) }))"
+              :label="t('dashboard.explorerSettings.dataset')"
               @update:model-value="chooseDataset"
             />
-            <p class="min-w-0 flex-1 text-xs text-[var(--c-text-muted)]">{{ dataset?.description }}</p>
+            <p class="min-w-0 flex-1 text-xs text-[var(--c-text-muted)]">{{ serviceText(dataset?.description) }}</p>
 
             <span
               v-if="editing"
               class="inline-flex items-center gap-1 rounded-full bg-[var(--c-accent-subtle)] px-2 py-0.5 text-2xs font-medium text-[var(--c-accent)]"
             >
-              Saved query: {{ editing.name }}
+              {{ t('screens.explorer.savedQuery') }} {{ editing.name }}
             </span>
-            <Button size="sm" variant="ghost" @click="newQuery">New query</Button>
+            <Button size="sm" variant="ghost" @click="newQuery">{{ t('screens.explorer.newQuery') }}</Button>
           </div>
 
           <section class="flex flex-col gap-2" aria-labelledby="explorer-where">
-            <h2 id="explorer-where" class="text-sm font-semibold">Which rows</h2>
+            <h2 id="explorer-where" class="text-sm font-semibold">{{ t('dashboard.explorerSettings.whichRows') }}</h2>
             <p v-if="eventsNote" class="text-2xs text-[var(--c-text-muted)]">{{ eventsNote }}</p>
             <ConditionTree
               :node="draft.where"
@@ -467,7 +471,7 @@ const eventsNote = computed(() =>
           </section>
 
           <section class="flex flex-col gap-2 border-t pt-4" aria-labelledby="explorer-shape">
-            <h2 id="explorer-shape" class="text-sm font-semibold">What to return</h2>
+            <h2 id="explorer-shape" class="text-sm font-semibold">{{ t('screens.explorer.whatToReturn') }}</h2>
             <ShapeEditor
               :draft="draft"
               :fields="fields"
@@ -487,9 +491,9 @@ const eventsNote = computed(() =>
           </ul>
 
           <div class="flex flex-wrap items-center gap-2 border-t pt-4">
-            <Button type="submit" variant="primary" :pending="run.isPending.value">Run</Button>
-            <Button :pending="planner.isPending.value" @click="checkCost">Check cost</Button>
-            <Button variant="ghost" @click="openSave">{{ editing ? 'Save…' : 'Save to My Queries…' }}</Button>
+            <Button type="submit" variant="primary" :pending="run.isPending.value">{{ t('dashboard.cards.run.run') }}</Button>
+            <Button :pending="planner.isPending.value" @click="checkCost">{{ t('screens.explorer.checkCost') }}</Button>
+            <Button variant="ghost" @click="openSave">{{ editing ? t('screens.explorer.save') : t('screens.explorer.saveToMyQueries') }}</Button>
           </div>
 
           <p
@@ -512,8 +516,8 @@ const eventsNote = computed(() =>
       <!-- Templates -->
       <Card
         v-if="ready && tab === 'templates'"
-        title="Templates"
-        subtitle="Common questions, ready to fill in. Each one opens in the builder, where you can see and change what it asks."
+        :title="t('dashboard.switcher.templates')"
+        :subtitle="t('screens.explorer.commonQuestionsReadyToFillInEach')"
       >
         <TemplatesPanel :fields-by-dataset="fieldsByDataset" :data-through="dataThrough" :can="can" @use="useTemplate" />
       </Card>
@@ -521,8 +525,8 @@ const eventsNote = computed(() =>
       <!-- My Queries -->
       <Card
         v-if="ready && tab === 'saved'"
-        title="My queries"
-        subtitle="Saved definitions, private to you. Each runs again, on today's data, when you open it."
+        :title="t('screens.explorer.myQueries')"
+        :subtitle="t('screens.explorer.savedDefinitionsPrivateToYouEachRuns')"
         flush
       >
         <SavedQueriesPanel
@@ -600,21 +604,21 @@ const eventsNote = computed(() =>
 
     <Modal
       :open="confirmDelete !== null"
-      title="Delete saved query"
-      :description="confirmDelete ? `“${confirmDelete.name}” will be removed from My Queries. This cannot be undone.` : ''"
+      :title="t('screens.explorer.deleteSavedQuery')"
+      :description="confirmDelete ? t('screens.explorer.willBeRemovedFromMyQueriesThis', { v0: confirmDelete.name }) : ''"
       size="sm"
       :busy="deleteQuery.isPending.value"
       @close="confirmDelete = null"
     >
       <p v-if="deleteQuery.isError.value" class="text-xs text-[var(--c-danger-text)]" role="alert">
-        Could not delete it. Try again.
+        {{ t('screens.explorer.couldNotDeleteItTryAgain') }}
       </p>
       <p v-else class="text-xs text-[var(--c-text-secondary)]">
-        Only the definition is deleted; no data is.
+        {{ t('screens.explorer.onlyTheDefinitionIsDeletedNoData') }}
       </p>
       <template #actions>
-        <Button variant="ghost" :disabled="deleteQuery.isPending.value" @click="confirmDelete = null">Cancel</Button>
-        <Button variant="danger" :pending="deleteQuery.isPending.value" @click="removeSaved">Delete</Button>
+        <Button variant="ghost" :disabled="deleteQuery.isPending.value" @click="confirmDelete = null">{{ t('actions.cancel') }}</Button>
+        <Button variant="danger" :pending="deleteQuery.isPending.value" @click="removeSaved">{{ t('screens.roles.delete') }}</Button>
       </template>
     </Modal>
   </div>

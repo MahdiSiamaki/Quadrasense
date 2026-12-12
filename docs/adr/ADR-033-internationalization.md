@@ -371,6 +371,31 @@ changed, and one that forgot would show English with nothing to catch it; **the 
 by matching their English** - a sentence the API rewords falls back to English with nothing to notice it, where step 5
 translates it where it is written.
 
+## Decision 14 — page coverage, messages and downloads (2026-12-12)
+
+The two catalogues now cover every Vue template. The same key and placeholder checks apply to new pages.
+Application labels, progress, accessible names and form notes follow a language change. Stable codes name
+quality categories, risk rules and verdicts. For explanatory text published without codes, including the
+integration OpenAPI document, match the known wording at display time. Resolve new or unfamiliar text to its
+original value. Keep source keys, the stored document, technical identifiers and user-entered names unchanged.
+
+A code or notice goes to the contact's owner in the language saved in `auth.user_appearance`. An absent
+preference means English. The lookup shares the existing account read. The caller cannot select a recipient's
+language. A Persian SMS keeps its verification code first in ASCII and fits one 70-character Unicode part.
+A configured SMPP sender using coding 0 or 3 uses the English brief. Coding 8 and the HTTP senders can carry
+Persian. Security notices retain the original incident details for investigation.
+
+Downloads use the application's `Accept-Language`. CSV headers and rows are unchanged. The ZIP guide explains
+the scope and omissions in the selected language. It retains source notes, identifiers and UTC timestamps.
+File names allow letters and digits from either script, and the browser prefers the encoded `filename*`
+over the ASCII fallback. `PersianExportTests` and `download.spec.ts` cover Persian dashboard file names.
+
+The local browser check used synthetic responses, empty states and failures. It checked the Explorer, users,
+roles, the permission matrix, imports, devices, risk, planning, quality and four Help pages at 320, 390 and
+1920 CSS pixels in both languages and both themes. All 156 cases fit the viewport without an exposed
+translation key. The Help links were also followed by keyboard. A complete review of populated pages,
+live database reads and external message delivery needs the corresponding test services.
+
 ## Rejected
 
 | Option | Why not |

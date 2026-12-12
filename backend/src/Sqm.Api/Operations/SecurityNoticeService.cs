@@ -140,7 +140,6 @@ public sealed partial class SecurityNoticeService : BackgroundService
 
         foreach (var notice in pending)
         {
-            var message = Message(notice);
             var reached = 0;
             string? failure = null;
 
@@ -153,6 +152,7 @@ public sealed partial class SecurityNoticeService : BackgroundService
 
                 try
                 {
+                    var message = Message(notice, person.Persian);
                     await _delivery.SendAsync(channel, destination, message, ct).ConfigureAwait(false);
                     reached++;
                 }
@@ -175,17 +175,40 @@ public sealed partial class SecurityNoticeService : BackgroundService
         }
     }
 
-    /// <summary>The words sent. English, by product decision; the brief fits one SMS part.</summary>
+    /// <summary>The recipient’s language, with a one-part SMS brief.</summary>
     /// <remarks>
     /// A brief that is too long is cut with three dots, not an ellipsis: '…' is not in the SMS default alphabet.
     /// One of them turns the whole text into UCS-2, where 160 characters take three paid parts, or arrives as
     /// '?' from a sender that keeps to the default alphabet, as the SMPP sender does.
     /// </remarks>
-    public static OutgoingMessage Message(SecurityNotice notice)
+    public static OutgoingMessage Message(SecurityNotice notice, bool persian = false)
     {
         ArgumentNullException.ThrowIfNull(notice);
 
         var raised = notice.RaisedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        if (persian)
+        {
+            // Keep the original incident detail, including identifiers and diagnostic text, intact.
+            var title = notice.Kind switch
+            {
+                "sign_in_failures" => "ورودهای ناموفق متعدد",
+                "account_locked" => "حسابی قفل شد",
+                "audit_chain_broken" => "تغییر در سوابق ممیزی",
+                "audit_export_down" => "اختلال در ارسال ممیزی",
+                "backup_failed" => "شکست پشتیبان‌گیری",
+                "backup_overdue" => "تأخیر در پشتیبان‌گیری",
+                "client_secret_expiring" => "انقضای رمز کلاینت",
+                _ => "هشدار امنیتی",
+            };
+            return new OutgoingMessage(
+                $"هشدار امنیتی Quadrasense — {title}",
+                $"{title}\n\n\u2068{notice.Body}\u2069\n\nزمان ثبت \u2066{raised} UTC\u2069. جزئیات را در صفحهٔ امنیت ببینید.",
+                $"Quadrasense، {title}. صفحهٔ امنیت را ببینید.")
+            {
+                LatinBrief = Message(notice).Brief,
+            };
+        }
+
         var brief = $"Quadrasense: {notice.Subject}. {notice.Body}";
 
         return new OutgoingMessage(

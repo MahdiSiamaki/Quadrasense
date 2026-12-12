@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import { useMutation } from '@tanstack/vue-query'
 import { api } from './client'
 
@@ -102,7 +103,7 @@ export function useTimeline() {
 
 /** What each kind is called on screen. */
 export const KIND_LABEL: Record<TimelineKind, { one: string; many: string }> = {
-  msisdn: { one: 'Number', many: 'Numbers' },
-  imsi: { one: 'SIM', many: 'SIMs' },
-  imei: { one: 'Handset (IMEI)', many: 'Handsets (IMEIs)' },
+  msisdn: { get one() { return i18n.global.t('screens.devices.number') }, get many() { return i18n.global.t('dashboard.widget.options.numbers') } },
+  imsi: { get one() { return i18n.global.t('screens.explorer.sim') }, get many() { return i18n.global.t('dashboard.cards.risk.deviceTypes.unit.sims') } },
+  imei: { get one() { return i18n.global.t('screens.explorer.handsetIMEI') }, get many() { return i18n.global.t('screens.explorer.handsetsIMEIs') } },
 }

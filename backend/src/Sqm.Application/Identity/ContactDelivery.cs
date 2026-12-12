@@ -16,10 +16,14 @@ public enum ContactChannel
 /// <param name="Subject">An e-mail's subject.</param>
 /// <param name="Text">An e-mail's body, and a text message's when there is no brief.</param>
 /// <param name="Brief">
-/// The text message: one part, 160 characters, because every part is paid for and a code split in
+/// The text message: one part, 160 basic characters or 70 Unicode characters, because every part is paid for and a code split in
 /// two arrives in the wrong order on some phones.
 /// </param>
-public sealed record OutgoingMessage(string Subject, string Text, string? Brief = null);
+public sealed record OutgoingMessage(string Subject, string Text, string? Brief = null)
+{
+    /// <summary>One-part fallback for a gateway whose configured alphabet cannot represent Persian.</summary>
+    public string? LatinBrief { get; init; }
+}
 
 /// <summary>Sends a message to a contact.</summary>
 /// <remarks>
@@ -71,7 +75,7 @@ public enum AccountNotice
     TwoStepOff,
 }
 
-/// <summary>The words of every message the system sends. English, by product decision.</summary>
+/// <summary>Account messages in the language saved by their recipient.</summary>
 /// <remarks>
 /// Short enough for one SMS part where a code is involved, because every part is paid for. A code
 /// comes first in the text, so a phone's notification shows it.
@@ -81,21 +85,40 @@ public static class AccountMessages
     private const string Product = "Quadrasense";
 
     /// <summary>A code to reset a password.</summary>
-    public static OutgoingMessage ResetCode(string code, string username, TimeSpan lifetime) => new(
-        $"{Product} password reset code",
-        $"{code} is your {Product} password reset code for {username}. "
-        + $"It expires in {Minutes(lifetime)} minutes. If you did not ask for it, ignore this "
-        + "message: your password has not changed.",
-        $"{code} is your {Product} password reset code for {username}. "
-        + $"It expires in {Minutes(lifetime)} minutes.");
+    public static OutgoingMessage ResetCode(
+        string code, string username, TimeSpan lifetime, bool persian = false) =>
+        persian ? new OutgoingMessage(
+            $"کد بازنشانی رمز عبور {Product}",
+            $"{code} کد بازنشانی رمز عبور حساب \u2068{username}\u2069 در {Product} است. "
+            + $"این کد تا {PersianMinutes(lifetime)} دقیقه اعتبار دارد. اگر درخواست نداده‌اید، "
+            + "این پیام را نادیده بگیرید. رمز عبور شما تغییر نکرده است.",
+            $"{code} کد بازنشانی رمز عبور {Product}، معتبر تا {PersianMinutes(lifetime)} دقیقه")
+        {
+            LatinBrief = ResetCode(code, username, lifetime).Brief,
+        }
+        : new OutgoingMessage(
+            $"{Product} password reset code",
+            $"{code} is your {Product} password reset code for {username}. "
+            + $"It expires in {Minutes(lifetime)} minutes. If you did not ask for it, ignore this "
+            + "message: your password has not changed.",
+            $"{code} is your {Product} password reset code for {username}. "
+            + $"It expires in {Minutes(lifetime)} minutes.");
 
     /// <summary>A code to prove a contact.</summary>
-    public static OutgoingMessage VerifyCode(string code, TimeSpan lifetime) => new(
-        $"{Product} verification code",
-        $"{code} is your {Product} verification code. It expires in {Minutes(lifetime)} minutes.");
+    public static OutgoingMessage VerifyCode(string code, TimeSpan lifetime, bool persian = false) =>
+        persian ? new OutgoingMessage(
+            $"کد تأیید {Product}",
+            $"{code} کد تأیید {Product}، معتبر تا {PersianMinutes(lifetime)} دقیقه")
+        {
+            LatinBrief = VerifyCode(code, lifetime).Text,
+        }
+        : new OutgoingMessage(
+            $"{Product} verification code",
+            $"{code} is your {Product} verification code. It expires in {Minutes(lifetime)} minutes.");
 
     /// <summary>Tells the owner something happened to the account.</summary>
-    public static OutgoingMessage Notice(AccountNotice notice, string username) => notice switch
+    public static OutgoingMessage Notice(AccountNotice notice, string username, bool persian = false) =>
+        persian ? PersianNotice(notice, username) : notice switch
     {
         AccountNotice.PasswordReset => new(
             $"Your {Product} password was changed",
@@ -114,6 +137,29 @@ public static class AccountMessages
             $"{Product}: two-step sign-in is off for {username}. Not you? Tell your administrator now."),
         _ => throw new ArgumentOutOfRangeException(nameof(notice), notice, null),
     };
+
+    private static OutgoingMessage PersianNotice(AccountNotice notice, string username)
+    {
+        var subject = notice switch
+        {
+            AccountNotice.PasswordReset => "رمز عبور بازنشانی شد",
+            AccountNotice.TwoStepOn => "ورود دومرحله‌ای فعال شد",
+            AccountNotice.TwoStepOff => "ورود دومرحله‌ای قطع شد",
+            _ => throw new ArgumentOutOfRangeException(nameof(notice), notice, null),
+        };
+        var sessions = notice == AccountNotice.PasswordReset ? " همهٔ نشست‌ها پایان یافتند." : "";
+        return new OutgoingMessage(
+            $"{Product} — {subject}",
+            $"حساب \u2068{username}\u2069 در {Product} — {subject}.{sessions} "
+            + "اگر شما این کار را انجام نداده‌اید، فوراً به مدیر سامانه اطلاع دهید.",
+            $"{Product}، {subject}. کار شما نبود؟ به مدیر بگویید.")
+        {
+            LatinBrief = Notice(notice, username).Brief,
+        };
+    }
+
+    private static string PersianMinutes(TimeSpan lifetime) =>
+        new(Minutes(lifetime).Select(c => char.IsAsciiDigit(c) ? (char)('۰' + c - '0') : c).ToArray());
 
     private static string Minutes(TimeSpan lifetime) =>
         ((int)Math.Ceiling(lifetime.TotalMinutes)).ToString(CultureInfo.InvariantCulture);
@@ -174,7 +220,7 @@ public static class Digits
     /// Turns Persian, Arabic and other decimal digits into 0-9 and leaves everything else alone.
     /// </summary>
     /// <remarks>
-    /// The interface is English, but a phone's keyboard is not always: a code typed in Persian
+    /// Whatever the interface language, a code typed in Persian
     /// digits is the right code, and refusing it would spend one of its five attempts.
     /// </remarks>
     public static string ToAscii(string text)

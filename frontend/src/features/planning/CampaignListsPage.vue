@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
 import { saveFile } from '@/api/client'
 import {
@@ -15,6 +16,8 @@ import DateText from '@/design-system/DateText.vue'
 import Modal from '@/design-system/Modal.vue'
 import { formatFull } from '@/lib/format'
 import DeliveryText from './DeliveryText.vue'
+
+const { t } = useI18n()
 
 /**
  * Campaign lists: one's own requests to download, and - for an approver - everybody's to decide.
@@ -46,25 +49,24 @@ async function take(request: CampaignExport) {
 }
 
 const STATUS: Record<CampaignExport['status'], string> = {
-  pending: 'Waiting for approval',
-  approved: 'Approved',
-  rejected: 'Rejected',
-  withdrawn: 'Withdrawn',
+  get pending() { return t('screens.planning.waitingForApproval') },
+  get approved() { return t('screens.devices.approved') },
+  get rejected() { return t('screens.devices.rejected') },
+  get withdrawn() { return t('screens.planning.withdrawn') },
 }
 
 function what(r: CampaignExport) {
   const narrowed = [r.filter.vendor, r.filter.model, r.filter.deviceType].filter(Boolean).join(', ')
-  return `${r.view === 'esim' ? 'eSIM' : '2G/3G sunset'}: ${r.class}${r.reason ? ` (${r.reason})` : ''}${narrowed ? ` - ${narrowed}` : ''}`
+  return `${r.view === 'esim' ? t('dashboard.widget.options.esim') : t('screens.planning.label2g3GSunset')}: ${r.class}${r.reason ? ` (${r.reason})` : ''}${narrowed ? ` - ${narrowed}` : ''}`
 }
 </script>
 
 <template>
   <div class="flex flex-col gap-4">
     <header>
-      <h1 class="text-lg font-semibold tracking-tight">Campaign lists</h1>
+      <h1 class="text-lg font-semibold tracking-tight">{{ t('settings.sections.campaignLists') }}</h1>
       <p class="mt-0.5 max-w-3xl text-sm text-[var(--c-text-secondary)]">
-        Lists of numbers taken out of the system for a campaign. Each records why it was asked for; above the threshold a
-        second person approves it, and nobody approves their own. Every request, decision and download is in the audit log.
+        {{ t('screens.planning.listsOfNumbersTakenOutOfThe') }}
       </p>
     </header>
 
@@ -77,34 +79,34 @@ function what(r: CampaignExport) {
     >
       <template v-if="list.data.value">
         <p class="text-xs text-[var(--c-text-secondary)]">
-          <template v-if="list.data.value.approvalThreshold === 0">Every list needs a second person's approval.</template>
-          <template v-else>Lists of more than {{ formatFull(list.data.value.approvalThreshold) }} numbers need a second person's approval.</template>
-          An approved list can be downloaded for {{ list.data.value.validHours }} hours.
+          <template v-if="list.data.value.approvalThreshold === 0">{{ t('screens.planning.everyListNeedsASecondPersonS') }}</template>
+          <template v-else>{{ t('screens.planning.listsOfMoreThan') }} {{ formatFull(list.data.value.approvalThreshold) }} {{ t('screens.planning.numbersNeedASecondPersonSApproval') }}</template>
+          {{ t('screens.planning.anApprovedListCanBeDownloadedFor') }} {{ formatFull(list.data.value.validHours) }} {{ t('screens.security.hours') }}
         </p>
 
         <Card flush>
           <p v-if="list.data.value.requests.length === 0" class="px-4 py-8 text-center text-xs text-[var(--c-text-muted)]">
-            No campaign lists yet. Ask for one from a class on the Planning page.
+            {{ t('screens.planning.noCampaignListsYetAskForOne') }}
           </p>
           <div v-else class="relative overflow-x-auto">
             <table class="w-full text-xs">
-              <thead class="bg-[var(--c-surface-sunken)] text-left text-2xs text-[var(--c-text-muted)]">
+              <thead class="bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
                 <tr>
-                  <th scope="col" class="px-3 py-2 font-medium">List</th>
-                  <th scope="col" class="px-3 py-2 text-right font-medium">Numbers</th>
-                  <th scope="col" class="px-3 py-2 font-medium">Why</th>
-                  <th scope="col" class="px-3 py-2 font-medium">Asked by</th>
-                  <th scope="col" class="px-3 py-2 font-medium">Status</th>
-                  <th scope="col" class="px-3 py-2"><span class="sr-only">Actions</span></th>
+                  <th scope="col" class="px-3 py-2 font-medium">{{ t('screens.planning.list') }}</th>
+                  <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('dashboard.widget.options.numbers') }}</th>
+                  <th scope="col" class="px-3 py-2 font-medium">{{ t('screens.help.why') }}</th>
+                  <th scope="col" class="px-3 py-2 font-medium">{{ t('screens.planning.askedBy') }}</th>
+                  <th scope="col" class="px-3 py-2 font-medium">{{ t('dashboard.cards.risk.list.column.status') }}</th>
+                  <th scope="col" class="px-3 py-2"><span class="sr-only">{{ t('screens.explorer.actions') }}</span></th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="r in list.data.value.requests" :key="r.id" class="border-t align-top">
                   <td class="px-3 py-2">
                     <p>{{ what(r) }}</p>
-                    <p class="tabular text-2xs text-[var(--c-text-muted)]">Delivery <DeliveryText :sequence="r.asOfSequence" :date="r.asOfDate" /></p>
+                    <p class="tabular text-2xs text-[var(--c-text-muted)]">{{ t('screens.planning.delivery') }} <DeliveryText :sequence="r.asOfSequence" :date="r.asOfDate" /></p>
                   </td>
-                  <td class="tabular px-3 py-2 text-right">{{ formatFull(r.rowCount) }}</td>
+                  <td class="tabular px-3 py-2 text-end">{{ formatFull(r.rowCount) }}</td>
                   <td class="max-w-72 px-3 py-2 text-[var(--c-text-secondary)]">{{ r.purpose }}</td>
                   <td class="px-3 py-2 whitespace-nowrap">
                     {{ r.requestedBy }}
@@ -113,21 +115,21 @@ function what(r: CampaignExport) {
                   <td class="px-3 py-2">
                     <p>{{ STATUS[r.status] }}</p>
                     <p v-if="r.decidedBy" class="text-2xs text-[var(--c-text-muted)]">
-                      by {{ r.decidedBy }}<template v-if="r.decisionNote">: “{{ r.decisionNote }}”</template>
+                      {{ t('screens.roles.by') }} {{ r.decidedBy }}<template v-if="r.decisionNote">: “{{ r.decisionNote }}”</template>
                     </p>
-                    <p v-else-if="r.status === 'approved' && !r.needsApproval" class="text-2xs text-[var(--c-text-muted)]">within the threshold</p>
+                    <p v-else-if="r.status === 'approved' && !r.needsApproval" class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.planning.withinTheThreshold') }}</p>
                     <p v-if="r.status === 'approved' && r.expiresAt" class="text-2xs text-[var(--c-text-muted)]">
-                      until <DateText :value="r.expiresAt" as="datetime" /> · {{ r.downloads }} download{{ r.downloads === 1 ? '' : 's' }}
+                      {{ t('screens.planning.until') }} <DateText :value="r.expiresAt" as="datetime" /> · {{ formatFull(r.downloads) }} {{ t('screens.planning.download', r.downloads) }}
                     </p>
                   </td>
                   <td class="px-3 py-2">
                     <div class="flex flex-wrap justify-end gap-1.5">
                       <Button v-if="r.canDownload" size="sm" variant="primary" :pending="download.isPending.value" @click="take(r)">
-                        Download
+                        {{ t('actions.download') }}
                       </Button>
                       <template v-if="r.canDecide">
-                        <Button size="sm" variant="primary" @click="openDecision(r, true)">Approve</Button>
-                        <Button size="sm" variant="secondary" @click="openDecision(r, false)">Reject</Button>
+                        <Button size="sm" variant="primary" @click="openDecision(r, true)">{{ t('screens.devices.approve') }}</Button>
+                        <Button size="sm" variant="secondary" @click="openDecision(r, false)">{{ t('screens.devices.reject') }}</Button>
                       </template>
                       <Button
                         v-if="r.canDownload || (r.status === 'pending' && !r.canDecide)"
@@ -135,7 +137,7 @@ function what(r: CampaignExport) {
                         variant="ghost"
                         @click="withdraw.mutate(r.id)"
                       >
-                        Withdraw
+                        {{ t('screens.planning.withdraw') }}
                       </Button>
                     </div>
                   </td>
@@ -152,24 +154,24 @@ function what(r: CampaignExport) {
 
     <Modal
       :open="!!deciding"
-      :title="deciding?.approve ? 'Approve this campaign list?' : 'Reject this campaign list?'"
-      :description="deciding ? `${formatFull(deciding.request.rowCount)} numbers, asked for by ${deciding.request.requestedBy}: “${deciding.request.purpose}”` : ''"
+      :title="deciding?.approve ? t('screens.planning.approveThisCampaignList') : t('screens.planning.rejectThisCampaignList')"
+      :description="deciding ? t('screens.planning.numbersAskedForBy', { v0: formatFull(deciding.request.rowCount), v1: deciding.request.requestedBy, v2: deciding.request.purpose }) : ''"
       size="sm"
       :busy="decide.isPending.value"
       @close="deciding = null"
       @submit="submitDecision"
     >
       <label class="flex flex-col gap-1 text-xs text-[var(--c-text-secondary)]">
-        A note for the record (optional)
-        <textarea v-model="note" rows="2" maxlength="1000" class="rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-3 py-2 text-sm text-[var(--c-text)]" />
+        {{ t('screens.planning.aNoteForTheRecordOptional') }}
+        <textarea dir="auto" v-model="note" rows="2" maxlength="1000" class="rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-3 py-2 text-sm text-[var(--c-text)]" />
       </label>
       <p v-if="decide.isError.value" class="mt-2 text-xs text-[var(--c-danger-text)]" role="alert">
         {{ (decide.error.value as Error | null)?.message }}
       </p>
       <template #actions>
-        <Button :disabled="decide.isPending.value" @click="deciding = null">Cancel</Button>
+        <Button :disabled="decide.isPending.value" @click="deciding = null">{{ t('actions.cancel') }}</Button>
         <Button type="submit" :variant="deciding?.approve ? 'primary' : 'danger'" :pending="decide.isPending.value">
-          {{ deciding?.approve ? 'Approve' : 'Reject' }}
+          {{ deciding?.approve ? t('screens.devices.approve') : t('screens.devices.reject') }}
         </Button>
       </template>
     </Modal>

@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/api/client'
 import { formatBytes, formatFull } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * The first rows of the file, exactly as delivered.
@@ -36,24 +39,24 @@ const preview = useQuery({
 <template>
   <div v-if="open" class="space-y-2">
     <p v-if="preview.isPending.value" class="text-xs text-[var(--c-text-muted)]">
-      Reading the first rows…
+      {{ t('screens.imports.readingTheFirstRows') }}
     </p>
 
     <p
       v-else-if="preview.isError.value"
       class="text-xs text-[var(--c-text-secondary)]"
     >
-      The original file could not be read. It may have been deleted.
+      {{ t('screens.imports.theOriginalFileCouldNotBeRead') }}
     </p>
 
     <template v-else-if="preview.data.value">
       <p class="text-2xs text-[var(--c-text-muted)]">
-        {{ preview.data.value.columns.length }} {{ preview.data.value.columns.length === 1 ? 'column' : 'columns' }} ·
+        {{ formatFull(preview.data.value.columns.length) }} {{ preview.data.value.columns.length === 1 ? t('screens.imports.column') : t('screens.imports.columns') }} ·
         {{ formatBytes(preview.data.value.fileBytes) }}
         <template v-if="preview.data.value.totalRows > 0">
-          · {{ formatFull(preview.data.value.totalRows) }} {{ preview.data.value.totalRows === 1 ? 'row' : 'rows' }} in total
+          · {{ formatFull(preview.data.value.totalRows) }} {{ preview.data.value.totalRows === 1 ? t('screens.explorer.row') : t('charts.feedTrend.axisRows') }} {{ t('screens.imports.inTotal') }}
         </template>
-        · showing the first {{ preview.data.value.rows.length }}
+        {{ t('screens.imports.showingTheFirst') }} {{ formatFull(preview.data.value.rows.length) }}
       </p>
 
       <div class="overflow-x-auto rounded-[var(--radius-md)] border">
@@ -61,14 +64,14 @@ const preview = useQuery({
         <table dir="ltr" class="w-full border-collapse font-mono text-2xs">
           <thead class="bg-[var(--c-surface-sunken)]">
             <tr>
-              <th scope="col" class="px-2 py-1 text-right font-medium text-[var(--c-text-muted)]">
+              <th scope="col" class="px-2 py-1 text-end font-medium text-[var(--c-text-muted)]">
                 #
               </th>
               <th
                 v-for="column in preview.data.value.columns"
                 :key="column"
                 scope="col"
-                class="px-2 py-1 text-left font-medium whitespace-nowrap"
+                class="px-2 py-1 text-start font-medium whitespace-nowrap"
               >
                 {{ column }}
               </th>
@@ -76,7 +79,7 @@ const preview = useQuery({
           </thead>
           <tbody>
             <tr v-for="(row, index) in preview.data.value.rows" :key="index" class="border-t">
-              <td class="tabular px-2 py-0.5 text-right text-[var(--c-text-muted)]">
+              <td class="tabular px-2 py-0.5 text-end text-[var(--c-text-muted)]">
                 {{ index + 2 }}
               </td>
               <!--

@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n'
+import { validationText } from '@/i18n/service'
 /**
  * Typed API client.
  *
@@ -92,7 +94,23 @@ export interface ProblemDetails {
  */
 export class ApiError extends Error {
   readonly status: number
-  readonly problem: ProblemDetails | null
+  readonly rawProblem: ProblemDetails | null
+
+  /** Translate for display only. Request status, field names and diagnostic data stay intact. */
+  get problem(): ProblemDetails | null {
+    const raw = this.rawProblem
+    if (!raw) return null
+    return {
+      ...raw,
+      ...(raw.title && { title: validationText(raw.title) }),
+      ...(raw.detail && { detail: validationText(raw.detail) }),
+      ...(raw.errors && {
+        errors: Object.fromEntries(
+          Object.entries(raw.errors).map(([field, messages]) => [field, messages.map(validationText)]),
+        ),
+      }),
+    }
+  }
   /** Correlation ID from the response header. The one thing support needs. */
   readonly correlationId: string | null
 
@@ -100,18 +118,18 @@ export class ApiError extends Error {
   // parameter properties, which `erasableSyntaxOnly` disallows: that flag keeps
   // the source strippable to plain JS with no TypeScript-only runtime semantics.
   constructor(status: number, problem: ProblemDetails | null, correlationId: string | null) {
-    super(problem?.title ?? `Request failed with status ${status}`)
+    super(problem?.title ? validationText(problem.title) : i18n.global.t('service.failed', { status }))
     this.name = 'ApiError'
     this.status = status
-    this.problem = problem
+    this.rawProblem = problem
     this.correlationId = correlationId
   }
 
   /** Field-level validation messages, flattened for display next to inputs. */
   get fieldErrors(): Array<{ field: string; message: string }> {
-    if (!this.problem?.errors) return []
-    return Object.entries(this.problem.errors).flatMap(([field, messages]) =>
-      messages.map((message) => ({ field, message })),
+    if (!this.rawProblem?.errors) return []
+    return Object.entries(this.rawProblem.errors).flatMap(([field, messages]) =>
+      messages.map((message) => ({ field, message: validationText(message) })),
     )
   }
 }
@@ -241,12 +259,12 @@ export const api = {
   download: async (path: string, body: unknown, signal?: AbortSignal): Promise<DownloadedFile> => {
     const response = await send(
       path,
-      { method: 'POST', body: JSON.stringify(body), signal },
+      { method: 'POST', body: JSON.stringify(body), signal, headers: { 'Accept-Language': i18n.global.locale.value } },
       'text/csv, application/problem+json',
     )
     const disposition = response.headers.get('Content-Disposition') ?? ''
-    const match = /filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i.exec(disposition)
-    const filename = match ? decodeURIComponent(match[1] ?? match[2] ?? '') || null : null
+    const match = /filename\*=UTF-8''([^;]+)/i.exec(disposition) ?? /filename="?([^";]+)"?/i.exec(disposition)
+    const filename = match ? decodeURIComponent(match[1] ?? '') || null : null
     const count = (name: string) => {
       const value = Number.parseInt(response.headers.get(name) ?? '', 10)
       return Number.isFinite(value) ? value : null

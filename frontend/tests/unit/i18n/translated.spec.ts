@@ -5,31 +5,13 @@ import en from '@/i18n/locales/en.json'
 /*
   What has been translated stays translated (docs/architecture/22-internationalization.md): a template under these
   folders writes no word of its own, it asks the message files for it. English typed straight into a template is the
-  one thing a Persian page cannot put right. A folder or a file is added here when its words are in both languages.
+  one thing a Persian page cannot put right. All application templates are covered.
 */
-
-const TRANSLATED = [
-  '/src/App.vue',
-  '/src/design-system/',
-  '/src/features/auth/',
-  '/src/features/dashboard/DashboardPage.vue',
-  '/src/features/dashboard/components/',
-  '/src/features/dashboard/widgets/',
-  '/src/features/devices/ModelArrivalsChart.vue',
-  '/src/features/imports/UploadIndicator.vue',
-  '/src/features/risk/RiskDailyChart.vue',
-  '/src/features/risk/RiskDistributionChart.vue',
-  '/src/features/risk/RiskLevelBadge.vue',
-  '/src/features/settings/AppearancePreview.vue',
-  '/src/features/settings/AppearanceSettings.vue',
-  '/src/features/settings/SettingsLayout.vue',
-  '/src/features/shell/',
-]
 
 const sources = import.meta.glob('/src/**/*.vue', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
 /** Attributes a person reads or hears. */
-const SPOKEN = new Set(['aria-label', 'aria-description', 'title', 'placeholder', 'alt'])
+const SPOKEN = new Set(['aria-label', 'aria-description', 'title', 'placeholder', 'alt', 'optional-note'])
 
 /** Names that are the same in either language (the glossary's "Kept in English"). */
 const NAMES = /\bQuadrasense\b/g
@@ -91,6 +73,8 @@ function namesMessage(text: string): boolean {
  * compares (`status === 'FAILED'`), which are tested, never written.
  */
 function literalsOf(expression: string): string[] {
+  // These are field selectors and sort keys, never words shown to a reader.
+  if (/^(?:fieldErrors\['\w+'\]|sortMark\('\w+'\))$/.test(expression.trim())) return []
   const keys = keyArguments(expression)
   return [...expression.matchAll(/(['"`])((?:(?!\1).)*)\1/g)]
     .filter((match) => {
@@ -104,6 +88,7 @@ function literalsOf(expression: string): string[] {
 }
 
 interface Node {
+  tag?: string
   type: number
   content?: string | { content?: string }
   props?: Array<{ type: number; name: string; arg?: { content?: string }; value?: { content: string }; exp?: { content?: string } }>
@@ -121,10 +106,24 @@ function wordsIn(node: Node): string[] {
   if (node.type === TEXT && typeof node.content === 'string' && WORD.test(node.content)) found.push(node.content.trim())
   if (node.type === INTERPOLATION && typeof node.content === 'object') found.push(...literalsOf(node.content.content ?? ''))
   for (const prop of node.props ?? []) {
+    if (prop.type === DIRECTIVE && prop.name === 'for') {
+      // Inline lists can carry titles even when their children only render a variable.
+      for (const match of (prop.exp?.content ?? '').matchAll(/\b(?:label|title|note|unit):\s*['"]([^'"]+)['"]/g)) {
+        if (WORD.test(match[1]!)) found.push(match[1]!)
+      }
+    }
     if (prop.type === ATTRIBUTE && SPOKEN.has(prop.name) && WORD.test(prop.value?.content ?? '')) found.push(prop.value!.content)
     if (prop.type === DIRECTIVE && prop.name === 'bind' && SPOKEN.has(prop.arg?.content ?? '')) found.push(...literalsOf(prop.exp?.content ?? ''))
   }
-  for (const child of [...(node.children ?? []), ...(node.branches ?? [])]) found.push(...wordsIn(child))
+  for (const child of [...(node.children ?? []), ...(node.branches ?? [])]) {
+    // Commands and identifiers stay copyable. Still check a code block's attributes and prose.
+    if (node.tag === 'code' && child.type === TEXT && typeof child.content === 'string') {
+      const token = child.content.trim()
+      if (/^(?:POST|\$[A-Z_]+|[\w-]*\.[\w.-]+|Import:RunWorkerInProcess=false)$/.test(token)) continue
+      if (/^(?:--date$|--import-file |dotnet run --project )/.test(token)) continue
+    }
+    found.push(...wordsIn(child))
+  }
   return found
 }
 
@@ -136,7 +135,6 @@ function wordsOf(source: string): string[] {
 describe('translated pages and components', () => {
   it('write no words of their own', () => {
     const own = Object.entries(sources)
-      .filter(([file]) => TRANSLATED.some((folder) => file.startsWith(folder)))
       .map(([file, source]) => [file, wordsOf(source)] as const)
       .filter(([, words]) => words.length > 0)
     expect(Object.fromEntries(own)).toEqual({})
@@ -144,6 +142,10 @@ describe('translated pages and components', () => {
 
   it('recognises what it is looking for', () => {
     const template = (inside: string) => wordsOf(`<template><div>${inside}</div></template>`)
+    expect(template('<TextField optional-note="optional" />')).toEqual(['optional'])
+    expect(template("<p v-for=\"row in [{ label: 'Phone' }]\">{{ row.label }}</p>")).toEqual(['Phone'])
+    expect(template('<code>device.identifiers</code>')).toEqual([])
+    expect(template('<code>Close this panel</code>')).toEqual(['Close this panel'])
     expect(template('<p>No results</p>')).toEqual(['No results'])
     expect(template('<button aria-label="Close">&times;</button>')).toEqual(['Close'])
     expect(template(`<button :aria-label="open ? 'Hide' : 'Show'">i</button>`)).toEqual(['Hide', 'Show'])

@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import AdvancedExplorer from './AdvancedExplorer.vue'
 import SimpleExplorer from './SimpleExplorer.vue'
+
+const { t } = useI18n()
 
 /**
  * The Explorer, in two modes.
@@ -41,8 +44,8 @@ const mode = computed<Mode>({
 })
 
 const modes = [
-  { value: 'simple' as const, label: 'Simple', title: 'Search for one number, SIM or handset' },
-  { value: 'advanced' as const, label: 'Advanced', title: 'Build a query over all bindings and events' },
+  { value: 'simple' as const, get label() { return t('screens.explorer.simple') }, get title() { return t('screens.explorer.searchForOneNumberSIMOrHandset') } },
+  { value: 'advanced' as const, get label() { return t('dashboard.form.sections.advanced') }, get title() { return t('screens.explorer.buildAQueryOverAllBindingsAnd') } },
 ]
 </script>
 
@@ -50,17 +53,16 @@ const modes = [
   <div class="flex flex-col gap-5">
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="text-xl font-semibold tracking-tight">Explorer</h1>
+        <h1 class="text-xl font-semibold tracking-tight">{{ t('nav.explorer') }}</h1>
         <p v-if="mode === 'simple'" class="mt-0.5 max-w-3xl text-sm text-[var(--c-text-secondary)]">
-          Find one subscriber number, SIM or handset, and see its details, what it is bound to and its history.
+          {{ t('screens.explorer.findOneSubscriberNumberSIMOrHandset') }}
         </p>
         <p v-else class="mt-0.5 max-w-3xl text-sm text-[var(--c-text-secondary)]">
-          Ask questions of current bindings and the dated event log. Every query is costed by the server before it
-          runs, kept within a budget, and recorded in the audit log - which fields, never which values.
+          {{ t('screens.explorer.askQuestionsOfCurrentBindingsAndThe') }}
         </p>
       </div>
 
-      <SegmentedControl v-if="canSimple && canAdvanced" v-model="mode" :options="modes" label="Explorer mode" />
+      <SegmentedControl v-if="canSimple && canAdvanced" v-model="mode" :options="modes" :label="t('screens.explorer.explorerMode')" />
     </header>
 
     <SimpleExplorer v-if="mode === 'simple'" />

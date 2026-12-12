@@ -180,6 +180,12 @@ Where one needs explaining, a Persian tooltip carries it.
 | Superseded (an import) | جایگزین‌شده | A day's file a later upload of the same day replaced |
 | A query's weight | سبک · متوسط · سنگین · ردشده | Light, moderate, heavy, refused: the Explorer's verdict on a plan |
 | Run · Run again · Export CSV | اجرا · اجرای دوباره · خروجی CSV | A card that runs on request |
+| Permission matrix · Grant · Deny | ماتریس مجوزها · اعطا · منع | A direct override on an account |
+| Integration client · Scope | کلاینت یکپارچه‌سازی · دامنهٔ دسترسی | The actual scope code stays in Latin script |
+| Verification code · Recovery code | کد تأیید · کد بازیابی | Copy the digits unchanged |
+| Security notice · Audit log | هشدار امنیتی · گزارش ممیزی | Preserve the original incident detail |
+| Network planning · Operator bands | برنامه‌ریزی شبکه · باندهای اپراتور | Band identifiers keep their original form |
+| Data quality · Reference days | کیفیت داده · روزهای مرجع | The reference window for a feed check |
 
 A name the product gave - a template's, a standard card's, a widget type's - is translated where it is read and
 stored in English, so that a dashboard reads the same to everyone who opens it (ADR-033, Decision 10). A name a person

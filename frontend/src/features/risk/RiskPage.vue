@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { CHECK_LABELS, RULE_TITLES, useRiskDaily, useRiskOverview, useRiskStatus, type RiskListKind, type RiskRule } from '@/api/risk'
+import { CHECK_LABELS, RULE_TITLES, riskDescription, useRiskDaily, useRiskOverview, useRiskStatus, type RiskListKind, type RiskRule } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import SplitView from '@/design-system/SplitView.vue'
 import Card from '@/design-system/Card.vue'
@@ -14,6 +15,8 @@ import ColumnHeading from './ColumnHeading.vue'
 import RiskLevelBadge from './RiskLevelBadge.vue'
 import RiskListView from './RiskListView.vue'
 import RiskDailyChart from './RiskDailyChart.vue'
+
+const { t } = useI18n()
 
 /**
  * Risk signals: who is out of line, by which rule, on how much clean evidence.
@@ -32,26 +35,26 @@ const daily = useRiskDaily(() => data.value?.ready === true)
 type Tab = 'overview' | 'imei' | 'sim' | 'number' | 'rules'
 
 const LISTS: Record<Exclude<Tab, 'overview' | 'rules'>, { label: string; lists: RiskListKind[]; permission: string; kind: string }> = {
-  imei: { label: 'Shared IMEIs', lists: ['ImeiWindow', 'ImeiLifetime'], permission: Permission.LookupImei, kind: 'IMEIs' },
-  sim: { label: 'SIMs on many IMEIs', lists: ['Sims'], permission: Permission.LookupImsi, kind: 'SIMs' },
-  number: { label: 'SIM changes', lists: ['Numbers'], permission: Permission.LookupSubscriber, kind: 'numbers' },
+  imei: { get label() { return t('dashboard.titles.sharedImeis') }, lists: ['ImeiWindow', 'ImeiLifetime'], permission: Permission.LookupImei, get kind() { return t('risk.rules.HighDeviceCount30.unit') } },
+  sim: { get label() { return t('dashboard.titles.simsOnManyImeis') }, lists: ['Sims'], permission: Permission.LookupImsi, get kind() { return t('dashboard.cards.risk.deviceTypes.unit.sims') } },
+  number: { get label() { return t('charts.simChanges') }, lists: ['Numbers'], permission: Permission.LookupSubscriber, get kind() { return t('service.numberPlural') } },
 }
 
 const tab = ref<Tab>('overview')
 const focus = ref<string | null>(null)
 
 const tabs = computed(() => [
-  { id: 'overview' as Tab, label: 'Overview', disabled: null as string | null },
+  { id: 'overview' as Tab, get label() { return t('screens.risk.overview') }, disabled: null as string | null },
   ...(Object.entries(LISTS) as [Exclude<Tab, 'overview' | 'rules'>, (typeof LISTS)['imei']][]).map(([id, l]) => ({
     id: id as Tab,
     label: l.label,
     disabled: !can(l.permission as never)
-      ? `Lists ${l.kind} by identifier, which needs the "${l.permission}" permission.`
+      ? t('screens.risk.listsByIdentifierWhichNeedsThePermission', { v0: l.kind, v1: l.permission })
       : data.value && !data.value.ready
         ? data.value.notReady
         : null,
   })),
-  { id: 'rules' as Tab, label: 'Rules', disabled: null as string | null },
+  { id: 'rules' as Tab, get label() { return t('dashboard.widget.labels.rules') }, disabled: null as string | null },
 ])
 
 function rulesOf(t: Tab): RiskRule[] {
@@ -88,31 +91,30 @@ function drill(identifier: string) {
   <div class="flex flex-col gap-5">
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="text-xl font-semibold tracking-tight">Risk signals</h1>
+        <h1 class="text-xl font-semibold tracking-tight">{{ t('nav.risk') }}</h1>
         <p class="mt-0.5 max-w-3xl text-sm text-[var(--c-text-secondary)]">
-          Numbers, SIMs and IMEIs whose observed changes are out of line, judged against thresholds cut from the measured
-          data. Observed, not proven: a level states how strong the evidence is, never that anyone did anything.
+          {{ t('screens.risk.numbersSIMsAndIMEIsWhoseObservedChanges') }}
         </p>
       </div>
 
       <div v-if="data" class="flex flex-wrap gap-2 text-xs text-[var(--c-text-secondary)]">
         <span v-if="data.dataThrough" class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1">
-          <span>Data through <DateText :value="data.dataThrough" /></span>
+          <span>{{ t('dashboard.cards.freshness.dataThrough') }} <DateText :value="data.dataThrough" /></span>
         </span>
         <span
           v-if="data.run"
           class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1"
-          :title="`Published ${formatDateTimeBoth(data.run.publishedAt)}`"
+          :title="t('screens.risk.published', { v0: formatDateTimeBoth(data.run.publishedAt) })"
         >
           <span
             class="size-1.5 rounded-full"
             :class="data.run.stale ? 'bg-[var(--c-warning)]' : 'bg-[var(--c-success)]'"
             aria-hidden="true"
           />
-          <span>Risk as of <DateText :value="data.run.asOf" /></span>
+          <span>{{ t('screens.risk.riskAsOf') }} <DateText :value="data.run.asOf" /></span>
         </span>
-        <span class="tabular inline-flex items-center rounded-full border px-2.5 py-1" title="The rule set's version, quoted in every reason">
-          Rules {{ data.ruleSetVersion }}
+        <span class="tabular inline-flex items-center rounded-full border px-2.5 py-1" :title="t('dashboard.cards.risk.status.rulesTitle')">
+          {{ t('dashboard.widget.labels.rules') }} {{ data.ruleSetVersion }}
         </span>
       </div>
     </header>
@@ -137,7 +139,7 @@ function drill(identifier: string) {
           class="rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] px-4 py-3 text-sm text-[var(--c-text)]"
           role="status"
         >
-          {{ data.run.stale }} Until then, everything here is as of <DateText :value="data.run.asOf" />.
+          {{ data.run.stale }} {{ t('screens.risk.untilThenEverythingHereIsAsOf') }} <DateText :value="data.run.asOf" />.
         </p>
 
         <SegmentedControl
@@ -146,7 +148,7 @@ function drill(identifier: string) {
           tabs
           panel-id="risk-panel"
           :options="tabs.map((t) => ({ value: t.id, label: t.label, disabled: t.disabled }))"
-          label="Risk signals"
+          :label="t('nav.risk')"
           @update:model-value="(next) => { focus = null; tab = next }"
         />
 
@@ -167,32 +169,32 @@ function drill(identifier: string) {
                     <div class="flex flex-wrap items-center gap-2">
                       <RiskLevelBadge :level="counts.get(r.rule)!.level" :capped="counts.get(r.rule)!.capped" compact />
                       <span v-if="counts.get(r.rule)!.dataQuality > 0" class="tabular text-2xs text-[var(--c-text-muted)]">
-                        + {{ formatFull(counts.get(r.rule)!.dataQuality) }} data quality (not risk)
+                        + {{ formatFull(counts.get(r.rule)!.dataQuality) }} {{ t('screens.risk.dataQualityNotRisk') }}
                       </span>
                     </div>
                     <button type="button" class="w-fit text-xs text-[var(--c-accent)] hover:underline" @click="open(r.rule)">
-                      Open list
+                      {{ t('screens.risk.openList') }}
                     </button>
                   </template>
                   <p v-else class="text-[var(--c-text-muted)]">
                     {{
                       r.threshold === null
-                        ? 'Not calibrated: nothing is judged.'
+                        ? t('dashboard.cards.risk.overview.notCalibrated')
                         : overview.isPending.value || overview.isFetching.value
-                          ? 'Loading…'
-                          : 'Not available.'
+                          ? t('dashboard.sharing.loading')
+                          : t('dashboard.cards.risk.overview.notAvailable')
                     }}
                   </p>
                 </div>
               </Card>
             </div>
             <Card
-              title="SIM changes per day"
-              subtitle="Numbers whose SIM changed: counted, and set aside as feed defects. Shaded days were flagged by the feed-quality monitor."
+              :title="t('screens.risk.simChangesPerDay')"
+              :subtitle="t('screens.risk.numbersWhoseSIMChangedCountedAndSet')"
             >
               <RiskDailyChart v-if="daily.data.value" :days="daily.data.value.days" />
               <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">
-                {{ daily.isError.value ? 'Not available.' : 'Loading…' }}
+                {{ daily.isError.value ? t('dashboard.cards.risk.overview.notAvailable') : t('dashboard.sharing.loading') }}
               </p>
             </Card>
             </div>
@@ -211,42 +213,42 @@ function drill(identifier: string) {
             <Card v-else flush>
               <div class="overflow-x-auto">
                 <table class="w-full text-xs">
-                  <thead class="bg-[var(--c-surface-sunken)] text-left align-top text-2xs text-[var(--c-text-muted)]">
+                  <thead class="bg-[var(--c-surface-sunken)] text-start align-top text-2xs text-[var(--c-text-muted)]">
                     <tr>
-                      <th scope="col" class="px-3 py-2 font-medium">Rule</th>
-                      <th scope="col" class="px-3 py-2 font-medium">Window</th>
-                      <th scope="col" class="px-3 py-2 text-right font-medium"><ColumnHeading label="Threshold (more than)" /></th>
-                      <th scope="col" class="px-3 py-2 text-right font-medium">Stored from</th>
-                      <th scope="col" class="px-3 py-2 font-medium">At most</th>
-                      <th scope="col" class="px-3 py-2 font-medium">Held at anomaly by</th>
+                      <th scope="col" class="px-3 py-2 font-medium">{{ t('dashboard.widget.labels.rule') }}</th>
+                      <th scope="col" class="px-3 py-2 font-medium">{{ t('dashboard.cards.risk.status.column.window') }}</th>
+                      <th scope="col" class="px-3 py-2 text-end font-medium"><ColumnHeading :label="t('screens.risk.thresholdMoreThan2')" /></th>
+                      <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('screens.risk.storedFrom2') }}</th>
+                      <th scope="col" class="px-3 py-2 font-medium">{{ t('dashboard.cards.risk.status.column.atMost') }}</th>
+                      <th scope="col" class="px-3 py-2 font-medium">{{ t('dashboard.cards.risk.status.column.heldBy') }}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-for="r in data.rules" :key="r.rule" class="border-t align-top">
                       <td class="px-3 py-2">
                         <p class="font-medium text-[var(--c-text)]">{{ RULE_TITLES[r.rule] ?? r.rule }}</p>
-                        <p class="text-2xs text-[var(--c-text-muted)]">{{ r.unit }} {{ r.what }}</p>
+                        <p class="text-2xs text-[var(--c-text-muted)]">{{ riskDescription(r) }}</p>
                       </td>
                       <td class="tabular px-3 py-2 whitespace-nowrap">
-                        <template v-if="r.windowFrom">
-                          {{ r.windowDays }} days, <DateText :value="r.windowFrom" :to="r.windowTo" /><br />
-                          <span class="text-2xs text-[var(--c-text-muted)]">{{ r.daysWithData }} of {{ r.windowDays }} days have data</span>
+                        <template v-if="r.windowFrom && r.daysWithData !== null && r.windowDays !== null">
+                          {{ formatFull(r.windowDays) }} {{ t('screens.risk.days') }} <DateText :value="r.windowFrom" :to="r.windowTo" /><br />
+                          <span class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.risk.daysOfData', { days: formatFull(r.daysWithData), total: formatFull(r.windowDays) }, r.daysWithData) }}</span>
                         </template>
-                        <template v-else>All time</template>
+                        <template v-else>{{ t('dashboard.cards.risk.status.allTime') }}</template>
                       </td>
-                      <td class="tabular px-3 py-2 text-right">
+                      <td class="tabular px-3 py-2 text-end">
                         <template v-if="r.threshold !== null">
-                          {{ formatFull(r.threshold) }}<template v-if="r.tacsThreshold !== null"> / {{ formatFull(r.tacsThreshold) }} TACs</template>
+                          {{ formatFull(r.threshold) }}<template v-if="r.tacsThreshold !== null"> / {{ formatFull(r.tacsThreshold) }} {{ t('screens.imports.tacs') }}</template>
                         </template>
-                        <span v-else class="text-[var(--c-text-muted)]">Not calibrated</span>
+                        <span v-else class="text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.status.notCalibratedShort') }}</span>
                       </td>
-                      <td class="tabular px-3 py-2 text-right">{{ r.floor }}</td>
+                      <td class="tabular px-3 py-2 text-end">{{ formatFull(r.floor) }}</td>
                       <td class="px-3 py-2"><RiskLevelBadge :level="r.ceiling" compact /></td>
                       <td class="px-3 py-2 text-2xs text-[var(--c-text-secondary)]">
                         <template v-if="r.cappingChecks.length">
                           {{ r.cappingChecks.map((c) => CHECK_LABELS[c] ?? c).join(', ') }}
                           <template v-if="r.flaggedDays.length">
-                            — {{ r.flaggedDays.length }} flagged day(s) in this window
+                            — {{ formatFull(r.flaggedDays.length) }} {{ t('screens.risk.flaggedDaySInThisWindow') }}
                           </template>
                         </template>
                         <template v-else>—</template>
@@ -256,10 +258,8 @@ function drill(identifier: string) {
                 </table>
               </div>
               <p class="border-t px-4 py-2 text-2xs text-[var(--c-text-muted)]">
-                Thresholds are set in the server's Risk configuration and recorded with their measurements in ADR-014.
-                A value is out of line when it is more than its threshold. Above
-                {{ data.maxDefectShare === null ? 'every' : `${Math.round(data.maxDefectShare * 100)}% of` }} an entity's adds set
-                aside as feed defects, it is listed under data quality only.
+                {{ t('screens.risk.thresholdsAreSetInTheServerS') }}
+                {{ data.maxDefectShare === null ? t('screens.risk.every') : t('screens.risk.of', { v0: formatFull(Math.round(data.maxDefectShare * 100)) }) }} {{ t('screens.risk.anEntitySAddsSetAsideAs') }}
               </p>
             </Card>
           </div>
@@ -283,8 +283,7 @@ function drill(identifier: string) {
         </SplitView>
 
         <p class="text-2xs text-[var(--c-text-muted)]">
-          Observed, not proven. This data has no calls, traffic, location or time of day. “Not removed” means not yet removed
-          by the feed, not that a SIM is in a handset today.
+          {{ t('screens.risk.observedNotProvenThisDataHasNo') }}
         </p>
       </template>
     </AsyncBoundary>

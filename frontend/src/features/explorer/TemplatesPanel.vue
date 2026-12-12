@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, reactive, ref, useId } from 'vue'
 import type { ExplorerField, ExplorerQueryRequest } from '@/api/explorer'
 import Button from '@/design-system/Button.vue'
@@ -6,6 +7,8 @@ import DateField from '@/design-system/DateField.vue'
 import { permissionsNeeded } from './model'
 import { TEMPLATES, type ExplorerTemplate, type TemplateCategory } from './templates'
 import { control, miniLabel, mono } from './ui'
+
+const { t } = useI18n()
 
 /**
  * The template gallery. Choosing one asks only for its parameters; running it fills the
@@ -22,6 +25,8 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ use: [request: ExplorerQueryRequest, template: ExplorerTemplate] }>()
+
+const categoryLabel = (category: TemplateCategory) => ({ 'Look up': t('screens.explorer.lookUp'), 'History': t('screens.roles.history'), 'Observations': t('screens.explorer.observations'), 'Data quality': t('nav.quality') })[category]
 
 const CATEGORIES: TemplateCategory[] = ['Look up', 'History', 'Observations', 'Data quality']
 
@@ -61,28 +66,28 @@ const numeric = (kind: string) => ['msisdn', 'imsi', 'imei', 'prefix', 'count'].
 <template>
   <div class="flex flex-col gap-6">
     <section v-for="category in CATEGORIES" :key="category" class="flex flex-col gap-2">
-      <h3 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ category }}</h3>
+      <h3 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ categoryLabel(category) }}</h3>
 
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <article
-          v-for="t in TEMPLATES.filter((x) => x.category === category)"
-          :key="t.id"
+          v-for="item in TEMPLATES.filter((x) => x.category === category)"
+          :key="item.id"
           class="flex flex-col gap-2 rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-3 transition-colors"
-          :class="open === t.id ? 'border-[var(--c-accent)]' : ''"
+          :class="open === item.id ? 'border-[var(--c-accent)]' : ''"
         >
           <button
             type="button"
-            class="flex flex-col gap-1 text-left disabled:cursor-not-allowed"
-            :aria-expanded="open === t.id"
-            :disabled="missing(t).length > 0"
-            @click="choose(t)"
+            class="flex flex-col gap-1 text-start disabled:cursor-not-allowed"
+            :aria-expanded="open === item.id"
+            :disabled="missing(item).length > 0"
+            @click="choose(item)"
           >
-            <span class="text-sm font-semibold" :class="missing(t).length ? 'text-[var(--c-text-muted)]' : ''">
-              {{ t.title }}
+            <span class="text-sm font-semibold" :class="missing(item).length ? 'text-[var(--c-text-muted)]' : ''">
+              {{ item.title }}
             </span>
-            <span class="text-xs text-[var(--c-text-secondary)]">{{ t.description }}</span>
-            <span v-if="missing(t).length" class="text-2xs text-[var(--c-warning-text)]">
-              Needs {{ missing(t).join(', ') }}
+            <span class="text-xs text-[var(--c-text-secondary)]">{{ item.description }}</span>
+            <span v-if="missing(item).length" class="text-2xs text-[var(--c-warning-text)]">
+              {{ t('dashboard.catalogue.about.needs') }} {{ missing(item).join(', ') }}
             </span>
           </button>
 
@@ -126,7 +131,7 @@ const numeric = (kind: string) => ['msisdn', 'imsi', 'imei', 'prefix', 'count'].
 
         <p v-if="openTemplate.caution" class="text-2xs text-pretty text-[var(--c-text-muted)]">{{ openTemplate.caution }}</p>
 
-        <Button type="submit" size="sm" variant="primary" class="w-fit" :disabled="!ready(openTemplate)">Run</Button>
+        <Button type="submit" size="sm" variant="primary" class="w-fit" :disabled="!ready(openTemplate)">{{ t('dashboard.cards.run.run') }}</Button>
       </form>
     </section>
   </div>

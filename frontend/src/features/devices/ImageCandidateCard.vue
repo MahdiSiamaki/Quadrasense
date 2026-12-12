@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, useId } from 'vue'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
@@ -7,6 +8,8 @@ import DeviceImage from './DeviceImage.vue'
 import { apiUrl } from '@/api/client'
 import type { CandidateWarning, DeviceImageCandidate } from '@/api/deviceImageCandidates'
 import { formatBytes, formatFull } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * One proposed image, with everything needed to decide it without leaving the card.
@@ -50,8 +53,8 @@ const reviewable = computed(() => props.candidate.status === 'needs_review')
 
 const bindingsLabel = computed(() => {
   const n = props.candidate.bindings
-  if (n <= 0) return 'Not on the network'
-  return `${formatFull(n)} binding${n === 1 ? '' : 's'}`
+  if (n <= 0) return t('screens.devices.notOnTheNetwork')
+  return t('screens.devices.binding', { v0: formatFull(n) }, n)
 })
 
 const candidateSrc = computed(() =>
@@ -82,9 +85,9 @@ const coverage = computed(() => {
   const e = props.candidate.evidence
   if (e?.mappedTacs == null || e.modelTacs == null || e.mappedTacs >= e.modelTacs) return null
 
-  let text = `${formatFull(e.mappedTacs)} of ${formatFull(e.modelTacs)} TACs`
+  let text = t('screens.devices.ofTACs', { v0: formatFull(e.mappedTacs), v1: formatFull(e.modelTacs) })
   if (e.mappedBindings != null && e.modelBindings != null && e.modelBindings > 0) {
-    text += ` · ${formatFull(e.mappedBindings)} of ${formatFull(e.modelBindings)} bindings`
+    text += t('screens.devices.ofBindings', { v0: formatFull(e.mappedBindings), v1: formatFull(e.modelBindings) })
   }
   return text
 })
@@ -101,17 +104,17 @@ const upscale = computed(() => {
 })
 
 const WARNING_LABELS: Record<string, string> = {
-  low_resolution: 'Low resolution',
-  touches_edges: 'Touches the edges',
-  small_subject: 'Small subject',
-  background: 'Busy background',
-  aspect: 'Unusual shape',
-  partial_coverage: 'Partial coverage',
-  different_variant: 'Different variant',
-  several_images: 'Several images',
-  replaces_verified: 'Replaces a verified image',
-  replaces_unreviewed: 'Replaces an unverified image',
-  checksum_mismatch: 'Checksum mismatch',
+  get low_resolution() { return t('screens.devices.lowResolution') },
+  get touches_edges() { return t('screens.devices.touchesTheEdges') },
+  get small_subject() { return t('screens.devices.smallSubject') },
+  get background() { return t('screens.devices.busyBackground') },
+  get aspect() { return t('screens.devices.unusualShape') },
+  get partial_coverage() { return t('screens.devices.partialCoverage') },
+  get different_variant() { return t('screens.devices.differentVariant') },
+  get several_images() { return t('screens.devices.severalImages') },
+  get replaces_verified() { return t('screens.devices.replacesAVerifiedImage') },
+  get replaces_unreviewed() { return t('screens.devices.replacesAnUnverifiedImage') },
+  get checksum_mismatch() { return t('screens.devices.checksumMismatch') },
 }
 
 function warningLabel(warning: CandidateWarning): string {
@@ -139,10 +142,10 @@ const scoreTone = computed(() => {
 })
 
 const STATUS_LABELS: Record<DeviceImageCandidate['status'], string> = {
-  needs_review: 'Awaiting review',
-  approved: 'Approved',
-  rejected: 'Rejected',
-  failed: 'Failed',
+  get needs_review() { return t('screens.devices.awaitingReview') },
+  get approved() { return t('screens.devices.approved') },
+  get rejected() { return t('screens.devices.rejected') },
+  get failed() { return t('imports.status.Failed') },
 }
 
 const statusClass = computed(() => ({
@@ -176,7 +179,7 @@ function onToggle(event: Event) {
           class="size-4 cursor-pointer align-middle accent-[var(--c-accent)] disabled:cursor-not-allowed"
           :checked="selected"
           :disabled="locked || pending !== null || imageFailed"
-          :aria-label="`Select ${title}`"
+          :aria-label="t('screens.devices.select', { v0: title })"
           @change="onToggle"
         />
       </label>
@@ -217,9 +220,9 @@ function onToggle(event: Event) {
           />
         </div>
         <figcaption v-if="imageFailed" class="mt-1 text-2xs font-medium text-[var(--c-danger-text)]" role="alert">
-          The proposed image did not load - reload before deciding
+          {{ t('screens.devices.theProposedImageDidNotLoadReload') }}
         </figcaption>
-        <figcaption v-else class="mt-1 text-2xs text-[var(--c-text-muted)]">Proposed</figcaption>
+        <figcaption v-else class="mt-1 text-2xs text-[var(--c-text-muted)]">{{ t('screens.devices.proposed') }}</figcaption>
       </figure>
 
       <figure v-if="candidate.currentStatus !== 'missing'">
@@ -233,13 +236,13 @@ function onToggle(event: Event) {
           />
         </div>
         <figcaption class="mt-1 text-2xs text-[var(--c-text-muted)]">
-          Current ·
+          {{ t('screens.devices.current') }}
           <span
             :class="candidate.currentStatus === 'verified'
               ? 'text-[var(--c-success-text)]'
               : 'text-[var(--c-text-secondary)]'"
           >
-            {{ candidate.currentStatus === 'verified' ? 'verified' : 'unverified' }}
+            {{ candidate.currentStatus === 'verified' ? t('screens.security.verified') : t('screens.devices.unverified') }}
           </span>
         </figcaption>
       </figure>
@@ -247,15 +250,15 @@ function onToggle(event: Event) {
 
     <dl class="mt-3 space-y-1 text-2xs">
       <div v-if="packageName" class="flex gap-1.5">
-        <dt class="shrink-0 text-[var(--c-text-muted)]">Package name:</dt>
+        <dt class="shrink-0 text-[var(--c-text-muted)]">{{ t('screens.devices.packageName') }}</dt>
         <dd class="min-w-0 break-words">{{ packageName }}</dd>
       </div>
       <div v-if="coverage" class="flex gap-1.5">
-        <dt class="shrink-0 text-[var(--c-text-muted)]">Package covers:</dt>
+        <dt class="shrink-0 text-[var(--c-text-muted)]">{{ t('screens.devices.packageCovers') }}</dt>
         <dd class="tabular min-w-0">{{ coverage }}</dd>
       </div>
       <div class="flex gap-1.5">
-        <dt class="shrink-0 text-[var(--c-text-muted)]">Source:</dt>
+        <dt class="shrink-0 text-[var(--c-text-muted)]">{{ t('screens.devices.source') }}</dt>
         <dd class="min-w-0 break-words">
           {{ candidate.sourceType }} ·
           <a
@@ -265,29 +268,29 @@ function onToggle(event: Event) {
             rel="noopener noreferrer"
             class="text-[var(--c-accent)] underline-offset-2 hover:underline"
           >
-            {{ candidate.sourceDomain || 'source page' }}<span class="sr-only"> (source page, opens in a new tab)</span>
+            {{ candidate.sourceDomain || t('screens.devices.sourcePage') }}<span class="sr-only"> {{ t('screens.devices.sourcePageOpensInANewTab') }}</span>
           </a>
-          <template v-else>{{ candidate.sourceDomain || 'unknown' }}</template>
+          <template v-else>{{ candidate.sourceDomain || t('duration.unknown') }}</template>
         </dd>
       </div>
       <div class="flex gap-1.5">
-        <dt class="shrink-0 text-[var(--c-text-muted)]">Original:</dt>
+        <dt class="shrink-0 text-[var(--c-text-muted)]">{{ t('screens.devices.original') }}</dt>
         <dd class="tabular min-w-0">
-          {{ candidate.originalWidth }}×{{ candidate.originalHeight }} ·
-          {{ formatBytes(candidate.byteSize) }} stored<template v-if="upscale"> · enlarged {{ upscale }}×</template>
+          {{ formatFull(candidate.originalWidth) }}×{{ formatFull(candidate.originalHeight) }} ·
+          {{ formatBytes(candidate.byteSize) }} {{ t('screens.devices.stored') }}<template v-if="upscale"> {{ t('screens.devices.enlarged') }} {{ upscale }}×</template>
         </dd>
       </div>
     </dl>
 
     <template v-if="warnings.length">
-      <ul :id="`${id}-warnings`" class="mt-3 space-y-1.5" :aria-label="`Warnings for ${title}`">
+      <ul :id="`${id}-warnings`" class="mt-3 space-y-1.5" :aria-label="t('screens.devices.warningsFor', { v0: title })">
         <li
           v-for="(warning, index) in visibleWarnings"
           :key="`${warning.code}-${index}`"
           class="text-2xs leading-snug"
         >
           <span
-            class="mr-1.5 inline-flex items-center gap-1 rounded-full border px-1.5 py-px font-medium text-[var(--c-text)]"
+            class="me-1.5 inline-flex items-center gap-1 rounded-full border px-1.5 py-px font-medium text-[var(--c-text)]"
             :class="warning.severity === 'high'
               ? 'border-[var(--c-danger)] bg-[var(--c-danger-subtle)]'
               : 'border-[var(--c-warning)] bg-[var(--c-warning-subtle)]'"
@@ -307,7 +310,7 @@ function onToggle(event: Event) {
               class="size-1.5 shrink-0 rounded-full bg-[var(--c-warning)]"
               aria-hidden="true"
             />
-            <span class="sr-only">{{ warning.severity === 'high' ? 'High risk:' : 'Note:' }}</span>
+            <span class="sr-only">{{ warning.severity === 'high' ? t('screens.devices.highRisk') : t('screens.devices.note') }}</span>
             {{ warningLabel(warning) }}
           </span>
           <span class="text-[var(--c-text-secondary)]">{{ warning.detail }}</span>
@@ -321,10 +324,10 @@ function onToggle(event: Event) {
         :aria-controls="`${id}-warnings`"
         @click="showAllWarnings = !showAllWarnings"
       >
-        {{ showAllWarnings ? 'Show fewer' : `+${hiddenWarnings} more` }}
+        {{ showAllWarnings ? t('screens.devices.showFewer') : t('screens.devices.more', { v0: formatFull(hiddenWarnings) }) }}
       </button>
     </template>
-    <p v-else class="mt-3 text-2xs text-[var(--c-text-muted)]">No warnings.</p>
+    <p v-else class="mt-3 text-2xs text-[var(--c-text-muted)]">{{ t('screens.devices.noWarnings') }}</p>
 
     <!--
       The breakdown is one click away, not summarised away. A reviewer asked to replace what
@@ -332,17 +335,17 @@ function onToggle(event: Event) {
     -->
     <details class="mt-3 text-2xs">
       <summary class="cursor-pointer rounded-[var(--radius-sm)] select-none">
-        <span class="font-semibold" :style="{ color: scoreTone }">Score {{ candidate.qualityScore }}</span>
-        <span class="text-[var(--c-text-muted)]"> · how it was scored</span>
+        <span class="font-semibold" :style="{ color: scoreTone }">{{ t('screens.devices.score') }} {{ formatFull(candidate.qualityScore) }}</span>
+        <span class="text-[var(--c-text-muted)]"> {{ t('screens.devices.howItWasScored') }}</span>
       </summary>
 
       <ul class="mt-1.5 space-y-0.5">
         <li v-for="term in candidate.scoreBreakdown" :key="term.term" class="flex gap-2">
           <span
-            class="tabular w-7 shrink-0 text-right font-medium"
+            class="tabular w-7 shrink-0 text-end font-medium"
             :class="term.points > 0 ? 'text-[var(--c-success-text)]' : 'text-[var(--c-text-muted)]'"
           >
-            {{ term.points > 0 ? '+' : '' }}{{ term.points }}
+            {{ term.points > 0 ? '+' : '' }}{{ formatFull(term.points) }}
           </span>
           <span class="min-w-0 break-words">
             <span class="text-[var(--c-text-secondary)]">{{ term.term }}</span>
@@ -353,28 +356,28 @@ function onToggle(event: Event) {
 
       <dl class="mt-2 space-y-0.5 border-t pt-1.5 text-[var(--c-text-muted)]">
         <div v-if="candidate.evidence?.matchMethods?.length" class="flex gap-1.5">
-          <dt class="shrink-0">Matched on:</dt>
+          <dt class="shrink-0">{{ t('screens.devices.matchedOn') }}</dt>
           <dd class="min-w-0 break-words text-[var(--c-text-secondary)]">
             {{ candidate.evidence.matchMethods.join(', ') }}
           </dd>
         </div>
         <div v-if="candidate.package" class="flex gap-1.5">
-          <dt class="shrink-0">Package:</dt>
+          <dt class="shrink-0">{{ t('screens.devices.package') }}</dt>
           <dd class="min-w-0 break-all text-[var(--c-text-secondary)]">{{ candidate.package }}</dd>
         </div>
         <div v-if="candidate.evidence?.qaStatus" class="flex gap-1.5">
-          <dt class="shrink-0">Package QA:</dt>
+          <dt class="shrink-0">{{ t('screens.devices.packageQA') }}</dt>
           <dd class="min-w-0 break-words text-[var(--c-text-secondary)]">{{ candidate.evidence.qaStatus }}</dd>
         </div>
         <div class="flex gap-1.5">
-          <dt class="shrink-0">Proposed:</dt>
+          <dt class="shrink-0">{{ t('screens.devices.proposed2') }}</dt>
           <dd class="text-[var(--c-text-secondary)]"><DateText :value="candidate.createdAt" as="datetime" /></dd>
         </div>
       </dl>
     </details>
 
     <p v-if="candidate.rejectionReason" class="mt-2 text-2xs wrap-anywhere text-[var(--c-danger-text)]">
-      Rejected: {{ candidate.rejectionReason }}
+      {{ t('screens.devices.rejected2') }} {{ candidate.rejectionReason }}
     </p>
 
     <template v-if="reviewable" #footer>
@@ -386,7 +389,7 @@ function onToggle(event: Event) {
           :disabled="locked || pending === 'reject' || imageFailed"
           @click="emit('approve')"
         >
-          {{ candidate.currentStatus === 'missing' ? 'Approve' : 'Replace current' }}
+          {{ candidate.currentStatus === 'missing' ? t('screens.devices.approve') : t('screens.devices.replaceCurrent') }}
         </Button>
         <Button
           variant="ghost"
@@ -396,7 +399,7 @@ function onToggle(event: Event) {
           :aria-controls="`${id}-reject`"
           @click="rejectOpen = !rejectOpen"
         >
-          Reject
+          {{ t('screens.devices.reject') }}
         </Button>
       </div>
 
@@ -406,15 +409,15 @@ function onToggle(event: Event) {
         class="mt-2 flex flex-wrap items-center gap-2 pb-0.5"
         @submit.prevent="submitReject"
       >
-        <label class="sr-only" :for="`${id}-reason`">Why reject {{ title }}? (optional)</label>
+        <label class="sr-only" :for="`${id}-reason`">{{ t('screens.devices.whyReject') }} {{ title }}{{ t('screens.devices.optional') }}</label>
         <input
           :id="`${id}-reason`"
           v-model="reason"
-          placeholder="Why? e.g. shop shelf, wrong colourway"
+          :placeholder="t('screens.devices.whyEGShopShelfWrongColourway')"
           class="min-w-0 flex-1 basis-40 rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-2 py-1 text-xs"
         />
         <Button type="submit" variant="danger" size="sm" :pending="pending === 'reject'" :disabled="locked">
-          Confirm reject
+          {{ t('screens.devices.confirmReject') }}
         </Button>
       </form>
     </template>

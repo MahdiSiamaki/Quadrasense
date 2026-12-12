@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, reactive, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
@@ -23,6 +24,8 @@ import {
 } from '@/api/deviceImageCandidates'
 import { ApiError, apiUrl } from '@/api/client'
 import { formatBytes, formatFull } from '@/lib/format'
+
+const { t, locale } = useI18n()
 
 /**
  * Review images before they go live.
@@ -49,9 +52,9 @@ const liveStatus = ref<'needs_review' | 'verified' | 'all'>('needs_review')
 const livePage = ref(1)
 
 const LIVE_STATUSES = [
-  { value: 'needs_review' as const, label: 'Unverified' },
-  { value: 'verified' as const, label: 'Verified' },
-  { value: 'all' as const, label: 'All' },
+  { value: 'needs_review' as const, get label() { return t('screens.devices.unverified2') } },
+  { value: 'verified' as const, get label() { return t('screens.devices.verified') } },
+  { value: 'all' as const, get label() { return t('dashboard.form.all') } },
 ]
 
 const live = useLiveImages(liveStatus, livePage)
@@ -81,10 +84,10 @@ function liveSrc(image: DeviceImageSummary): string {
 // ------------------------------------------------------------------ proposed: filters
 
 const STATUSES = [
-  { value: 'needs_review' as const, label: 'Awaiting review' },
-  { value: 'approved' as const, label: 'Approved' },
-  { value: 'rejected' as const, label: 'Rejected' },
-  { value: 'all' as const, label: 'All' },
+  { value: 'needs_review' as const, get label() { return t('screens.devices.awaitingReview') } },
+  { value: 'approved' as const, get label() { return t('screens.devices.approved') } },
+  { value: 'rejected' as const, get label() { return t('screens.devices.rejected') } },
+  { value: 'all' as const, get label() { return t('dashboard.form.all') } },
 ]
 
 const filters = reactive<CandidateFilters>({
@@ -141,12 +144,12 @@ function counted(label: string, count: number | null | undefined): string {
 const warningOptions = computed(() => {
   const f = facets.data.value
   return [
-    { value: 'any' as const, label: counted('With or without warnings', f?.total) },
-    { value: 'with' as const, label: counted('With warnings', f?.withWarnings) },
-    { value: 'high' as const, label: counted('High-risk warnings', f?.highWarnings) },
+    { value: 'any' as const, label: counted(t('screens.devices.withOrWithoutWarnings'), f?.total) },
+    { value: 'with' as const, label: counted(t('screens.devices.withWarnings'), f?.withWarnings) },
+    { value: 'high' as const, label: counted(t('phrases.highRisk'), f?.highWarnings) },
     {
       value: 'without' as const,
-      label: counted('Without warnings', f ? f.total - f.withWarnings : null),
+      label: counted(t('screens.devices.withoutWarnings'), f ? f.total - f.withWarnings : null),
     },
   ]
 })
@@ -237,7 +240,7 @@ function describe(error: unknown): string {
     const body = error.problem as { detail?: string; message?: string; title?: string } | null
     return body?.detail ?? body?.message ?? body?.title ?? error.message
   }
-  return error instanceof Error ? error.message : 'Something went wrong.'
+  return error instanceof Error ? error.message : t('dashboard.errors.somethingWrong')
 }
 
 /**
@@ -255,12 +258,12 @@ async function decide(candidate: DeviceImageCandidate, kind: 'approve' | 'reject
     selected.value.delete(candidate.id)
     notice.value = {
       tone: 'success',
-      text: `${kind === 'approve' ? 'Approved' : 'Rejected'} ${title(candidate)}.`,
+      text: `${kind === 'approve' ? t('screens.devices.approved') : t('screens.devices.rejected')} ${title(candidate)}.`,
     }
   } catch (error) {
     notice.value = {
       tone: 'danger',
-      text: `Could not ${kind} ${title(candidate)}: ${describe(error)}`,
+      text: t('screens.devices.couldNot', { v0: locale.value === 'fa' ? (kind === 'approve' ? t('screens.devices.approve') : t('screens.devices.reject')) : kind, v1: title(candidate), v2: describe(error) }),
     }
   } finally {
     pendingDecisions.value.delete(candidate.id)
@@ -275,13 +278,13 @@ function approveSelected() {
   bulk.mutate(ids, {
     onSuccess: (result: BulkApproveResult) => {
       selected.value.clear()
-      let text = `Approved ${formatFull(result.approved.length)}.`
+      let text = t('screens.devices.approved2', { v0: formatFull(result.approved.length) })
       const gone = result.notAwaitingReview.length
-      if (gone > 0) text += ` ${plural(gone, 'was', 'were')} no longer awaiting review.`
+      if (gone > 0) text += t('screens.devices.noLongerAwaitingReview', { v0: locale.value === 'fa' ? formatFull(gone) : plural(gone, 'was', 'were') })
       notice.value = { tone: 'success', text }
     },
     onError: (error) => {
-      notice.value = { tone: 'danger', text: `Nothing was approved: ${describe(error)}` }
+      notice.value = { tone: 'danger', text: t('screens.devices.nothingWasApproved', { v0: describe(error) }) }
     },
   })
 }
@@ -325,11 +328,11 @@ watch(
 )
 
 const emptyMessage = computed(() => {
-  if (hasNarrowingFilters.value) return 'No candidates match these filters.'
+  if (hasNarrowingFilters.value) return t('screens.devices.noCandidatesMatchTheseFilters')
   if (filters.status === 'needs_review') {
-    return 'Nothing awaiting review. Stage candidates with the sourcing tool or the package importer (--apply).'
+    return t('screens.devices.nothingAwaitingReviewStageCandidatesWithThe')
   }
-  return 'Nothing in this queue.'
+  return t('screens.devices.nothingInThisQueue')
 })
 </script>
 
@@ -337,10 +340,9 @@ const emptyMessage = computed(() => {
   <div class="space-y-5">
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 class="text-lg font-semibold tracking-tight">Device images</h2>
+        <h2 class="text-lg font-semibold tracking-tight">{{ t('settings.sections.deviceImages') }}</h2>
         <p class="mt-0.5 text-xs text-[var(--c-text-muted)]">
-          Images proposed by the sourcing tool and the curated package. Nothing here is live until
-          you approve it.
+          {{ t('screens.devices.imagesProposedByTheSourcingToolAnd') }}
         </p>
       </div>
 
@@ -348,67 +350,67 @@ const emptyMessage = computed(() => {
         <SegmentedControl
           v-model="tab"
           :options="[
-            { value: 'candidates', label: 'Proposed' },
-            { value: 'current', label: 'Current images' },
+            { value: 'candidates', label: t('screens.devices.proposed') },
+            { value: 'current', label: t('screens.devices.currentImages') },
           ]"
-          label="Which queue"
+          :label="t('screens.devices.whichQueue')"
         />
 
         <SegmentedControl
           v-if="tab === 'current'"
           :model-value="liveStatus"
           :options="LIVE_STATUSES"
-          label="Which images"
+          :label="t('screens.devices.whichImages')"
           @update:model-value="setLiveStatus"
         />
       </div>
     </header>
 
     <!-- ============================================================== Proposed -->
-    <section v-if="tab === 'candidates'" class="space-y-3" aria-label="Proposed images">
+    <section v-if="tab === 'candidates'" class="space-y-3" :aria-label="t('screens.devices.proposedImages')">
       <!-- One filter row. Every change goes back to page 1 and clears the selection. -->
       <div ref="queueTop" tabindex="-1" class="flex scroll-mt-20 flex-wrap items-center gap-2 focus:outline-none">
-        <SegmentedControl v-model="filters.status" :options="STATUSES" label="Review status" />
+        <SegmentedControl v-model="filters.status" :options="STATUSES" :label="t('screens.devices.reviewStatus')" />
 
-        <label class="sr-only" for="candidate-brand">Brand</label>
+        <label class="sr-only" for="candidate-brand">{{ t('risk.columns.brand') }}</label>
         <select id="candidate-brand" v-model="filters.brand" :class="selectClass">
-          <option value="">{{ counted('All brands', facetTotal) }}</option>
+          <option value="">{{ counted(t('screens.devices.allBrands'), facetTotal) }}</option>
           <option v-for="option in brandOptions" :key="option.value" :value="option.value">
             {{ option.value }} ({{ formatFull(option.count) }})
           </option>
         </select>
 
-        <label class="sr-only" for="candidate-source">Source</label>
+        <label class="sr-only" for="candidate-source">{{ t('dashboard.catalogue.about.source') }}</label>
         <select id="candidate-source" v-model="filters.sourceType" :class="selectClass">
-          <option value="">{{ counted('All sources', facetTotal) }}</option>
+          <option value="">{{ counted(t('screens.devices.allSources'), facetTotal) }}</option>
           <option v-for="option in sourceOptions" :key="option.value" :value="option.value">
             {{ option.value }} ({{ formatFull(option.count) }})
           </option>
         </select>
 
-        <label class="sr-only" for="candidate-warnings">Warnings</label>
+        <label class="sr-only" for="candidate-warnings">{{ t('screens.devices.warnings') }}</label>
         <select id="candidate-warnings" v-model="filters.warnings" :class="selectClass">
           <option v-for="option in warningOptions" :key="option.value" :value="option.value">
             {{ option.label }}
           </option>
         </select>
 
-        <label class="sr-only" for="candidate-sort">Sort</label>
+        <label class="sr-only" for="candidate-sort">{{ t('screens.users.sort') }}</label>
         <select id="candidate-sort" v-model="filters.sort" :class="selectClass">
-          <option value="bindings">Most bindings first</option>
-          <option value="score">Highest score first</option>
+          <option value="bindings">{{ t('screens.devices.mostBindingsFirst') }}</option>
+          <option value="score">{{ t('screens.devices.highestScoreFirst') }}</option>
         </select>
 
         <label class="inline-flex items-center gap-2 px-1 text-xs text-[var(--c-text-secondary)]">
           <input v-model="onNetworkOnly" type="checkbox" class="size-4 accent-[var(--c-accent)]" />
-          On the network only
+          {{ t('screens.devices.onTheNetworkOnly') }}
           <span v-if="facets.data.value" class="tabular text-[var(--c-text-muted)]">
             ({{ formatFull(facets.data.value.onNetwork) }})
           </span>
         </label>
 
-        <p v-if="queue.data.value" class="tabular ml-auto text-2xs text-[var(--c-text-muted)]" aria-live="polite">
-          {{ plural(total, 'candidate', 'candidates') }}
+        <p v-if="queue.data.value" class="tabular ms-auto text-2xs text-[var(--c-text-muted)]" aria-live="polite">
+          {{ plural(total, t('screens.devices.candidate'), t('screens.devices.candidates')) }}
         </p>
       </div>
 
@@ -429,25 +431,25 @@ const emptyMessage = computed(() => {
             :disabled="locked"
             @change="toggleAll"
           />
-          Select all on this page
+          {{ t('screens.devices.selectAllOnThisPage') }}
         </label>
 
         <p class="tabular text-xs text-[var(--c-text-secondary)]" aria-live="polite">
-          {{ formatFull(selectedItems.length) }} selected
+          {{ formatFull(selectedItems.length) }} {{ t('screens.devices.selected') }}
         </p>
 
         <p v-if="duplicateModels.length" class="text-xs text-[var(--c-danger-text)]" role="alert">
-          Two images of {{ duplicateModels.join(', ') }} are selected - keep one.
+          {{ t('screens.devices.twoImagesOf') }} {{ duplicateModels.join(', ') }} {{ t('screens.devices.areSelectedKeepOne') }}
         </p>
         <p v-else-if="replacing.length" class="text-2xs text-[var(--c-text-muted)]">
-          {{ plural(replacing.length, 'replaces', 'replace') }} a current image<template
+          {{ plural(replacing.length, t('screens.devices.replaces'), t('screens.devices.replace')) }} {{ t('screens.devices.aCurrentImage') }}<template
             v-if="replacingVerified"
-          >, {{ formatFull(replacingVerified) }} of them verified</template>.
+          >, {{ formatFull(replacingVerified) }} {{ t('screens.devices.ofThemVerified') }}</template>.
         </p>
 
-        <div class="ml-auto flex items-center gap-2">
+        <div class="ms-auto flex items-center gap-2">
           <Button variant="ghost" size="sm" :disabled="selectedItems.length === 0" @click="clearSelection">
-            Clear
+            {{ t('dateField.clear') }}
           </Button>
           <Button
             variant="primary"
@@ -456,7 +458,7 @@ const emptyMessage = computed(() => {
             :disabled="selectedItems.length === 0 || duplicateModels.length > 0 || stale"
             @click="approveSelected"
           >
-            Approve selected ({{ formatFull(selectedItems.length) }})
+            {{ t('screens.devices.approveSelected') }}{{ formatFull(selectedItems.length) }})
           </Button>
         </div>
       </div>
@@ -531,17 +533,16 @@ const emptyMessage = computed(() => {
       :is-error="live.isError.value"
       :error="live.error.value"
       :is-empty="liveItems.length === 0"
-      empty-message="No images in this state."
+      :empty-message="t('screens.devices.noImagesInThisState')"
       min-height="14rem"
       @retry="live.refetch()"
     >
       <div class="space-y-4">
         <p class="text-xs text-[var(--c-text-muted)]">
-          {{ liveTotal }} image{{ liveTotal === 1 ? '' : 's' }}.
+          {{ formatFull(liveTotal) }} {{ t('screens.devices.image', liveTotal) }}.
           <template v-if="liveStatus === 'needs_review'">
-            These were sourced automatically before there was any review step. They are being
-            shown to users right now. <strong>Keep</strong> records that you have checked one;
-            <strong>Remove</strong> takes that model back to the drawn placeholder.
+            {{ t('screens.devices.theseWereSourcedAutomaticallyBeforeThereWas') }} <strong>{{ t('screens.devices.keep') }}</strong> {{ t('screens.devices.recordsThatYouHaveCheckedOne') }}
+            <strong>{{ t('actions.remove') }}</strong> {{ t('screens.devices.takesThatModelBackToTheDrawn') }}
           </template>
         </p>
 
@@ -571,23 +572,23 @@ const emptyMessage = computed(() => {
               v-if="image.status === 'verified'"
               class="mt-0.5 text-2xs text-[var(--c-success-text)]"
             >
-              verified<template v-if="image.verifiedBy"> by {{ image.verifiedBy }}</template>
+              {{ t('screens.security.verified') }}<template v-if="image.verifiedBy"> {{ t('screens.roles.by') }} {{ image.verifiedBy }}</template>
             </p>
             <p v-else class="mt-0.5 text-2xs text-[var(--c-warning-text)]">
-              nobody has checked this
+              {{ t('screens.devices.nobodyHasCheckedThis') }}
             </p>
 
             <div v-if="image.status !== 'verified'" class="mt-2.5 flex gap-2">
               <Button variant="primary" :pending="liveDecision.isPending.value" @click="keep(image)">
-                Keep
+                {{ t('screens.devices.keep') }}
               </Button>
               <Button variant="danger" :pending="liveDecision.isPending.value" @click="remove(image)">
-                Remove
+                {{ t('actions.remove') }}
               </Button>
             </div>
             <div v-else class="mt-2.5">
               <Button variant="ghost" :pending="liveDecision.isPending.value" @click="remove(image)">
-                Remove
+                {{ t('actions.remove') }}
               </Button>
             </div>
           </Card>

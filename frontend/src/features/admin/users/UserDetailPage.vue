@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatFull } from '@/lib/format'
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Card from '@/design-system/Card.vue'
@@ -22,6 +24,8 @@ import {
 } from '@/api/admin'
 import { useAuth, Permission } from '@/features/auth/useAuth'
 import { ApiError } from '@/api/client'
+
+const { t } = useI18n()
 
 /**
  * One user: who they are, what they can do, and what has been done to their account.
@@ -152,9 +156,9 @@ function reactivate() {
 function message(error: unknown): string | null {
   if (!error) return null
   if (error instanceof ApiError) {
-    return error.problem?.detail ?? error.problem?.title ?? `Server responded ${error.status}.`
+    return error.problem?.detail ?? error.problem?.title ?? t('screens.roles.serverResponded', { v0: error.status })
   }
-  return 'Could not reach the server.'
+  return t('dashboard.errors.unreachable')
 }
 
 const activationError = computed(() => message(setActive.error.value))
@@ -166,7 +170,7 @@ const resetError = computed(() => message(resetPassword.error.value))
   <div class="flex flex-col gap-5">
     <nav class="text-xs text-[var(--c-text-muted)]">
       <RouterLink to="/settings/users" class="hover:text-[var(--c-text)] hover:underline">
-        Users
+        {{ t('settings.sections.users') }}
       </RouterLink>
       <span aria-hidden="true"> / </span>
       <span>{{ user.data.value?.displayName ?? '…' }}</span>
@@ -183,28 +187,28 @@ const resetError = computed(() => message(resetPassword.error.value))
         <header class="flex flex-wrap items-start justify-between gap-4">
           <div class="min-w-0">
             <h2 class="flex flex-wrap items-center gap-2 text-lg font-semibold tracking-tight">
-              {{ user.data.value.displayName }}
+              <bdi>{{ user.data.value.displayName }}</bdi>
               <span
                 v-if="!user.data.value.isActive"
                 class="rounded-full px-2 py-0.5 text-xs font-medium"
                 :style="{ backgroundColor: 'var(--c-surface-sunken)', color: 'var(--c-text-muted)' }"
               >
-                Deactivated
+                {{ t('screens.users.deactivated') }}
               </span>
               <span
                 v-else-if="locked"
                 class="rounded-full px-2 py-0.5 text-xs font-medium"
                 :style="{ backgroundColor: 'var(--c-warning-subtle)', color: 'var(--c-warning-text)' }"
               >
-                Locked
+                {{ t('screens.users.locked') }}
               </span>
             </h2>
             <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-              {{ user.data.value.username }}
-              <template v-if="user.data.value.jobTitle"> · {{ user.data.value.jobTitle }}</template>
-              <template v-if="user.data.value.email"> · {{ user.data.value.email }}</template>
+              <bdi>{{ user.data.value.username }}</bdi>
+              <template v-if="user.data.value.jobTitle"> · <bdi>{{ user.data.value.jobTitle }}</bdi></template>
+              <template v-if="user.data.value.email"> · <bdi>{{ user.data.value.email }}</bdi></template>
               <span class="text-[var(--c-text-muted)]">
-                · {{ user.data.value.provider }} account
+                · {{ user.data.value.provider }} {{ t('screens.users.account') }}
               </span>
             </p>
           </div>
@@ -216,16 +220,16 @@ const resetError = computed(() => message(resetPassword.error.value))
               :pending="unlock.isPending.value"
               @click="unlock.mutate(user.data.value.id)"
             >
-              Unlock
+              {{ t('screens.users.unlock') }}
             </Button>
-            <Button size="sm" @click="resetting = true">Reset password</Button>
+            <Button size="sm" @click="resetting = true">{{ t('screens.users.resetPassword') }}</Button>
             <Button
               v-if="user.data.value.activeSessions > 0"
               size="sm"
               :pending="revokeSessions.isPending.value"
               @click="revokeSessions.mutate(user.data.value.id)"
             >
-              Sign out everywhere
+              {{ t('screens.users.signOutEverywhere') }}
             </Button>
             <!--
               Not on yourself, here or in the API: turning it off for yourself takes a code, and
@@ -236,7 +240,7 @@ const resetError = computed(() => message(resetPassword.error.value))
               size="sm"
               @click="resettingTwoStep = true"
             >
-              Reset two-step sign-in
+              {{ t('screens.users.resetTwoStepSignIn') }}
             </Button>
 
             <!--
@@ -250,7 +254,7 @@ const resetError = computed(() => message(resetPassword.error.value))
               variant="danger"
               @click="deactivating = true"
             >
-              Deactivate
+              {{ t('screens.users.deactivate') }}
             </Button>
             <Button
               v-else-if="!user.data.value.isActive"
@@ -259,7 +263,7 @@ const resetError = computed(() => message(resetPassword.error.value))
               :pending="setActive.isPending.value"
               @click="reactivate"
             >
-              Reactivate
+              {{ t('screens.users.reactivate') }}
             </Button>
           </div>
         </header>
@@ -279,9 +283,9 @@ const resetError = computed(() => message(resetPassword.error.value))
 
         <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div class="flex flex-col gap-5">
-            <Card title="Roles" :subtitle="`${user.data.value.roles.length} assigned`">
+            <Card :title="t('settings.sections.roles')" :subtitle="t('screens.users.assigned', { v0: formatFull(user.data.value.roles.length) })">
               <template v-if="manage" #actions>
-                <Button size="sm" @click="editingRoles = true">Edit roles</Button>
+                <Button size="sm" @click="editingRoles = true">{{ t('screens.users.editRoles') }}</Button>
               </template>
 
               <div v-if="user.data.value.roles.length" class="flex flex-wrap gap-2">
@@ -291,11 +295,11 @@ const resetError = computed(() => message(resetPassword.error.value))
                   :to="`/settings/roles/${role.id}`"
                   class="rounded-full border px-2.5 py-1 text-xs font-medium hover:bg-[var(--c-surface-hover)]"
                 >
-                  {{ role.displayName }}
+                  <bdi>{{ role.displayName }}</bdi>
                 </RouterLink>
               </div>
               <p v-else class="text-sm text-[var(--c-warning-text)]">
-                No role assigned. This account can sign in but will see nothing.
+                {{ t('screens.users.noRoleAssignedThisAccountCanSign') }}
               </p>
             </Card>
 
@@ -303,76 +307,76 @@ const resetError = computed(() => message(resetPassword.error.value))
           </div>
 
           <div class="flex flex-col gap-5">
-            <Card title="Account">
+            <Card :title="t('screens.users.account2')">
               <dl class="flex flex-col gap-2.5 text-sm">
                 <div class="flex justify-between gap-3">
-                  <dt class="text-[var(--c-text-muted)]">Last sign-in</dt>
-                  <dd class="tabular text-right">
+                  <dt class="text-[var(--c-text-muted)]">{{ t('screens.users.lastSignIn') }}</dt>
+                  <dd class="tabular text-end">
                     <DateText v-if="user.data.value.lastLoginAt" :value="user.data.value.lastLoginAt" as="relative" />
-                    <span v-else class="text-[var(--c-text-muted)]">never</span>
+                    <span v-else class="text-[var(--c-text-muted)]">{{ t('time.never') }}</span>
                   </dd>
                 </div>
                 <div class="flex justify-between gap-3">
-                  <dt class="text-[var(--c-text-muted)]">From</dt>
-                  <dd class="tabular text-right">{{ user.data.value.lastLoginIp ?? '—' }}</dd>
+                  <dt class="text-[var(--c-text-muted)]">{{ t('screens.users.from') }}</dt>
+                  <dd class="tabular text-end">{{ user.data.value.lastLoginIp ?? '—' }}</dd>
                 </div>
                 <div class="flex justify-between gap-3">
-                  <dt class="text-[var(--c-text-muted)]">Failed attempts</dt>
-                  <dd class="tabular text-right">
-                    {{ user.data.value.failedLoginCount }}
+                  <dt class="text-[var(--c-text-muted)]">{{ t('screens.users.failedAttempts') }}</dt>
+                  <dd class="tabular text-end">
+                    {{ formatFull(user.data.value.failedLoginCount) }}
                     <span v-if="locked" class="text-[var(--c-warning-text)]">
-                      · until <DateText :value="user.data.value.lockedUntil" as="relative" />
+                      {{ t('screens.users.until') }} <DateText :value="user.data.value.lockedUntil" as="relative" />
                     </span>
                   </dd>
                 </div>
                 <div class="flex justify-between gap-3">
-                  <dt class="text-[var(--c-text-muted)]">Password set</dt>
-                  <dd class="tabular text-right">
+                  <dt class="text-[var(--c-text-muted)]">{{ t('screens.users.passwordSet') }}</dt>
+                  <dd class="tabular text-end">
                     <DateText v-if="user.data.value.passwordUpdatedAt" :value="user.data.value.passwordUpdatedAt" as="relative" />
                     <span v-else class="text-[var(--c-text-muted)]">—</span>
                   </dd>
                 </div>
                 <div class="flex justify-between gap-3">
-                  <dt class="text-[var(--c-text-muted)]">Two-step sign-in</dt>
-                  <dd class="tabular text-right">
+                  <dt class="text-[var(--c-text-muted)]">{{ t('auth.secondStep.heading') }}</dt>
+                  <dd class="tabular text-end">
                     <span v-if="user.data.value.twoStepEnabledAt">
-                      on, <DateText :value="user.data.value.twoStepEnabledAt" as="relative" />
+                      {{ t('screens.users.on') }} <DateText :value="user.data.value.twoStepEnabledAt" as="relative" />
                     </span>
-                    <span v-else class="text-[var(--c-text-muted)]">off</span>
+                    <span v-else class="text-[var(--c-text-muted)]">{{ t('screens.users.off') }}</span>
                   </dd>
                 </div>
                 <div class="flex justify-between gap-3">
-                  <dt class="text-[var(--c-text-muted)]">Can recover by</dt>
-                  <dd class="text-right">
+                  <dt class="text-[var(--c-text-muted)]">{{ t('screens.users.canRecoverBy') }}</dt>
+                  <dd class="text-end">
                     <template v-if="user.data.value.emailVerifiedAt || user.data.value.phoneVerifiedAt">
                       {{
                         [
-                          user.data.value.emailVerifiedAt ? 'email' : null,
-                          user.data.value.phoneVerifiedAt ? 'phone' : null,
+                          user.data.value.emailVerifiedAt ? t('screens.users.email') : null,
+                          user.data.value.phoneVerifiedAt ? t('screens.users.phone') : null,
                         ]
                           .filter(Boolean)
                           .join(', ')
                       }}
                     </template>
-                    <span v-else class="text-[var(--c-text-muted)]">administrator only</span>
+                    <span v-else class="text-[var(--c-text-muted)]">{{ t('screens.users.administratorOnly') }}</span>
                   </dd>
                 </div>
                 <div v-if="user.data.value.mustChangePassword" class="flex justify-between gap-3">
-                  <dt class="text-[var(--c-text-muted)]">Pending</dt>
-                  <dd class="text-right text-[var(--c-warning-text)]">must change password</dd>
+                  <dt class="text-[var(--c-text-muted)]">{{ t('screens.users.pending') }}</dt>
+                  <dd class="text-end text-[var(--c-warning-text)]">{{ t('screens.users.mustChangePassword') }}</dd>
                 </div>
 
                 <div class="mt-1 border-t pt-2.5 text-xs text-[var(--c-text-muted)]">
                   <p>
-                    Created <DateText :value="user.data.value.createdAt" as="datetime" />
+                    {{ t('screens.roles.created') }} <DateText :value="user.data.value.createdAt" as="datetime" />
                     <template v-if="user.data.value.createdBy">
-                      by {{ user.data.value.createdBy }}
+                      {{ t('screens.roles.by') }} {{ user.data.value.createdBy }}
                     </template>
                   </p>
                   <p class="mt-0.5">
-                    Updated <DateText :value="user.data.value.updatedAt" as="datetime" />
+                    {{ t('screens.users.updated') }} <DateText :value="user.data.value.updatedAt" as="datetime" />
                     <template v-if="user.data.value.updatedBy">
-                      by {{ user.data.value.updatedBy }}
+                      {{ t('screens.roles.by') }} {{ user.data.value.updatedBy }}
                     </template>
                   </p>
                   <!--
@@ -380,9 +384,9 @@ const resetError = computed(() => message(resetPassword.error.value))
                     is asked far more often than anyone opens the log to find out.
                   -->
                   <p v-if="user.data.value.deactivatedAt" class="mt-1.5 text-[var(--c-text-secondary)]">
-                    Deactivated <DateText :value="user.data.value.deactivatedAt" as="datetime" />
+                    {{ t('screens.users.deactivated') }} <DateText :value="user.data.value.deactivatedAt" as="datetime" />
                     <template v-if="user.data.value.deactivatedBy">
-                      by {{ user.data.value.deactivatedBy }}
+                      {{ t('screens.roles.by') }} {{ user.data.value.deactivatedBy }}
                     </template>
                     <template v-if="user.data.value.deactivationReason">
                       — &ldquo;{{ user.data.value.deactivationReason }}&rdquo;
@@ -393,8 +397,8 @@ const resetError = computed(() => message(resetPassword.error.value))
             </Card>
 
             <Card
-              title="Signed-in devices"
-              :subtitle="`${user.data.value.activeSessions} active`"
+              :title="t('screens.users.signedInDevices')"
+              :subtitle="t('screens.users.active', { v0: formatFull(user.data.value.activeSessions) })"
               flush
             >
               <SessionList :query="sessions" readonly />
@@ -407,26 +411,26 @@ const resetError = computed(() => message(resetPassword.error.value))
     <!-- --------------------------------------------------------- dialogs -->
     <Modal
       :open="resettingTwoStep"
-      title="Reset two-step sign-in"
+      :title="t('screens.users.resetTwoStepSignIn')"
       size="sm"
-      description="For someone who has lost their authenticator and their recovery codes. They are signed out everywhere, and a password alone will sign them in until they set it up again."
+      :description="t('screens.users.forSomeoneWhoHasLostTheirAuthenticator')"
       :busy="resetTwoStep.isPending.value"
       @close="resettingTwoStep = false"
     >
       <template #actions>
         <Button :disabled="resetTwoStep.isPending.value" @click="resettingTwoStep = false">
-          Cancel
+          {{ t('actions.cancel') }}
         </Button>
         <Button variant="danger" :pending="resetTwoStep.isPending.value" @click="confirmResetTwoStep">
-          Reset
+          {{ t('screens.users.reset') }}
         </Button>
       </template>
     </Modal>
 
     <Modal
       :open="editingRoles"
-      title="Roles"
-      description="A user receives the union of every role's permissions."
+      :title="t('settings.sections.roles')"
+      :description="t('screens.users.aUserReceivesTheUnionOfEvery')"
       :busy="setRoles.isPending.value"
       @close="editingRoles = false"
     >
@@ -449,9 +453,9 @@ const resetError = computed(() => message(resetPassword.error.value))
             @change="toggleRole(role.code)"
           />
           <span class="min-w-0">
-            <span class="block text-sm font-medium">{{ role.displayName }}</span>
+            <span class="block text-sm font-medium"><bdi>{{ role.displayName }}</bdi></span>
             <span class="block text-xs text-[var(--c-text-muted)]">
-              {{ role.description }}
+              <bdi>{{ role.description }}</bdi>
             </span>
           </span>
         </label>
@@ -471,17 +475,17 @@ const resetError = computed(() => message(resetPassword.error.value))
       </p>
 
       <template #actions>
-        <Button :disabled="setRoles.isPending.value" @click="editingRoles = false">Cancel</Button>
+        <Button :disabled="setRoles.isPending.value" @click="editingRoles = false">{{ t('actions.cancel') }}</Button>
         <Button variant="primary" :pending="setRoles.isPending.value" @click="saveRoles">
-          Save roles
+          {{ t('screens.users.saveRoles') }}
         </Button>
       </template>
     </Modal>
 
     <Modal
       :open="resetting"
-      title="Reset password"
-      description="Signs this user out everywhere and requires a change at their next sign-in."
+      :title="t('screens.users.resetPassword')"
+      :description="t('screens.users.signsThisUserOutEverywhereAndRequires')"
       size="sm"
       :busy="resetPassword.isPending.value"
       @close="resetting = false"
@@ -489,32 +493,32 @@ const resetError = computed(() => message(resetPassword.error.value))
     >
       <TextField
         v-model="newPassword"
-        label="New password"
+        :label="t('auth.recover.newPassword')"
         type="password"
         autofocus
         autocomplete="new-password"
         required
-        hint="At least 12 characters. Give it to them directly, not by message."
+        :hint="t('screens.users.atLeast12CharactersGiveItTo')"
         :error="resetError"
       />
 
       <template #actions>
-        <Button :disabled="resetPassword.isPending.value" @click="resetting = false">Cancel</Button>
+        <Button :disabled="resetPassword.isPending.value" @click="resetting = false">{{ t('actions.cancel') }}</Button>
         <Button
           type="submit"
           variant="primary"
           :pending="resetPassword.isPending.value"
           :disabled="newPassword.length < 12"
         >
-          Reset password
+          {{ t('screens.users.resetPassword') }}
         </Button>
       </template>
     </Modal>
 
     <Modal
       :open="deactivating"
-      :title="`Deactivate ${user.data.value?.displayName ?? ''}?`"
-      description="They are signed out immediately and cannot sign in again until reactivated."
+      :title="t('screens.users.deactivate2', { v0: user.data.value?.displayName ?? '' })"
+      :description="t('screens.users.theyAreSignedOutImmediatelyAndCannot')"
       size="sm"
       :busy="setActive.isPending.value"
       @close="deactivating = false"
@@ -523,16 +527,16 @@ const resetError = computed(() => message(resetPassword.error.value))
            submit listener, so a destructive action needs its button. -->
       <TextField
         v-model="reason"
-        label="Reason"
-        optional-note="shown on this page and in the audit log"
-        placeholder="Left the company"
+        :label="t('dashboard.cards.risk.list.column.reason')"
+        :optional-note="t('phrases.auditPageNote')"
+        :placeholder="t('screens.users.leftTheCompany')"
         autofocus
       />
 
       <template #actions>
-        <Button :disabled="setActive.isPending.value" @click="deactivating = false">Cancel</Button>
+        <Button :disabled="setActive.isPending.value" @click="deactivating = false">{{ t('actions.cancel') }}</Button>
         <Button variant="danger" :pending="setActive.isPending.value" @click="submitDeactivate">
-          Deactivate
+          {{ t('screens.users.deactivate') }}
         </Button>
       </template>
     </Modal>

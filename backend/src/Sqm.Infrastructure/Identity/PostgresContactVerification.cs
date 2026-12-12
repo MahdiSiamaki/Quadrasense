@@ -88,7 +88,7 @@ public sealed partial class PostgresContactVerification : IContactVerification
         try
         {
             await _delivery.SendAsync(
-                channel, destination, AccountMessages.VerifyCode(code, _options.CodeLifetime), ct)
+                channel, destination, AccountMessages.VerifyCode(code, _options.CodeLifetime, contact.Persian), ct)
                 .ConfigureAwait(false);
         }
         catch (ContactDeliveryException ex)
@@ -177,7 +177,9 @@ public sealed partial class PostgresContactVerification : IContactVerification
         await connection.QuerySingleAsync<ContactRow>(_db.Command("""
             SELECT id AS Id, username AS Username, email AS Email, phone AS Phone,
                    email_verified_at IS NOT NULL AS EmailProved,
-                   phone_verified_at IS NOT NULL AS PhoneProved
+                   phone_verified_at IS NOT NULL AS PhoneProved,
+                   EXISTS (SELECT 1 FROM auth.user_appearance a
+                           WHERE a.user_id = user_account.id AND a.settings ->> 'language' = 'fa') AS Persian
             FROM auth.user_account
             WHERE id = @userId
             """, new { userId }, ct)).ConfigureAwait(false);
@@ -222,5 +224,5 @@ public sealed partial class PostgresContactVerification : IContactVerification
     }
 
     private sealed record ContactRow(
-        long Id, string Username, string? Email, string? Phone, bool EmailProved, bool PhoneProved);
+        long Id, string Username, string? Email, string? Phone, bool EmailProved, bool PhoneProved, bool Persian);
 }

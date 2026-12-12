@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Modal from '@/design-system/Modal.vue'
@@ -7,6 +8,8 @@ import TextField from '@/design-system/TextField.vue'
 import Toggle from '@/design-system/Toggle.vue'
 import { useCreateUser, useRoles } from '@/api/admin'
 import { ApiError } from '@/api/client'
+
+const { t } = useI18n()
 
 /**
  * Create a local account.
@@ -61,7 +64,7 @@ const unexpected = computed(() => {
   if (!error) return null
   if (error instanceof ApiError && error.status === 400) return null
   if (error instanceof ApiError) return error.problem?.detail ?? error.problem?.title ?? null
-  return 'Could not reach the server.'
+  return t('dashboard.errors.unreachable')
 })
 
 const canSubmit = computed(
@@ -106,8 +109,8 @@ async function submit() {
 <template>
   <Modal
     :open="open"
-    title="New user"
-    description="Creates a local account. Directory accounts are not created here."
+    :title="t('screens.users.newUser')"
+    :description="t('screens.users.createsALocalAccountDirectoryAccountsAre')"
     :busy="create.isPending.value"
     @close="emit('close')"
     @submit="submit"
@@ -116,41 +119,41 @@ async function submit() {
       <div class="grid gap-3.5 sm:grid-cols-2">
         <TextField
           v-model="username"
-          label="Username"
+          :label="t('auth.signIn.username')"
           required
           autofocus
           :error="fieldErrors['username'] ?? null"
-          hint="Used to sign in. Cannot be changed later."
+          :hint="t('screens.users.usedToSignInCannotBeChanged')"
         />
         <TextField
           v-model="displayName"
-          label="Display name"
+          :label="t('screens.users.displayName')"
           required
           :error="fieldErrors['displayName'] ?? null"
         />
-        <TextField v-model="email" label="Email" type="email" optional-note="optional" />
-        <TextField v-model="jobTitle" label="Job title" optional-note="optional" />
+        <TextField v-model="email" :label="t('auth.recover.channels.Email')" type="email" :optional-note="t('dashboard.form.optional')" />
+        <TextField v-model="jobTitle" :label="t('screens.users.jobTitle')" :optional-note="t('dashboard.form.optional')" />
       </div>
 
       <TextField
         v-model="password"
-        label="Initial password"
+        :label="t('screens.users.initialPassword')"
         type="password"
         autocomplete="new-password"
         required
         :error="fieldErrors['password'] ?? null"
-        hint="At least 12 characters. Tell it to them directly, not by message."
+        :hint="t('screens.users.atLeast12CharactersTellItTo')"
       />
 
       <Toggle
         v-model="mustChange"
-        label="Require a password change at first sign-in"
-        description="Leave on unless you have a reason not to. Until they change it, the account can reach nothing else."
+        :label="t('screens.users.requireAPasswordChangeAtFirstSign')"
+        :description="t('screens.users.leaveOnUnlessYouHaveAReason')"
       />
 
       <fieldset>
         <legend class="text-xs font-medium text-[var(--c-text-secondary)]">
-          Roles
+          {{ t('settings.sections.roles') }}
         </legend>
         <p
           v-if="fieldErrors['roleCodes']"
@@ -178,9 +181,9 @@ async function submit() {
               @change="toggleRole(role.code)"
             />
             <span class="min-w-0">
-              <span class="block text-sm font-medium">{{ role.displayName }}</span>
+              <span class="block text-sm font-medium"><bdi>{{ role.displayName }}</bdi></span>
               <span class="block text-xs text-[var(--c-text-muted)]">
-                {{ role.description }}
+                <bdi>{{ role.description }}</bdi>
               </span>
             </span>
           </label>
@@ -190,7 +193,7 @@ async function submit() {
           v-if="selectedRoles.length === 0"
           class="mt-2 text-xs text-[var(--c-warning-text)]"
         >
-          With no role, this account can sign in but see nothing.
+          {{ t('screens.users.withNoRoleThisAccountCanSign') }}
         </p>
       </fieldset>
 
@@ -209,14 +212,14 @@ async function submit() {
     </div>
 
     <template #actions>
-      <Button :disabled="create.isPending.value" @click="emit('close')">Cancel</Button>
+      <Button :disabled="create.isPending.value" @click="emit('close')">{{ t('actions.cancel') }}</Button>
       <Button
         type="submit"
         variant="primary"
         :pending="create.isPending.value"
         :disabled="!canSubmit"
       >
-        Create user
+        {{ t('screens.users.createUser') }}
       </Button>
     </template>
   </Modal>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { serviceText } from '@/i18n/service'
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import type { ExplorerColumn, ExplorerResult, ExplorerValue } from '@/api/explorer'
 import Button from '@/design-system/Button.vue'
@@ -8,6 +10,8 @@ import Pagination from '@/design-system/Pagination.vue'
 import { formatFull, formatImei, formatMsisdn } from '@/lib/format'
 import type { SortDraft } from './model'
 import DerivedIccid from '@/features/lookup/DerivedIccid.vue'
+
+const { t } = useI18n()
 
 /**
  * A page of Explorer results.
@@ -51,7 +55,7 @@ function display(value: ExplorerValue, column: ExplorerColumn): string {
     case 'Imei':
       return column.masked ? String(value) : formatImei(String(value))
     case 'Boolean':
-      return column.name === 'active' ? (value ? 'Active' : 'Ended') : value ? 'Yes' : 'No'
+      return column.name === 'active' ? (value ? t('screens.users.active2') : t('screens.explorer.ended2')) : value ? t('screens.devices.yes') : t('screens.devices.no')
     case 'Number':
       return typeof value === 'number' ? formatFull(value) : String(value)
     default:
@@ -61,8 +65,8 @@ function display(value: ExplorerValue, column: ExplorerColumn): string {
 
 /** Why a cell is empty, where the reason is known and matters. */
 function emptyReason(column: ExplorerColumn): string | null {
-  if (column.name === 'lastChangeDate') return 'dump only'
-  if (['brand', 'model', 'manufacturer', 'deviceType', 'operatingSystem'].includes(column.name)) return 'not in GSMA'
+  if (column.name === 'lastChangeDate') return t('screens.devices.dumpOnly')
+  if (['brand', 'model', 'manufacturer', 'deviceType', 'operatingSystem'].includes(column.name)) return t('screens.explorer.notInGSMA')
   return null
 }
 
@@ -91,9 +95,9 @@ function toggleSort(column: ExplorerColumn) {
     <div class="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
       <p class="tabular text-xs text-[var(--c-text-secondary)]" role="status">
         <span class="font-semibold text-[var(--c-text)]">{{ formatFull(result.total) }}</span>
-        {{ grouped ? (result.total === 1 ? 'group' : 'groups') : result.total === 1 ? 'row' : 'rows' }}
+        {{ grouped ? (result.total === 1 ? t('screens.explorer.group') : t('screens.explorer.groups')) : result.total === 1 ? t('screens.explorer.row') : t('charts.feedTrend.axisRows') }}
         <span class="text-[var(--c-text-muted)]">
-          · {{ formatFull(result.elapsedMs) }} ms · {{ formatFull(result.rowsRead) }} rows read
+          · {{ formatFull(result.elapsedMs) }} {{ t('screens.devices.ms2') }} {{ formatFull(result.rowsRead) }} {{ t('screens.explorer.rowsRead') }}
         </span>
       </p>
 
@@ -101,10 +105,10 @@ function toggleSort(column: ExplorerColumn) {
         size="sm"
         :disabled="!canExport || result.total === 0"
         :pending="exporting"
-        :title="canExport ? `Up to the first ${formatFull(result.reachable)} rows, as CSV` : 'Exporting needs the data.export permission'"
+        :title="canExport ? t('screens.explorer.upToTheFirstRowsAsCSV', { v0: formatFull(result.reachable) }) : t('screens.explorer.exportingNeedsTheDataExportPermission')"
         @click="emit('export')"
       >
-        Export CSV
+        {{ t('dashboard.cards.run.export') }}
       </Button>
     </div>
 
@@ -112,24 +116,22 @@ function toggleSort(column: ExplorerColumn) {
       v-if="truncated"
       class="border-b bg-[var(--c-warning-subtle)] px-4 py-1.5 text-2xs text-[var(--c-warning-text)]"
     >
-      Paging reaches the first {{ formatFull(result.reachable) }} of {{ formatFull(result.total) }}. Narrow the
-      query to see the rest - a shorter date range, a model, a number prefix.
+      {{ t('screens.explorer.pagingReachesTheFirst') }} {{ formatFull(result.reachable) }} {{ t('screens.security.of') }} {{ formatFull(result.total) }}{{ t('screens.explorer.narrowTheQueryToSeeTheRest') }}
     </p>
 
     <p
       v-if="masked"
       class="border-b bg-[var(--c-warning-subtle)] px-4 py-1.5 text-2xs text-[var(--c-warning-text)]"
     >
-      Identifiers are masked: your account does not hold <code class="font-mono">identifier.reveal</code>, so the
-      server redacted them before sending. A masked value cannot be opened.
+      {{ t('screens.explorer.identifiersAreMaskedYourAccountDoesNot') }} <code dir="ltr" class="font-mono">identifier.reveal</code>{{ t('screens.explorer.soTheServerRedactedThemBeforeSending') }}
     </p>
 
     <div v-if="result.rows.length === 0" class="px-4 py-10 text-center text-sm text-[var(--c-text-secondary)]">
-      Nothing matches.
+      {{ t('dashboard.cards.explorer.nothing') }}
     </div>
 
     <div v-else class="overflow-x-auto transition-opacity" :class="loading ? 'opacity-60' : ''">
-      <table class="w-full text-left text-sm">
+      <table class="w-full text-start text-sm">
         <thead class="border-b text-2xs tracking-wide text-[var(--c-text-muted)] uppercase">
           <tr>
             <th
@@ -137,17 +139,17 @@ function toggleSort(column: ExplorerColumn) {
               :key="column.name"
               scope="col"
               class="px-4 py-2 font-medium whitespace-nowrap"
-              :class="numeric(column) ? 'text-right' : ''"
+              :class="numeric(column) ? 'text-end' : ''"
               :aria-sort="sortState(column.name)"
             >
               <button
                 type="button"
                 class="inline-flex items-center gap-1 uppercase hover:text-[var(--c-text)]"
-                :title="`Sort by ${column.label}`"
-                :aria-label="`Sort by ${column.label}`"
+                :title="t('screens.explorer.sortBy', { v0: serviceText(column.label) })"
+                :aria-label="t('screens.explorer.sortBy', { v0: serviceText(column.label) })"
                 @click="toggleSort(column)"
               >
-                {{ column.label }}
+                {{ serviceText(column.label) }}
                 <span aria-hidden="true" class="w-2">
                   {{ sortState(column.name) === 'ascending' ? '↑' : sortState(column.name) === 'descending' ? '↓' : '' }}
                 </span>
@@ -163,7 +165,7 @@ function toggleSort(column: ExplorerColumn) {
               :key="column.name"
               class="px-4 py-1.5 whitespace-nowrap"
               :class="[
-                numeric(column) ? 'tabular text-right' : '',
+                numeric(column) ? 'tabular text-end' : '',
                 digits(column) ? 'tabular font-mono text-xs' : '',
               ]"
             >
@@ -171,8 +173,8 @@ function toggleSort(column: ExplorerColumn) {
                 v-if="drillable(row[c] ?? null, column)"
                 type="button"
                 class="hover:text-[var(--c-accent)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
-                :title="`Open this ${column.label.toLowerCase()}`"
-                :aria-label="`Open ${column.label.toLowerCase()} ${display(row[c] ?? null, column)}`"
+                :title="t('screens.explorer.openThis', { v0: serviceText(column.label).toLowerCase() })"
+                :aria-label="t('screens.explorer.open', { v0: serviceText(column.label).toLowerCase(), v1: display(row[c] ?? null, column) })"
                 @click="emit('drill', row[c] as string)"
               >
                 <IdentifierText :value="String(row[c])" :kind="column.type" />

@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import type { ExplorerQueryRequest } from '@/api/explorer'
 import { daysBefore } from './model'
 
@@ -55,11 +56,11 @@ const between = (field: string, from: string, to: string) => ({
 })
 const and = (...children: object[]) => ({ logic: 'And' as const, children })
 
-const NOT_A_DEVICE =
-  'An IMEI identifies one radio, not one phone: a dual-SIM handset has two, and nothing in the feed says which two belong together.'
+const NOT_A_DEVICE = () =>
+  i18n.global.t('screens.explorer.anIMEIIdentifiesOneRadioNotOne')
 
-const ACTIVE_MEANS =
-  'Active means the feed has not yet removed the binding - not that the SIM is in the handset today.'
+const ACTIVE_MEANS = () =>
+  i18n.global.t('screens.explorer.activeMeansTheFeedHasNotYet2')
 
 const history = (field: 'msisdn' | 'imsi' | 'imei', columns: string[]) =>
   (v: Record<string, string>): ExplorerQueryRequest => ({
@@ -74,10 +75,10 @@ export const TEMPLATES: ExplorerTemplate[] = [
   {
     id: 'number-bindings',
     category: 'Look up',
-    title: 'SIMs and handsets of a number',
-    description: 'Every SIM and handset a phone number has been bound to, and which are still active.',
-    caution: ACTIVE_MEANS,
-    params: [{ key: 'id', label: 'Phone number', kind: 'msisdn', placeholder: '0912 345 6789' }],
+    get title() { return i18n.global.t('screens.explorer.simsAndHandsetsOfANumber') },
+    get description() { return i18n.global.t('screens.explorer.everySIMAndHandsetAPhoneNumber') },
+    get caution() { return ACTIVE_MEANS() },
+    params: [{ key: 'id', get label() { return i18n.global.t('screens.explorer.phoneNumber') }, kind: 'msisdn', placeholder: '0912 345 6789' }],
     defaults: () => ({ id: '' }),
     build: (v) => ({
       dataset: 'Bindings',
@@ -89,10 +90,10 @@ export const TEMPLATES: ExplorerTemplate[] = [
   {
     id: 'sim-bindings',
     category: 'Look up',
-    title: 'Numbers and handsets of a SIM',
-    description: 'Every number and handset a SIM has been bound to.',
-    caution: ACTIVE_MEANS,
-    params: [{ key: 'id', label: 'SIM (IMSI)', kind: 'imsi', placeholder: '432 11 …' }],
+    get title() { return i18n.global.t('screens.explorer.numbersAndHandsetsOfASIM') },
+    get description() { return i18n.global.t('screens.explorer.everyNumberAndHandsetASIMHas') },
+    get caution() { return ACTIVE_MEANS() },
+    params: [{ key: 'id', get label() { return i18n.global.t('dashboard.cards.risk.list.kind.imsi') }, kind: 'imsi', placeholder: '432 11 …' }],
     defaults: () => ({ id: '' }),
     build: (v) => ({
       dataset: 'Bindings',
@@ -104,10 +105,10 @@ export const TEMPLATES: ExplorerTemplate[] = [
   {
     id: 'handset-bindings',
     category: 'Look up',
-    title: 'Numbers and SIMs of a handset',
-    description: 'Every number and SIM seen with one IMEI.',
-    caution: NOT_A_DEVICE,
-    params: [{ key: 'id', label: 'Handset (IMEI, 14 digits)', kind: 'imei' }],
+    get title() { return i18n.global.t('screens.explorer.numbersAndSIMsOfAHandset') },
+    get description() { return i18n.global.t('screens.explorer.everyNumberAndSIMSeenWithOne') },
+    get caution() { return NOT_A_DEVICE() },
+    params: [{ key: 'id', get label() { return i18n.global.t('screens.explorer.handsetIMEI14Digits') }, kind: 'imei' }],
     defaults: () => ({ id: '' }),
     build: (v) => ({
       dataset: 'Bindings',
@@ -119,10 +120,10 @@ export const TEMPLATES: ExplorerTemplate[] = [
   {
     id: 'number-counts',
     category: 'Look up',
-    title: 'How many SIMs and handsets a number has had',
-    description: 'One row of counts - ever, and still active - without listing any identifier.',
-    caution: NOT_A_DEVICE,
-    params: [{ key: 'id', label: 'Phone number', kind: 'msisdn', placeholder: '0912 345 6789' }],
+    get title() { return i18n.global.t('screens.explorer.howManySIMsAndHandsetsANumber') },
+    get description() { return i18n.global.t('screens.explorer.oneRowOfCountsEverAndStill') },
+    get caution() { return NOT_A_DEVICE() },
+    params: [{ key: 'id', get label() { return i18n.global.t('screens.explorer.phoneNumber') }, kind: 'msisdn', placeholder: '0912 345 6789' }],
     defaults: () => ({ id: '' }),
     build: (v) => ({
       dataset: 'Bindings',
@@ -139,12 +140,12 @@ export const TEMPLATES: ExplorerTemplate[] = [
   {
     id: 'number-history',
     category: 'History',
-    title: 'History of a number',
-    description: 'Each day the feed added or removed a binding of this number.',
+    get title() { return i18n.global.t('screens.explorer.historyOfANumber') },
+    get description() { return i18n.global.t('screens.explorer.eachDayTheFeedAddedOrRemoved') },
     params: [
-      { key: 'id', label: 'Phone number', kind: 'msisdn', placeholder: '0912 345 6789' },
-      { key: 'from', label: 'From', kind: 'date' },
-      { key: 'to', label: 'To', kind: 'date' },
+      { key: 'id', get label() { return i18n.global.t('screens.explorer.phoneNumber') }, kind: 'msisdn', placeholder: '0912 345 6789' },
+      { key: 'from', get label() { return i18n.global.t('screens.users.from') }, kind: 'date' },
+      { key: 'to', get label() { return i18n.global.t('screens.devices.to') }, kind: 'date' },
     ],
     defaults: (ctx) => ({ id: '', from: daysBefore(ctx.dataThrough, 89), to: ctx.dataThrough }),
     build: history('msisdn', ['date', 'change', 'imsi', 'imei', 'model']),
@@ -152,12 +153,12 @@ export const TEMPLATES: ExplorerTemplate[] = [
   {
     id: 'sim-history',
     category: 'History',
-    title: 'History of a SIM',
-    description: 'Each day the feed added or removed a binding of this SIM: its numbers and handsets over time.',
+    get title() { return i18n.global.t('screens.explorer.historyOfASIM') },
+    get description() { return i18n.global.t('screens.explorer.eachDayTheFeedAddedOrRemoved2') },
     params: [
-      { key: 'id', label: 'SIM (IMSI)', kind: 'imsi' },
-      { key: 'from', label: 'From', kind: 'date' },
-      { key: 'to', label: 'To', kind: 'date' },
+      { key: 'id', get label() { return i18n.global.t('dashboard.cards.risk.list.kind.imsi') }, kind: 'imsi' },
+      { key: 'from', get label() { return i18n.global.t('screens.users.from') }, kind: 'date' },
+      { key: 'to', get label() { return i18n.global.t('screens.devices.to') }, kind: 'date' },
     ],
     defaults: (ctx) => ({ id: '', from: daysBefore(ctx.dataThrough, 89), to: ctx.dataThrough }),
     build: history('imsi', ['date', 'change', 'msisdn', 'imei', 'model']),
@@ -165,13 +166,13 @@ export const TEMPLATES: ExplorerTemplate[] = [
   {
     id: 'handset-history',
     category: 'History',
-    title: 'History of a handset',
-    description: 'Each day the feed added or removed a binding of this IMEI: the SIMs that passed through it.',
-    caution: NOT_A_DEVICE,
+    get title() { return i18n.global.t('screens.explorer.historyOfAHandset') },
+    get description() { return i18n.global.t('screens.explorer.eachDayTheFeedAddedOrRemoved3') },
+    get caution() { return NOT_A_DEVICE() },
     params: [
-      { key: 'id', label: 'Handset (IMEI, 14 digits)', kind: 'imei' },
-      { key: 'from', label: 'From', kind: 'date' },
-      { key: 'to', label: 'To', kind: 'date' },
+      { key: 'id', get label() { return i18n.global.t('screens.explorer.handsetIMEI14Digits') }, kind: 'imei' },
+      { key: 'from', get label() { return i18n.global.t('screens.users.from') }, kind: 'date' },
+      { key: 'to', get label() { return i18n.global.t('screens.devices.to') }, kind: 'date' },
     ],
     defaults: (ctx) => ({ id: '', from: daysBefore(ctx.dataThrough, 89), to: ctx.dataThrough }),
     build: history('imei', ['date', 'change', 'msisdn', 'imsi']),
@@ -179,13 +180,12 @@ export const TEMPLATES: ExplorerTemplate[] = [
   {
     id: 'sims-many-handsets',
     category: 'Observations',
-    title: 'SIMs seen with many handsets in one day',
-    description: 'SIMs whose bindings on one day of the feed named more than a given number of IMEIs.',
-    caution:
-      'An observation, not a finding. A SIM with many IMEIs in one day can be the feed itself - 87,229 SIMs were above 2 on 2026-09-10 and 520,442 on 2026-09-26, after the feed changed on 2026-09-15 - a test or lab SIM, or a handset being re-flashed. Check the day on the dashboard, where days the feed looked wrong are shaded, before reading more into it.',
+    get title() { return i18n.global.t('screens.explorer.simsSeenWithManyHandsetsInOne') },
+    get description() { return i18n.global.t('screens.explorer.simsWhoseBindingsOnOneDayOf') },
+    get caution() { return i18n.global.t('screens.explorer.anObservationNotAFindingASIM') },
     params: [
-      { key: 'day', label: 'Day', kind: 'date' },
-      { key: 'n', label: 'More than … handsets', kind: 'count' },
+      { key: 'day', get label() { return i18n.global.t('dashboard.widget.options.day') }, kind: 'date' },
+      { key: 'n', get label() { return i18n.global.t('screens.explorer.moreThanHandsets') }, kind: 'count' },
     ],
     defaults: (ctx) => ({ day: ctx.dataThrough, n: '5' }),
     build: (v) => ({
@@ -200,12 +200,12 @@ export const TEMPLATES: ExplorerTemplate[] = [
   {
     id: 'model-handsets-many-sims',
     category: 'Observations',
-    title: 'Handsets of a model with many SIMs',
-    description: 'IMEIs of one model that have been bound to more than a given number of SIMs.',
-    caution: `${NOT_A_DEVICE} Shops, repair benches and shared phones all put many SIMs through one handset.`,
+    get title() { return i18n.global.t('screens.explorer.handsetsOfAModelWithManySIMs') },
+    get description() { return i18n.global.t('screens.explorer.imeisOfOneModelThatHaveBeen') },
+    get caution() { return i18n.global.t('screens.explorer.shopsRepairBenchesAndSharedPhonesAll', { v0: NOT_A_DEVICE() }) },
     params: [
-      { key: 'model', label: 'Model (GSMA marketing name)', kind: 'text', placeholder: 'Galaxy A01' },
-      { key: 'n', label: 'More than … SIMs', kind: 'count' },
+      { key: 'model', get label() { return i18n.global.t('screens.explorer.modelGSMAMarketingName') }, kind: 'text', get placeholder() { return i18n.global.t('screens.explorer.galaxyA01') } },
+      { key: 'n', get label() { return i18n.global.t('screens.explorer.moreThanSIMs') }, kind: 'count' },
     ],
     defaults: () => ({ model: '', n: '10' }),
     build: (v) => ({
@@ -223,12 +223,12 @@ export const TEMPLATES: ExplorerTemplate[] = [
   {
     id: 'numbers-many-sims',
     category: 'Observations',
-    title: 'Numbers with many SIMs, by number prefix',
-    description: 'Numbers in a range that have been bound to more than a given number of SIMs.',
-    caution: 'A SIM replacement is ordinary; several in a short time is worth a look, not a conclusion.',
+    get title() { return i18n.global.t('screens.explorer.numbersWithManySIMsByNumberPrefix') },
+    get description() { return i18n.global.t('screens.explorer.numbersInARangeThatHaveBeen') },
+    get caution() { return i18n.global.t('screens.explorer.aSIMReplacementIsOrdinarySeveralIn') },
     params: [
-      { key: 'prefix', label: 'Number prefix (at least 6 digits)', kind: 'prefix', placeholder: '912345' },
-      { key: 'n', label: 'More than … SIMs', kind: 'count' },
+      { key: 'prefix', get label() { return i18n.global.t('screens.explorer.numberPrefixAtLeast6Digits') }, kind: 'prefix', placeholder: '912345' },
+      { key: 'n', get label() { return i18n.global.t('screens.explorer.moreThanSIMs') }, kind: 'count' },
     ],
     defaults: () => ({ prefix: '', n: '3' }),
     build: (v) => ({
@@ -246,11 +246,10 @@ export const TEMPLATES: ExplorerTemplate[] = [
   {
     id: 'unknown-tac',
     category: 'Data quality',
-    title: 'Handsets GSMA does not know, by number prefix',
-    description: 'Bindings whose IMEI starts with a TAC that is not in the GSMA database.',
-    caution:
-      'A data-quality question, not a risk one: an unknown TAC is most often a new or grey-market model, or an IMEI the feed garbled.',
-    params: [{ key: 'prefix', label: 'Number prefix (at least 6 digits)', kind: 'prefix', placeholder: '912345' }],
+    get title() { return i18n.global.t('screens.explorer.handsetsGSMADoesNotKnowByNumber') },
+    get description() { return i18n.global.t('screens.explorer.bindingsWhoseIMEIStartsWithATAC') },
+    get caution() { return i18n.global.t('screens.explorer.aDataQualityQuestionNotARisk') },
+    params: [{ key: 'prefix', get label() { return i18n.global.t('screens.explorer.numberPrefixAtLeast6Digits') }, kind: 'prefix', placeholder: '912345' }],
     defaults: () => ({ prefix: '' }),
     build: (v) => ({
       dataset: 'Bindings',

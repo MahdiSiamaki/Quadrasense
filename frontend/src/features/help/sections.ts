@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 /**
  * What Help holds: guides to working with PI, and the integration API's reference.
  *
@@ -9,32 +10,32 @@ export interface HelpSection {
   to: string
   label: string
   description: string
-  group: 'Guides' | 'Integration API'
+  group: string
 }
 
 export const HELP_SECTIONS: readonly HelpSection[] = [
   {
     to: '/help/importing-files',
-    label: 'Importing files',
-    description: 'CSV, ZIP, RAR or GZ - and how a file gets its date.',
-    group: 'Guides',
+    get label() { return i18n.global.t('pages.helpImporting') },
+    get description() { return i18n.global.t('screens.help.csvZIPRAROrGZAndHow') },
+    get group() { return i18n.global.t('screens.help.guides') },
   },
   {
     to: '/help/reading-the-numbers',
-    label: 'Reading the numbers',
-    description: 'Bindings, subscribers and handsets; estimates; what no count includes.',
-    group: 'Guides',
+    get label() { return i18n.global.t('pages.helpNumbers') },
+    get description() { return i18n.global.t('screens.help.bindingsSubscribersAndHandsetsEstimatesWhatNo') },
+    get group() { return i18n.global.t('screens.help.guides') },
   },
   {
     to: '/help/connecting-a-system',
-    label: 'Connecting a system',
-    description: 'How a system is given access, gets a token and calls PI.',
-    group: 'Integration API',
+    get label() { return i18n.global.t('pages.helpConnecting') },
+    get description() { return i18n.global.t('screens.help.howASystemIsGivenAccessGets') },
+    get group() { return i18n.global.t('screens.help.integrationAPI') },
   },
   {
     to: '/help/api-reference',
-    label: 'API reference',
-    description: 'Every route: what it needs, what it takes, what it answers.',
-    group: 'Integration API',
+    get label() { return i18n.global.t('pages.helpApi') },
+    get description() { return i18n.global.t('screens.help.everyRouteWhatItNeedsWhatIt') },
+    get group() { return i18n.global.t('screens.help.integrationAPI') },
   },
 ]

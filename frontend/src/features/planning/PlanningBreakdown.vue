@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { serviceText } from '@/i18n/service'
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { saveFile } from '@/api/client'
@@ -6,6 +8,8 @@ import { usePlanningBreakdown, usePlanningBreakdownExport, type PlanningBy, type
 import Button from '@/design-system/Button.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import { formatFull } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * One class of a planning view, by vendor, model, device type or TAC - who holds what.
@@ -42,36 +46,38 @@ async function exportCsv() {
 }
 
 const BY: { value: PlanningBy; label: string }[] = [
-  { value: 'vendor', label: 'Vendor' },
-  { value: 'model', label: 'Model' },
-  { value: 'deviceType', label: 'Device type' },
-  { value: 'tac', label: 'TAC' },
+  { value: 'vendor', get label() { return t('dashboard.lens.filters.vendor') } },
+  { value: 'model', get label() { return t('risk.columns.model') } },
+  { value: 'deviceType', get label() { return t('dashboard.lens.filters.deviceType') } },
+  { value: 'tac', get label() { return t('risk.columns.tac') } },
 ]
+
+const unknownKey = (key: string) => key.startsWith('(unknown')
 </script>
 
 <template>
   <div class="flex flex-col gap-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <SegmentedControl v-model="by" :options="BY" label="Break down by" />
+      <SegmentedControl v-model="by" :options="BY" :label="t('screens.planning.breakDownBy')" />
       <Button v-if="canExport" size="sm" variant="secondary" :pending="exporter.isPending.value" @click="exportCsv">
-        Export CSV
+        {{ t('dashboard.cards.run.export') }}
       </Button>
     </div>
 
-    <p v-if="breakdown.isError.value" class="text-xs text-[var(--c-danger-text)]" role="alert">Not available.</p>
-    <p v-else-if="!breakdown.data.value" class="py-6 text-center text-2xs text-[var(--c-text-muted)]">Loading…</p>
-    <p v-else-if="rows.length === 0" class="py-6 text-center text-2xs text-[var(--c-text-muted)]">Nothing in this class.</p>
+    <p v-if="breakdown.isError.value" class="text-xs text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
+    <p v-else-if="!breakdown.data.value" class="py-6 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
+    <p v-else-if="rows.length === 0" class="py-6 text-center text-2xs text-[var(--c-text-muted)]">{{ t('screens.planning.nothingInThisClass') }}</p>
 
     <div v-else class="overflow-x-auto">
       <table class="w-full text-xs">
-        <thead class="bg-[var(--c-surface-sunken)] text-left text-2xs text-[var(--c-text-muted)]">
+        <thead class="bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
           <tr>
             <th scope="col" class="px-3 py-2 font-medium">{{ BY.find((b) => b.value === by)?.label }}</th>
-            <th scope="col" class="px-3 py-2 text-right font-medium" title="A number holding two of these is counted under each. Estimated.">
-              Numbers holding it
+            <th scope="col" class="px-3 py-2 text-end font-medium" :title="t('screens.planning.aNumberHoldingTwoOfTheseIs')">
+              {{ t('screens.planning.numbersHoldingIt') }}
             </th>
-            <th scope="col" class="px-3 py-2 text-right font-medium">Active bindings</th>
-            <th scope="col" class="px-3 py-2 text-right font-medium" title="Distinct IMEIs. Estimated.">Handsets</th>
+            <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('charts.activeBindings') }}</th>
+            <th scope="col" class="px-3 py-2 text-end font-medium" :title="t('screens.planning.distinctIMEIsEstimated')">{{ t('dashboard.lens.units.handsets') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -84,18 +90,17 @@ const BY: { value: PlanningBy; label: string }[] = [
               >
                 {{ r.label }}
               </RouterLink>
-              <span v-else :class="r.key.startsWith('(unknown') ? 'text-[var(--c-text-muted)]' : ''">{{ r.label }}</span>
-              <span v-if="by === 'tac'" class="tabular ml-2 text-2xs text-[var(--c-text-muted)]">{{ r.key || '—' }}</span>
+              <span v-else :class="unknownKey(r.key) ? 'text-[var(--c-text-muted)]' : ''">{{ unknownKey(r.key) ? serviceText(r.label) : r.label }}</span>
+              <span v-if="by === 'tac'" class="tabular ms-2 text-2xs text-[var(--c-text-muted)]">{{ r.key || '—' }}</span>
             </td>
-            <td class="tabular px-3 py-1.5 text-right">{{ formatFull(r.numbers) }}</td>
-            <td class="tabular px-3 py-1.5 text-right">{{ formatFull(r.bindings) }}</td>
-            <td class="tabular px-3 py-1.5 text-right">{{ formatFull(r.handsets) }}</td>
+            <td class="tabular px-3 py-1.5 text-end">{{ formatFull(r.numbers) }}</td>
+            <td class="tabular px-3 py-1.5 text-end">{{ formatFull(r.bindings) }}</td>
+            <td class="tabular px-3 py-1.5 text-end">{{ formatFull(r.handsets) }}</td>
           </tr>
         </tbody>
       </table>
       <p v-if="(breakdown.data.value?.total ?? 0) > rows.length" class="border-t px-3 py-2 text-2xs text-[var(--c-text-muted)]">
-        The largest {{ rows.length }} of {{ formatFull(breakdown.data.value!.total) }} by active bindings, ordered by numbers. The CSV holds
-        up to 500.
+        {{ t('screens.planning.theLargest') }} {{ formatFull(rows.length) }} {{ t('screens.security.of') }} {{ formatFull(breakdown.data.value!.total) }} {{ t('screens.planning.byActiveBindingsOrderedByNumbersThe') }}
       </p>
     </div>
   </div>

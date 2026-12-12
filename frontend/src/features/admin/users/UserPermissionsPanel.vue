@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { serviceText } from '@/i18n/service'
+import { formatFull } from '@/lib/format'
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
@@ -6,6 +9,8 @@ import Modal from '@/design-system/Modal.vue'
 import TextField from '@/design-system/TextField.vue'
 import { useSetUserPermissions, type PermissionResolution, type UserDetail } from '@/api/admin'
 import { ApiError } from '@/api/client'
+
+const { t } = useI18n()
 
 /**
  * Every permission this user could have, and why they do or do not have it.
@@ -83,9 +88,9 @@ const unexpected = computed(() => {
   const error = save.error.value
   if (!error) return null
   if (error instanceof ApiError) {
-    return error.problem?.detail ?? error.problem?.title ?? `Server responded ${error.status}.`
+    return error.problem?.detail ?? error.problem?.title ?? t('screens.roles.serverResponded', { v0: error.status })
   }
-  return 'Could not reach the server.'
+  return t('dashboard.errors.unreachable')
 })
 
 async function submit() {
@@ -107,19 +112,19 @@ async function submit() {
 
 <template>
   <Card
-    title="Permissions"
-    :subtitle="`${grantedCount} of ${user.permissions.length} granted · ${overrideCount} direct override(s)`"
+    :title="t('screens.roles.permissions')"
+    :subtitle="t('screens.users.ofGrantedDirectOverrideS', { v0: formatFull(grantedCount), v1: formatFull(user.permissions.length), v2: formatFull(overrideCount) })"
     flush
   >
     <template v-if="editable" #actions>
-      <Button size="sm" @click="editing = true">Edit overrides</Button>
+      <Button size="sm" @click="editing = true">{{ t('screens.users.editOverrides') }}</Button>
     </template>
 
     <div v-for="[category, permissions] in categories" :key="category" class="border-b last:border-b-0">
       <h3
         class="bg-[var(--c-surface-sunken)] px-4 py-1.5 text-2xs font-medium tracking-wide text-[var(--c-text-muted)] uppercase"
       >
-        {{ category }}
+        {{ serviceText(category) }}
       </h3>
 
       <ul class="divide-y">
@@ -148,9 +153,9 @@ async function submit() {
                 class="font-medium"
                 :class="permission.isGranted ? '' : 'text-[var(--c-text-secondary)]'"
               >
-                {{ permission.displayName }}
+                {{ serviceText(permission.displayName) }}
               </span>
-              <code class="text-2xs text-[var(--c-text-muted)]">
+              <code dir="ltr" class="text-2xs text-[var(--c-text-muted)]">
                 {{ permission.code }}
               </code>
               <span
@@ -160,14 +165,14 @@ async function submit() {
                   backgroundColor: 'var(--c-warning-subtle)',
                   color: 'var(--c-warning-text)',
                 }"
-                title="Sensitive: grants access to raw identifiers, irreversible actions, or administration."
+                :title="t('screens.users.sensitiveGrantsAccessToRawIdentifiersIrreversible')"
               >
-                sensitive
+                {{ t('screens.roles.sensitive2') }}
               </span>
             </p>
 
             <p class="mt-0.5 text-xs text-[var(--c-text-muted)]">
-              {{ permission.description }}
+              {{ serviceText(permission.description) }}
             </p>
 
             <!--
@@ -177,9 +182,9 @@ async function submit() {
             -->
             <p class="mt-1 text-xs">
               <template v-if="permission.deniedDirectly">
-                <span class="font-medium text-[var(--c-danger-text)]">Denied directly.</span>
+                <span class="font-medium text-[var(--c-danger-text)]">{{ t('screens.users.deniedDirectly') }}</span>
                 <template v-if="permission.grantedByRoles.length">
-                  Overrides {{ permission.grantedByRoles.join(', ') }}.
+                  {{ t('screens.users.overrides') }} {{ permission.grantedByRoles.join(t('lists.separator')) }}.
                 </template>
                 <template v-if="permission.overrideReason">
                   &ldquo;{{ permission.overrideReason }}&rdquo;
@@ -187,11 +192,11 @@ async function submit() {
               </template>
 
               <template v-else-if="permission.grantedDirectly">
-                <span class="font-medium text-[var(--c-accent)]">Granted directly</span>
+                <span class="font-medium text-[var(--c-accent)]">{{ t('screens.users.grantedDirectly') }}</span>
                 <template v-if="permission.grantedByRoles.length">
-                  , and by {{ permission.grantedByRoles.join(', ') }}.
+                  {{ t('screens.users.andBy') }} {{ permission.grantedByRoles.join(t('lists.separator')) }}.
                 </template>
-                <template v-else> — no role carries it.</template>
+                <template v-else> {{ t('screens.users.noRoleCarriesIt') }}</template>
                 <template v-if="permission.overrideReason">
                   &ldquo;{{ permission.overrideReason }}&rdquo;
                 </template>
@@ -199,12 +204,12 @@ async function submit() {
 
               <template v-else-if="permission.grantedByRoles.length">
                 <span class="text-[var(--c-text-secondary)]">
-                  From {{ permission.grantedByRoles.join(', ') }}.
+                  {{ t('screens.users.from') }} {{ permission.grantedByRoles.join(t('lists.separator')) }}.
                 </span>
               </template>
 
               <template v-else>
-                <span class="text-[var(--c-text-muted)]">Not granted by any role.</span>
+                <span class="text-[var(--c-text-muted)]">{{ t('screens.users.notGrantedByAnyRole') }}</span>
               </template>
             </p>
           </div>
@@ -215,21 +220,20 @@ async function submit() {
     <!-- ------------------------------------------------------------- editor -->
     <Modal
       :open="editing"
-      title="Direct permission overrides"
-      description="Layered over this user's roles. A deny always wins."
+      :title="t('screens.users.directPermissionOverrides')"
+      :description="t('screens.users.layeredOverThisUserSRolesA')"
       size="lg"
       :busy="save.isPending.value"
       @close="editing = false"
     >
       <p class="mb-3 text-xs text-[var(--c-text-muted)]">
-        Click a permission to cycle it: no override &rarr; grant &rarr; deny &rarr; no override.
-        Use overrides for exceptions; if several people need the same set, make a role instead.
+        {{ t('screens.users.clickAPermissionToCycleItNo') }}
       </p>
 
       <div class="flex flex-col gap-3">
         <div v-for="([category, permissions], categoryIndex) in categories" :key="category">
           <h4 class="mb-1 text-2xs font-medium tracking-wide text-[var(--c-text-muted)] uppercase">
-            {{ category }}
+            {{ serviceText(category) }}
           </h4>
 
           <ul class="flex flex-col gap-1">
@@ -238,7 +242,7 @@ async function submit() {
               <button
                 type="button"
                 :autofocus="(categoryIndex === 0 && permissionIndex === 0) || undefined"
-                class="flex w-full items-center gap-2.5 rounded-[var(--radius-md)] border px-2.5 py-1.5 text-left hover:bg-[var(--c-surface-hover)]"
+                class="flex w-full items-center gap-2.5 rounded-[var(--radius-md)] border px-2.5 py-1.5 text-start hover:bg-[var(--c-surface-hover)]"
                 :style="
                   draft.get(permission.code) === 'deny'
                     ? { borderColor: 'var(--c-danger)', backgroundColor: 'var(--c-danger-subtle)' }
@@ -259,18 +263,18 @@ async function submit() {
                           : 'var(--c-text-muted)',
                   }"
                 >
-                  {{ draft.get(permission.code) ?? 'role' }}
+                  {{ draft.get(permission.code) === 'grant' ? t('phrases.grant') : draft.get(permission.code) === 'deny' ? t('phrases.deny') : t('screens.roles.role') }}
                 </span>
 
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-sm">
-                    {{ permission.displayName }}
+                    {{ serviceText(permission.displayName) }}
                   </span>
                   <span class="block text-2xs text-[var(--c-text-muted)]">
                     {{
                       permission.grantedByRoles.length
-                        ? `roles grant this: ${permission.grantedByRoles.join(', ')}`
-                        : 'no role grants this'
+                        ? t('screens.users.rolesGrantThis', { v0: permission.grantedByRoles.join(t('lists.separator')) })
+                        : t('screens.users.noRoleGrantsThis')
                     }}
                   </span>
                 </span>
@@ -282,16 +286,16 @@ async function submit() {
                     color: draftOutcome(permission) ? 'var(--c-success-text)' : 'var(--c-text-muted)',
                   }"
                 >
-                  {{ draftOutcome(permission) ? 'allowed' : 'blocked' }}
+                  {{ draftOutcome(permission) ? t('screens.users.allowed') : t('screens.users.blocked') }}
                 </span>
               </button>
 
               <TextField
                 v-if="draft.get(permission.code)"
                 :model-value="reasons.get(permission.code) ?? ''"
-                label="Reason"
-                optional-note="recorded in the audit log"
-                class="mt-1 ml-16"
+                :label="t('dashboard.cards.risk.list.column.reason')"
+                :optional-note="t('phrases.auditNote')"
+                class="mt-1 ms-16"
                 @update:model-value="
                   (v: string) => (reasons = new Map(reasons).set(permission.code, v))
                 "
@@ -315,9 +319,9 @@ async function submit() {
       </p>
 
       <template #actions>
-        <Button :disabled="save.isPending.value" @click="editing = false">Cancel</Button>
+        <Button :disabled="save.isPending.value" @click="editing = false">{{ t('actions.cancel') }}</Button>
         <Button variant="primary" :pending="save.isPending.value" @click="submit">
-          Save overrides
+          {{ t('screens.users.saveOverrides') }}
         </Button>
       </template>
     </Modal>

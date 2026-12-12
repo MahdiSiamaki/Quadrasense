@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
@@ -7,6 +8,8 @@ import DateText from '@/design-system/DateText.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import { useImsiHistory } from '@/api/imsi'
 import { formatFull } from '@/lib/format'
+
+const { t } = useI18n()
 
 /**
  * One SIM's dated add and remove events.
@@ -48,16 +51,16 @@ function clearRange() {
 </script>
 
 <template>
-  <Card title="History" :subtitle="`Dated changes involving ${imsi}`">
+  <Card :title="t('screens.roles.history')" :subtitle="t('screens.lookup.datedChangesInvolving', { v0: imsi })">
     <template #actions>
       <div class="flex flex-wrap items-center gap-2">
-        <label for="h-from" class="text-2xs text-[var(--c-text-muted)]">From</label>
+        <label for="h-from" class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.users.from') }}</label>
         <DateField
           id="h-from"
           v-model="from"
           class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
         />
-        <label for="h-to" class="text-2xs text-[var(--c-text-muted)]">to</label>
+        <label for="h-to" class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.lookup.to') }}</label>
         <DateField
           id="h-to"
           v-model="to"
@@ -69,7 +72,7 @@ function clearRange() {
           class="rounded-[var(--radius-md)] px-1.5 py-1 text-2xs text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
           @click="clearRange"
         >
-          clear
+          {{ t('screens.devices.clear') }}
         </button>
       </div>
     </template>
@@ -79,7 +82,7 @@ function clearRange() {
       :is-error="history.isError.value"
       :error="history.error.value"
       :is-empty="(history.data.value?.events.length ?? 0) === 0"
-      empty-message="No dated events for this SIM in the selected range."
+      :empty-message="t('screens.lookup.noDatedEventsForThisSIMIn')"
       min-height="8rem"
       gap="none"
       @retry="history.refetch()"
@@ -93,7 +96,7 @@ function clearRange() {
           color: 'var(--c-warning-text)',
         }"
       >
-        Showing the most recent 500 events. Narrow the date range to see the rest.
+        {{ t('screens.lookup.showingTheMostRecent500EventsNarrow') }}
       </p>
 
       <ol class="flex flex-col gap-4">
@@ -102,7 +105,7 @@ function clearRange() {
             <DateText :value="date" />
           </p>
 
-          <ul class="flex flex-col gap-1.5 border-l pl-3">
+          <ul class="flex flex-col gap-1.5 border-s ps-3">
             <li
               v-for="(event, index) in events"
               :key="`${event.sequence}-${event.imei}-${index}`"
@@ -114,7 +117,7 @@ function clearRange() {
                 someone who cannot distinguish green from red.
               -->
               <span
-                class="absolute -left-[1.03rem] top-1.5 size-1.5 rounded-full"
+                class="absolute -start-[1.03rem] top-1.5 size-1.5 rounded-full"
                 :style="{
                   backgroundColor: event.added ? 'var(--c-success)' : 'var(--c-danger)',
                 }"
@@ -125,7 +128,7 @@ function clearRange() {
                 class="w-16 shrink-0 font-medium"
                 :style="{ color: event.added ? 'var(--c-success-text)' : 'var(--c-danger-text)' }"
               >
-                {{ event.added ? 'added' : 'removed' }}
+                {{ event.added ? t('charts.tooltip.added') : t('charts.tooltip.removed') }}
               </span>
 
               <span class="tabular font-mono text-[var(--c-text-secondary)]">
@@ -137,7 +140,7 @@ function clearRange() {
               </span>
 
               <span class="tabular text-[var(--c-text-muted)]">
-                on <IdentifierText :value="event.msisdn" />
+                {{ t('screens.lookup.on') }} <IdentifierText :value="event.msisdn" />
               </span>
             </li>
           </ul>
@@ -148,9 +151,8 @@ function clearRange() {
         v-if="history.data.value"
         class="tabular mt-4 border-t pt-2 text-2xs text-[var(--c-text-muted)]"
       >
-        {{ history.data.value.timing.elapsedMs }} ms ·
-        {{ formatFull(history.data.value.timing.rowsExamined) }} rows examined ·
-        the event log holds 1,049,379,693 rows across 133 days
+        {{ formatFull(history.data.value.timing.elapsedMs) }} {{ t('screens.devices.ms2') }}
+        {{ formatFull(history.data.value.timing.rowsExamined) }} {{ t('screens.lookup.rowsExaminedTheEventLogHolds1') }}
       </p>
     </AsyncBoundary>
   </Card>

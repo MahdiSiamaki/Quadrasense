@@ -344,6 +344,18 @@ public sealed class OperationsTests
     }
 
     [Fact]
+    public void Security_notices_keep_the_incident_detail_in_both_languages()
+    {
+        var notice = new SecurityNotice(
+            1, "account_locked", "An account was locked", "Original detail", DateTimeOffset.UtcNow, null, 0, null);
+        var translated = SecurityNoticeService.Message(notice, persian: true);
+        Assert.Contains("قفل", translated.Subject, StringComparison.Ordinal);
+        Assert.Contains(notice.Body, translated.Text, StringComparison.Ordinal);
+        Assert.True(translated.Brief!.Length <= 70);
+        Assert.Equal(SecurityNoticeService.Message(notice).Brief, translated.LatinBrief);
+    }
+
+    [Fact]
     public void A_text_message_fits_one_part()
     {
         var message = SecurityNoticeService.Message(new SecurityNotice(
