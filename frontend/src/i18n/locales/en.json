@@ -341,6 +341,7 @@
     "overlap": "Percentages are of devices whose capability is known. These categories overlap: one handset can appear in several, so they do not sum to 100%."
   },
   "monitor": {
+    "managed": "Managed heap",
     "health": "Health monitor",
     "analysis": "Performance analytics",
     "system": "System inventory",
@@ -380,6 +381,24 @@
     "tables": "{n} tables",
     "parts": "Active parts",
     "size": "Database size"
+  },
+  "analysis": {
+    "minutes": "{n} min",
+    "trend": "Resource history",
+    "period": "Every 15 seconds on this instance. Up to one hour since startup.",
+    "window": "Time range",
+    "metric": "Metric",
+    "samples": "{n} samples",
+    "min": "Minimum",
+    "mean": "Average",
+    "p95": "95th percentile",
+    "max": "Peak",
+    "waiting": "Waiting for the first measurement.",
+    "cpu": "CPU time consumed by the API, divided by elapsed time and logical processor count.",
+    "ram": "Memory in use in the operating system or constrained container.",
+    "working": "Physical memory currently resident for the API process.",
+    "managed": "Estimated managed heap size, without forcing a collection.",
+    "threads": "Operating system threads belonging to this API process."
   },
   "nav": {
     "main": "Main",
