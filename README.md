@@ -312,13 +312,14 @@ Before the first sign-in come the grants, the seed and the first administrator.
 how the tests behave.
 
 ```bash
-dotnet test backend/Sqm.slnx    # 1,648: Domain 259, Ingestion 208, Application 316, Integration 865
-cd frontend && npm test         # 1,225, in 89 files
+dotnet test backend/Sqm.slnx    # 1,650 tests (259 Domain, 208 Ingestion, 316 Application, 867 Integration)
+cd frontend && npm test         # 1,230 tests in 91 files, including one intentional skip
 ```
 
 Integration tests run against a real PostgreSQL and ClickHouse, connected as the least-privileged
 application role. With neither reachable they skip with a reason, so a green run without the stack proves
-only what does not need it.
+only what does not need it. The six deployment grant tests use an isolated ClickHouse instance
+(`tools/clickhouse-grants-drill.sh`).
 
 ## Deploying
 
