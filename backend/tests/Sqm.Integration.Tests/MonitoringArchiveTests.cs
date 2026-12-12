@@ -4,9 +4,36 @@ using Sqm.Infrastructure.Operations;
 
 namespace Sqm.Integration.Tests;
 
-public sealed class MonitoringArchiveTests(IdentityFixture fixture) : IClassFixture<IdentityFixture>
+public sealed class MonitoringArchiveTests(IdentityFixture fixture) : IClassFixture<IdentityFixture>, IAsyncDisposable
 {
+    private readonly Guid _instance = Guid.NewGuid();
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static string OwnerConnection =>
+        Environment.GetEnvironmentVariable("SQM_TEST_POSTGRES")
+        ?? "Host=localhost;Port=15432;Database=sqm;Username=sqm;Password=sqm_dev";
+
+    public async ValueTask DisposeAsync()
+    {
+        if (fixture.IsAvailable) await RemoveAsync(_instance);
+    }
+
+    /// <summary>
+    /// Made-up readings must not stay in the development database's own charts. The application's role
+    /// cannot delete them, which is the point of the table, so the owner does.
+    /// </summary>
+    internal static async Task RemoveAsync(Guid instance)
+    {
+        await using var connection = new NpgsqlConnection(OwnerConnection);
+        await connection.OpenAsync(CancellationToken.None);
+        await using var command = new NpgsqlCommand("""
+            DELETE FROM ops.monitor_event WHERE instance_id = @instance;
+            DELETE FROM ops.monitor_sample WHERE instance_id = @instance;
+            """, connection);
+        command.Parameters.AddWithValue("instance", instance);
+        await command.ExecuteNonQueryAsync(CancellationToken.None);
+    }
 
     private async Task<PostgresMonitoringStore> OpenAsync()
     {
@@ -25,8 +52,9 @@ public sealed class MonitoringArchiveTests(IdentityFixture fixture) : IClassFixt
     public async Task ReplayedEventsRemainSearchableAcrossInstancesAndExportsUseTheSamePredicate()
     {
         var store = await OpenAsync();
-        var now = DateTimeOffset.UtcNow.AddDays(-4);
-        var instance = Guid.NewGuid();
+        // Whole milliseconds: PostgreSQL keeps six decimals of .NET's seven, and may round the first one up.
+        var now = DateTimeOffset.FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.AddDays(-4).ToUnixTimeMilliseconds());
+        var instance = _instance;
         var key = Guid.NewGuid().ToString("N");
         OperationalEvent[] events = [
             new(Guid.NewGuid(), now, "http", "info", key, "GET", 200, 15),
@@ -56,11 +84,11 @@ public sealed class MonitoringArchiveTests(IdentityFixture fixture) : IClassFixt
     public async Task HistoryUsesRawPercentilesAndKeepsGapsMissingAcrossAWeek()
     {
         var store = await OpenAsync();
-        var instance = Guid.NewGuid();
+        var instance = _instance;
         var start = DateTimeOffset.UtcNow.Date.AddDays(-9);
         var range = new HistoryRange(start, start.AddDays(7), true);
         ResourceReading Point(DateTimeOffset at, double? cpu) => new(Guid.NewGuid(), at, cpu,
-            500, 200, 5, "os", 1000, 300, [new DiskReading("shared", null, 1000, 100)]);
+            500, 200, 5, "os", 1000, 300, [new DiskReading("api", null, 1000, 100), new DiskReading("originals", null, 2000, 1500)]);
         ResourceReading[] points = [
             Point(range.From.AddDays(-1), 31), Point(range.From, null),
             Point(range.From.AddSeconds(15), 0), Point(range.From.AddSeconds(30), 10),
@@ -80,7 +108,14 @@ public sealed class MonitoringArchiveTests(IdentityFixture fixture) : IClassFixt
         Assert.Equal(5, history.Points[0].Mean);
         Assert.Equal(70, (await store.MetricsAsync(new MetricQuery(range, "ram"), instance, Ct)).Summary.Mean);
         Assert.Equal(90, (await store.MetricsAsync(new MetricQuery(range, "disk"), instance, Ct)).Summary.Mean);
-        Assert.Equal(100, (await store.MetricsAsync(new MetricQuery(range, "originalsFree"), instance, Ct)).Summary.Mean);
+        Assert.Equal(100, (await store.MetricsAsync(new MetricQuery(range, "apiFree"), instance, Ct)).Summary.Mean);
+        Assert.Equal(1500, (await store.MetricsAsync(new MetricQuery(range, "originalsFree"), instance, Ct)).Summary.Mean);
+
+        // One disk holding both is the API's and the originals'.
+        var shared = Point(range.From.AddMinutes(1), 10) with { Disks = [new DiskReading("shared", null, 1000, 40)] };
+        await store.AppendAsync(instance, [], [shared], Ct);
+        Assert.Equal(40, (await store.MetricsAsync(new MetricQuery(range, "apiFree"), instance, Ct)).Summary.Min);
+        Assert.Equal(40, (await store.MetricsAsync(new MetricQuery(range, "originalsFree"), instance, Ct)).Summary.Min);
         Assert.Empty((await store.MetricsAsync(new MetricQuery(range, "cpu"), Guid.NewGuid(), Ct)).Points);
     }
 }

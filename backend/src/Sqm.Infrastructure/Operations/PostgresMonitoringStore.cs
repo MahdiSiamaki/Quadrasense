@@ -54,12 +54,18 @@ public sealed partial class PostgresMonitoringStore(IdentityDataSource db) : IMo
                 ON CONFLICT (id) DO NOTHING
             )
             INSERT INTO ops.monitor_sample (id, observed_at, instance_id, cpu, working_set, managed_bytes,
-                threads, memory_scope, total_bytes, available_bytes, disks)
+                threads, memory_scope, total_bytes, available_bytes, disks, disk_used, api_free, originals_free)
             SELECT id, "at", @instance, cpu, working_set, managed_bytes, threads, memory_scope,
-                total_bytes, available_bytes, disks
+                total_bytes, available_bytes, disks, used, api, originals
             FROM jsonb_to_recordset(@samples::jsonb) AS s(id uuid, "at" timestamptz, cpu float8,
                 working_set bigint, managed_bytes bigint, threads int, memory_scope text, total_bytes bigint,
                 available_bytes bigint, disks jsonb)
+            CROSS JOIN LATERAL (
+                SELECT max(100.0 * (total - available) / nullif(total, 0)) AS used,
+                       min(available) FILTER (WHERE role IN ('shared', 'api')) AS api,
+                       min(available) FILTER (WHERE role IN ('shared', 'originals')) AS originals
+                FROM jsonb_to_recordset(disks) AS v(role text, total bigint, available bigint)
+            ) AS d
             ON CONFLICT (id) DO NOTHING
             """;
 

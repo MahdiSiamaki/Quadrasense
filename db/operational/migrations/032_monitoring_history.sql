@@ -33,7 +33,12 @@ CREATE TABLE ops.monitor_sample (
     memory_scope text NOT NULL,
     total_bytes bigint,
     available_bytes bigint,
-    disks jsonb NOT NULL CHECK (jsonb_typeof(disks) = 'array')
+    disks jsonb NOT NULL CHECK (jsonb_typeof(disks) = 'array'),
+    -- What the charts read, taken from disks as the row is written. Unpacking disks for every row
+    -- read made 30 days take 4.6 s, with a year of readings in the table (ADR-035).
+    disk_used double precision,
+    api_free bigint,
+    originals_free bigint
 );
 
 CREATE INDEX monitor_sample_recent ON ops.monitor_sample (observed_at DESC);

@@ -17,14 +17,9 @@ public sealed partial class PostgresMonitoringStore
             "working" => "working_set",
             "managed" => "managed_bytes",
             "ram" => "100.0 * (total_bytes - available_bytes) / nullif(total_bytes, 0)",
-            "disk" => """
-                (SELECT max(100.0 * (d.total - d.available) / nullif(d.total, 0))
-                 FROM jsonb_to_recordset(disks) AS d(total bigint, available bigint))
-                """,
-            "apiFree" or "originalsFree" => """
-                (SELECT min(d.available) FROM jsonb_to_recordset(disks) AS d(role text, available bigint)
-                 WHERE d.role IN ('shared', @role))
-                """,
+            "disk" => "disk_used",
+            "apiFree" => "api_free",
+            "originalsFree" => "originals_free",
             _ => throw new ArgumentOutOfRangeException(nameof(query)),
         };
         var sql = $"""
@@ -66,7 +61,6 @@ public sealed partial class PostgresMonitoringStore
         {
             start, end, previous, seconds = range.BucketSeconds,
             instance = range.CurrentOnly ? currentInstance : (Guid?)null,
-            role = query.Metric == "apiFree" ? "api" : "originals",
         }, ct, tx)).ConfigureAwait(false);
         var summary = await rows.ReadSingleAsync<MetricSummary>().ConfigureAwait(false);
         var points = (await rows.ReadAsync<MetricBucket>().ConfigureAwait(false)).AsList();
