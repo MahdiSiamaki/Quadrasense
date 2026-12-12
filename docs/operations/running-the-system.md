@@ -4,6 +4,9 @@
 out of `README.md` on 2026-11-06, which keeps the short version. Running it as containers on a server is
 [the deployment docs](deployment/).
 
+See [Monitoring](monitoring.md) for capacity, application versions, operational
+diagnostics and audit investigations from the desktop application.
+
 ## 1. Infrastructure
 
 ```bash
