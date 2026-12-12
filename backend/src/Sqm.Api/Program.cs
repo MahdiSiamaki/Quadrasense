@@ -184,6 +184,8 @@ builder.Services.AddSingleton<IImportFileStore, DirectoryImportFileStore>();
 builder.Services.AddSingleton<ImportArrivals>();
 builder.Services.AddSingleton<ITacVersionStore, ClickHouseTacVersionStore>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<Sqm.Api.Operations.OperationalLog>();
+builder.Services.AddSingleton<ILoggerProvider>(sp => sp.GetRequiredService<Sqm.Api.Operations.OperationalLog>());
 builder.Services.AddSingleton<Sqm.Api.Operations.ResourceMonitor>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<Sqm.Api.Operations.ResourceMonitor>());
 
@@ -425,6 +427,7 @@ if (twoStepOptions.RequiredForEveryone && !twoStepOptions.IsAvailable)
 // Order matters: correlation ID first so every later log line and every error
 // response carries it.
 app.UseMiddleware<CorrelationIdMiddleware>();
+app.Use(app.Services.GetRequiredService<Sqm.Api.Operations.OperationalLog>().ObserveAsync);
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();

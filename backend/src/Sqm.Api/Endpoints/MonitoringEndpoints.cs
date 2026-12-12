@@ -17,6 +17,12 @@ public static class MonitoringEndpoints
         group.MapGet("/snapshot", SnapshotAsync)
             .WithName("MonitoringSnapshot")
             .WithSummary("Current API instance, recent process samples and application databases.");
+
+        group.MapGet("/events", (HttpContext http, OperationalLog log) =>
+        {
+            http.Response.Headers.CacheControl = "private, no-store";
+            return Results.Ok(log.Recent());
+        }).WithName("RecentOperationalEvents");
     }
 
     private static async Task<IResult> SnapshotAsync(HttpContext http, ResourceMonitor monitor,
