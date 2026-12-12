@@ -489,6 +489,13 @@
     "cancelled": "Client disconnected"
   },
   "archive": {
+    "storage": "Monitoring archive",
+    "storageHint": "PostgreSQL storage includes indexes. Records do not expire automatically.",
+    "bytes": "Space used",
+    "first": "Oldest record",
+    "last": "Newest record",
+    "samples": "Resource samples",
+    "unavailable": "Could not read the archive. Check the database connection, migrations and grants.",
     "eventId": "Event ID",
     "hours": "{n} h",
     "days": "{n} d",

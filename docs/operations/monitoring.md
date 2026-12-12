@@ -23,7 +23,9 @@ The application role can insert and read observations. Keep both
 `ops.monitor_event` and `ops.monitor_sample` in the PostgreSQL backup.
 There is no automatic expiry. Capacity planning should include 5,760
 samples per continuously running API per day and the actual request and
-warning volumes. Check table and index growth with a database owner account.
+warning volumes. **Monitoring archive** on the health page shows each table's
+size including indexes and the earliest and latest observation times across
+all API runs. A database owner can also check approximate row counts.
 
 ```sql
 SELECT relname, n_live_tup AS estimated_rows,

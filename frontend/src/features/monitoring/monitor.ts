@@ -17,6 +17,7 @@ export interface Sample {
 }
 export interface Snapshot {
   recording?: Recording
+  archive?: { kind: 'events' | 'samples'; bytes: number; firstAt: string | null; lastAt: string | null }[]
   at: string
   runtime: {
     os: string; osArchitecture: string; architecture: string; processors: number; runtime: string
