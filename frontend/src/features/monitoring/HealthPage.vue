@@ -15,7 +15,7 @@ const { t } = useI18n()
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="size-2.5 rounded-full" :class="health(s) === 'normal' ? 'bg-[var(--c-success)]' : health(s) === 'critical' ? 'bg-[var(--c-danger)]' : 'bg-[var(--c-warning)]'" />
-          <h3 class="font-semibold">{{ t('monitor.' + health(s)) }}</h3>
+          <h3 class="font-semibold">{{ t(`monitor.${health(s)}`) }}</h3>
           <span v-if="health(s) !== 'partial' && (!last?.memory || s.volumes.some(v => !v.space) || s.databases.some(db => !db.info))"
             class="text-xs text-[var(--c-text-secondary)]">{{ t('monitor.partial') }}</span>
         </div>
@@ -28,7 +28,7 @@ const { t } = useI18n()
           ['threads', last ? formatFull(last.threads) : '—'],
           ['uptime', formatDuration(Date.parse(s.at) - Date.parse(s.runtime.startedAt))],
         ]" :key="key" class="px-5 first:ps-0">
-          <dt class="text-xs text-[var(--c-text-secondary)]">{{ t('monitor.' + key) }}</dt>
+          <dt class="text-xs text-[var(--c-text-secondary)]">{{ t(`monitor.${key}`) }}</dt>
           <dd class="tabular mt-2 text-xl font-semibold tracking-tight"><bdi>{{ value }}</bdi></dd>
         </div>
       </dl>
@@ -36,9 +36,9 @@ const { t } = useI18n()
     <div class="grid grid-cols-[1.25fr_1fr] items-start gap-4">
       <Card :title="t('monitor.capacity')" :subtitle="t('monitor.thresholds')">
         <div class="-my-3 divide-y">
-          <CapacityRow :space="last?.memory" :label="t('monitor.ram')" :note="t('monitor.' + (last?.memoryScope ?? 'unknown'))" />
+          <CapacityRow :space="last?.memory" :label="t('monitor.ram')" :note="t(`monitor.${(last?.memoryScope ?? 'unknown')}`)" />
           <CapacityRow v-for="(v,i) in s.volumes" :key="i" :space="v.space"
-            :label="[t('monitor.' + v.role), v.drive, v.format].filter(Boolean).join(' · ')" />
+            :label="[t(`monitor.${v.role}`), v.drive, v.format].filter(Boolean).join(' · ')" />
         </div>
       </Card>
       <Card :title="t('monitor.stores')" :subtitle="t('monitor.latency')">
@@ -48,7 +48,7 @@ const { t } = useI18n()
               <strong class="text-sm"><bdi dir="ltr">{{ db.engine }}</bdi></strong>
               <span class="rounded-full px-2 py-1 text-xs font-medium"
                 :class="db.info ? 'bg-[var(--c-success-subtle)] text-[var(--c-success-text)]' : 'bg-[var(--c-danger-subtle)] text-[var(--c-danger-text)]'">
-                {{ t('monitor.' + db.status) }} · {{ formatDuration(db.elapsedMs) }}
+                {{ t(`monitor.${db.status}`) }} · {{ formatDuration(db.elapsedMs) }}
               </span>
             </div>
             <template v-if="db.info">

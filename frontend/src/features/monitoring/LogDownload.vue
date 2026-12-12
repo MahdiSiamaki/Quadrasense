@@ -41,7 +41,7 @@ async function download() {
       {{ t('logs.download', { n: formatFull(count) }) }}
     </Button>
     <span v-if="(filters && count > 10000) || error" role="alert" class="text-xs text-[var(--c-danger-text)]">
-      {{ t('logs.' + (error || 'limit')) }}
+      {{ t(`logs.${(error || 'limit')}`) }}
     </span>
   </div>
 </template>

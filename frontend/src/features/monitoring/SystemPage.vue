@@ -37,7 +37,7 @@ function groups(s: Snapshot): Group[] {
     ...s.databases.map(db => ({
       title: db.engine, rows: [
         [t('inventory.purpose'), t(db.engine === 'ClickHouse' ? 'inventory.analytics' : 'inventory.transactions')],
-        [t('inventory.status'), t('monitor.' + db.status)], [t('inventory.catalogue'), db.info?.name],
+        [t('inventory.status'), t(`monitor.${db.status}`)], [t('inventory.catalogue'), db.info?.name],
         [t('inventory.version'), db.info?.version],
         [t('inventory.tables'), db.info && formatFull(db.info.tableCount)],
         [t(db.engine === 'ClickHouse' ? 'monitor.parts' : 'monitor.size'), db.info && formatBytes(db.info.sizeBytes)],
@@ -47,8 +47,8 @@ function groups(s: Snapshot): Group[] {
     { title: t('inventory.tools'), rows: Object.entries(ui).filter(([key]) => buildTools.includes(key)) },
     { title: t('monitor.capacity'), rows: [
       [t('monitor.ram'), last?.memory && formatBytes(last.memory.totalBytes)],
-      [t('inventory.scope'), t('monitor.' + (last?.memoryScope ?? 'unknown'))],
-      ...s.volumes.map(v => [[t('monitor.' + v.role), v.drive, v.format].filter(Boolean).join(' · '),
+      [t('inventory.scope'), t(`monitor.${(last?.memoryScope ?? 'unknown')}`)],
+      ...s.volumes.map(v => [[t(`monitor.${v.role}`), v.drive, v.format].filter(Boolean).join(' · '),
         v.space && formatBytes(v.space.totalBytes)] as Row),
     ] },
   ]

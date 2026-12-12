@@ -125,7 +125,7 @@ const categories: Record<string, string> = {
         <label>{{ t('screens.audit.outcome') }}
           <select id="audit-outcome" v-model="draft.outcome" :class="field">
             <option value="">{{ t('screens.audit.everyOutcome') }}</option>
-            <option v-for="k in ['success','failure','denied']" :key="k" :value="k">{{ t('logs.' + k) }}</option>
+            <option v-for="k in ['success','failure','denied']" :key="k" :value="k">{{ t(`logs.${k}`) }}</option>
           </select>
         </label>
         <label>{{ t('logs.category') }}
@@ -153,7 +153,7 @@ const categories: Record<string, string> = {
     <Card flush>
       <dl v-if="log.data.value" class="grid grid-cols-4 divide-x border-b py-3">
         <div v-for="(value, key) in totals" :key="key" class="flex items-center justify-between gap-2 px-4">
-          <dt class="text-xs text-[var(--c-text-secondary)]">{{ t('logs.' + key) }}</dt>
+          <dt class="text-xs text-[var(--c-text-secondary)]">{{ t(`logs.${key}`) }}</dt>
           <dd class="tabular font-semibold" :style="{ color: tone[key]?.fg }">{{ formatFull(value) }}</dd>
         </div>
       </dl>
@@ -220,7 +220,7 @@ const categories: Record<string, string> = {
                         color: tone[entry.outcome]?.fg,
                       }"
                     >
-                      {{ t('logs.' + entry.outcome) }}
+                      {{ t(`logs.${entry.outcome}`) }}
                     </span>
                   </td>
 

@@ -11,7 +11,7 @@ const { t } = useI18n()
   <div class="space-y-2 py-4">
     <template v-if="space">
       <ProgressBar :label="label" :percent="percent(space)" :tone="percent(space) >= 95 ? 'danger' : percent(space) >= 85 ? 'warning' : 'accent'"
-        :detail="t('monitor.' + severity(percent(space)))" />
+        :detail="t(`monitor.${severity(percent(space))}`)" />
       <div class="flex flex-wrap justify-between gap-2 text-xs text-[var(--c-text-secondary)]">
         <span>{{ t('monitor.used', { used: isolated(formatBytes(space.totalBytes - space.availableBytes)), total: isolated(formatBytes(space.totalBytes)) }) }}</span>
         <strong class="font-medium text-[var(--c-text)]">{{ t('monitor.free', { amount: isolated(formatBytes(space.availableBytes)) }) }}</strong>

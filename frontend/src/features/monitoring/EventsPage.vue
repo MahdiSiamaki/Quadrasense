@@ -65,13 +65,13 @@ watch(results, rows => { page.value = Math.min(page.value, Math.max(1, Math.ceil
       <label>{{ t('logs.kind') }}
         <select v-model="f.kind" :class="field">
           <option value="">{{ t('logs.any') }}</option>
-          <option v-for="k in ['http','service']" :key="k" :value="k">{{ t('logs.' + k) }}</option>
+          <option v-for="k in ['http','service']" :key="k" :value="k">{{ t(`logs.${k}`) }}</option>
         </select>
       </label>
       <label>{{ t('logs.level') }}
         <select v-model="f.level" :class="field">
           <option value="">{{ t('logs.any') }}</option>
-          <option v-for="k in ['info','warning','error','critical']" :key="k" :value="k">{{ t('logs.' + k) }}</option>
+          <option v-for="k in ['info','warning','error','critical']" :key="k" :value="k">{{ t(`logs.${k}`) }}</option>
         </select>
       </label>
       <LogDates v-model:start="f.start" v-model:end="f.end" class="col-span-2" />
@@ -110,7 +110,7 @@ watch(results, rows => { page.value = Math.min(page.value, Math.max(1, Math.ceil
       :empty-message="t('screens.audit.nothingMatchesTheseFilters')" gap="none" @retry="refetch()">
       <table class="w-full text-start text-sm">
         <thead class="border-b text-xs text-[var(--c-text-secondary)]">
-          <tr><th v-for="k in ['time','level','source','status','elapsed']" :key="k" scope="col" class="px-4 py-2 text-start font-medium">{{ t('logs.' + k) }}</th></tr>
+          <tr><th v-for="k in ['time','level','source','status','elapsed']" :key="k" scope="col" class="px-4 py-2 text-start font-medium">{{ t(`logs.${k}`) }}</th></tr>
         </thead>
         <tbody class="divide-y">
           <template v-for="e in visible" :key="e.id">
@@ -118,7 +118,7 @@ watch(results, rows => { page.value = Math.min(page.value, Math.max(1, Math.ceil
               <td class="whitespace-nowrap px-4 py-2 tabular">
                 <button type="button" class="hover:underline" :aria-expanded="expanded === e.id" :title="t('logs.detail')"><DateText :value="e.at" as="time" /></button>
               </td>
-              <td class="px-4 py-2 text-xs" :class="e.level === 'info' ? 'text-[var(--c-text-secondary)]' : e.level === 'warning' ? 'text-[var(--c-warning-text)]' : 'text-[var(--c-danger-text)]'">{{ t('logs.' + e.level) }}</td>
+              <td class="px-4 py-2 text-xs" :class="e.level === 'info' ? 'text-[var(--c-text-secondary)]' : e.level === 'warning' ? 'text-[var(--c-warning-text)]' : 'text-[var(--c-danger-text)]'">{{ t(`logs.${e.level}`) }}</td>
               <td class="px-4 py-2 font-mono text-xs [overflow-wrap:anywhere]"><bdi dir="ltr">{{ e.method }} {{ e.source }}</bdi></td>
               <td class="px-4 py-2"><bdi dir="ltr">{{ e.status ?? '—' }}</bdi></td>
               <td class="px-4 py-2 tabular">{{ formatDuration(e.elapsedMs) }}</td>
@@ -127,7 +127,7 @@ watch(results, rows => { page.value = Math.min(page.value, Math.max(1, Math.ceil
               <td colspan="5" class="bg-[var(--c-surface-sunken)] px-4 py-3 text-xs">
                 <div class="flex flex-wrap items-center gap-4">
                   <DateText :value="e.at" as="datetime" />
-                  <span>{{ t('logs.' + e.kind) }}</span>
+                  <span>{{ t(`logs.${e.kind}`) }}</span>
                   <span v-if="e.status === 499">{{ t('logs.cancelled') }}</span>
                   <span v-if="e.requestId">{{ t('logs.trace') }} <bdi dir="ltr">{{ e.requestId }}</bdi></span>
                   <span v-if="e.correlationId">{{ t('logs.correlation') }} <bdi dir="ltr">{{ e.correlationId }}</bdi></span>
