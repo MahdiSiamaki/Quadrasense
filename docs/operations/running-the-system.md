@@ -107,16 +107,24 @@ Creates the `sqm_app` role the application connects as. It holds INSERT and SELE
 tables and nothing else, which is what makes the audit trail append-only in fact rather than by
 convention — `UPDATE` and `DELETE` on it are refused by PostgreSQL.
 
-A schema added after that gets its own grants file, run once after the migration that creates it.
-There are three so far; all are safe to re-run:
+Apply the remaining grants in order after the corresponding migrations.
+They are safe to re-run. See the instructions in 030 to configure the
+separate backup role when enabling backups.
 
 ```bash
 psql -U sqm -d sqm -f db/operational/grants/005_device_catalog.sql   # after migration 005
 psql -U sqm -d sqm -f db/operational/grants/013_explorer.sql         # after migration 013
 psql -U sqm -d sqm -f db/operational/grants/016_dashboards.sql       # after migration 016
+psql -U sqm -d sqm -f db/operational/grants/021_campaign_export.sql
+psql -U sqm -d sqm -f db/operational/grants/025_integration_api.sql
+psql -U sqm -d sqm -f db/operational/grants/029_audit_chain.sql
+psql -U sqm -d sqm -f db/operational/grants/030_operations.sql
+psql -U sqm -d sqm -f db/operational/grants/032_monitoring_history.sql
 ```
 
-Without them `sqm_app` has no privileges on the new schema at all.
+In particular, the API needs the 032 grants to read and append operational
+logs and resource history. Check the last successful write in
+[Monitoring](monitoring.md) after starting the API.
 
 ```bash
 SQM_BOOTSTRAP_PASSWORD='...' \

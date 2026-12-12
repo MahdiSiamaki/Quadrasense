@@ -174,10 +174,11 @@ running server generates - so it is the API as it runs - beside guides to import
 
 #### Monitoring
 
-Health, performance, logs and versions in one section, in both languages. Memory, disks and both databases against
-their warning levels; the API's own processor and memory use over the last hour; its recent requests and faults, kept without a
-request value, a message or a stack trace; and the audit trail, filtered by person, day, address or request and
-exported as CSV or JSON, the export itself recorded. A system inventory gives every version in service - runtime,
+Health, performance, logs and versions in one section, in both languages. Check memory, disks and both databases
+against their warning levels. PostgreSQL keeps API resource history and operational events across restarts.
+Select a time range to compare averages and peaks or investigate slow requests and faults. Only diagnostic
+metadata is archived. Filter the audit trail by person, day, address or request. CSV and JSON exports are
+themselves audited. A system inventory gives every version in service - runtime,
 databases, libraries - as a file for the system's own documentation. Memory is read as `docker stats` reads it: after a
 900 MB upload into a 512 MB container the raw counter said 100%, where 4% was in use.
 
