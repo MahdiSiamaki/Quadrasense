@@ -72,6 +72,7 @@ public sealed partial class MonitoringWriter(MonitoringBuffer buffer, IMonitorin
                 if (item.Sample != null) samples.Add(item.Sample);
             }
             var delay = 1;
+            var finalAttempt = false;
             while (true)
             {
                 try
@@ -86,14 +87,16 @@ public sealed partial class MonitoringWriter(MonitoringBuffer buffer, IMonitorin
                 {
                     if (!buffer.Retrying) WarnDelayed(logger);
                     buffer.Retrying = true;
-                    if (stoppingToken.IsCancellationRequested) return;
+                    if (finalAttempt) return;
                     try
                     {
                         await Task.Delay(TimeSpan.FromSeconds(delay), stoppingToken).ConfigureAwait(false);
                     }
-                    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested && !ct.IsCancellationRequested)
                     {
-                        // Try the in-flight batch once more before shutdown.
+                        // Stop can arrive either during the write or during backoff.
+                        // In both cases give this batch one immediate, idempotent retry.
+                        finalAttempt = true;
                     }
                     delay = Math.Min(30, delay * 2);
                 }
