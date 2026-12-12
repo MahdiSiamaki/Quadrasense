@@ -241,6 +241,18 @@ function refit() {
   }
 }
 
+/**
+ * GridStack 14 subtracts the pointer from innerWidth in RTL, but the fixed card's
+ * origin excludes the scrollbar on the right. Correct its box before GridStack
+ * measures it for a drop. Overlay scrollbars and a scrollbar on the left cost zero.
+ */
+function startDrag() {
+  if (!rtl.value) return
+  const page = document.documentElement
+  const gutter = Math.max(0, window.innerWidth - page.clientWidth - page.clientLeft)
+  root.value?.style.setProperty('--drag-gutter', `${gutter}px`)
+}
+
 /** After a drag or resize ends: every position, as one commit. */
 function endGesture(gesture: Gesture) {
   // The engine settles pushed neighbours after the stop event; read it on the next task.
@@ -322,6 +334,7 @@ defineExpose({ sync, refit, columns })
       ref="view"
       :options="options"
       :components="components"
+      @dragstart="startDrag"
       @dragstop="endGesture('move')"
       @resizestop="endGesture('resize')"
     />
@@ -338,6 +351,10 @@ defineExpose({ sync, refit, columns })
   background: var(--c-accent-subtle);
   border: 1px dashed var(--c-accent);
   border-radius: var(--radius-lg);
+}
+
+.dashboard-grid :deep(.grid-stack-rtl > .grid-stack-item.ui-draggable-dragging) {
+  translate: var(--drag-gutter, 0) 0;
 }
 
 /* The library's resize glyph is a dark SVG; in edit mode a token-drawn corner is visible in both themes. */
