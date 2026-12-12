@@ -31,6 +31,10 @@ public static class AuditEndpoints
             .WithName("ListAuditActions")
             .WithSummary("Distinct action codes present in the log, for the filter.");
 
+        group.MapPost("/download", LogDownloads.AuditAsync)
+            .RequireAuthorization(PermissionPolicyProvider.Prefix + Permissions.DataExport)
+            .WithName("DownloadAuditLog");
+
         // The chain and its copy in the SIEM (ADR-028).
         group.MapGet("/integrity", IntegrityAsync)
             .WithName("AuditIntegrity")
@@ -117,6 +121,9 @@ public static class AuditEndpoints
         string? category,
         string? outcome,
         long? actorUserId,
+        string? actor,
+        string? sourceIp,
+        string? correlationId,
         DateTimeOffset? from,
         DateTimeOffset? to,
         // Nullable for the same reason as the user list: a non-nullable int is a REQUIRED query
@@ -136,7 +143,7 @@ public static class AuditEndpoints
 
         var result = await audit.QueryAsync(new AuditQuery(
             search, action, parsedCategory, parsedOutcome, actorUserId, from, to,
-            page is > 0 ? page.Value : 1, pageSize is > 0 ? pageSize.Value : 50), ct)
+            page is > 0 ? page.Value : 1, pageSize is > 0 ? pageSize.Value : 50, actor, sourceIp, correlationId), ct)
             .ConfigureAwait(false);
 
         return Results.Ok(result);

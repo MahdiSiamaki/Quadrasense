@@ -23,6 +23,10 @@ public static class MonitoringEndpoints
             http.Response.Headers.CacheControl = "private, no-store";
             return Results.Ok(log.Recent());
         }).WithName("RecentOperationalEvents");
+
+        group.MapPost("/download", LogDownloads.OperationsAsync)
+            .RequireAuthorization(PermissionPolicyProvider.Prefix + Permissions.DataExport)
+            .WithName("DownloadOperationalLog");
     }
 
     private static async Task<IResult> SnapshotAsync(HttpContext http, ResourceMonitor monitor,

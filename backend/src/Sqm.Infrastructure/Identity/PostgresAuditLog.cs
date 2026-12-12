@@ -63,10 +63,12 @@ public sealed partial class PostgresAuditLog : IAuditLog
         ArgumentNullException.ThrowIfNull(query);
 
         var page = Math.Max(1, query.Page);
-        var pageSize = Math.Clamp(query.PageSize, 1, 200);
+        var pageSize = query.Download ? AuditQuery.DownloadLimit : Math.Clamp(query.PageSize, 1, 200);
 
         const string sql = """
             SELECT count(*) OVER()::int AS Total,
+                   count(*) FILTER (WHERE outcome = 'failure') OVER()::int AS Failures,
+                   count(*) FILTER (WHERE outcome = 'denied') OVER()::int AS Denials,
                    entry_id         AS EntryId,
                    occurred_at      AS OccurredAt,
                    actor_user_id    AS ActorUserId,
@@ -84,7 +86,12 @@ public sealed partial class PostgresAuditLog : IAuditLog
             WHERE (@search IS NULL
                    OR actor_name ILIKE @pattern
                    OR action ILIKE @pattern
+                   OR target_id ILIKE @pattern
+                   OR entry_id ILIKE @pattern
                    OR target_name ILIKE @pattern)
+              AND (@actor::text IS NULL OR lower(actor_name) = lower(@actor::text))
+              AND (@sourceIp::text IS NULL OR host(source_ip) = @sourceIp::text)
+              AND (@correlation::text IS NULL OR correlation_id = @correlation::text)
               AND (@action   IS NULL OR action = @action)
               AND (@category IS NULL OR category = @category)
               AND (@outcome  IS NULL OR outcome = @outcome)
@@ -101,6 +108,9 @@ public sealed partial class PostgresAuditLog : IAuditLog
         {
             search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search,
             pattern = LikePattern(query.Search),
+            actor = query.Actor,
+            sourceIp = query.SourceIp,
+            correlation = query.CorrelationId,
             action = query.Action,
             category = query.Category is { } c ? IdentitySql.ToDatabase(c) : null,
             outcome = query.Outcome is { } o ? IdentitySql.ToDatabase(o) : null,
@@ -116,7 +126,8 @@ public sealed partial class PostgresAuditLog : IAuditLog
             r.TargetType, r.TargetId, r.TargetName, r.SourceIp, r.CorrelationId, r.Detail))
             .ToList();
 
-        return new AuditPage(items, rows.Count == 0 ? 0 : rows[0].Total, page, pageSize);
+        var first = rows.FirstOrDefault();
+        return new AuditPage(items, first?.Total ?? 0, page, pageSize, first?.Failures ?? 0, first?.Denials ?? 0);
     }
 
     /// <inheritdoc />
@@ -151,7 +162,7 @@ public sealed partial class PostgresAuditLog : IAuditLog
     }
 
     private sealed record AuditRow(
-        int Total, string EntryId, DateTimeOffset OccurredAt, long? ActorUserId, string ActorName,
+        int Total, int Failures, int Denials, string EntryId, DateTimeOffset OccurredAt, long? ActorUserId, string ActorName,
         string Action, string Category, string Outcome, string? TargetType, string? TargetId,
         string? TargetName, string? SourceIp, string? CorrelationId, string? Detail);
 }

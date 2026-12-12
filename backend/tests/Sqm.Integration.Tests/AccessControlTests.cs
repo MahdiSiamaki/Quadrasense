@@ -537,6 +537,31 @@ public sealed class AccessControlTests : IClassFixture<IdentityFixture>, IAsyncL
     }
 
     [Fact]
+    public async Task Audit_filters_and_download_share_one_half_open_window_and_all_outcome_counts()
+    {
+        if (Skip(out var reason)) Assert.Skip(reason);
+        var ct = TestContext.Current.CancellationToken;
+        var actor = IdentityFixture.UniqueUsername("filters");
+        var trace = Guid.NewGuid().ToString("N");
+        foreach (var outcome in new[] { AuditOutcome.Failure, AuditOutcome.Denied, AuditOutcome.Success })
+            await _fixture.Audit.WriteAsync(new AuditEntry(actor, "monitor.test", AuditCategory.System, outcome,
+                Ip: "127.0.0.1", CorrelationId: trace), ct);
+        var query = new AuditQuery(Actor: actor, SourceIp: "127.0.0.1", CorrelationId: trace, PageSize: 1);
+        var page = await _fixture.Audit.QueryAsync(query, ct);
+        Assert.Equal(3, page.Total);
+        Assert.Single(page.Items);
+        Assert.Equal(1, page.Failures);
+        Assert.Equal(1, page.Denials);
+        var all = await _fixture.Audit.QueryAsync(query with { Download = true }, ct);
+        Assert.Equal(3, all.Items.Count);
+        Assert.Empty((await _fixture.Audit.QueryAsync(query with { To = all.Items[^1].OccurredAt }, ct)).Items);
+        Assert.Equal(3, (await _fixture.Audit.QueryAsync(query with { From = all.Items[^1].OccurredAt }, ct)).Total);
+        Assert.Empty((await _fixture.Audit.QueryAsync(query with { Actor = actor + "x" }, ct)).Items);
+        Assert.Empty((await _fixture.Audit.QueryAsync(query with { SourceIp = "127.0.0.2" }, ct)).Items);
+        Assert.Empty((await _fixture.Audit.QueryAsync(query with { CorrelationId = trace + "x" }, ct)).Items);
+    }
+
+    [Fact]
     public async Task The_audit_log_records_who_changed_what_and_what_was_taken_away()
     {
         if (Skip(out var reason))
