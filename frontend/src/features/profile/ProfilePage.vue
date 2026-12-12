@@ -146,6 +146,7 @@ function submit() {
               />
               <TextField
                 v-model="phone"
+                type="tel"
                 :label="t('screens.profile.phone')"
                 :optional-note="t('dashboard.form.optional')"
                 :error="fieldErrors['phone'] ?? null"
@@ -204,8 +205,9 @@ function submit() {
               >
                 <div class="min-w-0">
                   <p class="text-xs text-[var(--c-text-muted)]">{{ contact.label }}</p>
-                  <p class="truncate text-sm">
-                    {{ contact.value || t('dashboard.form.notSet') }}
+                  <p class="text-sm">
+                    <bdi v-if="contact.value" dir="ltr" class="truncate-name">{{ contact.value }}</bdi>
+                    <template v-else>{{ t('dashboard.form.notSet') }}</template>
                   </p>
                 </div>
                 <span v-if="contact.verified" class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium" :style="{ backgroundColor: 'var(--c-success-subtle)', color: 'var(--c-success-text)' }">{{ t('screens.devices.verified') }}</span>

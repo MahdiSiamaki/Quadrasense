@@ -105,7 +105,7 @@ function describe(agent: string | null): string {
               }"
               aria-hidden="true"
             />
-            <span class="truncate">{{ describe(session.userAgent) }}</span>
+            <bdi class="truncate-name">{{ describe(session.userAgent) }}</bdi>
             <span
               v-if="session.isCurrent"
               class="shrink-0 rounded-full px-1.5 py-0.5 text-2xs font-medium"
@@ -126,7 +126,7 @@ function describe(agent: string | null): string {
           </p>
 
           <p class="tabular mt-0.5 text-2xs text-[var(--c-text-muted)]">
-            <span v-if="session.ip">{{ session.ip }} · </span>
+            <span v-if="session.ip"><bdi dir="ltr">{{ session.ip }}</bdi> · </span>
             <span :title="formatDateTimeBoth(session.lastSeenAt)">
               {{ t('screens.profile.lastUsed') }} <DateText :value="session.lastSeenAt" as="relative" />
             </span>
