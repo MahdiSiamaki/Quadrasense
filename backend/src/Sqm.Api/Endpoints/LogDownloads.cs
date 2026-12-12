@@ -4,11 +4,14 @@ using Sqm.Api.Auth;
 using Sqm.Api.Infrastructure;
 using Sqm.Api.Operations;
 using Sqm.Application.Identity;
+using Sqm.Application.Operations;
+using Sqm.Infrastructure.Operations;
 
 namespace Sqm.Api.Endpoints;
 
 public sealed record AuditDownload(AuditQuery Filters, string Format);
-public sealed record OperationsDownload(Guid[] Ids, string Format);
+public sealed record OperationsDownload(Guid[]? Ids, string Format, EventQuery? Query = null);
+public sealed record HistoryDownload(MetricQuery Query, string Format);
 
 internal static class LogDownloads
 {
@@ -33,14 +36,47 @@ internal static class LogDownloads
                 r.CorrelationId, r.Detail], audit, http, ct).ConfigureAwait(false);
     }
 
+    public static async Task<IResult> HistoryAsync(HistoryDownload request, MonitoringBuffer buffer,
+        PostgresMonitoringStore store, IAuditLog audit, HttpContext http, CancellationToken ct)
+    {
+        if (request.Query is not { Valid: true } query || request.Format is not ("csv" or "json"))
+            return Results.BadRequest();
+        var series = await store.MetricsAsync(query, buffer.Instance, ct).ConfigureAwait(false);
+        var points = series.Points.Select(p => new
+        {
+            query.Metric, p.At, series.BucketSeconds, p.Min, p.Mean, p.Max, p.Count,
+        }).ToList();
+        return await SendAsync("monitoring-history", request.Format, points,
+            Persian(http)
+                ? ["شاخص", "شروع بازه UTC", "طول بازه به ثانیه", "کمینه", "میانگین", "بیشینه", "تعداد نمونه"]
+                : ["Metric", "Interval start UTC", "Interval seconds", "Min", "Mean", "Max", "Samples"],
+            p => [p.Metric, p.At.UtcDateTime.ToString("O", CultureInfo.InvariantCulture), p.BucketSeconds,
+                p.Min, p.Mean, p.Max, p.Count], audit, http, ct).ConfigureAwait(false);
+    }
+
     public static async Task<IResult> OperationsAsync(OperationsDownload request, OperationalLog log,
+        PostgresMonitoringStore store, MonitoringBuffer buffer,
         IAuditLog audit, HttpContext http, CancellationToken ct)
     {
-        if (request.Ids is not { Length: > 0 and <= 1250 } || request.Format is not ("csv" or "json"))
-            return Results.BadRequest();
-        var ids = request.Ids.ToHashSet();
-        var rows = log.Recent().Where(e => ids.Contains(e.Id)).ToList();
-        if (rows.Count != ids.Count) return Results.Conflict();
+        if (request.Format is not ("csv" or "json")) return Results.BadRequest();
+        IReadOnlyList<OperationalEvent> rows;
+        if (request.Query is { Valid: true } query && request.Ids == null)
+        {
+            var result = await store.SearchAsync(query, buffer.Instance, ct, download: true).ConfigureAwait(false);
+            if (result.Summary.Total > AuditQuery.DownloadLimit)
+                return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+            rows = result.Items;
+        }
+        else if (request.Query == null && request.Ids is { Length: > 0 and <= 1250 })
+        {
+            // Existing clients can still export selections that have left the live tail.
+            var ids = request.Ids.ToHashSet();
+            var stored = await store.FindAsync(request.Ids, ct).ConfigureAwait(false);
+            rows = stored.Concat(log.Recent().Where(e => ids.Contains(e.Id))).DistinctBy(e => e.Id)
+                .OrderByDescending(e => e.At).ToList();
+            if (rows.Count != ids.Count) return Results.Conflict();
+        }
+        else return Results.BadRequest();
         return await SendAsync("operations", request.Format, rows,
             Persian(http)
                 ? ["شناسه", "زمان UTC", "نوع", "سطح", "منبع", "روش", "وضعیت", "میلی‌ثانیه", "درخواست", "پیگیری", "کد", "نوع خطا"]

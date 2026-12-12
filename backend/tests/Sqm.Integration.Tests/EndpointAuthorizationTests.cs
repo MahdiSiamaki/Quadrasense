@@ -197,6 +197,10 @@ public sealed class EndpointAuthorizationTests : IClassFixture<WebApplicationFac
         AssertRequires(endpoints, "/api/v1/audit/", Permissions.AuditView);
         AssertRequires(endpoints, "/api/v1/monitoring/snapshot", Permissions.SystemAdmin);
         AssertRequires(endpoints, "/api/v1/monitoring/events", Permissions.SystemAdmin);
+        AssertRequires(endpoints, "/api/v1/monitoring/events/search", Permissions.SystemAdmin);
+        AssertRequires(endpoints, "/api/v1/monitoring/history", Permissions.SystemAdmin);
+        AssertRequires(endpoints, "/api/v1/monitoring/history/download", Permissions.SystemAdmin);
+        AssertRequires(endpoints, "/api/v1/monitoring/history/download", Permissions.DataExport);
         AssertRequires(endpoints, "/api/v1/monitoring/download", Permissions.SystemAdmin);
         AssertRequires(endpoints, "/api/v1/monitoring/download", Permissions.DataExport);
         AssertRequires(endpoints, "/api/v1/audit/download", Permissions.AuditView);
