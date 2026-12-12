@@ -74,13 +74,13 @@ function timeLeft(row: ImportJobSummary): string | null {
           <td class="max-w-[22rem] px-3 py-2">
             <RouterLink
               :to="`/imports/${row.jobId}`"
-              class="block truncate font-medium text-[var(--c-text)] hover:text-[var(--c-accent)] hover:underline"
+              class="block font-medium text-[var(--c-text)] hover:text-[var(--c-accent)] hover:underline"
               :title="row.originalFileName"
             >
-              <bdi>{{ row.originalFileName }}</bdi>
+              <bdi class="truncate-name">{{ row.originalFileName }}</bdi>
             </RouterLink>
             <span class="text-2xs text-[var(--c-text-muted)]">
-              {{ row.sourceCode }} · {{ formatBytes(row.fileBytes) }}
+              <bdi>{{ row.sourceCode }}</bdi> · {{ formatBytes(row.fileBytes) }}
               <template v-if="row.revision > 1"> {{ t('screens.imports.revision') }} {{ row.revision }}</template>
               <template v-if="!row.isEffective && row.status === 'Completed'"> {{ t('screens.imports.superseded') }}</template>
             </span>

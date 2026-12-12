@@ -286,6 +286,10 @@ public sealed class OperationsTests
         SkipWithoutDatabase();
         var email = $"{Guid.NewGuid():N}@example.test";
         await CreateAsync(email, "administrator");
+        var persian = $"{Guid.NewGuid():N}@example.test";
+        var (persianId, _) = await CreateAsync(persian, "administrator");
+        await new PostgresAppearanceStore(_fixture.DataSource).SaveAsync(
+            persianId, new Dictionary<string, string> { ["language"] = "fa" }, Ct);
         var unproved = $"{Guid.NewGuid():N}@example.test";
         var (unprovedId, _) = await CreateAsync(null, "administrator");
         await _fixture.ExecuteAsync("UPDATE auth.user_account SET email = @e WHERE id = @id", ("e", unproved), ("id", unprovedId));
@@ -296,6 +300,9 @@ public sealed class OperationsTests
 
         var sent = Assert.Single(delivery.To(email), m => m.Message.Text.Contains("Raised by OperationsTests.", StringComparison.Ordinal));
         Assert.Equal("Quadrasense security: A test notice", sent.Message.Subject);
+        var translated = Assert.Single(delivery.To(persian),
+            m => m.Message.Text.Contains("Raised by OperationsTests.", StringComparison.Ordinal));
+        Assert.Contains("هشدار امنیتی", translated.Message.Subject, StringComparison.Ordinal);
         Assert.Empty(delivery.To(unproved));
 
         Assert.NotNull(await _fixture.ScalarAsync<DateTime?>(

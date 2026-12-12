@@ -167,9 +167,9 @@ const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status
     <ul v-if="items.length" class="space-y-2">
       <li v-for="item in items" :key="item.id" class="rounded-[var(--radius-md)] border px-3 py-2">
         <div class="flex items-center justify-between gap-3">
-          <span class="min-w-0 truncate text-xs font-medium" :title="item.file.name">
+          <bdi class="min-w-0 truncate-name text-xs font-medium" :title="item.file.name">
             {{ item.file.name }}
-          </span>
+          </bdi>
           <span class="flex shrink-0 items-center gap-2">
             <span class="tabular text-2xs text-[var(--c-text-muted)]">
               {{ formatBytes(item.file.size) }}

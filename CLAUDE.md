@@ -153,6 +153,9 @@ The owner's standing brief of 2026-12-02, in full in `docs/architecture/21-desig
 
 ## UI
 
+**Desktop only** (owner, 2026-12-12). Check both languages and themes across desktop window sizes.
+Existing small-screen behaviour may remain. Mobile support is outside the product scope.
+
 Professional, modern, enterprise-grade, responsive and accessible. Design tokens live in
 `frontend/src/design-system/`; use them rather than literal colours.
 

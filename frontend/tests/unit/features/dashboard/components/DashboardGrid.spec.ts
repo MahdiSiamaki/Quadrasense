@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h, nextTick } from 'vue'
 import type { GridItemHTMLElement } from 'gridstack'
+import { GridStack as GridStackView } from 'gridstack/dist/vue'
 import { i18n } from '@/i18n'
 import DashboardGrid from '@/features/dashboard/components/DashboardGrid.vue'
 import WidgetFrame from '@/features/dashboard/components/WidgetFrame.vue'
@@ -204,6 +205,30 @@ describe('the dashboard grid', () => {
         corner: [...el.querySelectorAll('.ui-resizable-handle')].map((handle) => (handle.className.match(/ui-resizable-(\w+)$/) ?? [])[1]),
       }
     }
+
+    it('compensates only the scrollbar to the right of a fixed card, measured afresh on each drag', async () => {
+      i18n.global.locale.value = 'fa'
+      atDesktopWidth()
+      const wrapper = mount(DashboardGrid, {
+        props: { widgets: pair(), editable: true },
+        slots: { item: () => h('div') },
+        attachTo: document.body,
+      })
+      try {
+        await flushPromises()
+        const grid = wrapper.getComponent(GridStackView)
+        const edge = vi.spyOn(document.documentElement, 'clientLeft', 'get')
+        for (const [width, left, expected] of [[1217, 0, 17], [1217, 17, 0], [1200, 0, 0]] as const) {
+          vi.stubGlobal('innerWidth', width)
+          edge.mockReturnValue(left)
+          grid.vm.$emit('dragstart', new Event('dragstart'), items(wrapper.element)[0]!)
+          expect((wrapper.element as HTMLElement).style.getPropertyValue('--drag-gutter')).toBe(`${expected}px`)
+        }
+      } finally {
+        vi.unstubAllGlobals()
+        wrapper.unmount()
+      }
+    })
 
     it('counts its columns from the right, and resizes a card by its bottom-left corner', async () => {
       i18n.global.locale.value = 'fa'

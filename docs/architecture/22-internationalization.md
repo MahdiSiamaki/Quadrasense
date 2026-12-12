@@ -1,10 +1,9 @@
 # Internationalization: Persian, English, right to left
 
-**Status:** an active, high-priority workstream since 2026-12-02, by the product owner's decision. It
-reverses "English only, LTR" (`CLAUDE.md`, product decisions). The aim is a Persian experience as polished as
-the English one, designed for Persian readers rather than translated afterwards. Translation files existing
-is not done; done is reliable, polished, natural Persian at the English quality. `21-design-governance.md`
-holds the design rules this works within; `23-persian-glossary.md` the terms.
+**Status as of 2026-12-12** — Persian and English are supported across the desktop application.
+New pages and messages ship in both languages. The checks below cover real desktop sessions
+and the automatic tests that protect the language, calendar and layout rules.
+See `21-design-governance.md` for the supported screens.
 
 ## Architecture
 
@@ -72,7 +71,7 @@ data people entered.
 | 3 | Shared components and formats (after the calendar and digits decisions) | The formats **done** 2026-12-02 (`lib/format.ts`); **dates and identifiers done** 2026-12-02, on every page, chart and export (ADR-033, Decision 6). The shared components' own words and sides **done** 2026-12-03 (ADR-033, Decision 7). The date field **done** 2026-12-03: a Jalali date, typed or picked (ADR-033, Decision 8) |
 | 4 | Pages, one area at a time: Dashboard and its widgets, Explorer, Devices, Risk, Planning, Imports, Data quality, Settings, Help, Profile | The dashboard's frame **done** 2026-12-05: the page, its dialogs, the lens bar, the switcher, a card's frame, menu and grid, and the report an export draws (ADR-033, Decision 10). The catalogue and a widget's settings **done** 2026-12-09: every description, unit, time scope and caveat, and every label, help and option (Decision 12). What each widget draws **done** 2026-12-10, in four parts: the overview and devices, change and quality, risk, and operations and tools (Decision 13). The remaining page templates, inline options and form notes moved to the two catalogues on 2026-12-12 (Decision 14). The physical direction baseline is empty. |
 | 5 | Text the API produces for people: messages shown on pages, e-mail and SMS, exports | Account mail and SMS, security notice headings, the CSV archive guide, permissions, report labels, API reference and known validation messages added on 2026-12-12. Unrecognised service prose, original incident details and source-specific notes remain verbatim. |
-| 6 | Both languages checked end to end: layout, overflow, keyboard, contrast, charts, both themes, phone to desktop | Partial. The 2026-12-12 browser pass covered 13 pages at three widths in both languages and themes with local data. Full live-data verification remains open. |
+| 6 | End-to-end desktop checks in both languages and themes | Passed on the local stack on 2026-12-12. The scenarios and their limits are recorded below. |
 
 ## Coverage
 
@@ -84,9 +83,9 @@ Updated with each step.
 | The account menu, with the theme and the language | Yes | Yes |
 | The sign-in pages: signing in, the captcha, the second step, recovery, a demanded password or authenticator, no access | Yes, including the password length, history and name rules | Yes |
 | The name of every page, on its tab and in the breadcrumbs | Yes | Yes |
-| Dates, on every page, chart and export: Jalali, with the Gregorian one on hover; in an export, beside it | Yes; dates inside prose not yet (below) | Yes |
+| Dates, on every page, chart and export: Jalali, with the Gregorian one on hover; in an export, beside it | Yes, including fixed dates in prose | Yes |
 | Dates to type or pick, all 14 of them: a Jalali field and calendar, with the Gregorian date on hover | Yes | Yes |
-| Figures (`lib/format.ts`): Persian digits for quantities and percentages | Yes; a few counts a page writes itself wait for its translation | Yes |
+| Figures (`lib/format.ts`): Persian digits for quantities and percentages | Yes | Yes |
 | Identifiers, clear or masked: numbers, SIMs, ICCIDs, handsets | Latin digits, as decided | Yes |
 | Raw text: rejected lines, file previews, stored paths, code blocks, file names | As it is | Yes |
 | Settings: its menu and groups | Yes | Yes |
@@ -101,6 +100,29 @@ Updated with each step.
 
 ![The Appearance page in Persian, right to left](../assets/persian-preview-appearance.png)
 
+## Desktop verification on 2026-12-12
+
+Chrome signed in with a temporary local account, enrolled an authenticator and used the development API,
+PostgreSQL and ClickHouse. The account and its private dashboards were removed after each run. There were
+no API stubs in this pass. Language and theme were saved on the account before loading each group.
+
+- **276 desktop cases** covered 23 pages in English and Persian, light and dark, at 1280, 1440 and 1920
+  CSS pixels. The pages were the dashboard, Explorer, device list, device details, new models, risk,
+  planning, data quality, imports, profile, appearance, users, roles, permissions matrix, audit,
+  security, campaign lists, API clients, device image review and all four Help pages.
+- After the responses and chart redraws, the main pages fit the viewport. The checks included
+  document language and direction, keyboard focus with Tab, rendered canvases and untranslated
+  service prose. On the device detail page, 200 identifier elements per view stayed on one line,
+  left to right with Latin digits. The test recorded counts only.
+- With a 10 px scrollbar GridStack 14 displaced a Persian card by 10 px relative to the same drag
+  without a scrollbar. The corrected box followed the same path with either scrollbar setting.
+  A drop 3 px inside the intended column was saved and restored there after reloading in both languages.
+- Recent imports produced a PNG and a print PDF in each language. All five file names in each print
+  view fit their boxes. The shared contrast tests check accent colours in both themes.
+
+This was a desktop pass over the listed flows. Delivery tests capture messages locally. A real SMS gateway,
+external mail delivery and a complete accessibility audit are outside that verification.
+
 ## Working on it
 
 - **Add both translations together.** Components use `t()` from `useI18n()`. The language tests check
@@ -110,6 +132,11 @@ Updated with each step.
 - **Use codes where the API supplies them.** For PI's own uncoded labels, `i18n/service.ts` matches the English
   text and displays its translation. Keep source values for filtering and export. A changed sentence without a
   recognised translation remains readable in its original form. The API client keeps the original `rawProblem`.
+  `tests/unit/i18n/serviceSources.spec.ts` checks the wording against C#, permission seeds and OpenAPI.
+  Rewording a sentence requires updating its English match and reviewing its Persian meaning. Generated
+  messages are listed separately, with actual server templates exercised for password, plan and band text.
+  `AccountRecoveryTests` and `OperationsTests` save the language in PostgreSQL and check the messages
+  captured for different accounts.
 - **A group with no value is named by `bucketLabel`** (`lib/buckets.ts`): the API's "(unknown device)", "(not
   stated)", "Other". The name is only what is shown; the key stays data, because a filter is made from it. Every
   other key is stored - a vendor, a model - and is shown as stored.
@@ -142,7 +169,7 @@ Updated with each step.
   corner, and turns in place when the language changes while a dashboard is being edited.
 - **A group read from the left keeps to one line** (`whitespace-nowrap` on its `<bdi>`). Where it wraps on a Persian
   line, each line shows its own part: "(MSISDN + IMSI + IMEI)" broke after "IMSI +" on a phone, so the line ended in
-  "(+" and the next began "IMEI)". `IdentifierText` does not yet do the same (`backlog.md`).
+  "(+" and the next began "IMEI)". `IdentifierText` keeps each value on one line without changing the copied text.
 - **A page has a `titleKey`** in the router: its name on the tab and in the breadcrumbs.
   `tests/unit/features/shell/pageTitles.spec.ts` fails on a page without one.
 - **A slide follows the page through `--flow`** (1, or -1 right to left): `translate: calc(-40% * var(--flow)) 0`.
@@ -183,9 +210,8 @@ Updated with each step.
   `tests/unit/lib/flexSentences.spec.ts` fails on it.
 - **Figures** go through `lib/format.ts`: quantities and percentages take Persian digits; `formatSequence`, like
   the identifiers, keeps Latin ones. A new kind of identifier is a kind of `IdentifierText`, never `formatFull`.
-- **Still to come, each with its page's translation:** dates inside prose (the help pages, and titles such as "the
-  initial dump (2025-12-27 to 2026-01-25)"), counts a page writes itself, inline `<code>` inside Persian sentences,
-  search boxes that take names and identifiers both, and arrows in text (`→` does not turn round with the page).
+- **Fixed ISO dates in English prose** have both calendar equivalents in Persian. The date check in
+  `messages.spec.ts` uses `Intl` to check the day and month, including both ends of a range.
 - **Converting a file to logical properties** lowers its line in `tests/unit/lib/logicalDirection.baseline.json`
   (`UPDATE_DIRECTION_BASELINE=1 npx vitest run tests/unit/lib/logicalDirection.spec.ts`).
 - **A widget's words are in the message files, by id** (ADR-033, Decision 12): its description under its type

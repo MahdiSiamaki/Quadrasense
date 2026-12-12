@@ -22,6 +22,7 @@ describe.each(['en', 'fa'] as const)('an identifier, %s', (language) => {
     const element = identifier('9140257910', 'msisdn')
     expect(element.tagName).toBe('BDI')
     expect(element.getAttribute('dir')).toBe('ltr')
+    expect(element.classList.contains('whitespace-nowrap')).toBe(true)
   })
 
   it('is grouped by its kind, however the kind is spelled, in Latin digits', () => {

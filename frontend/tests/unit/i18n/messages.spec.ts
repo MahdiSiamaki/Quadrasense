@@ -43,6 +43,19 @@ describe('the message files', () => {
     expect(differ).toEqual([])
   })
 
+  it('keeps the day and month of each fixed ISO date in both calendars in Persian prose', () => {
+    // A range can share its year. The day and month of each end still have to be present.
+    const calendars = ['persian', 'gregory'].map(calendar =>
+      new Intl.DateTimeFormat('fa-IR', { calendar, timeZone: 'UTC', day: 'numeric', month: 'long' }),
+    )
+    for (const [key, text] of Object.entries(english)) {
+      for (const [iso] of text.matchAll(/\b\d{4}-\d\d-\d\d\b/g)) {
+        for (const calendar of calendars)
+          expect.soft(persian[key], key).toContain(calendar.format(new Date(iso)))
+      }
+    }
+  })
+
   it('leave no message empty', () => {
     expect(Object.entries({ ...english, ...persian }).filter(([, text]) => !text.trim())).toEqual([])
   })

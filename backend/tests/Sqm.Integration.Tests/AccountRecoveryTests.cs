@@ -1,4 +1,5 @@
 using Sqm.Application.Identity;
+using Sqm.Infrastructure.Identity;
 
 namespace Sqm.Integration.Tests;
 
@@ -88,6 +89,47 @@ public sealed class AccountRecoveryTests : IClassFixture<IdentityFixture>, IAsyn
         Assert.Equal(ContactChannel.Email, sent.Channel);
         Assert.Matches("^[0-9]{6} is your Quadrasense", sent.Message.Text);
         Assert.Contains(account.Username, sent.Message.Text);
+    }
+
+    [Fact]
+    public async Task Recovery_and_notices_use_the_recipients_saved_language()
+    {
+        SkipWithoutDatabase();
+        var persian = await CreateAsync();
+        var defaultLanguage = await CreateAsync();
+        var appearance = new PostgresAppearanceStore(_fixture.DataSource);
+        await appearance.SaveAsync(persian.Id, new Dictionary<string, string> { ["language"] = "fa" }, Ct);
+
+        await SendCodeAsync(persian);
+        await SendCodeAsync(defaultLanguage);
+        Assert.Matches("^[0-9]{6} کد بازنشانی", Assert.Single(_fixture.Delivery.To(persian.Email)).Message.Text);
+        Assert.Matches("^[0-9]{6} is your", Assert.Single(_fixture.Delivery.To(defaultLanguage.Email)).Message.Text);
+
+        await _fixture.Recovery.SendNoticeAsync(persian.Id, AccountNotice.PasswordReset, Ct);
+        Assert.Contains("بازنشانی", Assert.Single(_fixture.Delivery.To(persian.Phone)).Message.Text, StringComparison.Ordinal);
+
+        await appearance.SaveAsync(persian.Id, new Dictionary<string, string> { ["language"] = "en" }, Ct);
+        await _fixture.Recovery.SendNoticeAsync(persian.Id, AccountNotice.PasswordReset, Ct);
+        Assert.Contains("was just reset", _fixture.Delivery.To(persian.Phone)[^1].Message.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_contact_code_uses_the_language_of_the_account_being_verified()
+    {
+        SkipWithoutDatabase();
+        var persian = await CreateAsync(proved: false);
+        var other = await CreateAsync(proved: false);
+        var appearance = new PostgresAppearanceStore(_fixture.DataSource);
+        await appearance.SaveAsync(persian.Id, new Dictionary<string, string> { ["language"] = "fa" }, Ct);
+
+        foreach (var account in new[] { persian, other })
+        {
+            Assert.Equal(ContactCodeOutcome.Sent, await _fixture.Contacts.SendCodeAsync(
+                account.Id, ContactChannel.Sms, OldPassword, Context, Ct));
+        }
+
+        Assert.Matches("^[0-9]{6} کد تأیید", Assert.Single(_fixture.Delivery.To(persian.Phone)).Message.Text);
+        Assert.Matches("^[0-9]{6} is your", Assert.Single(_fixture.Delivery.To(other.Phone)).Message.Text);
     }
 
     [Fact]

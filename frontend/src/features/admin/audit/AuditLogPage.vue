@@ -209,7 +209,7 @@ const selectClass =
                   </td>
 
                   <td class="tabular px-4 py-2 text-xs text-[var(--c-text-muted)]">
-                    {{ entry.sourceIp ?? '—' }}
+                    <bdi dir="ltr">{{ entry.sourceIp ?? '—' }}</bdi>
                   </td>
                 </tr>
 
