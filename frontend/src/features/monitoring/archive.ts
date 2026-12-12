@@ -59,19 +59,16 @@ export function resolveRange(period: Period, now: number): ArchiveRange {
 }
 
 export function useArchive<T>(endpoint: 'events/search' | 'history', period: Ref<Period>,
-  fields: Ref<object>, interval: Ref<string>, page?: Ref<number>) {
-  // Lock the time boundary across pages. Explicit refresh starts a new investigation window.
-  let anchor = Date.now()
-  const key = computed(() => ['monitor-archive', endpoint, period.value, fields.value] as const)
+  fields: Ref<object>, interval: Ref<string>, pinned?: Ref<ArchiveRange | undefined>) {
+  const key = computed(() => ['monitor-archive', endpoint, period.value, fields.value, pinned?.value] as const)
   return useQuery({
     queryKey: key,
     queryFn: async ({ signal, queryKey }) => {
-      if (!page || page.value === 1) anchor = Date.now()
-      const request = { ...queryKey[3], range: resolveRange(queryKey[2], anchor) }
+      const request = { ...queryKey[3], range: queryKey[4] ?? resolveRange(queryKey[2], Date.now()) }
       const payload = await api.post<{ result: T; recording: Recording }>('/api/v1/monitoring/' + endpoint, request, signal)
       return { ...payload, request }
     },
-    refetchInterval: computed(() => (!page || page.value === 1) && period.value.minutes ? Number(interval.value) * 1000 || false : false),
+    refetchInterval: computed(() => !pinned?.value && period.value.minutes ? Number(interval.value) * 1000 || false : false),
     refetchOnWindowFocus: false,
     gcTime: 0,
     retry: false,

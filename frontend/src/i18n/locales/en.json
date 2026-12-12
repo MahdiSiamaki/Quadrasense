@@ -489,6 +489,7 @@
     "cancelled": "Client disconnected"
   },
   "archive": {
+    "eventId": "Event ID",
     "hours": "{n} h",
     "days": "{n} d",
     "custom": "Custom range",
@@ -503,7 +504,6 @@
     "pending": "{n} queued",
     "dropped": "{n} observations lost since startup",
     "scope": "All stored API runs are included by default. Choose a time range to inspect earlier activity.",
-    "trend": "Resource history",
     "details": "Raw readings determine the summary. Each plotted interval shows the average and peak.",
     "runs": "{n} API runs",
     "bucket": "Plot interval {n}",
@@ -519,7 +519,6 @@
     "clearSource": "All sources",
     "observed": "Readings recorded",
     "metricExport": "Export trend",
-    "slow": "Slow responses",
     "noEvents": "No events in this range. Check the filters or select another period.",
     "size": "Rows per page",
     "gap": "Gaps represent missing measurements.",
