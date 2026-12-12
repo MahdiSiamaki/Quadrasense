@@ -13,6 +13,11 @@ govern Codex's handoff and the supported screen sizes.
   is needed. Stage only the files for that change.
 - Test the desktop application in English and Persian, including right-to-left layout,
   both themes and different desktop window sizes. Mobile is outside the product's scope.
+- For every UI task, apply [Nili](https://github.com/AysanZ/Nili-Design-System) to
+  layout, components and bilingual behaviour. Read the pinned Stageshow skill
+  (`.claude/skills/stageshow/SKILL.md`) and use its hierarchy, spacing and motion
+  checks throughout design and review. Follow `docs/architecture/21-design-governance.md`
+  and implement the patterns with our Vue components and design tokens.
 - Report the branch, commits, checks and any remaining gaps. Leave the branch local
   for Claude Code to review. Claude Code handles the pull request and its changelog
   entry, approval, publishing to GitHub and GitLab, merge and branch deletion.
