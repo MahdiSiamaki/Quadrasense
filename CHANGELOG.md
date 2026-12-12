@@ -12,6 +12,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Added
 
+- Monitoring: the API's health, its last hour, recent requests and faults, the audit log with filters and exports,
+  and every version in service ([#118])
 - Persian: every other page, the guides and the API reference; the API's sentences, account messages and
   CSV downloads in the reader's language ([#116])
 - A licence (all rights reserved), this changelog and a guide to contributing ([#114])
@@ -27,6 +29,7 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Changed
 
+- The audit log is under Monitoring, no longer under Settings; old links still open it ([#118])
 - The approved sidebar in place of the top bar, theme and language in the account menu, and Persian dates and
   digits ([#105])
 
@@ -228,6 +231,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#118]: https://github.com/MahdiSiamaki/Quadrasense/pull/118
 [#117]: https://github.com/MahdiSiamaki/Quadrasense/pull/117
 [#116]: https://github.com/MahdiSiamaki/Quadrasense/pull/116
 [#115]: https://github.com/MahdiSiamaki/Quadrasense/pull/115
