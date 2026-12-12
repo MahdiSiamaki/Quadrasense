@@ -12,6 +12,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Added
 
+- Monitoring keeps its history for good in PostgreSQL: operational logs and resource readings for any period,
+  compared with the one before, searched and exported ([#119])
 - Monitoring: the API's health, its last hour, recent requests and faults, the audit log with filters and exports,
   and every version in service ([#118])
 - Persian: every other page, the guides and the API reference; the API's sentences, account messages and
@@ -231,6 +233,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#119]: https://github.com/MahdiSiamaki/Quadrasense/pull/119
 [#118]: https://github.com/MahdiSiamaki/Quadrasense/pull/118
 [#117]: https://github.com/MahdiSiamaki/Quadrasense/pull/117
 [#116]: https://github.com/MahdiSiamaki/Quadrasense/pull/116
