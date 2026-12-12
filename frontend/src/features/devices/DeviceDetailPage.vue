@@ -384,8 +384,8 @@ const bandsOpen = ref(false)
                     <dt class="shrink-0 text-xs text-[var(--c-text-secondary)]">
                       {{ row.label }}
                     </dt>
-                    <dd class="min-w-0 truncate text-end" :title="row.value ?? undefined">
-                      {{ row.value }}
+                    <dd class="min-w-0 text-end" :title="row.value ?? undefined">
+                      <bdi class="truncate-name">{{ row.value }}</bdi>
                     </dd>
                   </div>
                 </dl>

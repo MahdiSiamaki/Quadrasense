@@ -558,8 +558,8 @@ const emptyMessage = computed(() => {
               />
             </div>
 
-            <p class="mt-2 truncate text-sm font-semibold" :title="image.marketingName">
-              {{ image.brand }} {{ image.marketingName }}
+            <p class="mt-2 text-sm font-semibold" :title="image.marketingName">
+              <bdi class="truncate-name">{{ image.brand }} {{ image.marketingName }}</bdi>
             </p>
 
             <p class="mt-0.5 text-2xs text-[var(--c-text-muted)]">
