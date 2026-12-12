@@ -3,6 +3,8 @@ import { STATUS_CODES } from 'node:http'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import en from '@/i18n/locales/en.json'
+import { setLanguage } from '@/i18n'
+import { planNote, serviceText, validationText } from '@/i18n/service'
 
 /*
   serviceText looks up complete English sentences. A change to a producer can silently leave
@@ -73,6 +75,50 @@ const generated = [
 ] satisfies (keyof typeof en.service)[]
 
 describe('English that Persian pages translate by exact match', () => {
+  it('translates the actual interpolated password, plan and network messages', () => {
+    // Take the words from the producer. Supply only the variable numbers, dates and choices.
+    const read = (file: string) => readFileSync('../backend/src/' + file + '.cs', 'utf8').replace(/"\s*\+\s*"/g, '')
+    const policy = read('Sqm.Application/Identity/PasswordPolicy')
+    const identity = read('Sqm.Infrastructure/Identity/IdentitySql')
+    const compiler = read('Sqm.Infrastructure/ClickHouse/Explorer/ExplorerSqlCompiler')
+    const engine = read('Sqm.Infrastructure/ClickHouse/Explorer/ClickHouseExplorerEngine')
+    const planning = read('Sqm.Infrastructure/ClickHouse/ClickHousePlanningReader')
+
+    function example(source: string, start: string, ...values: string[]) {
+      const line = source.split(/\r?\n/).find(s => s.includes('$"' + start))
+      expect(line, start).toBeDefined()
+      const template = line!.slice(line!.indexOf('$"') + 2, line!.lastIndexOf('"'))
+      let index = 0
+      const result = template.replace(/\{([^{}]+)\}/g, (_, expr: string) => {
+        const value = values[index++]!
+        if (expr.includes('?')) expect(expr).toContain('"' + value + '"')
+        return value
+      })
+      expect(index).toBe(values.length)
+      return result
+    }
+
+    setLanguage('fa')
+    try {
+      for (const text of [
+        example(policy, 'Use at least', '12'),
+        example(policy, 'Use at most', '64'),
+        example(identity, 'That password is one', '4'),
+      ]) expect(validationText(text)).toMatch(/[آ-ی]/)
+      for (const text of [
+        example(compiler, 'Read through the {', 'SIM'),
+        example(compiler, 'Read through the {', 'handset'),
+        example(compiler, 'Read by model:', '1,234'),
+        example(engine, 'The device conditions match more', '500'),
+        example(engine, '{to.DayNumber', '2', '2026-01-26', '2026-01-27'),
+      ]) expect(planNote(text)).toMatch(/[آ-ی]/)
+      for (const band of ['LTE', 'NR', 'LTE or NR'])
+        expect(serviceText(example(planning, 'Not configured for', band))).toMatch(/[آ-ی]/)
+    } finally {
+      setLanguage('en')
+    }
+  })
+
   it('still comes from the API, permission seeds or published integration document', () => {
     const { api, seeds, document, occurrences } = producers()
     const missing = Object.entries(en.service).filter(([key, text]) => {
