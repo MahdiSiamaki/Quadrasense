@@ -44,7 +44,7 @@ function render() {
       axisLabel: { color: ink, hideOverlap: true, formatter: (_: string, i: number) => ticks[i]?.label ?? '' },
     },
     yAxis: {
-      type: 'value', min: 0, max: props.percent ? 100 : undefined, splitNumber: 4,
+      type: 'value', min: 0, splitNumber: 4, ...(props.percent ? { max: 100, interval: 25 } : {}),
       axisLabel: { color: ink, formatter: props.format }, splitLine: { lineStyle: { color: border } },
     },
     series: [{

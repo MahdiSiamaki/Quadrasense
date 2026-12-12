@@ -252,15 +252,15 @@ const categories: Record<string, string> = {
                     </div>
                     <dl class="mb-2 flex flex-wrap gap-x-6 gap-y-1 text-xs">
                       <div>
-                        <dt class="inline text-[var(--c-text-muted)]">{{ t('screens.audit.exactTime') }}</dt>
+                        <dt class="me-1 inline text-[var(--c-text-muted)]">{{ t('screens.audit.exactTime') }}</dt>
                         <dd class="tabular inline"> <DateText :value="entry.occurredAt" as="datetime" /></dd>
                       </div>
                       <div v-if="entry.correlationId">
-                        <dt class="inline text-[var(--c-text-muted)]">{{ t('screens.audit.correlation') }}</dt>
+                        <dt class="me-1 inline text-[var(--c-text-muted)]">{{ t('screens.audit.correlation') }}</dt>
                         <dd dir="ltr" class="inline font-mono"> {{ entry.correlationId }}</dd>
                       </div>
                       <div>
-                        <dt class="inline text-[var(--c-text-muted)]">{{ t('screens.audit.entry2') }}</dt>
+                        <dt class="me-1 inline text-[var(--c-text-muted)]">{{ t('screens.audit.entry2') }}</dt>
                         <dd class="inline font-mono"> <bdi dir="ltr">{{ entry.entryId }}</bdi></dd>
                       </div>
                     </dl>
