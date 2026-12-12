@@ -78,12 +78,12 @@ const caption = computed(() => {
                 <RouterLink
                   v-if="mode === 'view'"
                   :to="`/imports/${row.jobId}`"
-                  class="block truncate font-medium hover:text-[var(--c-accent)] hover:underline"
+                  class="block font-medium hover:text-[var(--c-accent)] hover:underline"
                   :title="row.originalFileName"
                 >
-                  <bdi>{{ row.originalFileName }}</bdi>
+                  <bdi class="truncate-name">{{ row.originalFileName }}</bdi>
                 </RouterLink>
-                <span v-else class="block truncate font-medium" :title="row.originalFileName"><bdi>{{ row.originalFileName }}</bdi></span>
+                <bdi v-else class="truncate-name font-medium" :title="row.originalFileName">{{ row.originalFileName }}</bdi>
                 <span class="text-2xs text-[var(--c-text-muted)]"
                   ><bdi>{{ row.sourceCode }}</bdi
                   ><template v-if="!row.isEffective && row.status === 'Completed'">{{ ' · ' + t('dashboard.cards.recentImports.superseded') }}</template></span
