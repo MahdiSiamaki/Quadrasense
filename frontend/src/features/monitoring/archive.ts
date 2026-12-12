@@ -29,9 +29,15 @@ export function recent(minutes: number): Period {
   return { minutes, currentOnly: false }
 }
 
+// A wider window barely moves in fifteen seconds, and reading it again costs the database each time.
+export function refreshes(period: Period) {
+  return period.minutes > 0 && period.minutes <= 1440
+}
+
 // Keep time proportional. Missing buckets break the line instead of fabricating
 // a drop to zero or connecting observations on either side of an outage.
-export function plotBuckets(series: Pick<MetricResult, 'points' | 'bucketSeconds'>, range: ArchiveRange) {
+// Beside the average goes the reading worth a warning: the lowest for free space, the highest for the rest.
+export function plotBuckets(series: Pick<MetricResult, 'points' | 'bucketSeconds'>, range: ArchiveRange, low = false) {
   const start = Date.parse(range.from)
   const step = series.bucketSeconds * 1000
   const count = Math.ceil((Date.parse(range.to) - start) / step)
@@ -39,7 +45,7 @@ export function plotBuckets(series: Pick<MetricResult, 'points' | 'bucketSeconds
   return Array.from({ length: count }, (_, index) => {
     const time = start + step * index
     const reading = observed.get(time)
-    return { at: new Date(time).toISOString(), mean: reading?.mean ?? null, max: reading?.max ?? null }
+    return { at: new Date(time).toISOString(), mean: reading?.mean ?? null, extreme: (low ? reading?.min : reading?.max) ?? null }
   })
 }
 
@@ -68,7 +74,7 @@ export function useArchive<T>(endpoint: 'events/search' | 'history', period: Ref
       const payload = await api.post<{ result: T; recording: Recording }>('/api/v1/monitoring/' + endpoint, request, signal)
       return { ...payload, request }
     },
-    refetchInterval: computed(() => !pinned?.value && period.value.minutes ? Number(interval.value) * 1000 || false : false),
+    refetchInterval: computed(() => !pinned?.value && refreshes(period.value) ? Number(interval.value) * 1000 || false : false),
     refetchOnWindowFocus: false,
     gcTime: 0,
     retry: false,

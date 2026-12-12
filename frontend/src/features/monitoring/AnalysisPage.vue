@@ -5,7 +5,7 @@ import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
 import { formatBytes, formatDecimal, formatDuration, formatFull, formatPercent } from '@/lib/format'
-import { recent, useArchive, type MetricResult } from './archive'
+import { recent, refreshes, useArchive, type MetricResult } from './archive'
 import RefreshControls from './RefreshControls.vue'
 import PeriodPicker from './PeriodPicker.vue'
 import RecordingState from './RecordingState.vue'
@@ -23,6 +23,7 @@ const result = computed(() => data.value?.result)
 const summary = computed(() => result.value?.summary)
 const metrics = ['cpu', 'ram', 'working', 'managed', 'threads', 'disk', 'apiFree', 'originalsFree']
 const ratio = computed(() => ['cpu', 'ram', 'disk'].includes(metric.value))
+const low = computed(() => metric.value.endsWith('Free'))
 const label = (key: string) => metrics.indexOf(key) < 5 ? t(`monitor.${key}`) : t(`archive.${key}`)
 const hint = computed(() => metrics.indexOf(metric.value) < 5
   ? t(`analysis.${metric.value}`) : t(metric.value === 'disk' ? 'archive.diskHint' : 'archive.spaceHint'))
@@ -33,7 +34,7 @@ const format = (n: number | null) => n == null ? '—' : ratio.value ? formatPer
 <template>
   <div class="flex flex-wrap items-center justify-between gap-3">
     <h2 class="text-lg font-semibold">{{ t('monitor.analysis') }}</h2>
-    <RefreshControls v-model="interval" :busy="isFetching" :manual-only="!period.minutes"
+    <RefreshControls v-model="interval" :busy="isFetching" :manual-only="!refreshes(period)"
       :at="dataUpdatedAt ? new Date(dataUpdatedAt).toISOString() : undefined" @refresh="refetch()" />
   </div>
   <Card>
@@ -70,8 +71,8 @@ const format = (n: number | null) => n == null ? '—' : ratio.value ? formatPer
         <span>{{ t('archive.observed') }} · <DateText :value="summary.firstAt" as="datetime" /> – <DateText :value="summary.lastAt" as="datetime" /></span>
         <span class="ms-auto">{{ t('archive.bucket', { n: formatDuration(result.bucketSeconds * 1000) }) }}</span>
       </div>
-      <TrendChart :result="result" :range="data.request.range" :label="label(metric)" :format="format" :percent="ratio" />
-      <p class="mt-3 text-xs text-[var(--c-text-secondary)]">{{ t('archive.details') }} {{ t('archive.gap') }}</p>
+      <TrendChart :result="result" :range="data.request.range" :label="label(metric)" :format="format" :percent="ratio" :low="low" />
+      <p class="mt-3 text-xs text-[var(--c-text-secondary)]">{{ t(low ? 'archive.detailsLow' : 'archive.details') }} {{ t('archive.gap') }}</p>
     </Card>
   </AsyncBoundary>
 </template>

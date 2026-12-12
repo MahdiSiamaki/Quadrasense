@@ -22,6 +22,8 @@ const props = defineProps<{
   label: string
   format: (value: number) => string
   percent: boolean
+  /** Free space: the lowest reading is the one to see. */
+  low: boolean
 }>()
 const el = ref<HTMLElement>()
 const revision = useChartRevision()
@@ -34,16 +36,16 @@ function render() {
   const ink = chartColor('--c-text-secondary')
   const border = chartColor('--c-border')
   const color = chartColor('--viz-1')
-  const points = plotBuckets(props.result, props.range)
+  const points = plotBuckets(props.result, props.range, props.low)
   const ticks = points.map(p => timeTick(p.at))
   const multiDay = Date.parse(props.range.to) - Date.parse(props.range.from) >= 86400000
   const mean = t('analysis.mean')
-  const peak = t('analysis.max')
+  const extreme = t(props.low ? 'analysis.min' : 'analysis.max')
   const showSymbol = props.result.points.length < 24
   setThemedOption(chart, {
     animation: false,
     grid: { top: 40, bottom: multiDay ? 48 : 30, left: 102, right: 50 },
-    legend: { top: 0, data: [mean, peak], textStyle: { color: ink } },
+    legend: { top: 0, data: [mean, extreme], textStyle: { color: ink } },
     tooltip: {
       ...tooltipBounds, trigger: 'axis', backgroundColor: chartColor('--c-surface-raised'),
       textStyle: { color: chartColor('--c-text') }, borderColor: border,
@@ -71,7 +73,7 @@ function render() {
       showSymbol, showAllSymbol: true, itemStyle: { color },
       areaStyle: { color, opacity: 0.1 }, lineStyle: { width: 2 },
     }, {
-      type: 'line', name: peak, data: points.map(p => p.max),
+      type: 'line', name: extreme, data: points.map(p => p.extreme),
       showSymbol, showAllSymbol: true, itemStyle: { color: chartColor('--viz-2') },
       lineStyle: { width: 1.5, type: 'dashed' },
     }],

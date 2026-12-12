@@ -8,7 +8,7 @@ import DateText from '@/design-system/DateText.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import { formatFull, formatDuration } from '@/lib/format'
-import { recent, useArchive, type ArchiveRange, type EventResult } from './archive'
+import { recent, refreshes, useArchive, type ArchiveRange, type EventResult } from './archive'
 import PeriodPicker from './PeriodPicker.vue'
 import RecordingState from './RecordingState.vue'
 import RefreshControls from './RefreshControls.vue'
@@ -76,7 +76,7 @@ function clear() {
 <template>
   <div class="flex flex-wrap items-center justify-between gap-3">
     <h2 class="text-lg font-semibold">{{ t('monitor.events') }}</h2>
-    <RefreshControls v-model="interval" :busy="isFetching" :manual-only="!period.minutes || page > 1"
+    <RefreshControls v-model="interval" :busy="isFetching" :manual-only="!refreshes(period) || page > 1"
       :at="dataUpdatedAt ? new Date(dataUpdatedAt).toISOString() : undefined" @refresh="refresh" />
   </div>
   <p class="text-xs text-[var(--c-text-secondary)]">{{ t('archive.scope') }}</p>

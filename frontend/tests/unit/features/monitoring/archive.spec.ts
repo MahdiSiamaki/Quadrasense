@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calendarRange, plotBuckets, recent, resolveRange } from '@/features/monitoring/archive'
+import { calendarRange, plotBuckets, recent, refreshes, resolveRange } from '@/features/monitoring/archive'
 
 describe('monitor archive windows', () => {
   it('includes the last minute of the requested calendar day, never the first minute of the next', () => {
@@ -17,6 +17,11 @@ describe('monitor archive windows', () => {
     expect(resolveRange(day, Date.UTC(2026, 11, 13)).from).toBe('2026-12-12T00:00:00.000Z')
   })
 
+  it('refreshes a day or less by itself, and never a wider window, the whole archive or a custom range', () => {
+    expect([5, 60, 1440].map(n => refreshes(recent(n)))).toEqual([true, true, true])
+    expect([10080, 129600, -1, 0].map(n => refreshes(recent(n)))).toEqual([false, false, false, false])
+  })
+
   it('distinguishes a real zero from a gap and preserves the peak of an interval', () => {
     const range = resolveRange(recent(1), Date.UTC(2026, 11, 12))
     const buckets = plotBuckets({ bucketSeconds: 15, points: [
@@ -24,6 +29,13 @@ describe('monitor archive windows', () => {
       { at: '2026-12-11T23:59:45Z', min: 1, mean: 50, max: 99, count: 2 },
     ] }, range)
     expect(buckets.map(b => b.mean)).toEqual([0, null, null, 50])
-    expect(buckets.at(-1)?.max).toBe(99)
+    expect(buckets.at(-1)?.extreme).toBe(99)
+  })
+
+  it('shows free space at its lowest, so a disk that nearly filled is not drawn at its emptiest', () => {
+    const range = resolveRange(recent(1), Date.UTC(2026, 11, 12))
+    const points = [{ at: range.from, min: 2, mean: 60, max: 90, count: 4 }]
+    expect(plotBuckets({ bucketSeconds: 60, points }, range, true).map(b => b.extreme)).toEqual([2])
+    expect(plotBuckets({ bucketSeconds: 60, points }, range).map(b => b.extreme)).toEqual([90])
   })
 })
