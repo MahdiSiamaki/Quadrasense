@@ -135,9 +135,9 @@ In the owner's order of priority:
 1. **Sidebar navigation** in place of the top bar, after the Nili Design System. Proposed with a preview and
    **approved by the owner on 2026-12-02** (`21-design-governance.md`, decisions log); **built** in PR #105,
    with theme and language in the account menu (ADR-034).
-2. **Persian localization and right-to-left support**, high priority and active: the foundations, the shell
-   and the dates and figures done; shared components and each area of pages next (`22-internationalization.md`,
-   Plan).
+2. **Persian localization and right-to-left support** cover the desktop application, account messages
+   and reports. Both languages remain required for new work. See the coverage and live desktop checks
+   in `22-internationalization.md`.
 3. **General UI/UX improvements** within `21-design-governance.md`: minor refinements continuously, anything
    significant proposed first.
 
