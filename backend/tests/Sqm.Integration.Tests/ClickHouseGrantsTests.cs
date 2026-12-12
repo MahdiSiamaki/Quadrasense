@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
@@ -244,6 +245,17 @@ public sealed class ClickHouseGrantsTests
         foreach (var route in routes)
         {
             using var response = await browser.GetAsync(route);
+            if (route == "/api/v1/monitoring/snapshot")
+            {
+                // A failed probe deliberately stays a 200 with a partial result. A status
+                // code alone cannot prove the deployed user may read the catalogue.
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+                using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
+                var store = body.RootElement.GetProperty("databases").EnumerateArray()
+                    .Single(d => d.GetProperty("engine").GetString() == "ClickHouse");
+                Assert.Equal("ok", store.GetProperty("status").GetString());
+                Assert.True(store.GetProperty("info").GetProperty("tableCount").GetInt64() > 0);
+            }
             answers.Add($"{(int)response.StatusCode} {route}");
         }
 

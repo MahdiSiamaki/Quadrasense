@@ -49,6 +49,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { to: '/imports', key: 'imports', icon: 'imports', anyOf: [Permission.ImportView] },
       { to: '/quality', key: 'quality', icon: 'quality', anyOf: [Permission.ImportView] },
+      { to: '/monitoring', key: 'monitoring', icon: 'monitoring', anyOf: [Permission.SystemAdmin, Permission.AuditView] },
     ],
   },
 ]

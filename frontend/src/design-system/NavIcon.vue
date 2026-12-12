@@ -16,6 +16,7 @@ export type NavIconName =
   | 'risk'
   | 'imports'
   | 'quality'
+  | 'monitoring'
   | 'help'
   | 'settings'
   | 'collapse'
@@ -30,6 +31,7 @@ export type NavIconName =
 withDefaults(defineProps<{ name: NavIconName; size?: number }>(), { size: 20 })
 
 const PATHS: Record<NavIconName, readonly string[]> = {
+  monitoring: ['M2 12h5l3-9 4 18 3-9h5'],
   dashboard: [
     'M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z',
     'M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z',

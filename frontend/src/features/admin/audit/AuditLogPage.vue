@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import Button from '@/design-system/Button.vue'
+import { Permission, useAuth } from '@/features/auth/useAuth'
+import LogDates from '@/features/monitoring/LogDates.vue'
+import LogDownload from '@/features/monitoring/LogDownload.vue'
+import { dayRange, field } from '@/features/monitoring/logFilters'
+import { RouterLink, useRoute } from 'vue-router'
 import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -23,34 +28,49 @@ const { t } = useI18n()
  * one click and marked in the row. A log where a refused attempt looks like every other line is
  * a log nobody reads twice.
  *
- * There is no export button and no delete. The application's database role holds INSERT and
- * SELECT on these tables and nothing else, so deletion is not merely absent from the UI - it is
- * refused by PostgreSQL. And every entry is sealed into a chain under a key the database does not
- * hold, so a change made with stronger credentials shows too (ADR-028): the banner says which.
+ * The reader and the download use the same applied filters. Editing a draft
+ * cannot silently export a previous or wider selection.
  */
-const search = ref('')
-const action = ref('')
-const outcome = ref('')
-const category = ref('')
+const { can } = useAuth()
+const route = useRoute()
+const empty = () => ({
+  search: '', action: '', outcome: '', category: '', actor: '', sourceIp: '', correlationId: '',
+  start: '', end: '', actorUserId: undefined as number | undefined,
+})
+const initial = { ...empty(), correlationId: typeof route.query.request === 'string' ? route.query.request : '' }
+const draft = ref({ ...initial })
+const applied = ref({ ...initial })
+const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(applied.value))
 const page = ref(1)
 const expanded = ref<string | null>(null)
-
 const actions = useAuditActions()
-
-const filters = computed<AuditFilters>(() => ({
-  search: search.value.trim() || undefined,
-  action: action.value || undefined,
-  outcome: outcome.value || undefined,
-  category: category.value || undefined,
-  page: page.value,
-  pageSize: 50,
-}))
-
-const log = useAuditLog(filters)
-
-watch([search, action, outcome, category], () => {
-  page.value = 1
+const filters = computed<AuditFilters>(() => {
+  const { start, end, actorUserId, ...text } = applied.value
+  return {
+    ...Object.fromEntries(Object.entries(text).map(([k, v]) => [k, v.trim() || undefined])),
+    ...dayRange(start, end), actorUserId: actorUserId || undefined, page: page.value, pageSize: 50,
+  }
 })
+const log = useAuditLog(filters)
+const totals = computed(() => {
+  const { total = 0, failures = 0, denials = 0 } = log.data.value ?? {}
+  return { total, success: total - failures - denials, failure: failures, denied: denials }
+})
+function apply() {
+  if (draft.value.end && draft.value.start > draft.value.end) return
+  applied.value = { ...draft.value }
+  page.value = 1
+  expanded.value = null
+}
+function reset() {
+  draft.value = empty()
+  apply()
+}
+function narrow(changes: Partial<ReturnType<typeof empty>>) {
+  draft.value = { ...applied.value, ...changes }
+  apply()
+}
+watch(page, () => { expanded.value = null })
 
 const tone: Record<string, { fg: string; bg: string }> = {
   success: { fg: 'var(--c-text-secondary)', bg: 'transparent' },
@@ -68,8 +88,10 @@ function detailText(record: AuditRecord): string {
   }
 }
 
-const selectClass =
-  'rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1.5 text-xs'
+const categories: Record<string, string> = {
+  authentication: 'screens.audit.authentication', user: 'settings.sections.users', role: 'settings.sections.roles',
+  data: 'screens.audit.dataAccess', import: 'nav.imports', system: 'appearance.theme.system',
+}
 </script>
 
 <template>
@@ -81,53 +103,60 @@ const selectClass =
           {{ t('screens.audit.appendOnlySignInsAdministrativeChangesImports') }}
         </p>
       </div>
-      <!-- Only once loaded: "0 entries" while the first page was still on its way read as an empty log. -->
-      <p v-if="log.data.value" class="tabular text-xs text-[var(--c-text-muted)]">
-        {{ formatFull(log.data.value.total) }} {{ log.data.value.total === 1 ? t('screens.audit.entry') : t('screens.audit.entries') }}
-      </p>
+      <div class="flex flex-wrap gap-2">
+        <Button size="sm" :pending="log.isFetching.value" @click="log.refetch()">{{ t('monitor.refresh') }}</Button>
+        <LogDownload :count="totals.total" :filters="filters" :disabled="dirty || log.isFetching.value || log.isError.value" />
+      </div>
     </header>
 
     <AuditIntegrityBanner />
 
+    <Card>
+      <form class="grid grid-cols-4 gap-3 text-xs text-[var(--c-text-secondary)]" @submit.prevent="apply">
+        <label class="col-span-2">{{ t('screens.audit.search') }}
+          <input id="audit-search" v-model="draft.search" type="search" :placeholder="t('screens.audit.searchActorActionOrTarget')" :class="field" />
+        </label>
+        <label>{{ t('logs.actor') }}
+          <input id="audit-actor" v-model="draft.actor" type="search" dir="auto" :class="field" @input="draft.actorUserId = undefined" />
+        </label>
+        <label>{{ t('logs.exact') }}
+          <input v-model.number="draft.actorUserId" type="number" dir="ltr" min="1" :class="field" @input="draft.actor = ''" />
+        </label>
+        <label>{{ t('screens.audit.outcome') }}
+          <select id="audit-outcome" v-model="draft.outcome" :class="field">
+            <option value="">{{ t('screens.audit.everyOutcome') }}</option>
+            <option v-for="k in ['success','failure','denied']" :key="k" :value="k">{{ t(`logs.${k}`) }}</option>
+          </select>
+        </label>
+        <label>{{ t('logs.category') }}
+          <select id="audit-category" v-model="draft.category" :class="field">
+            <option value="">{{ t('screens.audit.allAreas') }}</option>
+            <option v-for="(key, value) in categories" :key="value" :value="value">{{ t(key) }}</option>
+          </select>
+        </label>
+        <label class="col-span-2">{{ t('screens.audit.action') }}
+          <select id="audit-action" v-model="draft.action" :class="field">
+            <option value="">{{ t('screens.audit.allActions') }}</option>
+            <option v-for="code in actions.data.value ?? []" :key="code" :value="code" dir="ltr">{{ code }}</option>
+          </select>
+        </label>
+        <LogDates v-model:start="draft.start" v-model:end="draft.end" class="col-span-2" />
+        <label>{{ t('logs.address') }}<input v-model="draft.sourceIp" dir="ltr" type="search" :class="field" /></label>
+        <label>{{ t('logs.trace') }}<input v-model="draft.correlationId" dir="ltr" type="search" :class="field" /></label>
+        <div class="col-span-full flex items-center justify-end gap-3">
+          <span v-if="dirty" role="status">{{ t('logs.pending') }}</span>
+          <Button variant="ghost" @click="reset">{{ t('logs.clear') }}</Button>
+          <Button type="submit" variant="primary" :disabled="!!draft.end && draft.start > draft.end">{{ t('logs.apply') }}</Button>
+        </div>
+      </form>
+    </Card>
     <Card flush>
-      <div class="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
-        <label class="sr-only" for="audit-search">{{ t('screens.audit.search') }}</label>
-        <input
-          id="audit-search"
-          v-model="search"
-          type="search"
-          :placeholder="t('screens.audit.searchActorActionOrTarget')"
-          class="min-w-0 flex-1 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 text-sm placeholder:text-[var(--c-text-muted)]"
-        />
-
-        <label class="sr-only" for="audit-outcome">{{ t('screens.audit.outcome') }}</label>
-        <select id="audit-outcome" v-model="outcome" :class="selectClass">
-          <option value="">{{ t('screens.audit.everyOutcome') }}</option>
-          <option value="denied">{{ t('screens.audit.deniedOnly') }}</option>
-          <option value="failure">{{ t('screens.audit.failuresOnly') }}</option>
-          <option value="success">{{ t('screens.audit.successesOnly') }}</option>
-        </select>
-
-        <label class="sr-only" for="audit-category">{{ t('dashboard.cards.enrichment.column.category') }}</label>
-        <select id="audit-category" v-model="category" :class="selectClass">
-          <option value="">{{ t('screens.audit.allAreas') }}</option>
-          <option value="authentication">{{ t('screens.audit.authentication') }}</option>
-          <option value="user">{{ t('settings.sections.users') }}</option>
-          <option value="role">{{ t('settings.sections.roles') }}</option>
-          <option value="data">{{ t('screens.audit.dataAccess') }}</option>
-          <option value="import">{{ t('nav.imports') }}</option>
-          <option value="system">{{ t('appearance.theme.system') }}</option>
-        </select>
-
-        <label class="sr-only" for="audit-action">{{ t('screens.audit.action') }}</label>
-        <select id="audit-action" v-model="action" :class="selectClass">
-          <option value="">{{ t('screens.audit.allActions') }}</option>
-          <option v-for="code in actions.data.value ?? []" :key="code" :value="code">
-            {{ code }}
-          </option>
-        </select>
-      </div>
-
+      <dl v-if="log.data.value" class="grid grid-cols-4 divide-x border-b py-3">
+        <div v-for="(value, key) in totals" :key="key" class="flex items-center justify-between gap-2 px-4">
+          <dt class="text-xs text-[var(--c-text-secondary)]">{{ t(`logs.${key}`) }}</dt>
+          <dd class="tabular font-semibold" :style="{ color: tone[key]?.fg }">{{ formatFull(value) }}</dd>
+        </div>
+      </dl>
       <AsyncBoundary
         :is-loading="log.isPending.value"
         :is-error="log.isError.value"
@@ -138,7 +167,7 @@ const selectClass =
         gap="none"
         @retry="log.refetch()"
       >
-        <div class="overflow-x-auto">
+        <div class="relative overflow-x-auto">
           <table class="w-full text-start text-sm">
             <thead
               class="border-b text-2xs tracking-wide text-[var(--c-text-muted)] uppercase"
@@ -160,18 +189,15 @@ const selectClass =
                   @click="expanded = expanded === entry.entryId ? null : entry.entryId"
                 >
                   <td class="tabular px-4 py-2 whitespace-nowrap">
-                    <DateText :value="entry.occurredAt" as="relative" />
+                    <button type="button" class="hover:underline" :aria-expanded="expanded === entry.entryId" :title="t('logs.detail')">
+                      <DateText :value="entry.occurredAt" as="datetime" />
+                    </button>
                   </td>
 
                   <td class="px-4 py-2">
-                    <RouterLink
-                      v-if="entry.actorUserId"
-                      :to="`/settings/users/${entry.actorUserId}`"
-                      class="hover:text-[var(--c-accent)] hover:underline"
-                      @click.stop
-                    >
-                      {{ entry.actorName }}
-                    </RouterLink>
+                    <button v-if="entry.actorUserId" type="button" class="text-[var(--c-accent)] hover:underline"
+                      :title="t('logs.userOnly')" :disabled="dirty"
+                      @click.stop="narrow({ actorUserId: entry.actorUserId, actor: '' })"><bdi>{{ entry.actorName }}</bdi></button>
                     <!--
                       An actor with no account id is a failed sign-in against a username that does
                       not exist. Keeping those is what makes a password spray visible at all.
@@ -184,7 +210,7 @@ const selectClass =
                       class="font-medium"
                       :style="{ color: tone[entry.outcome]?.fg }"
                     >
-                      {{ entry.action }}
+                      <bdi dir="ltr">{{ entry.action }}</bdi>
                     </span>
                     <span
                       v-if="entry.outcome !== 'success'"
@@ -194,13 +220,13 @@ const selectClass =
                         color: tone[entry.outcome]?.fg,
                       }"
                     >
-                      {{ entry.outcome }}
+                      {{ t(`logs.${entry.outcome}`) }}
                     </span>
                   </td>
 
                   <td class="px-4 py-2 text-xs text-[var(--c-text-secondary)]">
                     <template v-if="entry.targetName || entry.targetId">
-                      {{ entry.targetName ?? entry.targetId }}
+                      <bdi>{{ entry.targetName ?? entry.targetId }}</bdi>
                       <span v-if="entry.targetType" class="text-[var(--c-text-muted)]">
                         ({{ entry.targetType }})
                       </span>
@@ -215,22 +241,31 @@ const selectClass =
 
                 <tr v-if="expanded === entry.entryId">
                   <td colspan="5" class="bg-[var(--c-surface-sunken)] px-4 py-3">
+                    <div class="mb-3 flex flex-wrap items-center gap-4 text-xs">
+                      <span>{{ t(categories[entry.category] ?? 'logs.category') }}</span>
+                      <RouterLink v-if="entry.actorUserId && can(Permission.UserView)" class="text-[var(--c-accent)] hover:underline"
+                        :to="'/settings/users/' + entry.actorUserId">{{ t('logs.access') }}</RouterLink>
+                      <Button v-if="entry.correlationId" size="sm" :disabled="dirty" @click="narrow({ correlationId: entry.correlationId })">
+                        {{ t('logs.correlate') }}
+                      </Button>
+                      <DateText :value="entry.occurredAt" as="time" />
+                    </div>
                     <dl class="mb-2 flex flex-wrap gap-x-6 gap-y-1 text-xs">
                       <div>
-                        <dt class="inline text-[var(--c-text-muted)]">{{ t('screens.audit.exactTime') }}</dt>
+                        <dt class="me-1 inline text-[var(--c-text-muted)]">{{ t('screens.audit.exactTime') }}</dt>
                         <dd class="tabular inline"> <DateText :value="entry.occurredAt" as="datetime" /></dd>
                       </div>
                       <div v-if="entry.correlationId">
-                        <dt class="inline text-[var(--c-text-muted)]">{{ t('screens.audit.correlation') }}</dt>
-                        <dd class="inline font-mono"> {{ entry.correlationId }}</dd>
+                        <dt class="me-1 inline text-[var(--c-text-muted)]">{{ t('screens.audit.correlation') }}</dt>
+                        <dd dir="ltr" class="inline font-mono"> {{ entry.correlationId }}</dd>
                       </div>
                       <div>
-                        <dt class="inline text-[var(--c-text-muted)]">{{ t('screens.audit.entry2') }}</dt>
-                        <dd class="inline font-mono"> {{ entry.entryId }}</dd>
+                        <dt class="me-1 inline text-[var(--c-text-muted)]">{{ t('screens.audit.entry2') }}</dt>
+                        <dd class="inline font-mono"> <bdi dir="ltr">{{ entry.entryId }}</bdi></dd>
                       </div>
                     </dl>
 
-                    <pre
+                    <pre dir="ltr"
                       v-if="entry.detail"
                       class="overflow-x-auto rounded-[var(--radius-md)] border bg-[var(--c-surface)] p-2.5 font-mono text-2xs text-[var(--c-text-secondary)]"
                       >{{ detailText(entry) }}</pre

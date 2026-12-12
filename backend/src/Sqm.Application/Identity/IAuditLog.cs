@@ -99,10 +99,18 @@ public sealed record AuditQuery(
     DateTimeOffset? From = null,
     DateTimeOffset? To = null,
     int Page = 1,
-    int PageSize = 50);
+    int PageSize = 50,
+    string? Actor = null,
+    string? SourceIp = null,
+    string? CorrelationId = null,
+    bool Download = false)
+{
+    public const int DownloadLimit = 10000;
+}
 
 /// <summary>A page of audit entries.</summary>
-public sealed record AuditPage(IReadOnlyList<AuditRecord> Items, int Total, int Page, int PageSize);
+public sealed record AuditPage(IReadOnlyList<AuditRecord> Items, int Total, int Page, int PageSize,
+    int Failures = 0, int Denials = 0);
 
 /// <summary>An audit entry as read back, from either underlying table.</summary>
 public sealed record AuditRecord(

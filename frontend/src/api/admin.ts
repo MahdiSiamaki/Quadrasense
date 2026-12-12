@@ -134,6 +134,8 @@ export interface AuditRecord {
 
 export interface AuditPage {
   items: AuditRecord[]
+  failures: number
+  denials: number
   total: number
   page: number
   pageSize: number
@@ -149,6 +151,9 @@ export interface UserFilters {
 }
 
 export interface AuditFilters {
+  actor?: string
+  sourceIp?: string
+  correlationId?: string
   search?: string
   action?: string
   category?: string
