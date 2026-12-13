@@ -332,4 +332,5 @@ export const small: Array<{ title: string; fix: string }> = [
   { title: 'Campaign lists has two page titles, and the risk lists skip a heading level.', fix: 'One title, and no level skipped.' },
   { title: 'Every page uses one internal name (id) twice, because the mark is drawn twice.', fix: 'One name for each drawing.' },
   { title: 'The file filter in the Import Center has no label.', fix: 'A label above it, like every other filter.' },
+  { title: 'At the largest text size, a badge on Risk signals is wider than its card in Persian.', fix: 'The badge takes a second line.' },
 ]

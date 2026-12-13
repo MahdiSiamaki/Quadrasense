@@ -119,7 +119,7 @@ const bars: Array<[number, number]> = Array.from({ length: 46 }, (_, i) => [24 +
           <div class="flex flex-col gap-2 text-xs">
             <p class="tabular text-2xl font-semibold">{{ n(r.listed) }}</p>
             <div class="flex flex-wrap items-center gap-2">
-              <RiskLevelBadge level="Anomaly" :capped="r.defects > 20" compact />
+              <RiskLevelBadge level="Anomaly" :capped="r.defects > 20" compact :class="look === 'today' ? '' : 'whitespace-normal!'" />
               <span v-if="r.defects" class="tabular text-2xs text-[var(--c-text-muted)]">+ {{ n(r.defects) }} {{ t('screens.risk.dataQualityNotRisk') }}</span>
               <HelpTip v-if="look !== 'today' && r.defects > 20" article="risk" part="limits" :label="l('Held by feed defects', 'نگه‌داشته به سبب نقص داده')" :text="l('The daily files carry a known fault in this rule’s window, so it cannot rise above Anomaly.', 'فایل‌های روزانه در بازهٔ این قاعده نقص شناخته‌شده دارند، بنابراین از سطح ناهنجاری بالاتر نمی‌رود.')" />
             </div>

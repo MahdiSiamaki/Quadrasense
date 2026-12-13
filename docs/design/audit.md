@@ -8,6 +8,10 @@ closed without submitting. A script measured each page ([`measure-page.js`](../.
 second one counted the source ([`inventory.md`](inventory.md)), and every capture was then looked at. All 44 Persian pages were also checked
 for text in the wrong order.
 
+**Scrollbars.** A browser run by a script hides them, so these captures show none. All 44 pages were measured again with the
+10 px ones the application draws on Windows, in both languages at 1280 and 1440 px: the same boxes scroll and no page scrolls
+sideways. What a table hides past its edge is 10 px more on a desk than written here.
+
 **Not covered.** 17 dialogs that need data of one's own (sharing, deleting, issued secrets and others). The first-sign-in and
 two-step pages. Phones, which are outside the product. A real screen reader: names, roles and focus were checked in the
 page, and nobody listened to it. The speed of the server, which this work does not touch.
@@ -30,7 +34,8 @@ Nothing in the product was changed. What to do about each finding is in [`propos
 
 ## What is good, and stays
 
-- **No page scrolls sideways**, in either language, at any of the three widths. No page raised an error.
+- **No page scrolls sideways**, in either language, at any of the three widths, and none at the largest text size (looked at in
+  1280 and 1440 px). No page raised an error.
 - **One rhythm.** 20 px between blocks on every page.
 - **Right to left is real**, not mirrored by luck: identifiers stay left to right, dates are Jalali with the Gregorian on hover, digits
   follow the rule.
@@ -83,6 +88,7 @@ reads as a different product. **Low**: small. *System* means one cause behind ma
 | **L10** | Vendor and model are typed from memory | Page | Free text with **Apply** | Network planning | 3 |
 | **L11** | "Fixed rule window" says there is a window and not which | System | | Seven risk cards | 7 |
 | **L12** | `reka-ui` is installed and unused | System | | `package.json` | 9 |
+| **L13** | At the largest text size, "held by feed defects" is 9 px wider than its card in Persian (1440 px) | Page | The badge never takes a second line | Risk signals, Overview | 11, S7 |
 
 ## The evidence
 
@@ -142,7 +148,7 @@ is printed on every dashboard, also on the two that count none.
 | Data Operations | 558 x 840 px under "Flagged and missing days" (900 in Persian) | 3 |
 | Security & Risk | 558 x 310 px under "SIMs per handset: distribution" | 3 |
 | Support | None | 4, and three of them cut off their own labels by 7 px |
-| Main dashboard | None | 1 |
+| Main dashboard, and Device population | None | 1 each |
 | System inventory, Health monitor, Roles, Appearance | 560 x 535, 498 x 125, 293 x 215 (at 1280), 368 x 306 px | - |
 
 On Security & Risk, the first card shows 81 px of its table and hides 295. Beside the holes there is space left inside cards: 726 of 1,145 px on

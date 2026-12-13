@@ -76,8 +76,21 @@ const measure = () => {
 const observer = new ResizeObserver(measure)
 const side = computed(() => look.compare && size.w >= 900)
 const each = computed(() => (side.value ? (size.w - 16) / 2 : size.w))
-const scale = computed(() => (look.actual ? 1 : Math.min(1, each.value / look.width)))
+/** The frame's own edge takes a pixel on each side. Without it the picture is 2 px too wide, and Windows draws two scrollbars for them. */
+const edge = computed(() => (look.full ? 0 : 2))
+const scale = computed(() => (look.actual ? 1 : Math.min(1, (each.value - edge.value) / look.width)))
+/** How high this browser draws a sideways scrollbar: 0 where it floats over the page. */
+const bar = (() => {
+  const box = document.createElement('div')
+  box.style.cssText = 'position:absolute;visibility:hidden;width:100px;height:100px;overflow:scroll'
+  document.body.append(box)
+  const high = box.offsetHeight - box.clientHeight
+  box.remove()
+  return high
+})()
 const tall = computed(() => (look.compare && !side.value ? size.h / 2 : size.h))
+/** The height of the picture inside its frame, above the scrollbar where "Actual size" needs one. */
+const inside = computed(() => tall.value - edge.value - (look.actual && look.width > each.value - edge.value ? bar : 0))
 
 let timer = 0
 function replay() {
@@ -188,7 +201,7 @@ const grade = { High: 'text-[var(--c-danger-text)] bg-[var(--c-danger-subtle)]',
               <span role="group" :aria-label="`Your decision on ${p.title}`" :class="set"><button v-for="x in [...letters(p), { v: 'change', label: 'Change', recommended: false }, { v: 'no', label: 'No', recommended: false }]" :key="x.v" type="button" :class="pick" :title="x.label" :aria-pressed="answers[p.id] === x.v" @click="answers[p.id] = answers[p.id] === x.v ? '' : x.v">{{ x.v.length === 1 ? x.v.toUpperCase() : x.label }}<span v-if="x.recommended" class="size-1.5 rounded-full bg-[var(--c-accent)]"><span class="sr-only">recommended</span></span></button></span>
               <label v-if="p.question" class="flex w-full flex-wrap items-center gap-2 ps-8 text-xs text-[var(--c-text-secondary)]">{{ p.question.text }}<select v-model="extra[p.id]" class="control h-7! text-xs!"><option v-for="o in p.question.options" :key="o" :value="o">{{ o }}</option></select></label>
             </li>
-            <li v-for="[id, name, text] in [['faults', 'Faults to correct', 'Wrong today whatever you decide above. One chart shows figures that are too high.'], ['small', 'Smaller corrections', 'Six small things in dialogs, headings and labels.']] as const" :key="id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5"><span class="w-4" /><span class="min-w-56 flex-1"><a href="#faults" class="inline-flex min-h-6 items-center text-sm font-medium text-[var(--c-accent)] hover:underline" @click.prevent="go('faults')">{{ name }}</a><span class="block text-xs text-[var(--c-text-secondary)]">{{ text }}</span></span><span role="group" :aria-label="`Your decision: ${name}`" :class="set"><button v-for="[v, label] in [['yes', 'Correct them'], ['no', 'Not now']]" :key="v" type="button" :class="pick" :aria-pressed="answers[id] === v" @click="answers[id] = answers[id] === v ? '' : v!">{{ label }}<span v-if="v === 'yes'" class="size-1.5 rounded-full bg-[var(--c-accent)]"><span class="sr-only">recommended</span></span></button></span></li>
+            <li v-for="[id, name, text] in [['faults', 'Faults to correct', 'Wrong today whatever you decide above. One chart shows figures that are too high.'], ['small', 'Smaller corrections', 'Seven small things in dialogs, headings, labels and badges.']] as const" :key="id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5"><span class="w-4" /><span class="min-w-56 flex-1"><a href="#faults" class="inline-flex min-h-6 items-center text-sm font-medium text-[var(--c-accent)] hover:underline" @click.prevent="go('faults')">{{ name }}</a><span class="block text-xs text-[var(--c-text-secondary)]">{{ text }}</span></span><span role="group" :aria-label="`Your decision: ${name}`" :class="set"><button v-for="[v, label] in [['yes', 'Correct them'], ['no', 'Not now']]" :key="v" type="button" :class="pick" :aria-pressed="answers[id] === v" @click="answers[id] = answers[id] === v ? '' : v!">{{ label }}<span v-if="v === 'yes'" class="size-1.5 rounded-full bg-[var(--c-accent)]"><span class="sr-only">recommended</span></span></button></span></li>
           </ul>
           <footer class="border-t bg-[var(--c-surface-sunken)] px-4 py-3"><p class="text-xs text-[var(--c-text-secondary)]"><span class="me-1.5 inline-block size-1.5 rounded-full bg-[var(--c-accent)] align-middle" />marks what I recommend. Send this line back to me in the conversation:</p><div class="mt-2 flex gap-2"><textarea ref="box" readonly rows="2" aria-label="Your answer" class="min-w-0 flex-1 resize-none rounded-[var(--radius-md)] border border-[var(--c-control)] bg-[var(--c-surface)] px-3 py-1.5 text-sm" :value="reply || 'Choose above, and your answer is written here.'" /><button type="button" class="h-8 w-20 rounded-[var(--radius-md)] bg-[var(--c-accent)] text-sm font-medium text-[var(--c-accent-text)] disabled:opacity-50" :disabled="!reply" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button></div></footer>
         </section>
@@ -223,11 +236,11 @@ const grade = { High: 'text-[var(--c-danger-text)] bg-[var(--c-danger-subtle)]',
         </div>
 
         <div ref="room" class="flex gap-4" :class="[look.full ? '' : 'mt-3', side ? '' : 'flex-col']">
-          <figure v-for="item in shown" :key="item.key" class="min-w-0" :style="{ width: `${each}px` }">
+          <figure v-for="item in shown" :key="item.key" class="min-w-0" :style="{ width: `${Math.min(each, look.width * scale + edge)}px` }">
             <figcaption v-if="!look.full" class="mb-1.5 flex min-h-5 flex-wrap items-baseline gap-x-2 text-xs text-[var(--c-text-secondary)]"><span class="font-medium text-[var(--c-text)]">{{ proposal.versions.find((x) => x.v === item.v)?.label }}</span><span v-if="!look.compare" class="text-pretty">{{ version?.note }}</span><span v-if="!proposal.sheet && told[item.key]?.top" class="tabular ms-auto">The work starts {{ told[item.key]!.top }} px down. The page is {{ told[item.key]!.height.toLocaleString('en-US') }} px long.</span></figcaption>
-            <div class="overflow-auto bg-[var(--c-surface)]" :class="look.full ? '' : 'rounded-[var(--radius-lg)] border'" :style="{ height: `${tall}px` }">
-              <div class="overflow-hidden" :style="{ width: `${look.width * scale}px`, height: look.actual ? `${tall - 16}px` : '100%' }">
-                <iframe :ref="(el) => keep(item.key, el)" src="stage.html" :title="`${proposal.title}: ${item.v === 'today' ? 'today' : 'proposed'}`" class="block origin-top-left border-0" :style="{ width: `${look.width}px`, height: `${(look.actual ? tall - 16 : tall - 2) / scale}px`, transform: scale === 1 ? undefined : `scale(${scale})` }" @load="onLoad(item.key)" />
+            <div class="bg-[var(--c-surface)]" :class="[look.actual ? 'overflow-x-auto overflow-y-hidden' : 'overflow-hidden', look.full ? '' : 'rounded-[var(--radius-lg)] border']" :style="{ height: `${tall}px` }">
+              <div class="overflow-hidden" :style="{ width: `${look.width * scale}px`, height: `${inside}px` }">
+                <iframe :ref="(el) => keep(item.key, el)" src="stage.html" :title="`${proposal.title}: ${item.v === 'today' ? 'today' : 'proposed'}`" class="block origin-top-left border-0" :style="{ width: `${look.width}px`, height: `${inside / scale}px`, transform: scale === 1 ? undefined : `scale(${scale})` }" @load="onLoad(item.key)" />
               </div>
             </div>
           </figure>

@@ -3,8 +3,12 @@
  * interface change measures again (docs/architecture/21-design-governance.md, "The review").
  *
  * Open a page of the running application, wait until it has loaded, scroll to its end once so that late cards arrive,
- * paste this whole file into the browser's console and press Enter. It reads the page and changes nothing. From a
+ * paste this whole file into the browser's console and press Enter. It reads the page and leaves it as it was. From a
  * script, hand the file's text to Playwright's `page.evaluate`. Use a window of 1440 x 900 to compare with the audit.
+ *
+ * On Windows the application draws scrollbars 10 px wide, and a headless browser hides them: a page has less room on a
+ * desk than in a script, and a box 2 px too small shows two scrollbars that no picture had. Start Playwright with
+ * `ignoreDefaultArgs: ['--hide-scrollbars']`. `scrollbars: 0` in the answer says that they were hidden.
  */
 (async () => {
   const main = document.querySelector('main') ?? document.body
@@ -109,6 +113,16 @@
     if (ratio < (size >= 24 || (size >= 18.66 && s.fontWeight >= 700) ? 3 : 4.5)) lowContrast.push({ text: short(node.data, 30), ratio: round(ratio) })
   }
 
+  /** How wide this browser draws a scrollbar: 0 where it hides them or floats them over the page. */
+  function scrollbarWidth() {
+    const probe = document.createElement('div')
+    probe.style.cssText = 'position:absolute;visibility:hidden;width:100px;height:100px;overflow:scroll'
+    document.body.append(probe)
+    const width = probe.offsetWidth - probe.clientWidth
+    probe.remove()
+    return width
+  }
+
   // ---- Boxes that scroll inside the page, and empty places between the cards of a grid.
   const scrollBoxes = visible('*').flatMap((element) => {
     const s = getComputedStyle(element)
@@ -173,6 +187,7 @@
     window: `${innerWidth} x ${innerHeight}`,
     height: document.documentElement.scrollHeight,
     sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    scrollbars: scrollbarWidth(),
     contentStarts,
     headings: headings.map((h) => `${h.tagName} ${short(h.textContent)}`),
     layoutShift: shift,
