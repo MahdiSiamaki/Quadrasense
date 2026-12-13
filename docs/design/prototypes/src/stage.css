@@ -1,0 +1,103 @@
+/* The product's own tokens, fonts and appearance, read where they are: a token changed there changes here. */
+@import '../../../../frontend/src/design-system/tokens.css';
+@import '../../../../frontend/src/design-system/fonts.css';
+@import '../../../../frontend/src/design-system/appearance.css';
+@source '../../../../frontend/src/design-system';
+@source '../../../../frontend/src/features';
+@source './';
+
+/* ---- What the proposals would add to tokens.css -------------------------------------------------- */
+:root {
+  /* One height for every control on a row. Compact 28 px, normal 32, comfortable 36. */
+  --control-h: 2rem;
+  --control-h-sm: 1.75rem;
+  /* A label and its control: 6 px. A control and its hint: 6 px. Two fields: 12 px. */
+  --field-gap: 0.375rem;
+  /* The edge of a control a person types or chooses in: 3:1 on its ground (WCAG 2.2, 1.4.11). Today 1.29:1. */
+  --c-control: oklch(65% 0.015 255);
+}
+:root[data-theme='dark'] {
+  --c-control: oklch(53% 0.015 255);
+}
+:root[data-density='compact'] {
+  --control-h: 1.75rem;
+  --control-h-sm: 1.5rem;
+}
+:root[data-density='comfortable'] {
+  --control-h: 2.25rem;
+  --control-h-sm: 2rem;
+}
+
+@utility control {
+  height: var(--control-h);
+  min-width: 0;
+  border: 1px solid var(--c-control);
+  border-radius: var(--radius-md);
+  background-color: var(--c-surface);
+  padding-inline: 0.625rem;
+  font-size: var(--text-sm);
+  color: var(--c-text);
+  transition: border-color var(--duration-press) ease;
+  &:hover:not(:disabled) {
+    border-color: var(--c-text-secondary);
+  }
+  &::placeholder {
+    color: var(--c-text-muted);
+  }
+  &:disabled {
+    cursor: not-allowed;
+    background-color: var(--c-surface-sunken);
+    color: var(--c-text-muted);
+  }
+  &[aria-invalid='true'] {
+    border-color: var(--c-danger);
+  }
+}
+
+/* A row longer than its place scrolls, and fades where more of it is hidden. Tabs.vue says at which end. */
+@utility scroll-fade {
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent);
+  &:dir(rtl) {
+    mask-image: linear-gradient(to left, transparent, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent);
+  }
+}
+
+@theme {
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+  @keyframes shimmer {
+    50% {
+      opacity: 0.45;
+    }
+  }
+}
+
+html {
+  background: var(--c-canvas);
+}
+/* The stage is a picture of the product: the states a pointer cannot hold are shown with these. */
+[data-show='hover'] .control,
+.control[data-show='hover'] {
+  border-color: var(--c-text-secondary);
+}
+[data-show='focus'] .control,
+.control[data-show='focus'],
+button[data-show='focus'] {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+/* Proposal 9: a card's title takes a second line before it is cut, and the cards of a row share their headings' height. */
+.whole-titles > section {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+.whole-titles h2 .truncate-name {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

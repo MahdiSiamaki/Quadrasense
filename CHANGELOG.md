@@ -43,6 +43,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Documentation
 
+- The first audit of the whole interface, one rulebook for interface work, and nine proposals with working
+  prototypes, waiting for the owner's decision ([#120])
 - The product is for desktop browsers, and `AGENTS.md` puts Codex on the working agreements ([#117])
 - The changelog rule in the working agreements, so every session keeps this file ([#115])
 - The owner's UI/UX brief as standing rules: the design direction, Persian, and what needs approval first
@@ -233,6 +235,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#120]: https://github.com/MahdiSiamaki/Quadrasense/pull/120
 [#119]: https://github.com/MahdiSiamaki/Quadrasense/pull/119
 [#118]: https://github.com/MahdiSiamaki/Quadrasense/pull/118
 [#117]: https://github.com/MahdiSiamaki/Quadrasense/pull/117
