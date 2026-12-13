@@ -93,6 +93,7 @@ button[data-show='focus'] {
   display: grid;
   grid-row: span 2;
   grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
   row-gap: 0;
 }
 .whole-titles h2 .truncate-name {
