@@ -7,7 +7,7 @@ The rules for interface work, who decides what, and everything already settled a
 
 | Read | For |
 |---|---|
-| [`audit.md`](audit.md) | What was found on the 44 pages: 37 issues by priority, with their causes, the measurements behind them, and a table of every page |
+| [`audit.md`](audit.md) | What was found on the 44 pages: 38 issues by priority, with their causes, the measurements behind them, and a table of every page |
 | [`proposals.md`](proposals.md) | What should change: each proposal with its specification, versions, losses, acceptance criteria and tests, and **the one table of decisions** |
 | [`prototypes/`](prototypes/README.md) | The proposals as working pages, beside today's |
 | [`roadmap.md`](roadmap.md) | The order of work, and the handoff to Codex |

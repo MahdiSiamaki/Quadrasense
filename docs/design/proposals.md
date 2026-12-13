@@ -22,8 +22,8 @@ to Codex are in [`roadmap.md`](roadmap.md).
 | 10 | Faults to correct | - | Correct them | Waiting |
 | 11 | Smaller corrections | - | Make them | Waiting |
 
-**For every proposal.** It works in English and Persian, light and dark, at 1280, 1440 and 1920 px, by keyboard and with
-reduced motion. Values below are the prototypes' values. Where this page and the approved prototype disagree, ask.
+**For every proposal.** It works in English and Persian, light and dark, at 1280, 1440 and 1920 px, at the largest text size, by
+keyboard and with reduced motion. Values below are the prototypes' values. Where this page and the approved prototype disagree, ask.
 
 ---
 
@@ -266,7 +266,7 @@ today.
 **Accepted when**
 
 1. On the main dashboard and the four templates, at the three widths and in both languages, no hole is taller than 48 px and no
-   card scrolls inside itself. Today: holes of 840 and 310 px, and 11 boxes that scroll.
+   card scrolls inside itself. Today: holes of 840 and 310 px, and 12 boxes that scroll.
 2. Layout shift while loading is below 0.1 on every dashboard. Today it is 0.26 on the four templates.
 3. A dashboard saved before the change opens with every card in the same place and width.
 4. PNG, print and CSV exports hold the same data as before. A shortened list says in the export how many rows it left out.
@@ -391,6 +391,7 @@ One yes for all of them. Each is made with the part or page it belongs to.
 | **S4** | Campaign lists has two `h1` titles, and the risk lists go from `h1` to `h3` |
 | **S5** | Every page repeats one `id` (`qs-cut-28`), because the mark is drawn twice |
 | **S6** | The Import Center's file filter has a placeholder and no label |
+| **S7** | At the largest text size, the Risk overview's badge "held by feed defects" is wider than its card in Persian. It takes a second line |
 
 **A question, not a fault.** GSMA's device types ("Smartphone", "Modem") and maker names stay in English on Persian pages, because they are
 the catalogue's own values. Translating the nine or so device types would be possible. Maker and model names should stay as they are.
