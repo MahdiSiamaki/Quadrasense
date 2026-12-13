@@ -474,9 +474,10 @@ docs/
     18-explorer-modes.md           the Explorer's Simple and Advanced modes, and the derived ICCID
     19-network-planning.md         network and product planning: sunset, eSIM, bands, lifecycle, campaign lists
     20-estate-landscape.md         the systems around Quadrasense, what each owns, and PI's role among them
-    21-design-governance.md        the design direction, what is kept, what needs the owner's approval
+    21-design-governance.md        the rulebook for interface work: who decides, the steps, the review, what is settled
     22-internationalization.md     Persian and right to left: architecture, rules, plan, coverage
     23-persian-glossary.md         one Persian name for each thing, and what stays in English
+  design/          the interface audit of December 2026, its proposals, their prototypes and the order of work
   operations/
     running-the-system.md          the development setup, every batch command, the tests
     monitoring.md                  what each monitoring page reads, and how to follow an event
