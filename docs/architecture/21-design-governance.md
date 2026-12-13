@@ -1,8 +1,12 @@
-# Design governance: direction, references, what to keep, what needs approval
+# Design governance: who decides, how interface work is done, what is approved
 
-**Status:** adopted 2026-12-02 from the product owner's UI/UX brief. It is a standing, project-level
-requirement, not a one-off task. `CLAUDE.md` carries the short form; this page is the long one, with the
-decisions log at the end.
+**Status:** adopted 2026-12-02 from the product owner's UI/UX brief, and extended 2026-12-13 with a second brief, on
+system-wide governance. Both are permanent project rules and not one-off tasks.
+
+**This page is the one rulebook for interface work, for Claude Code and for Codex.** `CLAUDE.md` and `AGENTS.md`
+point here and repeat only the short form. Conventions for building (spacing, charts, motion, how a fix is proven)
+are in [`16-ui-design-system.md`](16-ui-design-system.md). Evidence, proposals and prototypes are in
+[`docs/design/`](../design/README.md).
 
 ## The aim
 
@@ -11,9 +15,31 @@ consistent across every page, and equally at home in English and Persian. Not a 
 imitates a design system. Every change should leave the product more cohesive and more refined, and none
 may make it less capable or less distinctive for the sake of uniformity.
 
-## The order of authority
+## Who does what
 
-When references disagree, the higher one wins:
+| | Decides | Does |
+|---|---|---|
+| **The owner** | Every change to the production interface, before it is built | Reviews prototypes, approves, refuses or changes a proposal |
+| **Claude Code** | Nothing in the owner's place. It leads the design: it keeps this page, the audit and the proposals | Audits, proposes, builds prototypes, writes specifications, reviews and merges Codex's work |
+| **Codex** | Nothing beyond an approved specification | Builds, tests and commits approved work on a local branch. Stops and asks where the specification is silent or cannot be met |
+
+A change that works is not yet acceptable. One that brings a second look, a second behaviour or a needless copy into the
+product goes back, however correct its code is.
+
+## Priorities
+
+When two good things conflict, the higher one wins (the owner, 2026-12-13). MCI's security red lines stand above the list.
+
+1. Correct function, security and the integrity of data.
+2. Accessibility (WCAG 2.2 AA) and usability.
+3. The principles approved for the whole product.
+4. Visual and behavioural consistency.
+5. Maintainability, responsiveness and performance.
+6. Outside components, libraries and skills.
+
+## The order of authority among references
+
+For look and patterns, inside those priorities, the higher one wins:
 
 1. **The product's own strengths and identity** (the inventory below). Preserve what works; refine before
    replacing.
@@ -39,6 +65,9 @@ copy.
 | **Stageshow** | Illustrations and short product demos (Help guides, README, empty states, design previews); its review discipline: one focal point, real words only where the story is, every motion has a cause, a still that tells the story under reduced motion | Product controls: it builds faux UI, not working UI |
 | **Magic UI** | A rare effect with a purpose: a skeleton-to-content reveal, a progress that reports work | Decoration. Most of its catalogue (tickers, marquees, glows) is motion on things seen many times a day, which our motion rules exclude (`16-ui-design-system.md`, Motion) |
 
+**Emil Kowalski's skills** help review motion and finish, inside our motion rules. **Security skills**, Cloudflare's among them, check
+code beside MCI's red lines, and have no say in how anything looks. No outside source brings a second design system into the product.
+
 ## The product's strengths: the inventory to preserve
 
 None of these is replaced, removed, simplified or restyled without the owner's explicit approval, even when
@@ -56,19 +85,55 @@ an external reference does it differently.
 | **List and detail side by side** (`SplitView`), `AsyncBoundary` layouts, section menus for Settings and Help | `16-ui-design-system.md` |
 | **Contrast that is computed, not judged**: `-text` tokens per status, ≥4.5:1 measured | `16-ui-design-system.md` Colour for words |
 | **Figures and words**: one formatter, "<0.1%", one and many, *estimated* on every `uniq()` count | `lib/format.ts`, `CLAUDE.md` Counting rules |
-| **Twelve traps, each with a test that fails** | `CLAUDE.md` UI |
+| **The traps that cost time once**, most of them with a test that fails | `CLAUDE.md` UI |
 | **The sign-in pages**: the Persian captcha with its on-screen keyboard, recovery that says nothing about whether an account exists | ADR-022, ADR-026 |
+
+## The workflow
+
+Interface work goes through six steps (the owner, 2026-12-13). Nothing in the production interface, its navigation, its
+behaviour or its shared parts changes before step 4.
+
+1. **Audit** the running application, not only its code.
+2. **Recommend**: the issue, its root cause, the pages and parts affected, its severity, the solution, the alternatives,
+   the trade-offs, and whether one cause lies behind many pages or the fault is one page's own.
+3. **Prototype** in a browser, apart from the product: today beside proposed, English and Persian, the desktop widths, and the
+   states (hover, focus, pressed, loading, empty, error, disabled). A choice that matters is shown in more than one version,
+   with the recommended one named. Words alone are not enough where a picture is possible.
+4. **Approval** by the owner, for each proposal. Approving one does not approve another, nor anything else found on the way.
+5. **Build** by Codex from a written specification with criteria and tests, or by Claude Code.
+6. **Verify** by Claude Code against the approved prototype, independently of whoever built it.
+
+**After every large feature**, and at least once for each release of the roadmap, the audit is repeated with the scripts in
+`tools/design-audit/` and compared with the last one.
+
+## The review
+
+Claude Code checks each interface change against this list before merging it, and Codex checks it before handing over.
+
+- [ ] Approved, and nothing beyond what was approved has changed.
+- [ ] Each criterion of its specification, measured again by the reviewer.
+- [ ] Beside its prototype: English and Persian, light and dark, 1280, 1440 and 1920 px.
+- [ ] Hover, focus, pressed, disabled, loading, empty and error. Long names, large numbers, no rows.
+- [ ] Keyboard only, and reduced motion. Nothing is told by colour alone or by hover alone.
+- [ ] Type, colour, spacing, alignment and wording follow the tokens, the shared parts and the glossary.
+- [ ] Shared parts are used, no new copy was written, and the baselines of the tests went down or stayed.
+- [ ] Figures, permissions, addresses, exports and API requests are the same as before, unless the change is about them.
+- [ ] `tools/design-audit/measure-page.js` on every changed page: no new target under 24 px, no text under 4.5:1, no new
+  scroll box inside a page, layout shift under 0.1.
+- [ ] Nothing is more complex than its need, and nothing is slower.
+- [ ] Changes to sign-in, permissions, exports or uploads also get a security review.
 
 ## What may be done without asking, and what may not
 
-**Without asking:** minor refinements that keep the established patterns (spacing, alignment, states, copy,
-a missing empty or loading state, an accessibility or contrast fix), routine translation and terminology
-choices, and the localization infrastructure and RTL corrections the owner approved on 2026-12-02.
+**Without asking:** routine translation and terminology choices, tests, documentation, and code that changes nothing a person can
+see or do. Until 2026-12-13 small refinements were on this list. They now need a yes as well, and several may share one question.
 
 **Only with the owner's explicit approval**, proposed first with the current state, the problem, the
 recommendation and why, the benefits, the areas affected, the risks, what might be lost, the alternatives,
 and a before/after preview where practical:
 
+- any visible or behavioural change to the production interface, small refinements included;
+- new dependencies, and installing or updating a skill or a tool;
 - navigation changes and global layout restructuring;
 - significant changes to the visual identity, the typography or the palette;
 - replacing core components across the platform, or a large-scale redesign;
@@ -76,12 +141,56 @@ and a before/after preview where practical:
 - removing or replacing functionality;
 - changing anything in the inventory above, or simplifying an advanced feature.
 
-When in doubt whether something is significant, ask, and carry on meanwhile with work that does not depend on
-the answer.
+When in doubt, ask, and carry on meanwhile with work that does not depend on the answer.
+
+## The register
+
+What has been settled, so that it is neither asked again nor undone by accident. A new entry is made in the change that
+settles it. Proposals that wait for a decision are only in [`docs/design/proposals.md`](../design/proposals.md).
+
+**Approved patterns**
+
+| Pattern | Where it is specified |
+|---|---|
+| Sidebar of 264 px, rail of 72 px below 1440 px; theme and language in the account menu | ADR-034 |
+| Breadcrumb and status in a slim bar above the page | ADR-034 |
+| 20 px between the blocks of a page; `SplitView` for a list and its detail; `AsyncBoundary` for the four states | [`16-ui-design-system.md`](16-ui-design-system.md) |
+| `SegmentedControl` for a choice of two to five, `Toggle` for on and off, `Modal` for dialogs, with their keyboard | [`16-ui-design-system.md`](16-ui-design-system.md), Controls |
+| Dates through `DateText`, identifiers through `IdentifierText`, names cut with `truncate-name` | ADR-033 |
+| The browser's date field in English, a Jalali one in Persian | ADR-033, Decision 8 |
+| Motion: two curves, five durations, one switch | [`16-ui-design-system.md`](16-ui-design-system.md), Motion |
+| Personal appearance: nine settings in one contract | ADR-023 |
+| Dashboards, widgets, filtered views and exports | ADR-016, ADR-017 |
+
+**Refused or given up**
+
+| What | Why |
+|---|---|
+| A top bar | Replaced by the sidebar (the owner, 2026-12-02) |
+| React, or a package that brings it | The product is Vue. Patterns are rebuilt |
+| Nili's palette and type sizes as a whole | Ours are personal settings, and a new skin would erase them |
+| Copying Nili's code | It has no licence that allows it |
+| Decoration that moves on things seen many times a day | The motion rules |
+| A list that ignores the wheel until it is clicked | A surprise of its own, for one card in twelve |
+| Choosing a device image automatically | It once chose a photograph of an office building (ADR-011) |
+
+**Shared parts:** the list, with how often each is used and what is still written by hand, is
+[`docs/design/inventory.md`](../design/inventory.md).
+
+**Known exceptions**
+
+| Exception | Reason |
+|---|---|
+| The captcha is Persian and right to left on every page | Red lines, ADR-026 |
+| Maker and model names and GSMA's device types stay in English on Persian pages | Values of the catalogue. Translating the device types is an open question |
+| The sign-in pages have a frame and colours of their own | Nothing of the application may show before sign-in |
+| Settings and Help have a menu beside the page | Seven and four pages that people move between |
+| The gear turns for 250 ms | Kept by the owner |
 
 ## Quality bar
 
-The product is for desktop browsers only (owner, 2026-12-12). Run the type check, build and unit tests.
+The measure is WCAG 2.2 AA and the habits of dense enterprise tools: the work first, few clicks, nothing hidden that
+changes what a figure means. The product is for desktop browsers only (owner, 2026-12-12). Run the type check, build and unit tests.
 For visible changes, exercise **both languages and both directions** in a desktop browser, in light and
 dark themes, including keyboard use. Check narrower and wider windows on both sides of the sidebar
 breakpoint. The December pass used 1280, 1440 and 1920 px. Measure layout in the DOM as described in
@@ -95,6 +204,9 @@ breakpoint. The December pass used 1280, 1440 and 1920 px. Measure layout in the
 | Magic UI MCP | Claude Code's user configuration as `magicui`: `cmd /c npx -y @magicuidesign/mcp@2.1.1`, pinned (2026-12-02) | Tools `listRegistryItems`, `getRegistryItem`, `searchRegistryItems`. `npx @magicuidesign/cli install claude` was not used: it writes the Claude desktop app's chat configuration, which this app's Code tab does not read, and offers to restart Claude, which would end the session |
 | Nili Design System | Studied at commit `8543ce3` (2026-11-08) | Its Storybook and website are the visual reference |
 
+What each named skill or library is good for, its licence, its state and whether to install it:
+[`docs/design/resources.md`](../design/resources.md).
+
 ## Decisions log
 
 | Date | Decision | State |
@@ -105,3 +217,5 @@ breakpoint. The December pass used 1280, 1440 and 1920 px. Measure layout in the
 | 2026-12-02 | The calendar and the digits in Persian, and the default language | **Decided** (the owner): Jalali with the Gregorian date on hover; Persian digits for quantities, Latin for identifiers; English the default |
 | 2026-12-02 | **Theme and language move into the account menu**, under Preferences: System · Light · Dark, and English · فارسی, the Appearance page's own choices. The owner's comment on the canvas found the sidebar's foot inconsistent (a round theme button and a language pill among rows, the theme icon off the icons' column) and left the design to this work. The foot is now rows of one kind - Help, Settings, the account, Collapse - measured on one column; the menu opens beside the sidebar. The theme icon's morph is kept, beside the Theme label (ADR-034) | **Done** (canvas and PR #105); the owner was offered one-click footer rows instead |
 | 2026-12-05 | **The sign-in pages offer the other language**: one quiet link at the form's top end, the other language by its own name and marked as that language, kept in this browser until sign-in (ADR-033, Decision 11) | **Approved** (the owner, on the preview of 2026-12-03); built 2026-12-05 |
+| 2026-12-13 | **System-wide governance**: Claude Code leads the design and reviews, Codex builds what is approved; the priorities, the six steps, the review and this register | Adopted (the owner's brief) |
+| 2026-12-13 | The first audit of the whole interface, nine proposals and a list of faults, with prototypes ([`docs/design/`](../design/README.md)) | **Waiting for the owner.** Nothing is approved and nothing is built |

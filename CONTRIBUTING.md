@@ -137,11 +137,10 @@ python tools/test_device_image_pipeline.py          # no network, no database
 - **The traps that have already cost time** - sixteen of them, from `oklch()` in a chart to `truncate` on a
   Persian page - are listed in the [working agreements](CLAUDE.md#ui), each with the test that guards it. The
   conventions are in the [UI design system](docs/architecture/16-ui-design-system.md).
-- **Ask the product owner first** - with the problem, a recommendation, the trade-offs, what might be lost
-  and a preview - before changing the navigation or the global layout; the identity, typography or palette; a
-  core component; a workflow or the frontend's architecture; and before removing anything
-  ([design governance](docs/architecture/21-design-governance.md)). Minor refinements and routine translation
-  choices need no approval.
+- **The product owner approves every change to the interface before it is built** - its look, its behaviour, its
+  navigation and its shared components, small refinements included. Show the problem, a recommendation, the
+  trade-offs, what might be lost and a prototype ([design governance](docs/architecture/21-design-governance.md);
+  the open proposals are in [docs/design](docs/design/README.md)). Routine translation choices need no approval.
 - **Vue, never React.** Patterns taken from React design systems are rebuilt in Vue, on the tokens.
 - **Look at it in a browser, in both languages.** No test can see where a text is cut, or what is drawn over
   what.
