@@ -131,17 +131,24 @@ add them here.
 
 ## Design direction and approvals
 
-The owner's standing brief of 2026-12-02, in full in `docs/architecture/21-design-governance.md`:
+The owner's standing briefs of 2026-12-02 and 2026-12-13. **`docs/architecture/21-design-governance.md` is the one
+rulebook for interface work, for Claude Code and Codex alike**: who decides, the priorities, the six steps, the review,
+and the register of what is approved, refused and excepted. In short:
 
-- **Order of authority:** the product's own strengths first (that page's inventory), then the **Nili Design
-  System** (the primary reference for layout, navigation, components, Persian and RTL), then the Stageshow
+- **The owner decides, Claude Code leads the design, Codex builds what is approved.** Claude Code audits, proposes,
+  prototypes, specifies, and reviews what Codex built against the approved prototype. A change that works and brings a
+  second look or a needless copy into the product goes back.
+- **Nothing in the production interface changes before the owner approves it** (2026-12-13): no look, behaviour,
+  navigation or shared part, small refinements included. Show the problem, the recommendation, the trade-offs, what
+  might be lost and a prototype that runs in a browser, then wait. Approving one proposal approves no other. Routine
+  translation choices need no approval. When unsure, ask, and carry on meanwhile with work that does not depend on the
+  answer.
+- **Audit, proposals, prototypes and roadmap** are in `docs/design/`. A proposal is approved only where the table in
+  `docs/design/proposals.md` says so.
+- **Order of authority among references:** the product's own strengths first (the rulebook's inventory), then the
+  **Nili Design System** (the primary reference for layout, navigation, components, Persian and RTL), then the Stageshow
   skill, then Magic UI. All three are React and this app is Vue: they are patterns, rebuilt in Vue on our
   tokens. Never add React.
-- **Ask first**, with the problem, the recommendation, the trade-offs, what might be lost and a preview,
-  before: navigation or global layout changes; identity, typography or palette changes; replacing core
-  components or a redesign; changes to workflows or frontend architecture; removing functionality; anything
-  in the inventory. Minor refinements and routine translation choices need no approval. When unsure, ask,
-  and carry on meanwhile with work that does not depend on the answer.
 - **Persian and RTL are first-class:** logical properties only, identifiers isolated left to right, one
   glossary (`docs/architecture/23-persian-glossary.md`).
 - **Approved by the owner, 2026-12-02:** the sidebar in place of the top bar, as the preview showed it -

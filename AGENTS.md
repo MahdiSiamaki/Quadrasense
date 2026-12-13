@@ -13,6 +13,12 @@ govern Codex's handoff and the supported screen sizes.
   is needed. Stage only the files for that change.
 - Test the desktop application in English and Persian, including right-to-left layout,
   both themes and different desktop window sizes. Mobile is outside the product's scope.
+- `docs/architecture/21-design-governance.md` is the rulebook for every change to the interface,
+  the same one Claude Code follows. Build such a change only when its proposal in
+  `docs/design/proposals.md` is marked Approved, and only what its specification says. Compare the
+  result with its prototype (`docs/design/prototypes/`) in both languages, and go through the
+  rulebook's review list before handing over. Where the specification is silent or cannot be met,
+  stop and ask.
 - For every UI task, apply [Nili](https://github.com/AysanZ/Nili-Design-System) to
   layout, components and bilingual behaviour. Read the pinned Stageshow skill
   (`.claude/skills/stageshow/SKILL.md`) and use its hierarchy, spacing and motion
