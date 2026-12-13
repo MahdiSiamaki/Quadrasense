@@ -81,6 +81,34 @@ of `docs/`. Suggestions made in earlier sessions and never written into `docs/` 
 | **Report text written for a live page** | A report cannot be hovered or clicked, yet some cards still say so: Daily change's note ends "hover a day for what was found" in a printout, and the SIMs-per-handset distribution draws a closed "As a table" disclosure into the image (the export review, 2026-11-09). The table is in the CSV, and the note is otherwise true | Small: a report variant of each such sentence, through `useReportMode` | Priority |
 | **A real-data dashboard test that times out under the suite's own load** | `DashboardFilteredRealDataTests.Every_finished_device_type_row_is_its_models_merged` reads through an HttpClient with a two-minute timeout. Run with the whole suite it ran past it on 2026-11-09 (2 min 1 s) and on 2026-11-12 (the run that verified ADR-025: 1,398 of 1,399 passed); alone it passes, in 23 s and 40 s before and with its class in 2 min 21 s on 2026-11-12. The other test classes' ClickHouse reads run beside it, in parallel | Small: put the real-data classes in one xUnit collection so they run one at a time, or give this read the time it needs. Either costs suite time | Whether a green full run is worth the minutes |
 
+## Monitoring during outages (ADR-035, 2026-12-13)
+
+**Owner request.** Keep every operational log through a sudden shutdown or a PostgreSQL outage.
+When the API starts or the connection returns, save the backlog automatically, even if no new
+request arrives. Each event must appear in PostgreSQL exactly once with its original ID, time
+and API run. Keep the existing [limits on captured fields](adr/ADR-035-monitoring-history.md)
+in every copy.
+
+The [current writer](operations/monitoring.md#recording-and-upgrades) retries a failed batch in
+memory. A forced stop loses pending records. Once 16,384 observations are waiting, new ones
+are dropped. PostgreSQL already ignores repeated IDs. The missing step is to make the record
+durable before reporting success and keep it until PostgreSQL confirms the commit.
+
+| What | Why, and the evidence | Cost | Waits on |
+|---|---|---|---|
+| **Persist and replay operational logs** | `MonitoringBuffer` lives inside one API process. Recover pending writes from persistent storage on startup, retry automatically with backoff and resume after any interruption. Preserve the originating run when replaying from another process. | Large. Durable writes, recovery, storage for each replica and a measurement of added request latency | Decide where to persist the queue and whether it must also survive losing the host or its volume. That requires an independent copy. |
+| **Prove recovery after a crash** | `MonitoringWriterTests` covers orderly shutdown. Interrupt a real writer with PostgreSQL offline, during replay and after commit but before acknowledgement. | Medium. An isolated database, persistent storage and a repeatable failure test | Enable recording explicitly in the isolated test host. The usual test hosts disable it. |
+| **Handle full or unavailable storage** | A longer outage can exhaust any finite queue. Never overwrite pending logs or silently accept work that cannot be recorded. Test a full disk and a read-only volume. | Medium. Measure peak volume and catch-up time while new events arrive | Agree on outage duration to size for and when to pause or refuse requests if no durable destination remains. |
+| **Alert while PostgreSQL is down** | The health page reports this process's pending and dropped counts. Expose queued bytes, oldest pending age, free space and last successful replay outside PostgreSQL. Alert on stalled recovery and confirm when it clears. | Small to medium. Metrics, thresholds and an alert drill | Queue measurements and an alert destination independent of the failing database |
+| **Protect the queue and recover damaged records** | A partial write or an unreadable record could block later batches. Restrict access, retain damaged data for repair, alert and continue replaying intact records. | Medium. Integrity checks, a repair procedure and a corruption test | Queue format and volume permissions |
+| **Cover resource samples during outages** | Samples share the same queue as events. Preserve the original 15-second readings across restarts and prevent replay of samples from starving logs. | Medium. Separate capacity accounting and a mixed-load test | Measure both streams and decide how to reserve space for logs. |
+
+**Acceptance test for logs.** Record a known set of more than 16,384 distinct events while
+PostgreSQL is offline. Force-stop the API, restart it while still offline, then reconnect
+PostgreSQL. Interrupt replay and restart again. Without manual intervention or new traffic,
+compare the database with the original set. Require zero missing IDs, zero duplicates,
+unchanged timestamps and run IDs, and an empty pending queue. Repeat with a lost commit reply.
+
 ## Import formats and file dates (ADR-025, 2026-11-11)
 
 | What | Why, and the evidence | Cost | Waits on |
