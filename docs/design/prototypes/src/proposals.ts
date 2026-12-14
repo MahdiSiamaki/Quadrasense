@@ -16,6 +16,8 @@ export interface Page {
 export interface Proposal {
   id: string
   number: number
+  /** What it is called where it is not a numbered proposal: a fault that needs a choice. */
+  code?: string
   title: string
   summary: string
   versions: Version[]
@@ -258,6 +260,40 @@ export const proposals: Proposal[] = [
     lost: ['Some rows become 2 to 6 px taller.'],
     where: 'Every page. The other proposals are built from these parts, so this one comes first.',
   },
+  {
+    id: 'trend',
+    number: 10,
+    code: 'F10',
+    title: 'A rise that did not happen',
+    summary: 'The eSIM chart joins two ways of counting in one line.',
+    versions: [
+      TODAY,
+      { v: 'a', label: 'A. Counted both ways', note: 'The older line ends and the new one begins on the delivery that both methods counted. The step is named and has its size.', recommended: true },
+      { v: 'b', label: 'B. A gap', note: 'The lines stop before the change and start again after it. Nothing says how large the step is.' },
+      { v: 'c', label: 'C. New method only', note: 'The older deliveries are left out, so the chart starts again from one delivery.' },
+    ],
+    pages: [
+      { label: 'eSIM', view: 'trend', page: 'esim' },
+      { label: '2G/3G sunset', view: 'trend', page: 'sunset' },
+      { label: 'The day after a change', view: 'trend', page: 'first' },
+      { label: 'An older delivery', view: 'trend', page: 'older' },
+    ],
+    why: 'All three end the false rise. A alone also shows what the network did, a small fall, and how much of the step is the counting. It needs no estimate: the delivery of October 31 was counted by both methods. B hides the fall and the size of the step. C drops six of the eight deliveries on the server.',
+    problem: [
+      'On the server the orange line climbs from 56.2 to 59.4 million between September 10 and October 31. Counted the same way throughout, it fell to 55.3.',
+      'On November 6 the counting changed: a row that names no handset no longer decides a number’s class. The page does not say so.',
+      'The figures of an older delivery have the same fault. Chosen from the list, they look comparable with today’s.',
+      'The legend’s second line stands on the chart (F12). In Persian a legend of two lines also begins with its last name.',
+    ],
+    change: [
+      'Each method has its own line, and no line joins the two. Older points are rings and new ones are dots.',
+      'A dashed mark names the change. A note under the chart gives its size and says that it is not the network.',
+      'The 2G/3G sunset chart gets the same mark. On both tabs an older delivery says that the older method counted it.',
+      'The legend has its own room above the chart and reads in order, in both languages.',
+    ],
+    lost: ['A single line from end to end.', 'Two or three lines of text under the chart, for as long as it shows older deliveries.'],
+    where: 'Network planning, eSIM and 2G/3G sunset: the chart, and a line above the figures when an older delivery is chosen. The other four tabs count in another way and stay as they are.',
+  },
 ]
 
 export interface Fault {
@@ -268,18 +304,6 @@ export interface Fault {
 }
 /** Wrong today whatever is decided above. No design choice is needed, only a yes: they change the product. */
 export const faults: Fault[] = [
-  {
-    grade: 'High',
-    title: 'A planning chart multiplies its figures',
-    text: '“Numbers by class, per planning run” adds up every run of the same day. With four runs of one delivery, the chart shows four times the real number. The cards above it are right.',
-    fix: 'Draw the latest run of each delivery.',
-  },
-  {
-    grade: 'Medium',
-    title: 'One day, listed several times',
-    text: 'The Delivery list on Planning names every run of a day by its date alone, so “Oct 31” appears four times.',
-    fix: 'Offer the latest run of each delivery, and name an older one by the time it was published.',
-  },
   {
     grade: 'Medium',
     title: 'English on Persian pages',
@@ -311,6 +335,12 @@ export const faults: Fault[] = [
     fix: 'Ask, and say what it will do and how long the last one took.',
   },
   {
+    grade: 'Medium',
+    title: 'Pages that jump sideways',
+    text: 'When a page grows longer than its window, the scrollbar arrives and the whole page moves: 10 px in Persian, 5 px in English on wide windows. It happens on 33 of the 44 pages in Persian.',
+    fix: 'Keep the scrollbar’s room free from the start.',
+  },
+  {
     grade: 'Low',
     title: 'A red message before anything went wrong',
     text: '“Narrow the filters to at most 10,000 entries” is always shown in red, also when nobody is exporting.',
@@ -321,6 +351,12 @@ export const faults: Fault[] = [
     title: 'Dates in several spellings',
     text: 'The GSMA dates appear as 29-Aug-2023 and 29-AUG-2023, and chart axes as 2026-08-03 beside “Oct 31, 2026”.',
     fix: 'One date format, from the shared formatter.',
+  },
+  {
+    grade: 'Low',
+    title: 'A legend that stands on its chart',
+    text: 'On 2G/3G sunset in Persian the legend needs two lines, and the second one covers the top of the scale.',
+    fix: 'The chart begins under its legend. This comes with F10, whichever version you choose.',
   },
 ]
 

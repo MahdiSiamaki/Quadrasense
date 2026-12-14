@@ -11,7 +11,7 @@ import Icon from './Icon.vue'
  * The application's frame: today's sidebar (ADR-034, unchanged by any proposal except where a view says so) and either
  * today's bar with its breadcrumb, or nothing, where the page brings its own header.
  */
-const props = defineProps<{ current: string; crumbs?: string[]; bar?: boolean; sub?: Array<{ key: string; label: string; current?: boolean }> }>()
+const props = withDefaults(defineProps<{ current: string; crumbs?: string[]; bar?: boolean; sub?: Array<{ key: string; label: string; current?: boolean }>; through?: string }>(), { through: '2026-12-12' })
 const { t } = useI18n()
 const groups: Array<{ key: string; items: NavIconName[] }> = [
   { key: 'insights', items: ['dashboard', 'devices', 'explorer', 'planning', 'risk'] },
@@ -71,7 +71,7 @@ const row = (key: string) => key === props.current ? 'bg-[var(--c-surface-sunken
           </li>
         </ol>
         <a v-if="busy" href="#" class="tabular ms-auto inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs text-[var(--c-text-secondary)]" @click.prevent><span class="size-1.5 rounded-full bg-[var(--c-accent)] motion-safe:animate-pulse" />{{ t('shell.uploading', { n: n(2), percent: stage.lang === 'fa' ? '۴۳٪' : '43%' }, 2) }}</a>
-        <span class="inline-flex items-center gap-1.5 text-2xs text-[var(--c-text-muted)]" :class="busy ? '' : 'ms-auto'" :title="late ? t('shell.dataThroughTitle', 2) : undefined"><span class="size-1.5 rounded-full" :class="late ? 'bg-[var(--c-warning)]' : 'bg-[var(--c-success)]'" />{{ t('shell.dataThrough', { date: calendarOf(stage.lang).read('2026-12-12') }) }}</span>
+        <span class="inline-flex items-center gap-1.5 text-2xs text-[var(--c-text-muted)]" :class="busy ? '' : 'ms-auto'" :title="late ? t('shell.dataThroughTitle', 2) : undefined"><span class="size-1.5 rounded-full" :class="late ? 'bg-[var(--c-warning)]' : 'bg-[var(--c-success)]'" />{{ t('shell.dataThrough', { date: calendarOf(stage.lang).read(through) }) }}</span>
       </header>
       <slot name="header" />
       <main class="mx-auto w-full max-w-[1600px] flex-1 px-5" :class="bar ? 'py-6' : 'pt-5 pb-8'"><slot /></main>

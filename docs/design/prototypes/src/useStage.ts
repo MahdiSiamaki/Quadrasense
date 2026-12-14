@@ -1,5 +1,7 @@
 import { computed, reactive } from 'vue'
 import { setLanguage, type Language } from '@/i18n'
+// The product's charts load this, and it sets the saved language and theme as it loads. Here it does so before the address is read.
+import '@/lib/appearance'
 
 /** What the review page asks this stage to show, read from the address after `#`: `view=dates&v=a&lang=fa`. */
 export interface Stage {

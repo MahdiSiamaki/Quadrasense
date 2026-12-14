@@ -117,12 +117,14 @@ watch([answers, extra], () => {
     /* As above. */
   }
 })
+/** Its number, or the name it has as a fault. */
+const called = (p: Proposal) => p.code ?? String(p.number)
 const letters = (p: Proposal) => p.versions.filter((x) => x.v !== 'today')
 const reply = computed(() => {
   const parts = proposals.filter((p) => answers[p.id]).map((p) => {
     const a = answers[p.id]!
     const more = p.question && extra[p.id] && a !== 'no' && a !== 'change' ? ` (${p.question.text} ${extra[p.id]!.split(',')[0]})` : ''
-    return a === 'no' ? `${p.number} no` : a === 'change' ? `${p.number} change it` : `${p.number}${a.toUpperCase()}${more}`
+    return a === 'no' ? `${called(p)} no` : a === 'change' ? `${called(p)} change it` : `${called(p)}${p.code ? ' ' : ''}${a.toUpperCase()}${more}`
   })
   if (answers['faults']) parts.push(answers['faults'] === 'yes' ? 'correct the faults' : 'leave the faults for now')
   if (answers['small']) parts.push(answers['small'] === 'yes' ? 'make the smaller corrections' : 'leave the smaller corrections for now')
@@ -177,10 +179,10 @@ const grade = { High: 'text-[var(--c-danger-text)] bg-[var(--c-danger-subtle)]',
   <div class="min-h-dvh bg-[var(--c-canvas)] text-[var(--c-text)]" :class="look.full ? '' : 'lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]'">
     <aside v-if="!look.full" class="border-b bg-[var(--c-surface)] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-e lg:border-b-0">
       <div class="flex h-14 items-center gap-2.5 border-b px-4"><BrandMark :size="26" /><span class="leading-tight"><span class="block text-sm font-semibold">Quadrasense</span><span class="block text-xs text-[var(--c-text-secondary)]">Design review, December 2026</span></span></div>
-      <label class="flex items-center gap-2 p-3 lg:hidden"><span class="text-sm font-medium">Show</span><select class="control flex-1" :value="at" @change="go(($event.target as HTMLSelectElement).value)"><option value="start">Start here</option><option v-for="p in proposals" :key="p.id" :value="p.id">{{ p.number }}. {{ p.title }}</option><option value="faults">Faults to correct</option></select></label>
+      <label class="flex items-center gap-2 p-3 lg:hidden"><span class="text-sm font-medium">Show</span><select class="control flex-1" :value="at" @change="go(($event.target as HTMLSelectElement).value)"><option value="start">Start here</option><option v-for="p in proposals" :key="p.id" :value="p.id">{{ called(p) }}. {{ p.title }}</option><option value="faults">Faults to correct</option></select></label>
       <nav aria-label="Proposals" class="hidden min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-3 lg:flex">
-        <a v-for="item in [{ id: 'start', number: 0, title: 'Start here' }, ...proposals, { id: 'faults', number: 0, title: 'Faults to correct' }]" :key="item.id" :href="`#${item.id}`" :aria-current="at === item.id ? 'page' : undefined" class="flex min-h-9 items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 text-sm font-medium text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)] aria-[current=page]:bg-[var(--c-surface-sunken)] aria-[current=page]:text-[var(--c-text)]" @click.prevent="go(item.id)">
-          <span class="tabular w-4 text-end text-xs text-[var(--c-text-muted)]">{{ item.number || '' }}</span><span class="min-w-0 flex-1 truncate">{{ item.title }}</span>
+        <a v-for="item in [{ id: 'start', mark: '', title: 'Start here' }, ...proposals.map((p) => ({ id: p.id, mark: called(p), title: p.title })), { id: 'faults', mark: '', title: 'Faults to correct' }]" :key="item.id" :href="`#${item.id}`" :aria-current="at === item.id ? 'page' : undefined" class="flex min-h-9 items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 text-sm font-medium text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)] aria-[current=page]:bg-[var(--c-surface-sunken)] aria-[current=page]:text-[var(--c-text)]" @click.prevent="go(item.id)">
+          <span class="tabular w-6 text-end text-xs text-[var(--c-text-muted)]">{{ item.mark }}</span><span class="min-w-0 flex-1 truncate">{{ item.title }}</span>
           <span v-if="answers[item.id]" class="rounded-full bg-[var(--c-success-subtle)] px-1.5 text-xs font-medium text-[var(--c-success-text)]">{{ answers[item.id] === 'change' ? '…' : answers[item.id]!.toUpperCase() }}</span>
         </a>
       </nav>
@@ -196,12 +198,12 @@ const grade = { High: 'text-[var(--c-danger-text)] bg-[var(--c-danger-subtle)]',
           <header class="flex flex-wrap items-center gap-3 border-b px-4 py-2.5"><h2 class="text-sm font-semibold">Your decisions</h2><button type="button" class="ms-auto h-8 rounded-[var(--radius-md)] border px-3 text-sm font-medium hover:bg-[var(--c-surface-hover)]" @click="recommend">Choose everything recommended</button></header>
           <ul class="divide-y">
             <li v-for="p in proposals" :key="p.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-              <span class="tabular w-4 text-end text-sm text-[var(--c-text-muted)]">{{ p.number }}</span>
+              <span class="tabular w-6 text-end text-sm text-[var(--c-text-muted)]">{{ called(p) }}</span>
               <span class="min-w-56 flex-1"><a :href="`#${p.id}`" class="inline-flex min-h-6 items-center text-sm font-medium text-[var(--c-accent)] hover:underline" @click.prevent="go(p.id)">{{ p.title }}</a><span class="block text-xs text-[var(--c-text-secondary)]">{{ p.summary }}</span></span>
               <span role="group" :aria-label="`Your decision on ${p.title}`" :class="set"><button v-for="x in [...letters(p), { v: 'change', label: 'Change', recommended: false }, { v: 'no', label: 'No', recommended: false }]" :key="x.v" type="button" :class="pick" :title="x.label" :aria-pressed="answers[p.id] === x.v" @click="answers[p.id] = answers[p.id] === x.v ? '' : x.v">{{ x.v.length === 1 ? x.v.toUpperCase() : x.label }}<span v-if="x.recommended" class="size-1.5 rounded-full bg-[var(--c-accent)]"><span class="sr-only">recommended</span></span></button></span>
-              <label v-if="p.question" class="flex w-full flex-wrap items-center gap-2 ps-8 text-xs text-[var(--c-text-secondary)]">{{ p.question.text }}<select v-model="extra[p.id]" class="control h-7! text-xs!"><option v-for="o in p.question.options" :key="o" :value="o">{{ o }}</option></select></label>
+              <label v-if="p.question" class="flex w-full flex-wrap items-center gap-2 ps-10 text-xs text-[var(--c-text-secondary)]">{{ p.question.text }}<select v-model="extra[p.id]" class="control h-7! text-xs!"><option v-for="o in p.question.options" :key="o" :value="o">{{ o }}</option></select></label>
             </li>
-            <li v-for="[id, name, text] in [['faults', 'Faults to correct', 'Wrong today whatever you decide above. One chart shows figures that are too high.'], ['small', 'Smaller corrections', 'Seven small things in dialogs, headings, labels and badges.']] as const" :key="id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5"><span class="w-4" /><span class="min-w-56 flex-1"><a href="#faults" class="inline-flex min-h-6 items-center text-sm font-medium text-[var(--c-accent)] hover:underline" @click.prevent="go('faults')">{{ name }}</a><span class="block text-xs text-[var(--c-text-secondary)]">{{ text }}</span></span><span role="group" :aria-label="`Your decision: ${name}`" :class="set"><button v-for="[v, label] in [['yes', 'Correct them'], ['no', 'Not now']]" :key="v" type="button" :class="pick" :aria-pressed="answers[id] === v" @click="answers[id] = answers[id] === v ? '' : v!">{{ label }}<span v-if="v === 'yes'" class="size-1.5 rounded-full bg-[var(--c-accent)]"><span class="sr-only">recommended</span></span></button></span></li>
+            <li v-for="[id, name, text] in [['faults', 'Faults to correct', 'Wrong today whatever you decide above: words, their order, contrast, and pages that jump.'], ['small', 'Smaller corrections', 'Seven small things in dialogs, headings, labels and badges.']] as const" :key="id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5"><span class="w-6" /><span class="min-w-56 flex-1"><a href="#faults" class="inline-flex min-h-6 items-center text-sm font-medium text-[var(--c-accent)] hover:underline" @click.prevent="go('faults')">{{ name }}</a><span class="block text-xs text-[var(--c-text-secondary)]">{{ text }}</span></span><span role="group" :aria-label="`Your decision: ${name}`" :class="set"><button v-for="[v, label] in [['yes', 'Correct them'], ['no', 'Not now']]" :key="v" type="button" :class="pick" :aria-pressed="answers[id] === v" @click="answers[id] = answers[id] === v ? '' : v!">{{ label }}<span v-if="v === 'yes'" class="size-1.5 rounded-full bg-[var(--c-accent)]"><span class="sr-only">recommended</span></span></button></span></li>
           </ul>
           <footer class="border-t bg-[var(--c-surface-sunken)] px-4 py-3"><p class="text-xs text-[var(--c-text-secondary)]"><span class="me-1.5 inline-block size-1.5 rounded-full bg-[var(--c-accent)] align-middle" />marks what I recommend. Send this line back to me in the conversation:</p><div class="mt-2 flex gap-2"><textarea ref="box" readonly rows="2" aria-label="Your answer" class="min-w-0 flex-1 resize-none rounded-[var(--radius-md)] border border-[var(--c-control)] bg-[var(--c-surface)] px-3 py-1.5 text-sm" :value="reply || 'Choose above, and your answer is written here.'" /><button type="button" class="h-8 w-20 rounded-[var(--radius-md)] bg-[var(--c-accent)] text-sm font-medium text-[var(--c-accent-text)] disabled:opacity-50" :disabled="!reply" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button></div></footer>
         </section>
@@ -210,7 +212,7 @@ const grade = { High: 'text-[var(--c-danger-text)] bg-[var(--c-danger-subtle)]',
       <!-- ============ Faults ============ -->
       <div v-else-if="at === 'faults'" class="mx-auto max-w-4xl px-5 py-8">
         <h1 class="text-xl font-semibold tracking-tight">Faults to correct</h1>
-        <p class="mt-1 max-w-2xl text-sm text-pretty text-[var(--c-text-secondary)]">The audit found these on the way. They need no design choice, only your yes, because they change the product.</p>
+        <p class="mt-1 max-w-2xl text-sm text-pretty text-[var(--c-text-secondary)]">The audit found these on the way. They need no design choice, only your yes, because they change the product. Two are corrected since December 14: the planning chart that multiplied its figures, and the Delivery list that named one day several times.</p>
         <ul class="mt-5 divide-y overflow-hidden rounded-[var(--radius-lg)] border bg-[var(--c-surface)]"><li v-for="f in faults" :key="f.title" class="grid gap-x-5 gap-y-1 px-5 py-4 sm:grid-cols-[5rem_1fr]"><span><span class="inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium" :class="grade[f.grade]">{{ f.grade }}</span></span><div><h2 class="text-sm font-semibold">{{ f.title }}</h2><p class="mt-1 text-sm text-pretty text-[var(--c-text-secondary)]">{{ f.text }}</p><p class="mt-1.5 text-sm"><span class="font-medium">Correction:</span> {{ f.fix }}</p></div></li></ul>
         <h2 class="mt-8 text-base font-semibold">Smaller corrections</h2>
         <p class="mt-1 text-sm text-[var(--c-text-secondary)]">One yes for all of them.</p>
@@ -219,7 +221,7 @@ const grade = { High: 'text-[var(--c-danger-text)] bg-[var(--c-danger-subtle)]',
 
       <!-- ============ One proposal ============ -->
       <div v-else-if="proposal" :class="look.full ? '' : 'px-5 py-5'">
-        <header v-if="!look.full" class="flex flex-wrap items-baseline gap-x-3"><h1 class="text-xl font-semibold tracking-tight">{{ proposal.number }}. {{ proposal.title }}</h1><p class="text-sm text-[var(--c-text-secondary)]">{{ proposal.summary }}</p></header>
+        <header v-if="!look.full" class="flex flex-wrap items-baseline gap-x-3"><h1 class="text-xl font-semibold tracking-tight">{{ called(proposal) }}. {{ proposal.title }}</h1><p class="text-sm text-[var(--c-text-secondary)]">{{ proposal.summary }}</p></header>
 
         <div class="flex items-center gap-2" :class="look.full ? 'h-16 overflow-x-auto border-b bg-[var(--c-surface)] px-4' : 'mt-4 flex-wrap'">
           <div role="group" aria-label="Version" :class="set"><button v-for="x in proposal.versions" :key="x.v" type="button" :class="pick" :aria-pressed="!look.compare && now.v === x.v" :title="x.note" @click="((look.compare = false), (now.v = x.v))">{{ x.label }}<span v-if="x.recommended" class="size-1.5 rounded-full bg-[var(--c-accent)]"><span class="sr-only">recommended</span></span></button></div>
@@ -255,7 +257,7 @@ const grade = { High: 'text-[var(--c-danger-text)] bg-[var(--c-danger-subtle)]',
           <h2 class="text-sm font-semibold">Your decision</h2>
           <span role="group" :aria-label="`Your decision on ${proposal.title}`" :class="set"><button v-for="x in [...letters(proposal), { v: 'change', label: 'Change it', recommended: false }, { v: 'no', label: 'No', recommended: false }]" :key="x.v" type="button" :class="pick" :aria-pressed="answers[proposal.id] === x.v" @click="answers[proposal.id] = answers[proposal.id] === x.v ? '' : x.v">{{ x.label }}<span v-if="x.recommended" class="size-1.5 rounded-full bg-[var(--c-accent)]"><span class="sr-only">recommended</span></span></button></span>
           <label v-if="proposal.question" class="flex flex-wrap items-center gap-2 text-sm text-[var(--c-text-secondary)]">{{ proposal.question.text }}<select v-model="extra[proposal.id]" class="control"><option v-for="o in proposal.question.options" :key="o" :value="o">{{ o }}</option></select></label>
-          <button type="button" class="ms-auto inline-flex h-8 items-center gap-1 rounded-[var(--radius-md)] px-2 text-sm font-medium text-[var(--c-accent)] hover:underline" @click="go(ids[ids.indexOf(at) + 1]!)">Next: {{ proposals[proposal.number]?.title ?? 'Faults to correct' }}<Icon name="next" :size="14" /></button>
+          <button type="button" class="ms-auto inline-flex h-8 items-center gap-1 rounded-[var(--radius-md)] px-2 text-sm font-medium text-[var(--c-accent)] hover:underline" @click="go(ids[ids.indexOf(at) + 1]!)">Next: {{ proposals[proposals.indexOf(proposal) + 1]?.title ?? 'Faults to correct' }}<Icon name="next" :size="14" /></button>
         </section>
       </div>
     </main>
