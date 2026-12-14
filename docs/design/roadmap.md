@@ -15,8 +15,8 @@ before it is released, so that nobody works with two kinds of header in one week
 | Package | What | Proposals | Needs | Size | Release |
 |---|---|---|---|---|---|
 | **W1** | Planning figures: the trend and the delivery list. **Built, 2026-12-14** | 10: F1, F2 | - | Small | Its own |
-| **W1b** | The eSIM trend: say where its rule of counting changed | 10: F10 | A prototype | Small | 1 |
-| **W2** | Small faults: contrast, the red message, date spellings, Import again, the sideways jump, a legend, overrides, dialogs, titles, labels | 10: F5 to F9, F11, F12; 11 | - | Medium | 1 |
+| **W1b** | The eSIM trend: say where its way of counting changed, and give its legend room | F10, and F12 with it | The owner's choice of version | Medium | 1 |
+| **W2** | Small faults: contrast, the red message, date spellings, Import again, the sideways jump, a legend, overrides, dialogs, titles, labels | 10: F5 to F9, F11, and F12 if F10 is refused; 11 | - | Medium | 1 |
 | **W3** | Persian sentences: codes from the server, whole sentences in the messages | 10: F3, F4 | - | Large | 2 |
 | **W4** | Shared parts and tokens, with their tests, used first by Monitoring | 9 | - | Large | 3 |
 | **W5** | Header and tabs on every page; New models | 1, 2, 6 | W4 | Large | 3 |
@@ -104,12 +104,23 @@ subtitle, "One point per delivery": leave both.
 4. A test holds that the API's publishing time carries its zone, and fails with today's text put back.
 5. The whole test suite once, and the page in a browser in both languages.
 
+### W1b. The eSIM trend
+
+**Not approved yet:** three versions are drawn, and the owner chooses (`proposals.md`, F10). No figure changes, and no run is planned.
+
+**Files:** analytics migration 037; `PlanningOptions.cs`; `ClickHouseIngestionStore.Planning.cs` (both inserts into `planning_run`);
+`ClickHousePlanningReader.cs` (`TrendAsync`, `RunsAsync`); `PlanningContracts.cs`; `frontend/src/api/planning.ts`; in `features/planning/`
+`trend.ts`, `PlanningTrendChart.vue` and `PlanningPage.vue`; `lib/chart-legend.ts`; both message files.
+**Do:** the migration and the API first, then the chart, then the note and the line for an older delivery.
+**Proof:** the six criteria and three tests of F10. Put back today's `GROUP BY as_of_seq`, the insert without the column, and a series that joins two methods, and
+see each test fail.
+
 ### W2. Small faults
 
 **Files:** `CompositionBar.vue`, `VendorMovementChart.vue`, `DeviceDetailPage.vue`, `AuditLogPage.vue`, `EventsPage.vue`,
 `ImportDetailPage.vue`, `UserPermissionsPanel.vue`, `CampaignRequestDialog.vue`, `UserDetailPage.vue`, `CampaignListsPage.vue`,
 `ImportCenterPage.vue`, `BrandMark.vue`; for F9 `fa.json`, `Card.vue` and `WidgetFrame.vue`; for F11
-the base styles; for F12 `PlanningTrendChart.vue`.
+the base styles. F12 is here only if F10 is refused: `PlanningTrendChart.vue`.
 **Do:** one commit for each fault. **Proof:** a test for each, and the contrast test extended to the corrected pairs.
 
 ### W3. Persian sentences
@@ -169,4 +180,4 @@ every mark accounted for.
 | A figure changes by accident while its page is rebuilt | Figures are compared before and after on the real data, for each package that touches a page with figures |
 | Filters that act at once ask the database more often | Earlier requests are cancelled, typed text waits, and Planning is measured first |
 | Two agents in one file | One package at a time for each set of files. Codex's branch is merged before the next one starts |
-| Going back | Each package is one pull request that can be reverted. None changes the database or rewrites what people saved |
+| Going back | Each package is one pull request that can be reverted. None rewrites what people saved. W1b alone changes a database: one column, which the code before it does not read |

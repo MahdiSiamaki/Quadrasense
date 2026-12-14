@@ -1,7 +1,8 @@
 # Interface audit and proposals
 
 > **State, 2026-12-14.** One package is approved and built: W1, the planning figures (faults F1 and F2). Everything else in this folder
-> waits for a decision, and nothing else in the product has changed.
+> waits for a decision, and nothing else in the product has changed. The newest is F10, the eSIM trend's false rise: three versions are
+> drawn, and one is recommended.
 
 The rules for interface work, who decides what, and everything already settled are on one page:
 [`21-design-governance.md`](../architecture/21-design-governance.md). This folder holds the evidence and the proposals.
