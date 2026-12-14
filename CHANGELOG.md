@@ -37,6 +37,9 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Fixed
 
+- Network planning counts each delivery once: the trend added up every run of one, so 31 October read as 260 million
+  numbers instead of 65. Its Delivery list names a delivery once, and the publishing time is right in every time zone
+  ([#124])
 - Persian on the desktop: a name cut at its own end, an identifier kept to one line, and a dragged card under
   the pointer; tests now hold the API's wording and the language of account messages ([#117])
 - Dashboard: a card that grew to its content keeps its place when Edit starts ([#110])
@@ -240,6 +243,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#124]: https://github.com/MahdiSiamaki/Quadrasense/pull/124
 [#123]: https://github.com/MahdiSiamaki/Quadrasense/pull/123
 [#122]: https://github.com/MahdiSiamaki/Quadrasense/pull/122
 [#121]: https://github.com/MahdiSiamaki/Quadrasense/pull/121
