@@ -19,7 +19,7 @@ to Codex are in [`roadmap.md`](roadmap.md).
 | 7 | Dashboards without holes | A rows end together, B cards move up, C one card to a row | A | Waiting |
 | 8 | Risk lists that fit | A a row opens, B a panel beside the list | A | Waiting |
 | 9 | Shared parts | A | A | Waiting |
-| 10 | Faults to correct | - | Correct them | Waiting |
+| 10 | Faults to correct | - | Correct them | **F1 and F2: Approved**, 2026-12-14. F3 to F9: Waiting |
 | 11 | Smaller corrections | - | Make them | Waiting |
 
 **For every proposal.** It works in English and Persian, light and dark, at 1280, 1440 and 1920 px, at the largest text size, by
@@ -365,7 +365,8 @@ in what it does.
 
 ## 10. Faults to correct
 
-Wrong today, whatever is decided above. They change the product, so they wait for the owner's yes too.
+Wrong today, whatever is decided above. They change the product, so they wait for the owner's yes too. **F1 and F2 have it** (2026-12-14):
+[`roadmap.md`](roadmap.md), W1, says exactly what to build. F3 to F9 wait.
 
 | Fault | Where | Correction | Proof |
 |---|---|---|---|
