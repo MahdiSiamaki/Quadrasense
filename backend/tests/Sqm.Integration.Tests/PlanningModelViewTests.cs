@@ -199,6 +199,19 @@ public sealed class PlanningModelViewTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Planning_status_reports_the_publication_time_in_utc()
+    {
+        Assert.SkipWhen(_unavailable is not null, _unavailable ?? "");
+        await QueryAsync($"""
+            INSERT INTO {_database}.planning_run (run_id, as_of_seq, as_of_date, state, updated_at)
+            VALUES (2, 8, '2026-10-31', 'published', '2026-11-06 04:27:28.725')
+            """);
+
+        var status = await Reader().GetStatusAsync(TestContext.Current.CancellationToken);
+        Assert.Matches(@"^2026-11-06T04:27:28\.7250*(Z|\+00:00)$", status.Runs[0].PublishedAt);
+    }
+
+    [Fact]
     public async Task Each_model_meets_the_operators_bands_in_one_way_and_sa_nsa_are_as_stated()
     {
         if (_unavailable is not null)
