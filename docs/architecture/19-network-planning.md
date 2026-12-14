@@ -151,6 +151,20 @@ state of an earlier delivery cannot be recovered afterwards. So **per-number tre
 first run** (the product owner's decision); each published run leaves its finished figures in
 `planning_summary`, kept when its rows are dropped. The two newest runs keep their per-number rows.
 
+A delivery gets another run when the GSMA catalogue, its data or a rule changes. **The page reads the newest published run
+of each delivery**, the one with the highest `run_id`: the trend has one point for each delivery, and the Delivery list one
+entry. Until 2026-12-14 the trend added the runs of a delivery up: on the laptop 31 October, with four runs, read as
+259,531,718 numbers ready for LTE or 5G instead of 64,882,939. The API still answers with every published run, because an
+open page and a campaign request name one by its id. Somebody who is reading a run when a newer one of the same delivery is
+published keeps it, and the list names it by when it was published, until they choose again.
+
+**A point keeps the rules of its own run.** An earlier delivery cannot be counted again, so a change of rule is a step in the
+trend. Since ADR-020 a row with no handset decides nothing about a number (below), and on the laptop the runs published since
+2026-11-06 follow it. 31 October was counted before and after it: 55,259,286 and then 59,370,635 numbers with no eSIM-capable
+handset. Every earlier delivery was counted by the older rule only, so 4.1 million of the rise the eSIM chart shows there is
+the rule, not the estate. The sunset classes move by less than 0.1 million. How the chart should say so waits for the owner
+(`docs/design/proposals.md`, F10).
+
 Trends that the per-model mart can answer are drawn beside them for every delivery it holds
 (`agg_device_model`, 67 deliveries on the laptop): bindings per model class under **today's**
 catalogue - bindings only, because distinct counts do not add up across models.
