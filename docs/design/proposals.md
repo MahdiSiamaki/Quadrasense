@@ -19,7 +19,7 @@ to Codex are in [`roadmap.md`](roadmap.md).
 | 7 | Dashboards without holes | A rows end together, B cards move up, C one card to a row | A | Waiting |
 | 8 | Risk lists that fit | A a row opens, B a panel beside the list | A | Waiting |
 | 9 | Shared parts | A | A | Waiting |
-| 10 | Faults to correct | - | Correct them | **F1 and F2: Approved**, 2026-12-14. F3 to F9: Waiting |
+| 10 | Faults to correct | - | Correct them | **F1 and F2: Built**, approved 2026-12-14. F3 to F10: Waiting |
 | 11 | Smaller corrections | - | Make them | Waiting |
 
 **For every proposal.** It works in English and Persian, light and dark, at 1280, 1440 and 1920 px, at the largest text size, by
@@ -365,13 +365,13 @@ in what it does.
 
 ## 10. Faults to correct
 
-Wrong today, whatever is decided above. They change the product, so they wait for the owner's yes too. **F1 and F2 have it** (2026-12-14):
-[`roadmap.md`](roadmap.md), W1, says exactly what to build. F3 to F9 wait.
+Wrong whatever is decided above. They change the product, so they wait for the owner's yes too. **F1 and F2 are corrected**: approved and
+built on 2026-12-14 ([`roadmap.md`](roadmap.md), W1). F3 to F10 wait.
 
 | Fault | Where | Correction | Proof |
 |---|---|---|---|
-| **F1. The planning trend adds up every run of one delivery.** A delivery published four times shows four times its numbers | `ClickHousePlanningReader.TrendAsync` (line 1305) returns a row for each run. `trendPoints` in `PlanningPage.vue:102` adds them by delivery. The eSIM trend does the same | Take the newest published run of each delivery in the query | A database test with two runs of one delivery. Put the fault back and see it fail. On the real data, the chart's last point equals the card |
-| **F2. One delivery is listed once for each run**, with the same words | The Delivery list on Network planning | The newest run of each delivery. An older run is named by when it was published | The same test data: one entry for each delivery |
+| **F1. The planning trend adds up every run of one delivery.** *Corrected.* A delivery published four times shows four times its numbers | `ClickHousePlanningReader.TrendAsync` (line 1305) returns a row for each run. `trendPoints` in `PlanningPage.vue:102` adds them by delivery. The eSIM trend does the same | Take the newest published run of each delivery in the query | A database test with two runs of one delivery. Put the fault back and see it fail. On the real data, the chart's last point equals the card |
+| **F2. One delivery is listed once for each run**, with the same words. *Corrected* | The Delivery list on Network planning | The newest run of each delivery. An older run is named by when it was published | The same test data: one entry for each delivery |
 | **F3. English on Persian pages** | Role names and descriptions, import messages, file logs, alerts, image evidence, some error texts, the stale risk warning, lifecycle outcomes, some capability values, one table heading (`RiskListView.vue:308`) | The API sends a code and its values. The page writes the sentence from its messages | A Persian pass over the 44 pages finds no English sentence from the product |
 | **F4. Words that run together**, and sentences put together from pieces | `screens.*`: about 160 messages stop in the middle of a sentence or start with punctuation | One whole message for each sentence, with named places for values | A test that fails on a message that starts or ends as a piece, with today's list as a baseline |
 | **F5. Figures that are hard to read** | Percentages on composition bars (dark, 2.0:1), vendor movement figures (3.2:1), two texts on a device page | The text colour is chosen from the bar under it | The contrast test covers these pairs at 4.5:1 |
@@ -379,6 +379,7 @@ Wrong today, whatever is decided above. They change the product, so they wait fo
 | **F7. Dates in several spellings** | GSMA dates as delivered (`29-Aug-2023`, `29-AUG-2023`), ISO dates on chart axes | The shared formatter everywhere | `dateText.spec.ts` covers axes too |
 | **F8. "Import again" starts a full import on one click** | `ImportDetailPage.vue:81`. Cancelling an import does ask | Ask first, and say what it will do and how long the last one took | Page test |
 | **F9. Persian text in the wrong order beside Latin words.** Three rule names on Risk signals begin at the wrong end, "IMEI، ۳۰ روز" shows 30 on the wrong side, and lists such as "IMSI، ICCID" read in reverse | A card isolates its title (`<bdi>`), and the browser takes a text that begins with a Latin word for a Latin one: 27 messages begin so. Numbers on 4 of the 44 pages, lists on 8 | One rule where the Persian messages are loaded: the mark U+200F before a message that begins with a Latin word, and after a Latin word before "،", "؛" or ":". Files we write leave it out. The title also takes two lines (proposal 9), or the "۳۰ روز" and "۷ روز" that tell two rules apart are cut off | `measure-page.js` finds none on the 44 pages. Take the rule away and see the test fail |
+| **F10. The eSIM trend joins points that were counted by two rules.** On the VM "No eSIM-capable handset" rises from 56.2 million on 10 September to 59.4 on 31 October. Counted by one rule it falls, to 55.3 | Since ADR-020 a row with no handset decides nothing about a number. A delivery from before that rule cannot be counted again, and nothing beside its figures says which rule they follow | Draw it as a break in the series, the way statistics offices do: the line stops and starts again, and a short note under the chart says what changed. Each run stores the number of its rule. The simpler way is to leave the older points out, which on the VM loses six deliveries of eight. A prototype first | A database test with a run of each rule, and a page test that no line joins them |
 
 ## 11. Smaller corrections
 

@@ -1,14 +1,14 @@
 # Interface audit and proposals
 
-> **State, 2026-12-14.** The owner has approved one package: W1, the planning figures (faults F1 and F2). Everything else in this
-> folder waits for a decision. Nothing in the product has changed yet.
+> **State, 2026-12-14.** One package is approved and built: W1, the planning figures (faults F1 and F2). Everything else in this folder
+> waits for a decision, and nothing else in the product has changed.
 
 The rules for interface work, who decides what, and everything already settled are on one page:
 [`21-design-governance.md`](../architecture/21-design-governance.md). This folder holds the evidence and the proposals.
 
 | Read | For |
 |---|---|
-| [`audit.md`](audit.md) | What was found on the 44 pages: 38 issues by priority, with their causes, the measurements behind them, and a table of every page |
+| [`audit.md`](audit.md) | What was found on the 44 pages: 38 issues by priority and what was added later, with their causes, the measurements behind them, and a table of every page |
 | [`proposals.md`](proposals.md) | What should change: each proposal with its specification, versions, losses, acceptance criteria and tests, and **the one table of decisions** |
 | [`prototypes/`](prototypes/README.md) | The proposals as working pages, beside today's |
 | [`roadmap.md`](roadmap.md) | The order of work, and the handoff to Codex |

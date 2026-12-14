@@ -197,6 +197,20 @@ Network planning, Imports, User, Role and three pages of Help.
 14 of 31 were opened. Labels sit 4 or 5.5 px above fields of 33 px, the order of buttons never changes, and nothing overflows. New role is
 the longest: 769 words, in a dialog that scrolls. Findings: M14, L8.
 
+## Added later
+
+Found after the audit, in the reviews of what was built from it. The tables above stay as they were measured.
+
+| # | Issue | Kind | Root cause | Where | Answer |
+|---|---|---|---|---|---|
+| **H8** | The eSIM trend shows a rise that did not happen | Page | Its points were counted by two rules, and nothing says so | Network planning: eSIM | 10, F10 |
+
+**H8**, found 2026-12-14 in the review of W1. Since ADR-020 a row with no handset decides nothing about a number. The laptop's delivery of
+31 October was counted before and after that rule: "No eSIM-capable handset" went from 55,259,286 to 59,370,635 numbers, and "Not stated" lost
+as many. The deliveries before it were counted by the older rule and cannot be counted again. On the VM the chart therefore goes from 56.2
+million on 10 September to 59.4 on 31 October, where one rule gives a fall to 55.3. The classes of 2G/3G sunset move by less than 0.1 million,
+so that chart reads correctly.
+
 ## Page by page
 
 First content in px from the top; targets under 24 px; text under 4.5:1 in light and in dark; boxes that scroll inside; holes; layout shift.

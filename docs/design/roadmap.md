@@ -14,7 +14,7 @@ before it is released, so that nobody works with two kinds of header in one week
 
 | Package | What | Proposals | Needs | Size | Release |
 |---|---|---|---|---|---|
-| **W1** | Planning figures: the trend and the delivery list. **Approved, 2026-12-14** | 10: F1, F2 | - | Small | Its own |
+| **W1** | Planning figures: the trend and the delivery list. **Built, 2026-12-14** | 10: F1, F2 | - | Small | Its own |
 | **W2** | Small faults: contrast, the red message, date spellings, Import again, overrides, dialogs, titles, labels | 10: F5 to F9; 11 | - | Medium | 1 |
 | **W3** | Persian sentences: codes from the server, whole sentences in the messages | 10: F3, F4 | - | Large | 2 |
 | **W4** | Shared parts and tokens, with their tests, used first by Monitoring | 9 | - | Large | 3 |
@@ -51,7 +51,9 @@ Each brief is complete with its proposal. Files are where the work starts and no
 
 ### W1. Planning figures
 
-**Approved by the owner on 2026-12-14**, this package and no other.
+**Approved by the owner on 2026-12-14**, this package and no other. **Built and reviewed the same day:** all five points below hold. On the
+laptop's data the last point equals its card in all seven classes of both views, in numbers and in bindings. Six faults were put back, two in
+the API and four in the page, and the tests failed for each.
 
 **Files:** `backend/src/Sqm.Infrastructure/ClickHouse/ClickHousePlanningReader.cs` (`TrendAsync`, `RunsAsync`),
 `frontend/src/features/planning/PlanningPage.vue` (the Delivery list), `frontend/src/i18n/locales/en.json` and `fa.json` (one message).

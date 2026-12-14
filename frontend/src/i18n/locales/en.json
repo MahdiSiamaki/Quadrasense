@@ -3624,6 +3624,7 @@
       "list": "List",
       "askedBy": "Asked by",
       "delivery": "Delivery",
+      "deliveryPublished": "{delivery}, published {time}",
       "withinTheThreshold": "within the threshold",
       "until": "until",
       "download": "download | downloads",

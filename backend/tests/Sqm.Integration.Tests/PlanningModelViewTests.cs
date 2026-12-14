@@ -153,6 +153,65 @@ public sealed class PlanningModelViewTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Trends_use_the_last_published_run_of_each_delivery()
+    {
+        Assert.SkipWhen(_unavailable is not null, _unavailable ?? "");
+        var ct = TestContext.Current.CancellationToken;
+        // Run 1 already holds 8 numbers and 10 bindings for delivery 7's ready class.
+        // A new run changes both counts. Delivery 8 must keep its own point.
+        await QueryAsync($"""
+            INSERT INTO {_database}.planning_run (run_id, as_of_seq, as_of_date, state, updated_at) VALUES
+                (2, 7, '2026-10-01', 'published', '2026-10-02 00:00:00'),
+                (3, 8, '2026-10-31', 'published', '2026-11-06 04:27:28.725')
+            """);
+        await QueryAsync($"""
+            INSERT INTO {_database}.planning_summary (run_id, as_of_seq, as_of_date, measure, class, reason, numbers, bindings) VALUES
+                (1, 7, '2026-10-01', 'esim', 1, 0, 8, 10),
+                (2, 7, '2026-10-01', 'sunset', 1, 0, 5, 7),
+                (2, 7, '2026-10-01', 'sunset', 2, 0, 1, 2),
+                (2, 7, '2026-10-01', 'sunset', 3, 0, 3, 4),
+                (2, 7, '2026-10-01', 'sunset', 4, 3, 2, 3),
+                (2, 7, '2026-10-01', 'sunset', 4, 2, 1, 1),
+                (2, 7, '2026-10-01', 'esim', 0, 0, 6, 8),
+                (2, 7, '2026-10-01', 'esim', 1, 0, 3, 5),
+                (2, 7, '2026-10-01', 'esim', 2, 0, 3, 4),
+                (3, 8, '2026-10-31', 'sunset', 1, 0, 7, 9),
+                (3, 8, '2026-10-31', 'sunset', 2, 0, 2, 2),
+                (3, 8, '2026-10-31', 'sunset', 3, 0, 4, 6),
+                (3, 8, '2026-10-31', 'sunset', 4, 4, 1, 3),
+                (3, 8, '2026-10-31', 'esim', 0, 0, 7, 10),
+                (3, 8, '2026-10-31', 'esim', 1, 0, 4, 6),
+                (3, 8, '2026-10-31', 'esim', 2, 0, 3, 4)
+            """);
+
+        var reader = Reader();
+        Assert.Equal([3UL, 2UL, 1UL], (await reader.GetStatusAsync(ct)).Runs.Select(r => r.RunId));
+        var sunset = (await reader.GetSunsetAsync(null, PlanningFilter.None, ct))!;
+        var esim = (await reader.GetEsimAsync(null, PlanningFilter.None, ct))!;
+        Assert.Equal([
+            (7, "ready-lte", 5L, 7L), (7, "ready-lpwan", 1L, 2L), (7, "exposed", 3L, 4L), (7, "not-assessable", 2L, 3L),
+            (8, "ready-lte", 7L, 9L), (8, "ready-lpwan", 2L, 2L), (8, "exposed", 4L, 6L), (8, "not-assessable", 1L, 3L),
+        ], sunset.Trend.Select(p => (p.AsOfSequence, p.Class, p.Numbers, p.Bindings)));
+        Assert.Equal([
+            (7, "not-capable", 6L, 8L), (7, "capable", 3L, 5L), (7, "not-stated", 2L, 3L),
+            (8, "not-capable", 7L, 10L), (8, "capable", 4L, 6L), (8, "not-stated", 3L, 4L),
+        ], esim.Trend.Select(p => (p.AsOfSequence, p.Class, p.Numbers, p.Bindings)));
+    }
+
+    [Fact]
+    public async Task Planning_status_reports_the_publication_time_in_utc()
+    {
+        Assert.SkipWhen(_unavailable is not null, _unavailable ?? "");
+        await QueryAsync($"""
+            INSERT INTO {_database}.planning_run (run_id, as_of_seq, as_of_date, state, updated_at)
+            VALUES (2, 8, '2026-10-31', 'published', '2026-11-06 04:27:28.725')
+            """);
+
+        var status = await Reader().GetStatusAsync(TestContext.Current.CancellationToken);
+        Assert.Matches(@"^2026-11-06T04:27:28\.7250*(Z|\+00:00)$", status.Runs[0].PublishedAt);
+    }
+
+    [Fact]
     public async Task Each_model_meets_the_operators_bands_in_one_way_and_sa_nsa_are_as_stated()
     {
         if (_unavailable is not null)

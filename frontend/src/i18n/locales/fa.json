@@ -3624,6 +3624,7 @@
       "list": "فهرست",
       "askedBy": "درخواست‌کننده",
       "delivery": "تحویل",
+      "deliveryPublished": "{delivery}، منتشرشده در {time}",
       "withinTheThreshold": "در محدودهٔ آستانه",
       "until": "تا",
       "download": "دانلود | دانلود",

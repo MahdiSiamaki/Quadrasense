@@ -1200,8 +1200,9 @@ public sealed class ClickHousePlanningReader : IPlanningReader
 
         return [.. result.Rows.Select(r => new PlanningRunInfo(
             ClickHouseJsonResult.UInt64(r, 0), ClickHouseJsonResult.Int32(r, 1), DateText(ClickHouseJsonResult.Text(r, 2)),
-            ClickHouseJsonResult.Text(r, 3) ?? string.Empty, held.Contains(ClickHouseJsonResult.UInt64(r, 0)),
-            indexed.Contains(ClickHouseJsonResult.UInt64(r, 0))))];
+            DateTimeOffset.Parse(ClickHouseJsonResult.Text(r, 3)!, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)
+                .UtcDateTime.ToString("O", CultureInfo.InvariantCulture),
+            held.Contains(ClickHouseJsonResult.UInt64(r, 0)), indexed.Contains(ClickHouseJsonResult.UInt64(r, 0))))];
     }
 
     private async Task<PlanningRunInfo?> RunAsync(ulong? runId, CancellationToken ct)
@@ -1324,7 +1325,7 @@ public sealed class ClickHousePlanningReader : IPlanningReader
                 GROUP BY run_id
             ) AS x ON x.run_id = s.run_id
             WHERE s.measure = {measure:String} AND NOT (s.class = 4 AND s.reason IN (1, 2))
-              AND s.run_id IN (SELECT run_id FROM planning_run FINAL WHERE state = 'published')
+              AND s.run_id IN (SELECT max(run_id) FROM planning_run FINAL WHERE state = 'published' GROUP BY as_of_seq)
             GROUP BY s.run_id, s.as_of_seq, s.as_of_date, s.class
             ORDER BY s.as_of_date, s.as_of_seq, s.class
             """, parameters, ct, Budget).ConfigureAwait(false);
