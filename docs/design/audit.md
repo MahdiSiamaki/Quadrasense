@@ -204,12 +204,32 @@ Found after the audit, in the reviews of what was built from it. The tables abov
 | # | Issue | Kind | Root cause | Where | Answer |
 |---|---|---|---|---|---|
 | **H8** | The eSIM trend shows a rise that did not happen | Page | Its points were counted by two rules, and nothing says so | Network planning: eSIM | 10, F10 |
+| **M19** | The whole page jumps sideways when its scrollbar arrives: 10 px in Persian, 5 px in English on wide windows | System | The scrollbar takes its room only when the content is longer than the window | 33 of the 44 pages in Persian at 1440 px, 26 in English at 1920 px, none in English at 1440 px | 10, F11 |
+| **L14** | The second line of a legend stands on the axis's top label | Page | 30 px are kept above the plot, room for one line | Network planning: both charts of 2G/3G sunset, in Persian at 1280 and 1440 px | 10, F12 |
 
 **H8**, found 2026-12-14 in the review of W1. Since ADR-020 a row with no handset decides nothing about a number. The laptop's delivery of
 31 October was counted before and after that rule: "No eSIM-capable handset" went from 55,259,286 to 59,370,635 numbers, and "Not stated" lost
 as many. The deliveries before it were counted by the older rule and cannot be counted again. On the VM the chart therefore goes from 56.2
 million on 10 September to 59.4 on 31 October, where one rule gives a fall to 55.3. The classes of 2G/3G sunset move by less than 0.1 million,
 so that chart reads correctly.
+
+**M19**, found the same day. The audit measured movement in English at 1440 px only. Measured again on the 44 pages with real scrollbars
+and each answer of the API held back 600 ms:
+
+| Pages with a layout shift over 0.1 | English, 1440 | English, 1920 | Persian, 1440 | Persian, 1920 |
+|---|---:|---:|---:|---:|
+| Today | 6 | 14 | 15 | 11 |
+| With the scrollbar's room kept, tried in the browser | - | 1 | 2 | 1 |
+
+A Persian page is held at the right edge of the window. When its content grows longer than the window, the scrollbar takes 10 px and
+everything moves by as much, the sidebar included. Going from one long page to another moves it there and back, because the new page is
+short while it loads. On wide windows the content is centred and moves 5 px in both languages. Chrome counts up to 1.0 for it, because the whole page moves. With the room kept nothing moves sideways in
+either language at 1440 and 1920 px. What is left over 0.1 is Data quality (0.16 to 0.33) and, in Persian at 1440 px, Device images (0.25):
+the empty places of M8.
+
+**L14**, found the same day. A chart is a canvas, and `measure-page.js` cannot see its words. `chart-words.js`, beside it, notes each word as
+the chart draws it. Of all charts on the 44 pages, at 1440 and 1920 px, only these two draw words over words. The legends of the eSIM charts take two lines too, and
+end where the plot begins.
 
 ## Page by page
 
