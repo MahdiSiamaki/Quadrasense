@@ -15,8 +15,9 @@ The rules for interface work, who decides what, and everything already settled a
 | [`inventory.md`](inventory.md) | Tokens, shared parts, and what pages still write by hand |
 | [`resources.md`](resources.md) | The design systems, skills and libraries looked at, and whether to use them |
 
-To measure again: [`tools/design-audit/`](../../tools/design-audit/). `measure-page.js` measures the page that is open, and
-`inventory.py` counts copies in the source.
+To measure again: [`tools/design-audit/`](../../tools/design-audit/). `measure-page.js` measures the page that is open,
+`chart-words.js` finds words that a chart draws over each other, and `inventory.py` counts copies in the source. Measure movement in
+Persian too, and at 1920 px.
 
 **When a proposal is decided**, the decision, the version, the date and the commit of the prototype are written in the table of
 `proposals.md`. **When it is built**, its result moves to the register in `21-design-governance.md`, the conventions to

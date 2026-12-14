@@ -15,7 +15,8 @@ before it is released, so that nobody works with two kinds of header in one week
 | Package | What | Proposals | Needs | Size | Release |
 |---|---|---|---|---|---|
 | **W1** | Planning figures: the trend and the delivery list. **Built, 2026-12-14** | 10: F1, F2 | - | Small | Its own |
-| **W2** | Small faults: contrast, the red message, date spellings, Import again, overrides, dialogs, titles, labels | 10: F5 to F9; 11 | - | Medium | 1 |
+| **W1b** | The eSIM trend: say where its rule of counting changed | 10: F10 | A prototype | Small | 1 |
+| **W2** | Small faults: contrast, the red message, date spellings, Import again, the sideways jump, a legend, overrides, dialogs, titles, labels | 10: F5 to F9, F11, F12; 11 | - | Medium | 1 |
 | **W3** | Persian sentences: codes from the server, whole sentences in the messages | 10: F3, F4 | - | Large | 2 |
 | **W4** | Shared parts and tokens, with their tests, used first by Monitoring | 9 | - | Large | 3 |
 | **W5** | Header and tabs on every page; New models | 1, 2, 6 | W4 | Large | 3 |
@@ -107,7 +108,8 @@ subtitle, "One point per delivery": leave both.
 
 **Files:** `CompositionBar.vue`, `VendorMovementChart.vue`, `DeviceDetailPage.vue`, `AuditLogPage.vue`, `EventsPage.vue`,
 `ImportDetailPage.vue`, `UserPermissionsPanel.vue`, `CampaignRequestDialog.vue`, `UserDetailPage.vue`, `CampaignListsPage.vue`,
-`ImportCenterPage.vue`, `BrandMark.vue`; for F9 `fa.json`, `Card.vue` and `WidgetFrame.vue`.
+`ImportCenterPage.vue`, `BrandMark.vue`; for F9 `fa.json`, `Card.vue` and `WidgetFrame.vue`; for F11
+the base styles; for F12 `PlanningTrendChart.vue`.
 **Do:** one commit for each fault. **Proof:** a test for each, and the contrast test extended to the corrected pairs.
 
 ### W3. Persian sentences

@@ -19,7 +19,7 @@ to Codex are in [`roadmap.md`](roadmap.md).
 | 7 | Dashboards without holes | A rows end together, B cards move up, C one card to a row | A | Waiting |
 | 8 | Risk lists that fit | A a row opens, B a panel beside the list | A | Waiting |
 | 9 | Shared parts | A | A | Waiting |
-| 10 | Faults to correct | - | Correct them | **F1 and F2: Built**, approved 2026-12-14. F3 to F10: Waiting |
+| 10 | Faults to correct | - | Correct them | **F1 and F2: Built**, approved 2026-12-14. F3 to F12: Waiting |
 | 11 | Smaller corrections | - | Make them | Waiting |
 
 **For every proposal.** It works in English and Persian, light and dark, at 1280, 1440 and 1920 px, at the largest text size, by
@@ -366,7 +366,7 @@ in what it does.
 ## 10. Faults to correct
 
 Wrong whatever is decided above. They change the product, so they wait for the owner's yes too. **F1 and F2 are corrected**: approved and
-built on 2026-12-14 ([`roadmap.md`](roadmap.md), W1). F3 to F10 wait.
+built on 2026-12-14 ([`roadmap.md`](roadmap.md), W1). F3 to F12 wait.
 
 | Fault | Where | Correction | Proof |
 |---|---|---|---|
@@ -380,6 +380,8 @@ built on 2026-12-14 ([`roadmap.md`](roadmap.md), W1). F3 to F10 wait.
 | **F8. "Import again" starts a full import on one click** | `ImportDetailPage.vue:81`. Cancelling an import does ask | Ask first, and say what it will do and how long the last one took | Page test |
 | **F9. Persian text in the wrong order beside Latin words.** Three rule names on Risk signals begin at the wrong end, "IMEI، ۳۰ روز" shows 30 on the wrong side, and lists such as "IMSI، ICCID" read in reverse | A card isolates its title (`<bdi>`), and the browser takes a text that begins with a Latin word for a Latin one: 27 messages begin so. Numbers on 4 of the 44 pages, lists on 8 | One rule where the Persian messages are loaded: the mark U+200F before a message that begins with a Latin word, and after a Latin word before "،", "؛" or ":". Files we write leave it out. The title also takes two lines (proposal 9), or the "۳۰ روز" and "۷ روز" that tell two rules apart are cut off | `measure-page.js` finds none on the 44 pages. Take the rule away and see the test fail |
 | **F10. The eSIM trend joins points that were counted by two rules.** On the VM "No eSIM-capable handset" rises from 56.2 million on 10 September to 59.4 on 31 October. Counted by one rule it falls, to 55.3 | Since ADR-020 a row with no handset decides nothing about a number. A delivery from before that rule cannot be counted again, and nothing beside its figures says which rule they follow | Draw it as a break in the series, the way statistics offices do: the line stops and starts again, and a short note under the chart says what changed. Each run stores the number of its rule. The simpler way is to leave the older points out, which on the VM loses six deliveries of eight. A prototype first | A database test with a run of each rule, and a page test that no line joins them |
+| **F11. Pages jump sideways when their scrollbar arrives.** Going from one long page to another moves the whole Persian screen, sidebar included, 10 px and back. In English the content moves 5 px on wide windows | The scrollbar takes its room only when the content is longer than the window. A Persian page is held at the right edge, and a wide page is centred, so both move | Keep the room on every page: `scrollbar-gutter: stable` on `html`, one line in the base styles. A page shorter than the window then has an empty strip of 10 px at its right edge | A browser check in both languages at 1440 and 1920 px: the sidebar and the content keep their place from page to page. Tried: they do, and Devices goes from 1.00 to 0.05 |
+| **F12. A legend of two lines stands on its chart.** Its second line covers the axis's top label | `PlanningTrendChart.vue` keeps 30 px above the plot. In Persian, at 1280 and 1440 px, the four classes of 2G/3G sunset need two lines. The eSIM charts need two as well and just fit | The plot begins under the legend, however many lines it takes | `tools/design-audit/chart-words.js` finds no word over another in either language at 1280, 1440 and 1920 px, at the largest text size too |
 
 ## 11. Smaller corrections
 
