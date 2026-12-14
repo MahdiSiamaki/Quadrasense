@@ -14,7 +14,7 @@ before it is released, so that nobody works with two kinds of header in one week
 
 | Package | What | Proposals | Needs | Size | Release |
 |---|---|---|---|---|---|
-| **W1** | Planning figures: the trend and the delivery list | 10: F1, F2 | - | Small | 1 |
+| **W1** | Planning figures: the trend and the delivery list. **Approved, 2026-12-14** | 10: F1, F2 | - | Small | Its own |
 | **W2** | Small faults: contrast, the red message, date spellings, Import again, overrides, dialogs, titles, labels | 10: F5 to F9; 11 | - | Medium | 1 |
 | **W3** | Persian sentences: codes from the server, whole sentences in the messages | 10: F3, F4 | - | Large | 2 |
 | **W4** | Shared parts and tokens, with their tests, used first by Monitoring | 9 | - | Large | 3 |
@@ -29,6 +29,7 @@ before it is released, so that nobody works with two kinds of header in one week
 Writing the articles of W10 can begin as soon as proposal 5 is approved, beside any other package: it touches no page.
 
 **Releases.** `main` goes to GitLab, and so to the VM, once per release and never per package. This is the owner's rule of 2026-12-09.
+W1 is a release of its own: it stands alone, and people read a wrong figure until it is out.
 
 ## A package, from start to end
 
@@ -50,12 +51,55 @@ Each brief is complete with its proposal. Files are where the work starts and no
 
 ### W1. Planning figures
 
-**Files:** `backend/src/Sqm.Infrastructure/ClickHouse/ClickHousePlanningReader.cs` (`TrendAsync`, the list of runs),
-`frontend/src/features/planning/PlanningPage.vue` (`trendPoints`), `DeliveryText.vue`.
-**Do:** take the newest published run of each delivery inside the query, for both trends. Name an older run by when it was published.
-**Do not** hide runs from the audit trail, and do not touch `modelPoints`, which is right.
-**Proof:** a database test with two published runs of one delivery, failing with the fault put back. On the real data, the last point of each
-class equals its card.
+**Approved by the owner on 2026-12-14**, this package and no other.
+
+**Files:** `backend/src/Sqm.Infrastructure/ClickHouse/ClickHousePlanningReader.cs` (`TrendAsync`, `RunsAsync`),
+`frontend/src/features/planning/PlanningPage.vue` (the Delivery list), `frontend/src/i18n/locales/en.json` and `fa.json` (one message).
+
+A delivery gets another run when the GSMA catalogue or the planning definition changes. The figures of every run are kept, and the newest run
+of a delivery has the highest `run_id`.
+
+**F1. The trend.** `TrendAsync` reads every published run. It should read the newest one of each delivery:
+
+```sql
+s.run_id IN (SELECT max(run_id) FROM planning_run FINAL WHERE state = 'published' GROUP BY as_of_seq)
+```
+
+The charts of 2G/3G sunset and of eSIM share this query. With one run for each delivery `trendPoints` is right, and so is the chart's
+subtitle, "One point per delivery": leave both.
+
+**F2. The Delivery list.**
+
+- One entry for each delivery: its newest run. The order stays (newest first), and the page opens on the first entry, as now.
+- The API keeps answering with every published run, because a page that is open and a campaign request name a run by its id. The page
+  makes the list.
+- Someone may be reading a run when a newer one of the same delivery is published. The page keeps the figures they chose, so that run stays
+  in the list until they choose again, and it says when it was published: "Oct 31, published Nov 6, 2026, 07:57". Without it the list would
+  name one run above the figures of another. It is one whole message with two named places, in both languages, filled by
+  `formatSequenceBoth` and `formatDateTimeBoth`.
+- **That time is wrong today.** `RunsAsync` sends `2026-11-06 04:27:28.725`, which is UTC and does not say so, so a browser in Tehran
+  shows 04:27 and not 07:57. The contract says "ISO UTC". Send it with its zone, as Risk and Data quality do
+  (`DateTimeOffset.Parse` with `AssumeUniversal`). The line "Published …" at the foot of the page is corrected by the same change. The page's
+  test did not see it, because its sample time ends in `Z`.
+
+**Do not** change `modelPoints`, the campaign lists, which runs are kept, or any other word on the page.
+
+**Accepted when**
+
+1. In a database test with two published runs of one delivery and one run of another, each class has one point for each delivery, with the
+   newest run's numbers and bindings, for sunset and for eSIM. The test fails with today's condition put back.
+2. In `PlanningRealDataTests`, the last point of each class equals its card in both views. Measured on the laptop, 2026-12-14:
+
+   | "Ready: LTE or 5G" | Runs | Today | Corrected |
+   |---|---:|---:|---:|
+   | 10 October | 3 | 195,724,245 | 65,241,415 |
+   | 31 October | 4 | 259,531,718 | 64,882,939 |
+
+   Today it shows growth by a third. The real figure fell a little.
+3. In a page test, two runs of one delivery and one of another give two entries. A page that shows an older run keeps it when a newer one
+   arrives, the list names it by its time, and the entry that is chosen is the run whose figures are on the page.
+4. A test holds that the API's publishing time carries its zone, and fails with today's text put back.
+5. The whole test suite once, and the page in a browser in both languages.
 
 ### W2. Small faults
 

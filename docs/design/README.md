@@ -1,6 +1,7 @@
 # Interface audit and proposals
 
-> **State, 2026-12-13: waiting for the owner.** Nothing in this folder is approved, and nothing in the product has changed.
+> **State, 2026-12-14.** The owner has approved one package: W1, the planning figures (faults F1 and F2). Everything else in this
+> folder waits for a decision. Nothing in the product has changed yet.
 
 The rules for interface work, who decides what, and everything already settled are on one page:
 [`21-design-governance.md`](../architecture/21-design-governance.md). This folder holds the evidence and the proposals.
