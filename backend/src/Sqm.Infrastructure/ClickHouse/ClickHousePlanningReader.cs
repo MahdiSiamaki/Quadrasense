@@ -1324,7 +1324,7 @@ public sealed class ClickHousePlanningReader : IPlanningReader
                 GROUP BY run_id
             ) AS x ON x.run_id = s.run_id
             WHERE s.measure = {measure:String} AND NOT (s.class = 4 AND s.reason IN (1, 2))
-              AND s.run_id IN (SELECT run_id FROM planning_run FINAL WHERE state = 'published')
+              AND s.run_id IN (SELECT max(run_id) FROM planning_run FINAL WHERE state = 'published' GROUP BY as_of_seq)
             GROUP BY s.run_id, s.as_of_seq, s.as_of_date, s.class
             ORDER BY s.as_of_date, s.as_of_seq, s.class
             """, parameters, ct, Budget).ConfigureAwait(false);

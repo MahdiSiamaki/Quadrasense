@@ -55,6 +55,33 @@ public sealed class PlanningRealDataTests
     }
 
     [Fact]
+    public async Task Each_planning_trend_ends_at_its_card()
+    {
+        Assert.SkipUnless(await PublishedAsync(), "no published planning run with numbers");
+        var ct = TestContext.Current.CancellationToken;
+        var reader = Reader();
+        var sunset = (await reader.GetSunsetAsync(null, PlanningFilter.None, ct))!;
+        var esim = (await reader.GetEsimAsync(null, PlanningFilter.None, ct))!;
+        foreach (var (run, cards, trend) in new[]
+        {
+            (sunset.Run, sunset.Classes, sunset.Trend),
+            (esim.Run, esim.Classes, esim.Trend),
+        })
+        {
+            Assert.NotEmpty(cards);
+            foreach (var card in cards)
+            {
+                var points = trend.Where(p => p.Class == card.Class).ToList();
+                var last = points.Last();
+                Write($"{card.Class}, delivery {last.AsOfSequence}: trend {last.Numbers}/{last.Bindings}, card {card.Numbers}/{card.Bindings}");
+                Assert.Equal(run.AsOfSequence, last.AsOfSequence);
+                Assert.Single(points, p => p.AsOfSequence == run.AsOfSequence);
+                Assert.Equal((card.Numbers, card.Bindings), (last.Numbers, last.Bindings));
+            }
+        }
+    }
+
+    [Fact]
     public async Task The_sunset_classes_add_up_and_the_summary_agrees_with_the_rows()
     {
         if (!await PublishedAsync())
