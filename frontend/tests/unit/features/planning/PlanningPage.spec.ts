@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { formatDateTimeBoth, formatFull, formatSequenceBoth } from '@/lib/format'
+import { setLanguage } from '@/i18n'
 
 /*
   The planning page shows the server's classes and says what the data cannot answer. Nothing here is
@@ -42,11 +44,19 @@ const sunset = {
 }
 
 const query = <T>(value: T) => ({ data: ref(value), isPending: ref(false), isError: ref(false), error: ref(null), refetch: vi.fn() })
+const published = ref([run])
 
 vi.mock('@/api/planning', () => ({
   usePlanningStatus: () =>
-    query({ deployed: true, runs: [run], running: null, stale: null, catalogue: { tacVersionId: 1595, parserVersion: 1, models: 271830, unparsedModels: 709, volteMentions: 2 } }),
-  useSunset: () => query(sunset),
+    query({ deployed: true, runs: published, running: null, stale: null, catalogue: { tacVersionId: 1595, parserVersion: 1, models: 271830, unparsedModels: 709, volteMentions: 2 } }),
+  useSunset: (selected: () => number) => ({
+    ...query(sunset),
+    data: computed(() => ({
+      ...sunset,
+      run: published.value.find(r => r.runId === selected()),
+      classes: sunset.classes.map(c => ({ ...c, numbers: c.numbers + (selected() - run.runId) })),
+    })),
+  }),
   useEsim: () => query(null),
   useIot: () => query(null),
 }))
@@ -61,9 +71,50 @@ function render() {
   })
 }
 
-beforeEach(() => held.clear())
+beforeEach(() => {
+  held.clear()
+  published.value = [run]
+  setLanguage('en')
+})
 
 describe('the planning page', () => {
+  const october = { ...run, runId: run.runId + 1, asOfSequence: 247, asOfDate: '2026-10-31', publishedAt: '2026-11-06T04:27:28.725Z' }
+  const revised = { ...october, runId: run.runId + 2, publishedAt: '2026-11-28T06:35:09Z' }
+
+  it('opens the newest run and lists each delivery once in descending order', async () => {
+    published.value = [revised, october, run]
+    const page = render()
+    const list = page.get('select')
+    expect(list.findAll('option').map(o => o.text())).toEqual(['Oct 31', 'Oct 10'])
+    expect(list.element.value).toBe(String(revised.runId))
+    expect(page.get('button[aria-pressed] p.tabular').text()).toBe('702')
+    await list.setValue(String(run.runId))
+    expect(page.get('button[aria-pressed] p.tabular').text()).toBe('700')
+  })
+
+  it.each(['en', 'fa'] as const)('keeps the displayed run and names its publication time in %s until another is chosen', async (language) => {
+    setLanguage(language)
+    published.value = [october, run]
+    const page = render()
+    const list = page.get('select')
+    const figure = () => page.get('button[aria-pressed] p.tabular').text()
+    expect(figure()).toBe(formatFull(701))
+
+    published.value = [revised, october, run]
+    await flushPromises()
+    const delivery = formatSequenceBoth(october.asOfSequence, october.asOfDate)
+    const time = formatDateTimeBoth(october.publishedAt)
+    expect(list.element.value).toBe(String(october.runId))
+    expect(figure()).toBe(formatFull(701))
+    expect(list.element.selectedOptions[0]?.text).toBe(
+      language === 'en' ? `${delivery}, published ${time}` : `${delivery}، منتشرشده در ${time}`,
+    )
+    await list.setValue(String(revised.runId))
+    expect(list.element.value).toBe(String(revised.runId))
+    expect(figure()).toBe(formatFull(702))
+    expect(list.findAll('option').map(o => o.element.value)).toEqual([String(revised.runId), String(run.runId)])
+  })
+
   it('shows each class as a share of the stated denominator', async () => {
     held.add('planning.view')
     const page = render()

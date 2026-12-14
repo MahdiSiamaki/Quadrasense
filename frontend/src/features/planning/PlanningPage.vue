@@ -11,7 +11,7 @@ import DateText from '@/design-system/DateText.vue'
 import SegmentedControl, { tabId } from '@/design-system/SegmentedControl.vue'
 import TextField from '@/design-system/TextField.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
-import { formatFull, formatPercent, formatSequenceBoth } from '@/lib/format'
+import { formatDateTimeBoth, formatFull, formatPercent, formatSequenceBoth } from '@/lib/format'
 import CampaignRequestDialog from './CampaignRequestDialog.vue'
 import PlanningBandsView from './PlanningBandsView.vue'
 import PlanningLifecycleView from './PlanningLifecycleView.vue'
@@ -76,7 +76,28 @@ const status = usePlanningStatus()
 const data = computed(() => status.data.value ?? null)
 const runs = computed(() => data.value?.runs ?? [])
 const runId = ref<number | null>(null)
+// Keep the run the page opened on if a status refresh republishes that delivery.
+watch(runs, (current, [opened]) => {
+  if (runId.value === null && opened && current.some((r) => r.asOfSequence === opened.asOfSequence && r.runId > opened.runId)) {
+    runId.value = opened.runId
+  }
+})
 const run = computed(() => runs.value.find((r) => r.runId === runId.value) ?? runs.value[0] ?? null)
+
+// The API orders runs newest first. Only the displayed run may appear beside its replacement.
+const deliveries = computed(() => {
+  const seen = new Set<number>()
+  return runs.value.flatMap((r) => {
+    const older = seen.has(r.asOfSequence)
+    if (older && r.runId !== run.value?.runId) return []
+    seen.add(r.asOfSequence)
+    const delivery = formatSequenceBoth(r.asOfSequence, r.asOfDate)
+    const label = older
+      ? t('screens.planning.deliveryPublished', { delivery, time: formatDateTimeBoth(r.publishedAt) })
+      : delivery
+    return [{ run: r, label }]
+  })
+})
 const ready = computed(() => !!run.value)
 
 const sunset = useSunset(() => run.value?.runId ?? null, filter, () => ready.value && tab.value === 'sunset')
@@ -203,8 +224,8 @@ const requestLabel = computed(() => {
                 :value="run.runId"
                 @change="runId = Number(($event.target as HTMLSelectElement).value)"
               >
-                <option v-for="r in runs" :key="r.runId" :value="r.runId">
-                  {{ formatSequenceBoth(r.asOfSequence, r.asOfDate) }}{{ r.hasNumbers ? '' : t('screens.planning.figuresOnly') }}
+                <option v-for="{ run: r, label } in deliveries" :key="r.runId" :value="r.runId">
+                  {{ label }}{{ r.hasNumbers ? '' : t('screens.planning.figuresOnly') }}
                 </option>
               </select>
             </label>
