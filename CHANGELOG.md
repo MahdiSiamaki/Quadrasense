@@ -46,6 +46,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Documentation
 
+- A prototype and a specification for the eSIM trend's false rise, in three versions: a delivery counted by both methods shows
+  how much of the step is the counting ([#126])
 - Two faults added to the interface audit: pages that jump sideways when their scrollbar arrives, and a legend that
   stands on its own chart; with a script that reads the words of a chart ([#125])
 - The correction of Network planning's figures approved by the owner, with an exact brief: the trend adds up every run
@@ -245,6 +247,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#126]: https://github.com/MahdiSiamaki/Quadrasense/pull/126
 [#125]: https://github.com/MahdiSiamaki/Quadrasense/pull/125
 [#124]: https://github.com/MahdiSiamaki/Quadrasense/pull/124
 [#123]: https://github.com/MahdiSiamaki/Quadrasense/pull/123
