@@ -14,6 +14,7 @@ const views: Record<string, Component> = {
   dashboard: defineAsyncComponent(() => import('./views/DashboardView.vue')),
   list: defineAsyncComponent(() => import('./views/RiskListView.vue')),
   parts: defineAsyncComponent(() => import('./views/PartsView.vue')),
+  trend: defineAsyncComponent(() => import('./views/TrendView.vue')),
 }
 readAddress()
 const key = computed(() => JSON.stringify([stage.view, stage.v, stage.lang, stage.state, stage.page]))

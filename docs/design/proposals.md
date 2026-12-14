@@ -19,7 +19,8 @@ to Codex are in [`roadmap.md`](roadmap.md).
 | 7 | Dashboards without holes | A rows end together, B cards move up, C one card to a row | A | Waiting |
 | 8 | Risk lists that fit | A a row opens, B a panel beside the list | A | Waiting |
 | 9 | Shared parts | A | A | Waiting |
-| 10 | Faults to correct | - | Correct them | **F1 and F2: Built**, approved 2026-12-14. F3 to F12: Waiting |
+| 10 | Faults to correct | - | Correct them | **F1 and F2: Built**, approved 2026-12-14. F3 to F9, F11 and F12: Waiting |
+| F10 | The eSIM trend's false rise | A counted both ways, B a gap, C the new method only | A | Waiting. Any version includes F12 |
 | 11 | Smaller corrections | - | Make them | Waiting |
 
 **For every proposal.** It works in English and Persian, light and dark, at 1280, 1440 and 1920 px, at the largest text size, by
@@ -366,7 +367,7 @@ in what it does.
 ## 10. Faults to correct
 
 Wrong whatever is decided above. They change the product, so they wait for the owner's yes too. **F1 and F2 are corrected**: approved and
-built on 2026-12-14 ([`roadmap.md`](roadmap.md), W1). F3 to F12 wait.
+built on 2026-12-14 ([`roadmap.md`](roadmap.md), W1). F3 to F12 wait. F10 needs a choice between versions: its specification is under the table.
 
 | Fault | Where | Correction | Proof |
 |---|---|---|---|
@@ -379,9 +380,102 @@ built on 2026-12-14 ([`roadmap.md`](roadmap.md), W1). F3 to F12 wait.
 | **F7. Dates in several spellings** | GSMA dates as delivered (`29-Aug-2023`, `29-AUG-2023`), ISO dates on chart axes | The shared formatter everywhere | `dateText.spec.ts` covers axes too |
 | **F8. "Import again" starts a full import on one click** | `ImportDetailPage.vue:81`. Cancelling an import does ask | Ask first, and say what it will do and how long the last one took | Page test |
 | **F9. Persian text in the wrong order beside Latin words.** Three rule names on Risk signals begin at the wrong end, "IMEI، ۳۰ روز" shows 30 on the wrong side, and lists such as "IMSI، ICCID" read in reverse | A card isolates its title (`<bdi>`), and the browser takes a text that begins with a Latin word for a Latin one: 27 messages begin so. Numbers on 4 of the 44 pages, lists on 8 | One rule where the Persian messages are loaded: the mark U+200F before a message that begins with a Latin word, and after a Latin word before "،", "؛" or ":". Files we write leave it out. The title also takes two lines (proposal 9), or the "۳۰ روز" and "۷ روز" that tell two rules apart are cut off | `measure-page.js` finds none on the 44 pages. Take the rule away and see the test fail |
-| **F10. The eSIM trend joins points that were counted by two rules.** On the VM "No eSIM-capable handset" rises from 56.2 million on 10 September to 59.4 on 31 October. Counted by one rule it falls, to 55.3 | Since ADR-020 a row with no handset decides nothing about a number. A delivery from before that rule cannot be counted again, and nothing beside its figures says which rule they follow | Draw it as a break in the series, the way statistics offices do: the line stops and starts again, and a short note under the chart says what changed. Each run stores the number of its rule. The simpler way is to leave the older points out, which on the VM loses six deliveries of eight. A prototype first | A database test with a run of each rule, and a page test that no line joins them |
+| **F10. The eSIM trend joins points that were counted by two rules.** On the VM "No eSIM-capable handset" rises from 56.2 million on 10 September to 59.4 on 31 October. Counted by one rule it falls, to 55.3 | Since ADR-020 a row with no handset decides nothing about a number. A delivery from before that rule cannot be counted again, and nothing beside its figures says which rule they follow | Each method has its own line, a mark names the change, and a note gives its size. Three versions are drawn: see below | Below |
 | **F11. Pages jump sideways when their scrollbar arrives.** Going from one long page to another moves the whole Persian screen, sidebar included, 10 px and back. In English the content moves 5 px on wide windows | The scrollbar takes its room only when the content is longer than the window. A Persian page is held at the right edge, and a wide page is centred, so both move | Keep the room on every page: `scrollbar-gutter: stable` on `html`, one line in the base styles. A page shorter than the window then has an empty strip of 10 px at its right edge | A browser check in both languages at 1440 and 1920 px: the sidebar and the content keep their place from page to page. Tried: they do, and Devices goes from 1.00 to 0.05 |
-| **F12. A legend of two lines stands on its chart.** Its second line covers the axis's top label | `PlanningTrendChart.vue` keeps 30 px above the plot. In Persian, at 1280 and 1440 px, the four classes of 2G/3G sunset need two lines. The eSIM charts need two as well and just fit | The plot begins under the legend, however many lines it takes | `tools/design-audit/chart-words.js` finds no word over another in either language at 1280, 1440 and 1920 px, at the largest text size too |
+| **F12. A legend of two lines stands on its chart.** Its second line covers the axis's top label | `PlanningTrendChart.vue` keeps 30 px above the plot. In Persian, at 1280 and 1440 px, the four classes of 2G/3G sunset need two lines. The eSIM charts need two as well and just fit | The plot begins under the legend, however many lines it takes. It comes with F10, whichever version is chosen | `tools/design-audit/chart-words.js` finds no word over another in either language at 1280, 1440 and 1920 px, at the largest text size too |
+
+### F10. A rise that did not happen
+
+**Issues:** H8, and L14 (F12). **Prototype:** `view=trend`, pages *esim*, *sunset*, *first* (the day after a change) and *older* (an older
+delivery is chosen). **Versions:** A counted both ways, B a gap, C the new method only. **Recommended:** A.
+
+**The facts.** Since 2026-11-06 a row that names no handset decides nothing about a number (ADR-020). Both machines had counted the
+delivery of 31 October before the change, and counted it again after it. On the laptop, two runs twelve hours apart:
+
+| Numbers, 31 October | Older method | New method | Difference |
+|---|---:|---:|---:|
+| eSIM: an eSIM-capable handset | 6,459,035 | 6,459,035 | 0 |
+| eSIM: no eSIM-capable handset | 55,259,286 | 59,370,635 | +4,111,349 |
+| eSIM: not stated | 12,864,877 | 8,819,744 | -4,045,133 |
+| Sunset: ready, both classes | 64,898,130 | 64,898,130 | 0 |
+| Sunset: exposed | 9,625,291 | 9,699,289 | +73,998 |
+| Sunset: not assessable | 59,777 | 51,995 | -7,782 |
+| In no class: the page shows them nowhere | 388,494 | 322,278 | -66,216 |
+
+So the step in the chart is the counting. On the VM the same class reads 56.2 million on 10 September, 55.3 on 31 October by the older
+method and 59.4 by the new one, and 60.1 on 28 November: the network fell, and then rose a little. An older delivery chosen from the list
+has the same fault: its figures on these two tabs follow the older method, and nothing says so.
+
+**Specification**
+
+- **Each run records its method.** A constant `PlanningOptions.CountingMethod` stands beside `DefinitionVersion`: 1 until ADR-020, 2
+  since. It goes up only when the same delivery would get other numbers in a class. `DefinitionVersion` cannot say this: its versions 2
+  and 3 added measures and moved no number. When the counting changes again, both go up. `DefinitionVersion` is part of the fingerprint,
+  so the worker then plans the newest delivery again, and that is what counts one delivery both ways.
+- **Analytics migration 037** adds the column to `planning_run`: `method UInt8 DEFAULT if(run_id < 1793926048000, 1, 2)`. A `run_id` is
+  the moment a run was planned, and that moment is the commit which changed the counting. It separates the runs of both machines
+  correctly. Tried in a ClickHouse of its own: every existing run reads its right method, and nothing is rewritten.
+- **Both inserts into `planning_run` write the column**: the one that plans a run, and the one that copies its row when the state changes.
+  Where the second leaves it out the default answers, and a run of a later method silently becomes method 2. Tried too.
+- **The trend** takes the newest published run of each delivery *and method*: `GROUP BY as_of_seq, method`. `PlanningTrendPoint` and
+  `PlanningRunInfo` carry the method.
+- **The chart.** A series for each class and method, so no line joins two methods. Both series of a class share its name and colour, and
+  one click in the legend hides both. Points of an older method are rings (1.5 px edge, filled with the card's colour) and those of the
+  newest are dots, so colour is not what tells them apart. A class that a run counted as none stays 0. A delivery that a method did not
+  count is empty.
+- **The mark**: a dashed line in `--c-text-muted` on the first delivery the new method counted, named "New counting method". It stands on
+  a series of its own, or hiding a class would hide it. Near an edge its name turns inward. Each change has its mark.
+- **The tooltip** names the older method beside the date. On the delivery of the change it gives both counts of every class that differs.
+- **The note** under the chart has the date, the size and the class with the largest rise, all from the data. It speaks of the newest
+  change. It is one whole message with three named places, and its words are the prototype's, in both languages. Where no delivery was
+  counted both ways, because a new one arrived together with the change, a second message gives no size: "Compare only deliveries on the
+  same side of the mark."
+- **An older delivery** carries a line under the tabs and above its figures, on 2G/3G sunset and eSIM only, when its run did not use the
+  newest method: "The figures of this delivery follow the counting method used before Nov 12, 2026. Do not compare them with later
+  deliveries." The date is that of the first delivery the next method counted. Bands and 5G, Lifecycle, IoT fleet and Satellite count by
+  the model or by the handset. The method does not touch them, so there the line would be false: on the laptop all 115 figures of Bands
+  and 5G are the same in both runs.
+- **"How these are counted"** gets one sentence on each of the two tabs. It says where the older method put a number that has an empty row
+  beside a real handset: on eSIM it was "Not stated", and on 2G/3G sunset it was in no class at all (see the table).
+- **The legend has its own room (F12).** The plot begins under it, however many lines it takes, with the mark's name between them. The
+  height comes from the empty strip under the axis: the plot measures 176 px where it has 179 today, 195 where the legend fits one line,
+  and 168 instead of 177 at the largest text. We break the legend's lines ourselves, in `lib/chart-legend.ts`. ECharts begins a broken
+  Persian legend with its last class, and breaks a line that would have fitted. The Satellite tab uses the same chart and gets the same
+  room.
+- **The chart beside it** fills its card, so that both cards end together.
+- With one method in the data there is no mark, no ring, no note and no line about an older delivery.
+- **This package changes no figure and plans no run.** "Counting method" is «روش شمارش» in Persian, as "How these are counted" already is.
+  The glossary gets its row.
+
+**Versions.** B draws no point twice: the lines stop before the change and start again after it. It says nothing about the size of the
+step, hides the fall, and breaks the eSIM-capable line, which did not change. C leaves the older deliveries out. It is the simplest, loses
+six of the eight deliveries on the VM, and begins with a single point. The air quality agency of the San Francisco Bay Area also [draws a
+change of method as a visible break](https://baaqmd.github.io/charting-annual-data/11-discontinuities.html) in its yearly series.
+
+**Not proposed.** Raising the older points by the size of the step would show figures that nobody counted. Counting the older deliveries
+again is not possible, because their state is not kept.
+
+**What would be lost.** A single line from end to end. Two or three lines of text under the chart, for as long as it shows older
+deliveries.
+
+**Accepted when**
+
+1. On the laptop's data "No eSIM-capable handset" has three points: 54,836,527 (10 October, older), 55,259,286 (31 October, older) and
+   59,370,637 (31 October, new). No line joins the second and the third. In all seven classes the last point equals its card.
+2. The note says 4.1 million on eSIM and 74 thousand on 2G/3G sunset.
+3. With 10 October chosen, the line about the older method shows on these two tabs and on none of the other four.
+4. Hiding a class hides both its lines, and the mark stays.
+5. With runs of one method only, both tabs look as they do today, but for the legend's room.
+6. `chart-words.js` finds no word over another on 2G/3G sunset, eSIM and Satellite, in both languages, at 1280, 1440 and 1920 px, at the
+   normal and the largest text size. Theme, language, typeface and text size redraw both charts.
+
+**Tests.** A database test with two runs of one delivery by the older method, one by the newer, and one of another delivery: one point for
+each delivery and method, from the newest run. It fails with today's `GROUP BY as_of_seq`. A database test that a run keeps its method
+when its state changes. The run is written with method 3, which the default would not give: with 2 the test would pass while the fault is
+in. A page test that no series holds points of two methods, that the note's size comes from the data, and that one method shows neither
+mark nor note.
+**On approval:** the glossary, `16-ui-design-system.md` (a series whose counting changed is two lines), and the trend's paragraph in
+`19-network-planning.md`.
 
 ## 11. Smaller corrections
 

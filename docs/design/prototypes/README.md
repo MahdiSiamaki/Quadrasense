@@ -34,7 +34,7 @@ http://127.0.0.1:5190/stage.html#view=list&v=a&lang=fa&theme=dark&state=loading
 
 | Part | Values |
 |---|---|
-| `view` and `page` | `header` (`events`, `device`, `risk`, `status`), `filters` (`more`), `dates`, `help` (`context`, `center`), `devices`, `dashboard`, `list`, `parts` |
+| `view` and `page` | `header` (`events`, `device`, `risk`, `status`), `filters` (`more`), `dates`, `help` (`context`, `center`), `devices`, `dashboard`, `list`, `parts`, `trend` (`esim`, `sunset`, `first`, `older`) |
 | `v` | `today`, or the letter of a version |
 | `lang`, `theme` | `en`, `fa`; `light`, `dark` |
 | `state` | `ready`, `loading`, `empty`, `error`, for `filters`, `dashboard` and `list` |

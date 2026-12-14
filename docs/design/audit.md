@@ -213,6 +213,11 @@ as many. The deliveries before it were counted by the older rule and cannot be c
 million on 10 September to 59.4 on 31 October, where one rule gives a fall to 55.3. The classes of 2G/3G sunset move by less than 0.1 million,
 so that chart reads correctly.
 
+Two things were added while its prototype was drawn. **An older delivery chosen from the list has the same fault as the chart**: on 2G/3G sunset
+and eSIM its figures follow the older rule, and nothing says so. The other four tabs count by the model or by the handset, which the rule does
+not touch. And of the 73,998 numbers that came into "Exposed", 66,216 had been in no class: the page leaves out a number whose handset it
+cannot tell.
+
 **M19**, found the same day. The audit measured movement in English at 1440 px only. Measured again on the 44 pages with real scrollbars
 and each answer of the API held back 600 ms:
 
@@ -229,7 +234,9 @@ the empty places of M8.
 
 **L14**, found the same day. A chart is a canvas, and `measure-page.js` cannot see its words. `chart-words.js`, beside it, notes each word as
 the chart draws it. Of all charts on the 44 pages, at 1440 and 1920 px, only these two draw words over words. The legends of the eSIM charts take two lines too, and
-end where the plot begins.
+end where the plot begins. The same legends have two more faults in Persian, found with the prototype of F10. A legend of two lines begins with its
+last class. And ECharts breaks a line that would have fitted: with the mark on the right of its word it counts the first entry as wide as the
+last, which made a line of 522.6 px count as 534 where 529 were free.
 
 ## Page by page
 
