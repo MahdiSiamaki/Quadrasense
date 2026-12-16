@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { serviceText } from '@/i18n/service'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import type { ExplorerColumn, ExplorerResult, ExplorerValue } from '@/api/explorer'
 import Button from '@/design-system/Button.vue'
@@ -94,10 +94,11 @@ function toggleSort(column: ExplorerColumn) {
   <div class="flex flex-col">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
       <p class="tabular text-xs text-[var(--c-text-secondary)]" role="status">
-        <span class="font-semibold text-[var(--c-text)]">{{ formatFull(result.total) }}</span>
-        {{ grouped ? (result.total === 1 ? t('screens.explorer.group') : t('screens.explorer.groups')) : result.total === 1 ? t('screens.explorer.row') : t('charts.feedTrend.axisRows') }}
+        <I18nT :keypath="grouped ? 'screens.explorer.groupCount' : 'screens.explorer.rowCount'" :plural="result.total" scope="global">
+          <template #n><span class="font-semibold text-[var(--c-text)]">{{ formatFull(result.total) }}</span></template>
+        </I18nT>
         <span class="text-[var(--c-text-muted)]">
-          · {{ formatFull(result.elapsedMs) }} {{ t('screens.devices.ms2') }} {{ formatFull(result.rowsRead) }} {{ t('screens.explorer.rowsRead') }}
+          · {{ t('screens.explorer.timing', { ms: formatFull(result.elapsedMs), rows: formatFull(result.rowsRead) }, result.rowsRead) }}
         </span>
       </p>
 
@@ -116,14 +117,16 @@ function toggleSort(column: ExplorerColumn) {
       v-if="truncated"
       class="border-b bg-[var(--c-warning-subtle)] px-4 py-1.5 text-2xs text-[var(--c-warning-text)]"
     >
-      {{ t('screens.explorer.pagingReachesTheFirst') }} {{ formatFull(result.reachable) }} {{ t('screens.security.of') }} {{ formatFull(result.total) }}{{ t('screens.explorer.narrowTheQueryToSeeTheRest') }}
+      {{ t('screens.explorer.reachable', { reachable: formatFull(result.reachable), total: formatFull(result.total) }) }}
     </p>
 
     <p
       v-if="masked"
       class="border-b bg-[var(--c-warning-subtle)] px-4 py-1.5 text-2xs text-[var(--c-warning-text)]"
     >
-      {{ t('screens.explorer.identifiersAreMaskedYourAccountDoesNot') }} <code dir="ltr" class="font-mono">identifier.reveal</code>{{ t('screens.explorer.soTheServerRedactedThemBeforeSending') }}
+      <I18nT keypath="screens.explorer.maskedAccess" scope="global">
+        <template #permission><code dir="ltr" class="font-mono">identifier.reveal</code></template>
+      </I18nT>
     </p>
 
     <div v-if="result.rows.length === 0" class="px-4 py-10 text-center text-sm text-[var(--c-text-secondary)]">

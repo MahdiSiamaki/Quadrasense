@@ -176,7 +176,7 @@ function history() {
                 class="block text-2xs font-normal text-[var(--c-text-muted)]"
                 :title="t('screens.explorer.daysSinceFirstSeenInThisData')"
               >
-                {{ t('screens.explorer.networkAge') }} {{ networkAgeText(data.networkAgeDays, data.firstSeenIsDumpWindow) }}
+                {{ t('screens.explorer.ageLabel', { age: networkAgeText(data.networkAgeDays, data.firstSeenIsDumpWindow) }) }}
               </span>
             </dd>
           </div>

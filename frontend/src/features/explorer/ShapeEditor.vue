@@ -237,7 +237,7 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
           :max-depth="maxDepth"
           :problems="problems"
           :allowed="() => true"
-          noun="condition on a measure"
+          measure
         />
         <p v-else class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.explorer.addAMeasureToFilterGroupsBy') }}</p>
       </fieldset>

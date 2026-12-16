@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from '@/design-system/Button.vue'
@@ -226,7 +226,11 @@ onMounted(() => {
           </p>
         </div>
         <Button v-if="previous" size="sm" variant="ghost" @click="back">
-          <span>{{ t('screens.explorer.backTo') }} <IdentifierText :value="label(previous)" :kind="previous.kind" /></span>
+          <span>
+  <I18nT keypath="screens.explorer.goBackTo" scope="global">
+    <template #identifier><IdentifierText :value="label(previous)" :kind="previous.kind" /></template>
+  </I18nT>
+</span>
         </Button>
       </div>
 

@@ -51,8 +51,8 @@ const share = computed(() => Math.min(100, (props.plan.estimatedRows / Math.max(
         {{ verdict }}
       </span>
 
-      <span class="tabular text-xs text-[var(--c-text-secondary)]" :title="t('screens.explorer.rows', { v0: formatFull(plan.estimatedRows) })">
-        ~{{ formatCompact(plan.estimatedRows) }} {{ t('screens.explorer.rowsToReadOfA') }} {{ formatCompact(plan.budgetRows) }} {{ t('screens.explorer.budget') }}
+      <span class="tabular text-xs text-[var(--c-text-secondary)]" :title="t('screens.explorer.planRows', { n: formatFull(plan.estimatedRows) }, plan.estimatedRows)">
+        {{ t('screens.explorer.budgetEstimate', { rows: formatCompact(plan.estimatedRows), budget: formatCompact(plan.budgetRows) }, plan.estimatedRows) }}
       </span>
 
       <span class="text-2xs text-[var(--c-text-muted)]">
