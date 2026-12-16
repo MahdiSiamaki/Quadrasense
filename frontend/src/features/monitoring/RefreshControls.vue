@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '@/design-system/Select.vue'
 import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -15,10 +16,10 @@ const { t } = useI18n()
     <span v-if="at" class="text-[var(--c-text-secondary)]">
       {{ t('monitor.updated') }} <DateText :value="at" as="time" />
     </span>
-    <select v-if="!manualOnly" v-model="interval" :aria-label="t('monitor.interval')" class="rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1.5">
+    <Select v-if="!manualOnly" v-model="interval" :aria-label="t('monitor.interval')" size="sm">
       <option value="0">{{ t('monitor.manual') }}</option>
       <option v-for="n in [15,30,60]" :key="n" :value="String(n)">{{ t('monitor.every', { n: formatFull(n) }) }}</option>
-    </select>
+    </Select>
     <Button size="sm" :pending="busy" @click="$emit('refresh')">{{ t('monitor.refresh') }}</Button>
   </div>
 </template>

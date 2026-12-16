@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
@@ -16,7 +17,7 @@ const { data, isFetching, isPending, isError, error, refetch } = useMonitor<Snap
     <h2 class="text-lg font-semibold">{{ title }}</h2>
     <RefreshControls v-model="interval" :busy="isFetching" :at="data?.at" @refresh="refetch()" />
   </div>
-  <p v-if="data && isError" role="alert" class="text-sm text-[var(--c-danger-text)]">{{ t('monitor.stale') }}</p>
+  <Notice v-if="data && isError" tone="danger">{{ t('monitor.stale') }}</Notice>
   <AsyncBoundary :is-loading="isPending" :is-error="isError && !data" :error="error" @retry="refetch()">
     <slot v-if="data" :snapshot="data" :last="data.history.at(-1)" />
   </AsyncBoundary>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Search from '@/design-system/Search.vue'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Card from '@/design-system/Card.vue'
@@ -78,8 +79,9 @@ function download(s: Snapshot, format: 'md' | 'json') {
 <template>
   <SnapshotPanel v-slot="{ snapshot }" :title="t('monitor.system')" manual>
     <div class="flex flex-wrap items-center gap-3">
-      <input v-model="search" type="search" :aria-label="t('inventory.search')" :placeholder="t('inventory.search')"
-        class="min-w-0 flex-1 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-3 py-2 text-sm" />
+      <div class="min-w-0 flex-1">
+        <Search v-model="search" :aria-label="t('inventory.search')" :placeholder="t('inventory.search')" />
+      </div>
       <Button @click="download(snapshot, 'json')">{{ t('inventory.json') }}</Button>
       <Button variant="primary" @click="download(snapshot, 'md')">{{ t('inventory.md') }}</Button>
     </div>

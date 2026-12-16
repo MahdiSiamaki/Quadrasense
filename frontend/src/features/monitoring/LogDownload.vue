@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Select from '@/design-system/Select.vue'
+import Notice from '@/design-system/Notice.vue'
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
@@ -34,14 +36,14 @@ async function download() {
 
 <template>
   <div v-if="can(Permission.DataExport)" class="flex flex-wrap items-center gap-2">
-    <select v-model="format" :disabled="pending" :aria-label="t('logs.format')" class="rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1.5 text-xs">
+    <Select v-model="format" :disabled="pending" :aria-label="t('logs.format')" size="sm">
       <option v-for="code in ['csv','json']" :key="code" :value="code">{{ code.toUpperCase() }}</option>
-    </select>
+    </Select>
     <Button size="sm" :pending="pending" :disabled="disabled || !count || count > 10000" @click="download">
       {{ history ? t('archive.metricExport') : t('logs.download', { n: formatFull(count) }) }}
     </Button>
-    <span v-if="count > 10000 || error" role="alert" class="text-xs text-[var(--c-danger-text)]">
+    <Notice v-if="count > 10000 || error" tone="danger">
       {{ t(`logs.${(error || 'limit')}`) }}
-    </span>
+    </Notice>
   </div>
 </template>
