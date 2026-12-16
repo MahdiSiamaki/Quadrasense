@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { serviceText } from '@/i18n/service'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { fieldsOf, type OpenApiDocument, type OpenApiSchema } from '@/lib/openapi'
 
@@ -59,7 +59,9 @@ function toggled(name: string, event: Event) {
         @toggle="toggled(field.name, $event)"
       >
         <summary class="cursor-pointer text-2xs font-medium text-[var(--c-accent)] select-none hover:underline">
-          {{ t('screens.help.fieldsOf') }} {{ field.nestedName ?? field.name }}
+          <I18nT keypath="screens.help.nestedFields" scope="global">
+            <template #name><bdi>{{ field.nestedName ?? field.name }}</bdi></template>
+          </I18nT>
         </summary>
         <div v-if="opened.has(field.name)" class="mt-1.5">
           <SchemaFields

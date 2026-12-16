@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
 const { t } = useI18n()
@@ -30,28 +30,39 @@ const NOT_READ = [
     <header>
       <h2 class="text-lg font-semibold tracking-tight text-[var(--c-text)]">{{ t('pages.helpImporting') }}</h2>
       <p class="mt-1">
-        {{ t('screens.help.filesAreBroughtInOnThe') }}
-        <RouterLink to="/imports" class="font-medium text-[var(--c-accent)] hover:underline">{{ t('pages.importCenter') }}</RouterLink>{{ t('screens.help.dropThemOnTheDailySubscriberChanges') }}
+        <I18nT keypath="screens.help.whereToImport" scope="global">
+          <template #center><RouterLink to="/imports" class="font-medium text-[var(--c-accent)] hover:underline">{{ t('pages.importCenter') }}</RouterLink></template>
+        </I18nT>
       </p>
     </header>
 
     <section>
       <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.whatCanBeSent') }}</h3>
       <p class="mt-1.5">
-        {{ t('screens.help.aCSVOrACSVPackedAs') }} <strong class="text-[var(--c-text)]">{{ t('screens.help.zip') }}</strong>,
-        <strong class="text-[var(--c-text)]">{{ t('screens.help.rar') }}</strong> {{ t('screens.help.or') }} <strong class="text-[var(--c-text)]">{{ t('screens.help.gz') }}</strong>{{ t('screens.help.whatAFileIsIsToldFrom') }} <code dir="ltr">.csv</code> {{ t('screens.help.isUnpackedAndACSVCalled') }} <code dir="ltr">.zip</code> {{ t('screens.help.isReadAsTheCSVItIs') }}
+        <I18nT keypath="screens.help.fileFormats" scope="global">
+          <template #zip><strong class="text-[var(--c-text)]">{{ t('screens.help.zip') }}</strong></template>
+          <template #rar><strong class="text-[var(--c-text)]">{{ t('screens.help.rar') }}</strong></template>
+          <template #gz><strong class="text-[var(--c-text)]">{{ t('screens.help.gz') }}</strong></template>
+          <template #csvName><code dir="ltr">.csv</code></template>
+          <template #zipName><code dir="ltr">.zip</code></template>
+        </I18nT>
       </p>
       <ul class="mt-2 list-disc space-y-1 ps-5">
         <li>
-          <strong class="text-[var(--c-text)]">{{ t('screens.help.whatIsKeptIsTheFileInside') }}</strong>
-          {{ t('screens.help.soTheSameFileSentBareAnd') }}
-          <em>{{ t('screens.help.alreadyImported') }}</em>.
+          <I18nT keypath="screens.help.deduplication" scope="global">
+            <template #kept><strong class="text-[var(--c-text)]">{{ t('screens.help.whatIsKeptIsTheFileInside') }}</strong></template>
+            <template #duplicate><em>{{ t('screens.help.alreadyImported') }}</em></template>
+          </I18nT>
         </li>
         <li>
-          {{ t('screens.help.fromAnArchiveOnly') }} <code dir="ltr">.csv</code> {{ t('screens.help.filesAreTakenAnythingElseInIt') }}
+          <I18nT keypath="screens.help.archiveContents" scope="global">
+            <template #csv><code dir="ltr">.csv</code></template>
+          </I18nT>
         </li>
         <li>
-          {{ t('screens.help.anArchiveIsTaken') }} <strong class="text-[var(--c-text)]">{{ t('screens.help.wholeOrNotAtAll') }}</strong>{{ t('screens.help.ifOneFileInItIsDamaged') }}
+          <I18nT keypath="screens.help.archiveRule" scope="global">
+            <template #whole><strong class="text-[var(--c-text)]">{{ t('screens.help.wholeOrNotAtAll') }}</strong></template>
+          </I18nT>
         </li>
         <li>
           {{ t('screens.help.refusedWithTheReasonAnArchiveWith') }}
@@ -101,7 +112,11 @@ const NOT_READ = [
 
       <ul class="mt-3 list-disc space-y-1 ps-5">
         <li>
-          <strong class="text-[var(--c-text)]">{{ t('screens.help.theArchiveSNameCounts') }}</strong> {{ t('screens.help.whenTheFileIsTheOnlyOne') }} <code dir="ltr">DeviceDatabaseTAC09Nov2026.rar</code> {{ t('screens.help.holding') }} <code dir="ltr">DeviceDatabase.csv</code>{{ t('screens.help.theCatalogueIsDated9November2026') }}
+          <I18nT keypath="screens.help.archiveDate" scope="global">
+            <template #archiveName><strong class="text-[var(--c-text)]">{{ t('screens.help.theArchiveSNameCounts') }}</strong></template>
+            <template #packageName><code dir="ltr">DeviceDatabaseTAC09Nov2026.rar</code></template>
+            <template #file><code dir="ltr">DeviceDatabase.csv</code></template>
+          </I18nT>
         </li>
         <li>{{ t('screens.help.noDateAfterTomorrowIsTakenFrom') }}</li>
       </ul>
@@ -117,7 +132,9 @@ const NOT_READ = [
     <section>
       <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.theGSMACatalogue') }}</h3>
       <p class="mt-1.5">
-        {{ t('screens.help.uploadGSMASFileAsItArrives') }} <code dir="ltr">.rar</code> {{ t('screens.help.andAllItIsLoadedAsA') }}
+        <I18nT keypath="screens.help.gsmaUpload" scope="global">
+          <template #extension><code dir="ltr">.rar</code></template>
+        </I18nT>
       </p>
     </section>
 
@@ -128,7 +145,9 @@ const NOT_READ = [
       </p>
       <pre dir="ltr" class="mt-2 overflow-x-auto rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-3 py-2 font-mono text-xs text-[var(--c-text)]"><code dir="ltr">--import-file &lt;file&gt; [--source SQM|TAC] [--date YYYY-MM-DD]</code></pre>
       <p class="mt-1.5">
-        <code dir="ltr">--date</code> {{ t('screens.help.givesTheDateOfAFileWhose') }}
+        <I18nT keypath="screens.help.dateOption" scope="global">
+          <template #flag><code dir="ltr">--date</code></template>
+        </I18nT>
       </p>
     </section>
   </article>
