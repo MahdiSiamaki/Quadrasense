@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { ApiError, saveFile } from '@/api/client'
 import {
@@ -192,7 +192,7 @@ const kindLabel = computed(() =>
 
       <form v-if="rule" class="flex flex-wrap items-end gap-2" @submit.prevent="apply">
         <label>
-          <span :class="miniLabel">{{ t('screens.risk.moreThan') }}{{ RULE_UNITS[rule.rule] ?? rule.unit }})</span>
+          <span :class="miniLabel">{{ t('screens.risk.aboveUnit', { unit: RULE_UNITS[rule.rule] ?? rule.unit }) }}</span>
           <input
             v-model.number="threshold"
             type="number"
@@ -248,26 +248,33 @@ const kindLabel = computed(() =>
     </div>
 
     <p v-if="belowFloor && rule" class="text-xs text-[var(--c-danger-text)]" role="alert">
-      {{ t('screens.risk.valuesBelow') }} {{ formatFull(rule.floor) }} {{ t('screens.risk.areNotStoredSoAThresholdUnder') }} {{ formatFull(rule.floor - 1) }} {{ t('screens.risk.cannotBeListedHereTheExplorerCan') }}
+      {{ t('screens.risk.floorLimit', { floor: formatFull(rule.floor), threshold: formatFull(rule.floor - 1) }) }}
     </p>
 
     <div v-if="rule" class="flex flex-col gap-1 text-xs text-[var(--c-text-secondary)]">
       <p>
-        <span class="font-medium text-[var(--c-text)]">{{ RULE_TITLES[rule.rule] ?? rule.rule }}.</span>
-        <template v-if="rule.windowFrom && rule.daysWithData !== null && rule.windowDays !== null">
-          {{ t('dashboard.cards.risk.status.column.window') }} <DateText :value="rule.windowFrom" :to="rule.windowTo" />, {{ t('screens.risk.daysOfData', { days: formatFull(rule.daysWithData), total: formatFull(rule.windowDays) }, rule.daysWithData) }}
-        </template>
-        <template v-else> {{ t('screens.risk.allTimeFromCurrentStateAtMost') }}</template>
-        {{ t('screens.risk.configuredThreshold') }} {{ rule.threshold === null ? t('dashboard.cards.risk.list.settings.notCalibrated') : t('screens.risk.moreThan2', { v0: formatFull(rule.threshold) }) }}{{ t('screens.risk.storedFrom') }} {{ formatFull(rule.floor) }}.
+        <span class="font-medium text-[var(--c-text)]">{{ RULE_TITLES[rule.rule] ?? rule.rule }}.</span>{{ ' ' }}
+        <I18nT v-if="rule.windowFrom && rule.daysWithData !== null && rule.windowDays !== null"
+          keypath="screens.risk.dataWindow" scope="global" :plural="rule.daysWithData">
+          <template #period><DateText :value="rule.windowFrom" :to="rule.windowTo" /></template>
+          <template #days>{{ formatFull(rule.daysWithData) }}</template>
+          <template #total>{{ formatFull(rule.windowDays) }}</template>
+        </I18nT>
+        <template v-else>{{ t('screens.risk.allTimeFromCurrentStateAtMost') }}</template>{{ ' ' }}
+        {{ rule.threshold === null
+          ? t('screens.risk.unconfiguredFloor', { floor: formatFull(rule.floor) })
+          : t('screens.risk.configuredFloor', { threshold: formatFull(rule.threshold), floor: formatFull(rule.floor) }) }}
       </p>
       <p
         v-if="rule.flaggedDays.length > 0"
         class="rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] px-3 py-2 text-[var(--c-text)]"
         role="note"
       >
-        {{ formatFull(rule.flaggedDays.length) }} {{ t('screens.risk.ofThisWindowSDays') }} {{ rule.flaggedDays.length === 1 ? t('screens.risk.is') : t('screens.risk.are') }} {{ t('screens.risk.flaggedByTheFeedQualityMonitorFor') }}
-        {{ rule.cappingChecks.map((c) => CHECK_LABELS[c] ?? c).join(t('auth.noAccess.or')) }}
-        (<DateText :value="rule.flaggedDays[0]" :to="rule.flaggedDays[rule.flaggedDays.length - 1]" />{{ t('screens.risk.rowsMatchingThoseDefectsAreSetAside') }}
+        <I18nT keypath="screens.risk.flaggedWindow" scope="global" :plural="rule.flaggedDays.length">
+          <template #n>{{ formatFull(rule.flaggedDays.length) }}</template>
+          <template #checks>{{ rule.cappingChecks.map((c) => CHECK_LABELS[c] ?? c).join(t('auth.noAccess.or')) }}</template>
+          <template #period><DateText :value="rule.flaggedDays[0]" :to="rule.flaggedDays[rule.flaggedDays.length - 1]" /></template>
+        </I18nT>{{ ' ' }}{{ t('screens.risk.screenedRows') }}
       </p>
       <p v-if="view === 'dataQuality'" class="font-medium text-[var(--c-text)]">
         {{ t('screens.risk.notBehaviourTheseEntitiesCrossTheThreshold') }}
@@ -287,7 +294,10 @@ const kindLabel = computed(() =>
         <div class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4">
           <h3 class="text-xs font-semibold text-[var(--c-text)]">{{ t('screens.risk.whereTheThresholdSits') }}</h3>
           <p class="mb-2 text-2xs text-[var(--c-text-muted)]">
-            {{ t('screens.risk.everyStoredEntityByItsCountAs') }} <DateText :value="distribution.data.value?.asOf" empty="…" />{{ t('screens.risk.valuesUnder') }} {{ rule?.floor }} {{ t('screens.risk.areNotStoredTheShadedRangeIs') }}
+            <I18nT keypath="screens.risk.distributionFloor" scope="global">
+              <template #day><DateText :value="distribution.data.value?.asOf" empty="…" /></template>
+              <template #floor>{{ rule ? formatFull(rule.floor) : '…' }}</template>
+            </I18nT>
           </p>
           <RiskDistributionChart v-if="distribution.data.value" :data="distribution.data.value" />
           <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">
@@ -405,11 +415,18 @@ const kindLabel = computed(() =>
         @update:page="goTo"
       />
       <p v-if="result" class="border-t px-4 py-2 text-2xs text-[var(--c-text-muted)]">
-        {{ formatFull(result.total) }} {{ t('screens.risk.listed') }}<template v-if="result.total > result.reachable">{{ t('screens.risk.theFirst') }}
-        {{ formatFull(result.reachable) }} {{ t('screens.risk.reachable') }}</template>{{ t('screens.risk.thresholdMoreThan') }} {{ formatFull(result.threshold)
-        }}<template v-if="result.tacsThreshold !== null"> {{ t('screens.devices.and') }} {{ formatFull(result.tacsThreshold) }} {{ t('screens.imports.tacs') }}</template
-        ><template v-if="result.overridden"> {{ t('screens.risk.forThisViewOnly') }}</template>{{ t('screens.risk.rules') }} {{ result.ruleSetVersion }}{{ t('screens.risk.asOf') }}
-        <DateText :value="result.asOf" />.<template v-if="result.masked"> {{ t('dashboard.cards.risk.list.masked') }}</template>
+        {{ result.total > result.reachable
+          ? t('screens.risk.listedLimit', { total: formatFull(result.total), reachable: formatFull(result.reachable) })
+          : t('screens.risk.listedAll', { total: formatFull(result.total) }) }}
+        {{ t(result.tacsThreshold === null
+          ? result.overridden ? 'screens.risk.viewThreshold' : 'screens.risk.listThreshold'
+          : result.overridden ? 'screens.risk.viewThresholdTacs' : 'screens.risk.listThresholdTacs',
+          { threshold: formatFull(result.threshold), tacs: result.tacsThreshold === null ? '' : formatFull(result.tacsThreshold) }) }}{{ ' ' }}
+        <I18nT keypath="screens.risk.versionAsOf" scope="global">
+          <template #version><bdi dir="ltr">{{ result.ruleSetVersion }}</bdi></template>
+          <template #day><DateText :value="result.asOf" /></template>
+        </I18nT>
+        <template v-if="result.masked">{{ ' ' }}{{ t('dashboard.cards.risk.list.masked') }}</template>
       </p>
     </div>
   </div>

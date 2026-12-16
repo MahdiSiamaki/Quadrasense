@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, watch } from 'vue'
 import { ApiError } from '@/api/client'
 import { useRiskEntity, columnLabel, riskReason } from '@/api/risk'
@@ -55,7 +55,9 @@ function family(name: string, count: number): string {
 
     <template v-else-if="data">
       <p v-if="!data.stored" class="text-2xs text-[var(--c-text-secondary)]">
-        {{ t('screens.risk.everyMeasureIsBelowItsStorageFloor') }} <DateText :value="data.asOf" />{{ t('screens.risk.nothingOutOfLine') }}
+        <I18nT keypath="screens.risk.noneAboveFloor" scope="global">
+          <template #day><DateText :value="data.asOf" /></template>
+        </I18nT>
       </p>
       <template v-else>
         <p v-if="!data.assessable" class="text-2xs text-[var(--c-text-secondary)]">
@@ -77,8 +79,10 @@ function family(name: string, count: number): string {
       <div v-if="data.pattern === 'SuspiciousPattern'" class="flex flex-col gap-1 rounded-[var(--radius-md)] bg-[var(--c-warning-subtle)] px-3 py-2">
         <RiskLevelBadge level="SuspiciousPattern" compact class="w-fit" />
         <p class="text-2xs text-[var(--c-text)]">
-          {{ t('screens.risk.riskSignalsOfTwoDifferentKindsHold') }} {{ KIND[data.kind] }} {{ t('screens.risk.andTheEntitiesBoundToItIn') }}
-          <DateText :value="data.asOf" />{{ t('screens.risk.suspectedNotProven') }}
+          <I18nT keypath="screens.risk.linkedSignals" scope="global">
+            <template #kind>{{ KIND[data.kind] }}</template>
+            <template #day><DateText :value="data.asOf" /></template>
+          </I18nT>
         </p>
       </div>
       <p v-if="data.linked.length" class="text-2xs text-[var(--c-text-secondary)]">
@@ -90,7 +94,12 @@ function family(name: string, count: number): string {
           </template>
         </template>.
       </p>
-      <p class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.widget.labels.rules') }} {{ data.ruleSetVersion }}{{ t('screens.risk.asOf') }} <DateText :value="data.asOf" />.</p>
+      <p class="text-2xs text-[var(--c-text-muted)]">
+  <I18nT keypath="screens.risk.versionAsOf" scope="global">
+    <template #version><bdi dir="ltr">{{ data.ruleSetVersion }}</bdi></template>
+    <template #day><DateText :value="data.asOf" /></template>
+  </I18nT>
+</p>
     </template>
   </section>
 </template>

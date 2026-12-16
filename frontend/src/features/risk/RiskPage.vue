@@ -111,7 +111,11 @@ function drill(identifier: string) {
             :class="data.run.stale ? 'bg-[var(--c-warning)]' : 'bg-[var(--c-success)]'"
             aria-hidden="true"
           />
-          <span>{{ t('screens.risk.riskAsOf') }} <DateText :value="data.run.asOf" /></span>
+          <span>
+  <I18nT keypath="screens.risk.asOfDay" scope="global">
+    <template #day><DateText :value="data.run.asOf" /></template>
+  </I18nT>
+</span>
         </span>
         <span class="tabular inline-flex items-center rounded-full border px-2.5 py-1" :title="t('dashboard.cards.risk.status.rulesTitle')">
           {{ t('dashboard.widget.labels.rules') }} {{ data.ruleSetVersion }}
@@ -172,7 +176,7 @@ function drill(identifier: string) {
                     <div class="flex flex-wrap items-center gap-2">
                       <RiskLevelBadge :level="counts.get(r.rule)!.level" :capped="counts.get(r.rule)!.capped" compact />
                       <span v-if="counts.get(r.rule)!.dataQuality > 0" class="tabular text-2xs text-[var(--c-text-muted)]">
-                        + {{ formatFull(counts.get(r.rule)!.dataQuality) }} {{ t('screens.risk.dataQualityNotRisk') }}
+                        {{ t('screens.risk.qualityCount', { n: formatFull(counts.get(r.rule)!.dataQuality) }) }}
                       </span>
                     </div>
                     <button type="button" class="w-fit text-xs text-[var(--c-accent)] hover:underline" @click="open(r.rule)">
@@ -234,7 +238,10 @@ function drill(identifier: string) {
                       </td>
                       <td class="tabular px-3 py-2 whitespace-nowrap">
                         <template v-if="r.windowFrom && r.daysWithData !== null && r.windowDays !== null">
-                          {{ formatFull(r.windowDays) }} {{ t('screens.risk.days') }} <DateText :value="r.windowFrom" :to="r.windowTo" /><br />
+                          <I18nT keypath="screens.risk.dayRange" scope="global" :plural="r.windowDays">
+                            <template #n>{{ formatFull(r.windowDays) }}</template>
+                            <template #period><DateText :value="r.windowFrom" :to="r.windowTo" /></template>
+                          </I18nT><br />
                           <span class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.risk.daysOfData', { days: formatFull(r.daysWithData), total: formatFull(r.windowDays) }, r.daysWithData) }}</span>
                         </template>
                         <template v-else>{{ t('dashboard.cards.risk.status.allTime') }}</template>
@@ -251,7 +258,7 @@ function drill(identifier: string) {
                         <template v-if="r.cappingChecks.length">
                           {{ r.cappingChecks.map((c) => CHECK_LABELS[c] ?? c).join(', ') }}
                           <template v-if="r.flaggedDays.length">
-                            — {{ formatFull(r.flaggedDays.length) }} {{ t('screens.risk.flaggedDaySInThisWindow') }}
+                             — {{ t('screens.risk.flaggedCount', { n: formatFull(r.flaggedDays.length) }, r.flaggedDays.length) }}
                           </template>
                         </template>
                         <template v-else>—</template>
@@ -261,8 +268,10 @@ function drill(identifier: string) {
                 </table>
               </div>
               <p class="border-t px-4 py-2 text-2xs text-[var(--c-text-muted)]">
-                {{ t('screens.risk.thresholdsAreSetInTheServerS') }}
-                {{ data.maxDefectShare === null ? t('screens.risk.every') : t('screens.risk.of', { v0: formatFull(Math.round(data.maxDefectShare * 100)) }) }} {{ t('screens.risk.anEntitySAddsSetAsideAs') }}
+                {{ t('screens.risk.thresholdSource') }}
+                {{ data.maxDefectShare === null
+                  ? t('screens.risk.allSetAside')
+                  : t('screens.risk.shareSetAside', { share: formatFull(Math.round(data.maxDefectShare * 100)) }) }}
               </p>
             </Card>
           </div>
