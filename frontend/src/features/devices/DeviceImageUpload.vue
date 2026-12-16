@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -109,7 +109,7 @@ async function remove() {
       class="mt-2 w-72 rounded-[var(--radius-md)] border bg-[var(--c-surface)] p-3 shadow-sm"
     >
       <p class="text-xs text-[var(--c-text-secondary)]">
-        {{ t('screens.devices.pngJPEGOrWebPUpTo') }} {{ formatBytes(MAX_BYTES) }}.
+        {{ t('screens.devices.imageLimit', { size: formatBytes(MAX_BYTES) }) }}
       </p>
 
       <input
@@ -152,8 +152,10 @@ async function remove() {
         v-if="hasImage && updatedAt"
         class="mt-2 border-t pt-2 text-2xs text-[var(--c-text-muted)]"
       >
-        {{ t('screens.devices.currentImageSaved') }} <DateText :value="updatedAt" as="datetime" /><template v-if="sourceNote">
-          · {{ sourceNote }}</template>.
+        <I18nT :keypath="sourceNote ? 'screens.devices.savedWithNote' : 'screens.devices.savedAt'" scope="global">
+          <template #when><DateText :value="updatedAt" as="datetime" /></template>
+          <template #note><bdi>{{ sourceNote }}</bdi></template>
+        </I18nT>
       </p>
     </div>
   </div>

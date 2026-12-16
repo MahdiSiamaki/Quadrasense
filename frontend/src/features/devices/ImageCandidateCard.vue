@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import StoredText from '@/i18n/StoredText.vue'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, useId } from 'vue'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
@@ -8,7 +8,7 @@ import DateText from '@/design-system/DateText.vue'
 import DeviceImage from './DeviceImage.vue'
 import { apiUrl } from '@/api/client'
 import type { CandidateWarning, DeviceImageCandidate } from '@/api/deviceImageCandidates'
-import { formatBytes, formatFull } from '@/lib/format'
+import { formatBytes, formatDecimal, formatFull } from '@/lib/format'
 
 const { t } = useI18n()
 
@@ -86,11 +86,12 @@ const coverage = computed(() => {
   const e = props.candidate.evidence
   if (e?.mappedTacs == null || e.modelTacs == null || e.mappedTacs >= e.modelTacs) return null
 
-  let text = t('screens.devices.ofTACs', { v0: formatFull(e.mappedTacs), v1: formatFull(e.modelTacs) })
-  if (e.mappedBindings != null && e.modelBindings != null && e.modelBindings > 0) {
-    text += t('screens.devices.ofBindings', { v0: formatFull(e.mappedBindings), v1: formatFull(e.modelBindings) })
-  }
-  return text
+  const tacs = { mapped: formatFull(e.mappedTacs), total: formatFull(e.modelTacs) }
+  return e.mappedBindings != null && e.modelBindings != null && e.modelBindings > 0
+    ? t('screens.devices.coveredBindings', {
+        ...tacs, matched: formatFull(e.mappedBindings), bindings: formatFull(e.modelBindings),
+      }, e.modelBindings)
+    : t('screens.devices.coveredTacs', tacs, e.modelTacs)
 })
 
 /** The page the image was found on. Only http(s): this value came from a file, not a person. */
@@ -101,7 +102,7 @@ const sourceLink = computed(() => {
 
 const upscale = computed(() => {
   const factor = props.candidate.evidence?.upscale
-  return factor != null && factor > 1.05 ? factor.toFixed(1) : null
+  return factor != null && factor > 1.05 ? formatDecimal(factor, 1) : null
 })
 
 const WARNING_LABELS: Record<string, string> = {
@@ -237,7 +238,7 @@ function onToggle(event: Event) {
           />
         </div>
         <figcaption class="mt-1 text-2xs text-[var(--c-text-muted)]">
-          {{ t('screens.devices.current') }}
+          {{ t('screens.devices.currentLabel') }} ·
           <span
             :class="candidate.currentStatus === 'verified'
               ? 'text-[var(--c-success-text)]'
@@ -277,8 +278,10 @@ function onToggle(event: Event) {
       <div class="flex gap-1.5">
         <dt class="shrink-0 text-[var(--c-text-muted)]">{{ t('screens.devices.original') }}</dt>
         <dd class="tabular min-w-0">
-          {{ formatFull(candidate.originalWidth) }}×{{ formatFull(candidate.originalHeight) }} ·
-          {{ formatBytes(candidate.byteSize) }} {{ t('screens.devices.stored') }}<template v-if="upscale"> {{ t('screens.devices.enlarged') }} {{ upscale }}×</template>
+          {{ t(upscale ? 'screens.devices.enlargedImage' : 'screens.devices.storedImage', {
+            width: formatFull(candidate.originalWidth), height: formatFull(candidate.originalHeight),
+            size: formatBytes(candidate.byteSize), factor: upscale,
+          }) }}
         </dd>
       </div>
     </dl>
@@ -336,7 +339,7 @@ function onToggle(event: Event) {
     -->
     <details class="mt-3 text-2xs">
       <summary class="cursor-pointer rounded-[var(--radius-sm)] select-none">
-        <span class="font-semibold" :style="{ color: scoreTone }">{{ t('screens.devices.score') }} {{ formatFull(candidate.qualityScore) }}</span>
+        <span class="font-semibold" :style="{ color: scoreTone }">{{ t('screens.devices.qualityScore', { score: formatFull(candidate.qualityScore) }) }}</span>
         <span class="text-[var(--c-text-muted)]"> {{ t('screens.devices.howItWasScored') }}</span>
       </summary>
 
@@ -378,7 +381,9 @@ function onToggle(event: Event) {
     </details>
 
     <p v-if="candidate.rejectionReason" class="mt-2 text-2xs wrap-anywhere text-[var(--c-danger-text)]">
-      {{ t('screens.devices.rejected2') }} {{ candidate.rejectionReason }}
+      <I18nT keypath="screens.devices.reasonForRejection" scope="global">
+        <template #reason><bdi>{{ candidate.rejectionReason }}</bdi></template>
+      </I18nT>
     </p>
 
     <template v-if="reviewable" #footer>
@@ -410,7 +415,11 @@ function onToggle(event: Event) {
         class="mt-2 flex flex-wrap items-center gap-2 pb-0.5"
         @submit.prevent="submitReject"
       >
-        <label class="sr-only" :for="`${id}-reason`">{{ t('screens.devices.whyReject') }} {{ title }}{{ t('screens.devices.optional') }}</label>
+        <label class="sr-only" :for="`${id}-reason`">
+  <I18nT keypath="screens.devices.rejectTitle" scope="global">
+    <template #title><bdi>{{ title }}</bdi></template>
+  </I18nT>
+</label>
         <input
           :id="`${id}-reason`"
           v-model="reason"

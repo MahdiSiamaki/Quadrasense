@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, reactive, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
@@ -25,7 +25,7 @@ import {
 import { ApiError, apiUrl } from '@/api/client'
 import { formatBytes, formatFull } from '@/lib/format'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
 /**
  * Review images before they go live.
@@ -224,10 +224,6 @@ function title(c: DeviceImageCandidate): string {
   return `${c.brand} ${c.marketingName}`
 }
 
-function plural(n: number, one: string, many: string): string {
-  return `${formatFull(n)} ${n === 1 ? one : many}`
-}
-
 /**
  * The message worth showing. ProblemDetails for validation and the batch conflict; the single
  * routes answer a conflict with `{ id, message }`, which is read too rather than shown as a bare
@@ -258,12 +254,12 @@ async function decide(candidate: DeviceImageCandidate, kind: 'approve' | 'reject
     selected.value.delete(candidate.id)
     notice.value = {
       tone: 'success',
-      text: `${kind === 'approve' ? t('screens.devices.approved') : t('screens.devices.rejected')} ${title(candidate)}.`,
+      text: t(kind === 'approve' ? 'screens.devices.approvedModel' : 'screens.devices.rejectedModel', { model: title(candidate) }),
     }
   } catch (error) {
     notice.value = {
       tone: 'danger',
-      text: t('screens.devices.couldNot', { v0: locale.value === 'fa' ? (kind === 'approve' ? t('screens.devices.approve') : t('screens.devices.reject')) : kind, v1: title(candidate), v2: describe(error) }),
+      text: t(kind === 'approve' ? 'screens.devices.failedApproval' : 'screens.devices.failedRejection', { model: title(candidate), error: describe(error) }),
     }
   } finally {
     pendingDecisions.value.delete(candidate.id)
@@ -278,9 +274,11 @@ function approveSelected() {
   bulk.mutate(ids, {
     onSuccess: (result: BulkApproveResult) => {
       selected.value.clear()
-      let text = t('screens.devices.approved2', { v0: formatFull(result.approved.length) })
+      const approved = formatFull(result.approved.length)
       const gone = result.notAwaitingReview.length
-      if (gone > 0) text += t('screens.devices.noLongerAwaitingReview', { v0: locale.value === 'fa' ? formatFull(gone) : plural(gone, 'was', 'were') })
+      const text = gone
+        ? t('screens.devices.partialApproval', { approved, gone: formatFull(gone) }, gone)
+        : t('screens.devices.approvedCount', { approved })
       notice.value = { tone: 'success', text }
     },
     onError: (error) => {
@@ -410,7 +408,7 @@ const emptyMessage = computed(() => {
         </label>
 
         <p v-if="queue.data.value" class="tabular ms-auto text-2xs text-[var(--c-text-muted)]" aria-live="polite">
-          {{ plural(total, t('screens.devices.candidate'), t('screens.devices.candidates')) }}
+          {{ t('screens.devices.candidateCount', { n: formatFull(total) }, total) }}
         </p>
       </div>
 
@@ -435,16 +433,15 @@ const emptyMessage = computed(() => {
         </label>
 
         <p class="tabular text-xs text-[var(--c-text-secondary)]" aria-live="polite">
-          {{ formatFull(selectedItems.length) }} {{ t('screens.devices.selected') }}
+          {{ t('screens.devices.selection', { n: formatFull(selectedItems.length) }) }}
         </p>
 
         <p v-if="duplicateModels.length" class="text-xs text-[var(--c-danger-text)]" role="alert">
-          {{ t('screens.devices.twoImagesOf') }} {{ duplicateModels.join(', ') }} {{ t('screens.devices.areSelectedKeepOne') }}
+          {{ t('screens.devices.duplicateSelection', { models: duplicateModels.join(t('lists.separator')) }) }}
         </p>
         <p v-else-if="replacing.length" class="text-2xs text-[var(--c-text-muted)]">
-          {{ plural(replacing.length, t('screens.devices.replaces'), t('screens.devices.replace')) }} {{ t('screens.devices.aCurrentImage') }}<template
-            v-if="replacingVerified"
-          >, {{ formatFull(replacingVerified) }} {{ t('screens.devices.ofThemVerified') }}</template>.
+          {{ t(replacingVerified ? 'screens.devices.replacesVerified' : 'screens.devices.replacesCurrent',
+            { n: formatFull(replacing.length), verified: formatFull(replacingVerified) }, replacing.length) }}
         </p>
 
         <div class="ms-auto flex items-center gap-2">
@@ -458,7 +455,7 @@ const emptyMessage = computed(() => {
             :disabled="selectedItems.length === 0 || duplicateModels.length > 0 || stale"
             @click="approveSelected"
           >
-            {{ t('screens.devices.approveSelected') }}{{ formatFull(selectedItems.length) }})
+            {{ t('screens.devices.approveCount', { n: formatFull(selectedItems.length) }) }}
           </Button>
         </div>
       </div>
@@ -539,10 +536,12 @@ const emptyMessage = computed(() => {
     >
       <div class="space-y-4">
         <p class="text-xs text-[var(--c-text-muted)]">
-          {{ formatFull(liveTotal) }} {{ t('screens.devices.image', liveTotal) }}.
+          {{ t('screens.devices.liveCount', { n: formatFull(liveTotal) }, liveTotal) }}
           <template v-if="liveStatus === 'needs_review'">
-            {{ t('screens.devices.theseWereSourcedAutomaticallyBeforeThereWas') }} <strong>{{ t('screens.devices.keep') }}</strong> {{ t('screens.devices.recordsThatYouHaveCheckedOne') }}
-            <strong>{{ t('actions.remove') }}</strong> {{ t('screens.devices.takesThatModelBackToTheDrawn') }}
+            <I18nT keypath="screens.devices.reviewImages" scope="global">
+              <template #keep><strong>{{ t('screens.devices.keep') }}</strong></template>
+              <template #remove><strong>{{ t('actions.remove') }}</strong></template>
+            </I18nT>
           </template>
         </p>
 
@@ -572,7 +571,10 @@ const emptyMessage = computed(() => {
               v-if="image.status === 'verified'"
               class="mt-0.5 text-2xs text-[var(--c-success-text)]"
             >
-              {{ t('screens.security.verified') }}<template v-if="image.verifiedBy"> {{ t('screens.roles.by') }} {{ image.verifiedBy }}</template>
+              <I18nT v-if="image.verifiedBy" keypath="screens.devices.verifiedBy" scope="global">
+                <template #actor><bdi>{{ image.verifiedBy }}</bdi></template>
+              </I18nT>
+              <template v-else>{{ t('screens.security.verified') }}</template>
             </p>
             <p v-else class="mt-0.5 text-2xs text-[var(--c-warning-text)]">
               {{ t('screens.devices.nobodyHasCheckedThis') }}
