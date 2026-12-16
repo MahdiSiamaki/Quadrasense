@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** Proposal 9: the one status pill, in place of the 26 written by hand. A dot and words, never a colour alone. */
+/**
+ * Proposal 9: the one status pill, in place of the 26 written by hand. A dot and words, never a colour alone. `dot` is off only
+ * where the words name a kind and not a state: a dashboard that is a template, or one's own.
+ */
 withDefaults(defineProps<{ tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'accent'; dot?: boolean }>(), { tone: 'neutral', dot: true })
 const look = {
   neutral: ['bg-[var(--c-surface-sunken)] text-[var(--c-text-secondary)]', 'bg-[var(--c-text-muted)]'],

@@ -8,10 +8,10 @@ import { busy, l, late, n, stage } from '../useStage'
 import Icon from './Icon.vue'
 
 /**
- * The application's frame: today's sidebar (ADR-034, unchanged by any proposal except where a view says so) and either
- * today's bar with its breadcrumb, or nothing, where the page brings its own header.
+ * The application's frame: today's sidebar (ADR-034, which no proposal changes but for its brand row, as high as the new
+ * header) and either today's bar with its breadcrumb, or nothing, where the page brings its own header.
  */
-const props = withDefaults(defineProps<{ current: string; crumbs?: string[]; bar?: boolean; sub?: Array<{ key: string; label: string; current?: boolean }>; through?: string }>(), { through: '2026-12-12' })
+const props = withDefaults(defineProps<{ current: string; crumbs?: string[]; bar?: boolean; through?: string }>(), { through: '2026-12-12' })
 const { t } = useI18n()
 const groups: Array<{ key: string; items: NavIconName[] }> = [
   { key: 'insights', items: ['dashboard', 'devices', 'explorer', 'planning', 'risk'] },
@@ -36,16 +36,11 @@ const row = (key: string) => key === props.current ? 'bg-[var(--c-surface-sunken
           <div v-for="(group, index) in groups" :key="group.key" class="flex flex-col gap-0.5">
             <p v-if="!rail" class="flex h-7 items-center px-3 text-2xs font-semibold tracking-wider text-[var(--c-text-muted)] uppercase">{{ t(`shell.groups.${group.key}`) }}</p>
             <div v-else-if="index" class="mx-3 mb-2 border-t" />
-            <template v-for="item in group.items" :key="item">
-              <a href="#" class="relative flex h-10 items-center rounded-[var(--radius-md)] text-sm font-medium transition-colors" :class="[rail ? 'justify-center' : 'gap-3 px-3', row(item)]" :aria-current="item === current ? 'page' : undefined" :title="rail ? t(`nav.${item}`) : undefined" @click.prevent>
-                <span v-if="item === current" class="absolute -start-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-e-full bg-[var(--c-accent)]" />
-                <NavIcon :name="item" :class="item === current ? 'text-[var(--c-accent)]' : ''" />
-                <span :class="rail ? 'sr-only' : 'truncate'">{{ t(`nav.${item}`) }}</span>
-              </a>
-              <template v-if="item === current && sub && !rail">
-                <a v-for="s in sub" :key="s.key" href="#" class="ms-8 flex h-8 items-center rounded-[var(--radius-md)] px-3 text-sm" :class="s.current ? 'font-medium text-[var(--c-accent)]' : 'text-[var(--c-text-secondary)] hover:text-[var(--c-text)]'" @click.prevent>{{ s.label }}</a>
-              </template>
-            </template>
+            <a v-for="item in group.items" :key="item" href="#" class="relative flex h-10 items-center rounded-[var(--radius-md)] text-sm font-medium transition-colors" :class="[rail ? 'justify-center' : 'gap-3 px-3', row(item)]" :aria-current="item === current ? 'page' : undefined" :title="rail ? t(`nav.${item}`) : undefined" @click.prevent>
+              <span v-if="item === current" class="absolute -start-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-e-full bg-[var(--c-accent)]" />
+              <NavIcon :name="item" :class="item === current ? 'text-[var(--c-accent)]' : ''" />
+              <span :class="rail ? 'sr-only' : 'truncate'">{{ t(`nav.${item}`) }}</span>
+            </a>
           </div>
         </div>
         <div class="flex shrink-0 flex-col gap-0.5 border-t px-3 py-2.5">

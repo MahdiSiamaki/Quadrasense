@@ -23,12 +23,12 @@ defineProps<{
 
 <template>
   <section class="flex min-w-0 flex-col rounded-[var(--radius-lg)] border bg-[var(--c-surface)]" :style="old && height ? { height: `${height}px` } : undefined">
-    <header class="flex shrink-0 items-center gap-1.5 border-b px-4" :class="old ? 'py-2.5' : 'min-h-11'">
-      <h2 class="min-w-0 text-sm font-semibold"><bdi class="truncate-name">{{ title }}</bdi></h2>
+    <header class="flex shrink-0 items-center gap-1.5 border-b px-4" :class="old ? 'py-2.5' : 'min-h-11 py-1.5'">
+      <h2 class="min-w-0 text-sm font-semibold"><bdi :class="old ? 'truncate-name' : 'title-lines'">{{ title }}</bdi></h2>
       <HelpTip v-if="article && !old" :article="article" :part="part" :label="title" :text="tip" />
       <span v-if="span && old" class="ms-auto rounded-full border px-2 py-0.5 text-2xs font-medium text-[var(--c-text-secondary)]">{{ l('Fixed rule window', 'بازهٔ ثابت قاعده') }}</span>
       <span v-else-if="span" class="tabular ms-auto text-xs whitespace-nowrap text-[var(--c-text-secondary)]">{{ span }}</span>
-      <button type="button" class="-me-1.5 grid size-7 place-items-center rounded-[var(--radius-md)] text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)]" :class="span ? '' : 'ms-auto'" :aria-label="`${l('Actions for', 'کارهای')} ${title}`"><Icon name="more" /></button>
+      <button type="button" class="-me-1.5 grid size-7 shrink-0 place-items-center rounded-[var(--radius-md)] text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)]" :class="span ? '' : 'ms-auto'" :aria-label="`${l('Actions for', 'کارهای')} ${title}`"><Icon name="more" /></button>
     </header>
     <div v-if="failed" class="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-8 text-center">
       <Icon name="warning" :size="20" class="text-[var(--c-danger-text)]" />

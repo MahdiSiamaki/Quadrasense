@@ -9,7 +9,6 @@ import { calendarOf } from '../calendars'
 import { MODELS, NEW_MODELS } from '../data'
 import Field from '../parts/Field.vue'
 import Frame from '../parts/Frame.vue'
-import Icon from '../parts/Icon.vue'
 import PageHeader from '../parts/PageHeader.vue'
 import Search from '../parts/Search.vue'
 import Select from '../parts/Select.vue'
@@ -36,14 +35,12 @@ const oldSelect = 'max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surf
 </script>
 
 <template>
-  <Frame current="devices" :bar="today" :crumbs="[t('nav.devices')]" :sub="stage.v === 'c' ? [{ key: 'catalogue', label: l('Catalogue', 'کاتالوگ'), current: tab === 'catalogue' }, { key: 'new', label: t('pages.newModels'), current: tab === 'new' }] : undefined">
+  <Frame current="devices" :bar="today" :crumbs="[t('nav.devices')]">
     <template #header>
-      <PageHeader v-if="!today" v-model:tab="tab" :title="t('nav.devices')" article="devices" fresh :tabs="stage.v === 'a' ? tabs : undefined">
-        <template v-if="stage.v === 'b'" #actions><Button @click="tab = 'new'"><Icon name="sparkle" :size="15" />{{ t('pages.newModels') }}<span class="tabular rounded-full bg-[var(--c-surface-sunken)] px-1.5 text-2xs">{{ n(NEW_MODELS.length) }}</span></Button></template>
-      </PageHeader>
+      <PageHeader v-if="!today" v-model:tab="tab" :title="t('nav.devices')" article="devices" fresh :tabs="tabs" />
     </template>
 
-    <div class="flex flex-col" :class="today ? 'gap-5' : 'gap-4'">
+    <div class="flex flex-col gap-5">
       <header v-if="today">
         <h1 class="text-xl font-semibold tracking-tight">{{ t('nav.devices') }}</h1>
         <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">{{ t('screens.devices.everyDeviceModelOnTheNetworkBy') }}<a href="#" class="ms-1 text-[var(--c-accent)] hover:underline" @click.prevent="tab = 'new'">{{ t('screens.devices.newModels') }}</a></p>
@@ -73,7 +70,6 @@ const oldSelect = 'max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surf
       <section class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)]">
         <div v-if="!today" class="flex min-h-11 items-center gap-4 border-b px-4 text-sm">
           <p class="tabular font-semibold" role="status">{{ tab === 'new' ? l(`${n(rows.length)} models first seen in the last 7 days`, `${n(rows.length)} مدل در ۷ روز اخیر برای نخستین بار دیده شد`) : l(`${n(87160)} models`, `${n(87160)} مدل`) }}</p>
-          <button v-if="stage.v === 'b' && tab === 'new'" type="button" class="text-xs text-[var(--c-accent)] hover:underline" @click="tab = 'catalogue'">{{ l('Back to all models', 'بازگشت به همهٔ مدل‌ها') }}</button>
         </div>
         <table class="w-full text-sm">
           <thead class="border-b text-xs text-[var(--c-text-secondary)]">

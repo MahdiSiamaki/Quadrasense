@@ -17,8 +17,7 @@ echarts.use([LineChart, GridComponent, LegendComponent, MarkLineComponent, Toolt
 
 /**
  * Fault F10: the product's planning trend (PlanningTrendChart.vue), which here never joins two points that were counted by
- * different methods. `both` draws the delivery of the change by each method, so the two lines meet there and the step is
- * seen. `gap` draws it by the new method only and leaves a place between the lines. `new` leaves out the older deliveries.
+ * different methods. The delivery of the change is drawn by each method, so the two lines meet there and the step is seen.
  * Points counted by the older method are rings and the others are dots, so colour is not what tells them apart.
  *
  * The plot also begins under the legend, however many lines that takes (fault F12): the name of the mark stands there. It
@@ -29,25 +28,13 @@ const props = withDefaults(
     points: RulePoint[]
     series: Array<{ key: string; label: string; color: string }>
     unit: string
-    show?: 'both' | 'gap' | 'new'
     height?: string
   }>(),
-  { show: 'both', height: '16rem' },
+  { height: '16rem' },
 )
 
-interface Row extends RulePoint {
-  blank?: boolean
-}
-const BLANK: Row = { label: '', heading: '', values: {}, blank: true }
-const changed = computed(() => props.points.findIndex((p) => p.older && p.newer))
-const rows = computed<Row[]>(() => {
-  const at = changed.value
-  if (at < 0 || props.show === 'both') return props.points
-  const after = props.points.slice(at).map((p) => ({ ...p, older: undefined }))
-  return props.show === 'new' ? after : [...props.points.slice(0, at), BLANK, ...after]
-})
-/** Where the mark stands: on the delivery counted both ways, or in the gap. */
-const mark = computed(() => (props.show === 'new' ? -1 : props.show === 'gap' ? rows.value.findIndex((r) => r.blank) : changed.value))
+/** Where the mark stands: on the delivery counted both ways. */
+const mark = computed(() => props.points.findIndex((p) => p.older && p.newer))
 
 const container = ref<HTMLElement | null>(null)
 const chart = shallowRef<echarts.ECharts | null>(null)
@@ -100,10 +87,10 @@ function render() {
       return {
         name: s.label,
         type: 'line',
-        data: rows.value.map((r) => r[rule]?.[s.key] ?? null),
+        data: props.points.map((r) => r[rule]?.[s.key] ?? null),
         lineStyle: { width: 2, color },
         symbol: 'circle',
-        symbolSize: rows.value.length > 40 ? 0 : 5,
+        symbolSize: props.points.length > 40 ? 0 : 5,
         itemStyle: rule === 'older' ? { color: ground, borderColor: color, borderWidth: 1.5 } : { color },
       }
     })
@@ -136,8 +123,8 @@ function render() {
         borderColor: border,
         textStyle: { color: chartColor('--c-text'), fontSize: 12 },
         formatter: (params: Array<{ dataIndex: number }>) => {
-          const row = rows.value[params[0]?.dataIndex ?? 0]
-          if (!row || row.blank) return ''
+          const row = props.points[params[0]?.dataIndex ?? 0]
+          if (!row) return ''
           const quiet = (words: string) => `<span style="color: var(--c-text-secondary)">${words}</span>`
           const lines = props.series.map((s) => {
             const [older, newer] = [row.older?.[s.key], row.newer?.[s.key]]
@@ -152,7 +139,7 @@ function render() {
       },
       xAxis: {
         type: 'category',
-        data: rows.value.map((r) => r.label),
+        data: props.points.map((r) => r.label),
         axisLabel: { color: muted, fontSize: 10, ...edgeDateLabels },
         axisLine: { lineStyle: { color: border } },
       },
@@ -190,7 +177,7 @@ onBeforeUnmount(() => {
   chart.value?.dispose()
   chart.value = null
 })
-watch(() => [props.points, props.series, props.show], render, { deep: true })
+watch(() => [props.points, props.series], render, { deep: true })
 </script>
 
 <template>

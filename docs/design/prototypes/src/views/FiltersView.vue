@@ -4,11 +4,11 @@ import EventsNext from './EventsNext.vue'
 import EventsToday from './EventsToday.vue'
 import MonitoringFrame from './MonitoringFrame.vue'
 
-/** Proposal 3, seen whole: the filters and their table, under the header each version would have. */
+/** Proposal 3, seen whole: the filters and their table, under the page's header. */
 </script>
 
 <template>
-  <MonitoringFrame :look="stage.v === 'today' ? 'today' : 'one'">
+  <MonitoringFrame :today="stage.v === 'today'">
     <EventsToday v-if="stage.v === 'today'" />
     <EventsNext v-else />
   </MonitoringFrame>

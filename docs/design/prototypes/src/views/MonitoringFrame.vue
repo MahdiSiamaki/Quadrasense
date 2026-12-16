@@ -8,8 +8,8 @@ import PageHeader from '../parts/PageHeader.vue'
 import Select from '../parts/Select.vue'
 import { l } from '../useStage'
 
-/** Monitoring's own frame, with today's three layers over the work or with the one header, in either of its forms. */
-defineProps<{ look: 'today' | 'one' | 'line' | 'bar' }>()
+/** Monitoring's own frame, with today's three layers over the work or with the one header. */
+defineProps<{ today?: boolean }>()
 const { t } = useI18n()
 const tabs = computed(() => [
   { id: 'health', label: t('monitor.health') },
@@ -23,7 +23,7 @@ const every = ref('0')
 </script>
 
 <template>
-  <Frame v-if="look === 'today' || look === 'bar'" current="monitoring" bar :crumbs="look === 'bar' ? [] : [t('nav.monitoring'), t('monitor.events')]">
+  <Frame v-if="today" current="monitoring" bar :crumbs="[t('nav.monitoring'), t('monitor.events')]">
     <div class="flex flex-col gap-5">
       <header class="flex flex-wrap items-baseline gap-x-8 gap-y-2 border-b">
         <h1 class="pb-3 text-xl font-semibold tracking-tight">{{ t('nav.monitoring') }}</h1>
@@ -37,10 +37,6 @@ const every = ref('0')
             @click.prevent
           >{{ s.label }}</a>
         </nav>
-        <span v-if="look === 'bar'" class="ms-auto flex items-center gap-3 pb-2 text-xs">
-          <span class="text-[var(--c-text-secondary)]">{{ t('monitor.updated') }} <DateText value="2026-12-13T15:04:54Z" as="time" /></span>
-          <Button size="sm">{{ t('monitor.refresh') }}</Button>
-        </span>
       </header>
       <slot />
     </div>
@@ -48,14 +44,14 @@ const every = ref('0')
 
   <Frame v-else current="monitoring">
     <template #header>
-      <PageHeader v-model:tab="tab" :title="t('nav.monitoring')" article="logs" :tabs="tabs" :compact="look === 'line'">
+      <PageHeader v-model:tab="tab" :title="t('nav.monitoring')" article="logs" :tabs="tabs">
         <template #actions>
           <span class="tabular text-xs whitespace-nowrap text-[var(--c-text-secondary)]">{{ t('monitor.updated') }} <DateText value="2026-12-13T15:04:54Z" as="time" /></span>
-          <Select v-model="every" :class="look === 'line' ? 'w-28' : 'w-44'" :label="t('monitor.interval')" :options="[{ value: '0', label: look === 'line' ? t('monitor.manual') : l('Refresh: manual', 'به‌روزرسانی: دستی') }, { value: '30', label: t('monitor.every', { n: l('30', '۳۰') }) }]" />
+          <Select v-model="every" class="w-44" :label="t('monitor.interval')" :options="[{ value: '0', label: l('Refresh: manual', 'به‌روزرسانی: دستی') }, { value: '30', label: t('monitor.every', { n: l('30', '۳۰') }) }]" />
           <Button class="h-(--control-h)">{{ t('monitor.refresh') }}</Button>
         </template>
       </PageHeader>
     </template>
-    <div class="flex flex-col gap-4"><slot /></div>
+    <div class="flex flex-col gap-5"><slot /></div>
   </Frame>
 </template>

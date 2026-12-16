@@ -40,6 +40,8 @@ const chosen = ref(2)
 const reasons = computed(() => [[t('service.planningATACTheGSMACatalogueDoesNotHold'), 28_900, l('0.1%', '۰٫۱٪')], [t('service.planningAModelWhoseRecordListsNoBand'), 14_300, l('<0.1%', '<۰٫۱٪')]] as Array<[string, number, string]>)
 const inside = computed(() => [[t('screens.planning.gsm2GOnlyStrandedByA2G'), 7_010_500], [t('screens.planning.holdingAnIoTM2MDevice'), 2_560_800], [t('screens.planning.handsetsAssessedThroughTheirDualSIMPartner'), 21]] as Array<[string, number]>)
 const delivery = ref('247')
+/** Counted before the method changed (F10): its figures may not be compared with later ones, and the page says so. */
+const older = computed(() => delivery.value === '245')
 const vendor = ref('')
 const model = ref('')
 const type = ref('')
@@ -55,6 +57,7 @@ const misread = computed(() => articles.value.flatMap((a) => a.parts.filter((p) 
 function openModule(id: string) {
   reading.value = ofModule(id)[0]?.id ?? ''
 }
+const toPart = (id: string) => document.getElementById(`part-${id}`)?.scrollIntoView()
 </script>
 
 <template>
@@ -112,13 +115,14 @@ function openModule(id: string) {
         <template #actions><span class="tabular text-xs text-[var(--c-text-secondary)]">{{ l('GSMA version 12', 'نسخهٔ GSMA ۱۲') }}</span></template>
       </PageHeader>
     </template>
-    <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-5">
       <section class="grid grid-cols-4 items-end gap-3 rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4" :aria-label="l('Filters', 'فیلترها')">
-        <Field v-slot="{ id }" :label="t('screens.planning.delivery')"><Select :id="id" v-model="delivery" :options="[{ value: '247', label: day }, { value: '246', label: calendarOf(stage.lang).read('2026-11-12') }]" /></Field>
+        <Field v-slot="{ id }" :label="t('screens.planning.delivery')"><Select :id="id" v-model="delivery" :options="[{ value: '247', label: day }, { value: '246', label: calendarOf(stage.lang).read('2026-11-12') }, { value: '245', label: calendarOf(stage.lang).read('2026-10-12') }]" /></Field>
         <Field v-slot="{ id }" :label="t('dashboard.lens.filters.vendor')"><Search :id="id" v-model="vendor" :placeholder="t('logs.any')" /></Field>
         <Field v-slot="{ id }" :label="t('risk.columns.model')"><Search :id="id" v-model="model" :placeholder="t('logs.any')" /></Field>
         <Field v-slot="{ id }" :label="t('dashboard.lens.filters.deviceType')"><Select :id="id" v-model="type" :options="[{ value: '', label: t('logs.any') }, { value: 's', label: 'Smartphone' }, { value: 'm', label: 'Modem' }]" /></Field>
       </section>
+      <Notice v-if="older">{{ l(`The figures of this delivery follow the counting method used before ${calendarOf('en').read('2026-11-12')}. Do not compare them with later deliveries.`, `ارقام این تحویل به روش شمارش پیش از ${calendarOf('fa').read('2026-11-12')} به دست آمده‌اند. آن‌ها را با تحویل‌های بعدی مقایسه نکنید.`) }}</Notice>
       <div data-first class="grid grid-cols-4 gap-3" role="radiogroup" :aria-label="l('Class shown below', 'رده‌ای که پایین نشان داده می‌شود')">
         <div v-for="(c, i) in classes" :key="c.name" class="relative rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4 hover:border-[var(--c-border-strong)]" :class="i === chosen ? 'border-[var(--c-accent)] ring-1 ring-[var(--c-accent)]' : ''">
           <button type="button" role="radio" :aria-checked="i === chosen" :aria-label="c.name" class="absolute inset-0 rounded-[var(--radius-lg)]" @click="chosen = i" />
@@ -127,14 +131,14 @@ function openModule(id: string) {
           </div>
           <p class="mt-1 flex items-baseline gap-2"><span class="tabular text-2xl font-semibold">{{ n(c.numbers) }}</span><span class="tabular text-sm text-[var(--c-text-secondary)]">{{ c.share }}</span></p>
           <p class="text-xs text-[var(--c-text-secondary)]">{{ l('numbers', 'شماره') }}</p>
-          <p class="tabular mt-2 border-t pt-2 text-xs text-[var(--c-text-secondary)]"><span class="whitespace-nowrap">{{ n(c.bindings) }} {{ l('bindings', 'پیوند') }}</span> · <span class="whitespace-nowrap">~{{ n(c.handsets) }} {{ t('dashboard.form.units.handsets') }}</span></p>
+          <p class="tabular mt-2 border-t pt-2 text-xs text-[var(--c-text-secondary)]"><span class="whitespace-nowrap">{{ n(c.bindings) }} {{ l('bindings', 'پیوند') }}</span> · <span class="whitespace-nowrap">{{ n(c.handsets) }} {{ t('dashboard.form.units.handsets') }} {{ l('(estimated)', '(تخمینی)') }}</span></p>
         </div>
       </div>
       <Notice>
         {{ l('Voice after a 3G switch-off cannot be assessed: the GSMA catalogue does not state VoLTE.', 'وضعیت تماس صوتی پس از خاموشی 3G قابل ارزیابی نیست: کاتالوگ GSMA اطلاعات VoLTE ندارد.') }}
         <template #action><button type="button" class="h-6 min-w-8 rounded-[var(--radius-sm)] px-1 text-xs font-medium whitespace-nowrap text-[var(--c-accent)] hover:underline" @click="openArticle = { id: 'planning', part: 'limits' }">{{ l('Why', 'چرا') }}</button></template>
       </Notice>
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-2 gap-5">
         <section class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)]">
           <h2 class="flex min-h-11 items-center gap-1.5 border-b px-4 text-sm font-semibold">{{ t('screens.planning.insideTheExposedClass') }}</h2>
           <dl class="divide-y px-4 text-sm"><div v-for="[name, count] in inside" :key="name" class="flex min-h-10 items-center justify-between gap-4"><dt class="text-[var(--c-text-secondary)]">{{ name }}</dt><dd class="tabular">{{ n(count) }}</dd></div></dl>
@@ -144,7 +148,7 @@ function openModule(id: string) {
           <dl class="divide-y px-4 text-sm"><div v-for="[name, count, share] in reasons" :key="name" class="flex min-h-10 items-center justify-between gap-4"><dt class="text-[var(--c-text-secondary)]">{{ name }}</dt><dd class="tabular">{{ n(count) }} <span class="ms-3 inline-block w-12 text-end text-[var(--c-text-muted)]">{{ share }}</span></dd></div></dl>
         </section>
       </div>
-      <p class="flex items-center gap-1.5 text-xs text-[var(--c-text-secondary)]"><span>{{ l('Shares are of the', 'مبنای سهم‌ها') }} <b class="tabular font-medium">{{ n(62_386_300) }}</b> {{ l('numbers holding a handset. Handsets are estimated.', 'شمارهٔ دارای گوشی است. تعداد گوشی‌ها تخمینی است.') }}</span><button type="button" class="h-6 font-medium text-[var(--c-accent)] hover:underline" @click="openArticle = { id: 'planning', part: 'how' }">{{ t('screens.planning.howTheseAreCounted') }}</button></p>
+      <p class="flex items-center gap-1.5 text-xs text-[var(--c-text-secondary)]"><span>{{ l('Shares are of the', 'مبنای سهم‌ها') }} <b class="tabular font-medium">{{ n(62_386_300) }}</b> {{ l('numbers holding a handset.', 'شمارهٔ دارای گوشی است.') }}</span><button type="button" class="h-6 font-medium text-[var(--c-accent)] hover:underline" @click="openArticle = { id: 'planning', part: 'how' }">{{ t('screens.planning.howTheseAreCounted') }}</button></p>
     </div>
   </Frame>
 
@@ -166,22 +170,21 @@ function openModule(id: string) {
 
   <!-- ============ The Help Center ============ -->
   <Frame v-else current="help">
-    <template #header><PageHeader :title="article ? article.title : l('Help Center', 'مرکز راهنما')" :parent="article ? l('Help Center', 'مرکز راهنما') : undefined" /></template>
+    <template #header><PageHeader :title="article ? article.title : l('Help Center', 'مرکز راهنما')" :parent="article ? l('Help Center', 'مرکز راهنما') : undefined" @click="($event.target as HTMLElement).closest('nav') && (reading = '')" /></template>
 
     <div v-if="article" class="grid grid-cols-[13rem_minmax(0,44rem)_11rem] gap-10" data-first>
-      <nav :aria-label="l('Articles of this module', 'مقاله‌های این بخش')" class="flex flex-col gap-0.5 self-start">
-        <button type="button" class="mb-2 flex h-8 items-center gap-1 text-start text-sm text-[var(--c-accent)] hover:underline" @click="reading = ''"><Icon name="next" :size="14" class="ltr:-scale-x-100" />{{ l('All topics', 'همهٔ موضوع‌ها') }}</button>
+      <nav :aria-label="l('Articles of this topic', 'مقاله‌های این موضوع')" class="sticky top-[calc(var(--header-h)+1.25rem)] flex flex-col gap-0.5 self-start">
         <p class="px-2.5 pb-1 text-xs font-medium text-[var(--c-text-muted)]">{{ modules.find((m) => m.id === article!.module)?.title }}</p>
         <a v-for="a in ofModule(article.module)" :key="a.id" href="#" class="flex min-h-8 items-center rounded-[var(--radius-md)] px-2.5 text-sm font-medium aria-[current=page]:bg-[var(--c-surface-sunken)]" :class="a.id === reading ? '' : 'text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)]'" :aria-current="a.id === reading ? 'page' : undefined" @click.prevent="reading = a.id">{{ a.title }}</a>
       </nav>
       <article class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)] px-8 py-7">
         <p class="text-base leading-relaxed text-pretty">{{ article.short }}</p>
-        <section v-for="p in article.parts" :id="`part-${p.id}`" :key="p.id" class="mt-7 scroll-mt-20"><h2 class="text-base font-semibold">{{ p.title }}</h2><p v-for="line in p.text" :key="line" class="mt-2 text-sm leading-relaxed text-pretty text-[var(--c-text-secondary)]">{{ line }}</p></section>
+        <section v-for="p in article.parts" :id="`part-${p.id}`" :key="p.id" class="mt-7"><h2 class="text-base font-semibold">{{ p.title }}</h2><p v-for="line in p.text" :key="line" class="mt-2 text-sm leading-relaxed text-pretty text-[var(--c-text-secondary)]">{{ line }}</p></section>
       </article>
-      <nav :aria-label="l('On this page', 'در این صفحه')" class="sticky top-20 self-start text-sm"><p class="pb-1 text-xs font-medium text-[var(--c-text-muted)]">{{ l('On this page', 'در این صفحه') }}</p><a v-for="p in article.parts" :key="p.id" :href="`#part-${p.id}`" class="flex min-h-7 items-center text-[var(--c-text-secondary)] hover:text-[var(--c-text)]" @click.prevent>{{ p.title }}</a></nav>
+      <nav :aria-label="l('On this page', 'در این صفحه')" class="sticky top-[calc(var(--header-h)+1.25rem)] self-start text-sm"><p class="pb-1 text-xs font-medium text-[var(--c-text-muted)]">{{ l('On this page', 'در این صفحه') }}</p><a v-for="p in article.parts" :key="p.id" :href="`#part-${p.id}`" class="flex min-h-7 items-center text-[var(--c-text-secondary)] hover:text-[var(--c-text)]" @click.prevent="toPart(p.id)">{{ p.title }}</a></nav>
     </div>
 
-    <div v-else class="mx-auto flex max-w-6xl flex-col gap-6">
+    <div v-else class="mx-auto flex max-w-6xl flex-col gap-5">
       <div data-first class="mx-auto w-full max-w-2xl pt-4">
         <Search v-model="words" class="[&_input]:h-11 [&_input]:text-base" :label="l('Search help', 'جست‌وجو در راهنما')" :placeholder="l('Search: binding, threshold, estimated…', 'جست‌وجو: پیوند، آستانه، تخمینی…')" />
       </div>
@@ -193,9 +196,9 @@ function openModule(id: string) {
       </section>
       <template v-else>
         <section class="grid grid-cols-4 gap-3" :aria-label="l('Topics', 'موضوع‌ها')">
-          <button v-for="m in modules" :key="m.id" type="button" class="flex flex-col gap-1.5 rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4 text-start transition-colors hover:border-[var(--c-border-strong)] hover:bg-[var(--c-surface-hover)]" @click="openModule(m.id)"><span class="flex items-center gap-2.5 text-sm font-semibold"><NavIcon :name="m.icon" :size="18" class="text-[var(--c-accent)]" />{{ m.title }}</span><span class="text-sm text-pretty text-[var(--c-text-secondary)]">{{ m.text }}</span></button>
+          <button v-for="m in modules" :key="m.id" type="button" class="flex flex-col gap-1.5 rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4 text-start transition-colors hover:border-[var(--c-border-strong)] hover:bg-[var(--c-surface-hover)]" @click="openModule(m.id)"><span class="flex items-center gap-2.5 text-sm font-semibold"><Icon v-if="m.mark" :name="m.mark" :size="18" class="text-[var(--c-accent)]" /><NavIcon v-else-if="m.icon" :name="m.icon" :size="18" class="text-[var(--c-accent)]" />{{ m.title }}</span><span class="text-sm text-pretty text-[var(--c-text-secondary)]">{{ m.text }}</span></button>
         </section>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-5">
           <section class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)]"><h2 class="border-b px-4 py-2.5 text-sm font-semibold">{{ l('Easily misread', 'برداشت‌های نادرست رایج') }}</h2><ul class="divide-y"><li v-for="m in misread" :key="m.article.id"><button type="button" class="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-start text-sm hover:bg-[var(--c-surface-hover)]" @click="reading = m.article.id"><span class="flex-1 text-pretty">{{ m.line }}</span><Icon name="next" :size="14" class="text-[var(--c-text-muted)] rtl:-scale-x-100" /></button></li></ul></section>
           <section class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)]"><h2 class="border-b px-4 py-2.5 text-sm font-semibold">{{ l('Words', 'واژه‌ها') }}</h2><dl class="divide-y"><div v-for="[word, meaning] in glossary" :key="word" class="grid min-h-10 grid-cols-[8rem_1fr] items-center gap-3 px-4 py-2 text-sm"><dt class="font-medium">{{ word }}</dt><dd class="text-[var(--c-text-secondary)]">{{ meaning }}</dd></div></dl></section>
         </div>

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
+import Modal from '@/design-system/Modal.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import Toggle from '@/design-system/Toggle.vue'
 import RiskLevelBadge from '@/features/risk/RiskLevelBadge.vue'
@@ -23,6 +24,9 @@ import { l, n, stage } from '../useStage'
 /**
  * Proposal 9: the shared parts, each in every state it can be in. "today" lines up the class lists the code really has
  * now, one of each, so what a single recipe replaces can be seen and not only counted.
+ *
+ * The dialog is there for the one thing a page cannot show: a list of days and a help card that open over a dialog, and an
+ * Escape that closes the innermost of them.
  */
 const { t } = useI18n()
 const today = computed(() => stage.v === 'today')
@@ -49,7 +53,11 @@ const day = ref(TODAY)
 const on = ref(true)
 const off = ref(false)
 const tab = ref('one')
-const tabs = computed(() => [{ id: 'one', label: l('Overview', 'نمای کلی') }, { id: 'two', label: l('Operational logs', 'لاگ‌های عملیاتی') }, { id: 'three', label: l('Audit log', 'گزارش ممیزی'), count: n(12) }])
+const tabs = computed(() => [{ id: 'one', label: l('Overview', 'نمای کلی') }, { id: 'two', label: l('Operational logs', 'لاگ‌های عملیاتی') }, { id: 'three', label: l('Audit log', 'گزارش ممیزی'), count: n(12) }, { id: 'four', label: l('No data yet', 'بدون داده'), quiet: true }])
+const piece = ref('details')
+const pieces = computed(() => [{ id: 'details', label: l('Details', 'جزئیات') }, { id: 'relations', label: l('Relationships', 'ارتباط‌ها') }, { id: 'history', label: l('History', 'تاریخچه') }])
+const dialog = ref(false)
+const from = ref(TODAY)
 const unit = ref('bindings')
 const units = computed(() => [{ value: 'bindings', label: l('Bindings', 'پیوند') }, { value: 'handsets', label: l('Handsets', 'گوشی') }])
 const densities = computed(() => [[l('Compact', 'فشرده'), '1.75rem'], [l('Normal', 'معمولی'), '2rem'], [l('Comfortable', 'راحت'), '2.25rem']] as Array<[string, string]>)
@@ -92,7 +100,7 @@ const small = 'text-xs text-[var(--c-text-secondary)]'
   <!-- ============ One of each ============ -->
   <Frame v-else current="settings">
     <template #header><PageHeader :title="l('Shared parts', 'اجزای مشترک')" /></template>
-    <div data-first class="grid grid-cols-12 gap-4">
+    <div data-first class="grid grid-cols-12 gap-5">
       <section :class="card" class="col-span-12"><h2 :class="heading">{{ l('Fields', 'فیلدها') }}</h2>
         <div class="mt-4 grid grid-cols-4 gap-x-5 gap-y-5">
           <template v-for="[state, name] in states" :key="name">
@@ -118,6 +126,7 @@ const small = 'text-xs text-[var(--c-text-secondary)]'
 
       <section :class="card" class="col-span-5"><h2 :class="heading">{{ l('Moving and choosing', 'جابه‌جایی و انتخاب') }}</h2>
         <p class="mt-3" :class="small">{{ l('Tabs: the parts of a page. Each is a link with an address.', 'زبانه: بخش‌های یک صفحه. هر زبانه پیوندی با نشانی خود است.') }}</p><Tabs v-model="tab" class="border-b" :tabs="tabs" :label="l('Example', 'نمونه')" />
+        <p class="mt-5" :class="small">{{ l('The same without an address, where an identifier would stand in it: Simple Explorer. The arrow keys move along it.', 'همان زبانه‌ها بدون نشانی، جایی که شناسه در نشانی می‌آید: کاوشگر ساده. کلیدهای جهت بین آن‌ها حرکت می‌کنند.') }}</p><Tabs v-model="piece" local class="border-b" :tabs="pieces" :label="l('One result', 'یک نتیجه')" />
         <p class="mt-5" :class="small">{{ l('Segments: the same data, seen another way.', 'دکمهٔ بخش‌بندی: همان داده از زاویه‌ای دیگر.') }}</p><SegmentedControl v-model="unit" class="mt-2 [&_button]:h-[calc(var(--control-h)-2px)]" :options="units" :label="l('Unit', 'واحد')" />
         <div class="mt-5 flex flex-wrap items-center gap-x-6"><Check v-model="on" :label="l('Only failed', 'فقط ناموفق')" /><Check v-model="off" :label="l('Show hidden', 'نمایش پنهان‌ها')" /><Check v-model="off" disabled :label="l('Unavailable', 'غیرفعال')" /><Toggle v-model="on" :label="l('Live', 'زنده')" /></div>
       </section>
@@ -132,19 +141,20 @@ const small = 'text-xs text-[var(--c-text-secondary)]'
         <div class="mt-4 flex flex-col gap-2.5"><Notice>{{ l('Two days were not delivered in this range. They show as gaps.', 'دو روز از این بازه تحویل نشده و به شکل فاصلهٔ خالی دیده می‌شود.') }}</Notice><Notice tone="warning">{{ l('Risk figures are as of Dec 9: the data has changed since.', 'ارقام ریسک مربوط به ۱۸ آذر است و داده پس از آن تغییر کرده است.') }}<template #action><button type="button" class="h-6 min-w-8 rounded-[var(--radius-sm)] px-1 text-xs font-medium text-[var(--c-accent)] hover:underline">{{ l('Why', 'چرا') }}</button></template></Notice><Notice tone="danger">{{ l('The list could not be loaded.', 'فهرست بارگذاری نشد.') }}<template #action><Button size="sm">{{ t('states.tryAgain') }}</Button></template></Notice></div>
       </section>
 
-      <div class="col-span-7 flex flex-col gap-4">
+      <div class="col-span-7 flex flex-col gap-5">
       <section :class="card"><h2 :class="heading">{{ l('Table', 'جدول') }}</h2>
-        <table class="mt-3 w-full text-sm"><thead class="border-b"><tr :class="small"><th class="h-9 text-start font-medium">{{ l('Device', 'دستگاه') }}</th><th class="text-start font-medium">{{ l('Row', 'ردیف') }}</th><th class="text-end font-medium" aria-sort="descending"><button type="button" class="inline-flex h-7 items-center gap-1 text-[var(--c-text)]">{{ l('Bindings', 'پیوند') }}<Icon name="down" :size="13" /></button></th></tr></thead>
-          <tbody class="divide-y"><tr v-for="([look, name], i) in rowStates" :key="name" class="h-10" :class="look"><td class="ps-2"><bdi>{{ ['Galaxy A54 5G', 'Redmi Note 12S', 'Nokia 105'][i] }}</bdi></td><td :class="small">{{ name }}</td><td class="tabular pe-2 text-end">{{ n([300_100, 225_500, 184_000][i]!) }}</td></tr><tr class="h-10"><td colspan="3" class="px-2"><span class="block h-3 w-4/5 animate-shimmer rounded-full bg-[var(--c-surface-sunken)]" /><span class="sr-only">{{ l('Loading', 'در حال بارگذاری') }}</span></td></tr></tbody></table>
+        <table class="mt-3 w-full text-sm"><thead class="border-b"><tr :class="small"><th class="h-9 ps-2 text-start font-medium">{{ l('Device', 'دستگاه') }}</th><th class="text-start font-medium">{{ l('Row', 'ردیف') }}</th><th class="pe-2 text-end font-medium" aria-sort="descending"><button type="button" class="inline-flex h-7 items-center gap-1 text-[var(--c-text)]">{{ l('Bindings', 'پیوند') }}<Icon name="down" :size="13" /></button></th></tr></thead>
+          <tbody class="divide-y"><tr v-for="([look, name], i) in rowStates" :key="name" class="h-10" :class="look"><td class="ps-2"><bdi>{{ ['Galaxy A54 5G', 'Redmi Note 12S', 'Nokia 105'][i] }}</bdi></td><td :class="small">{{ name }}</td><td class="tabular pe-2 text-end">{{ n([300_100, 225_500, 184_000][i]!) }}</td></tr><tr class="h-10"><td colspan="3" class="px-2"><span class="block h-3 w-4/5 motion-safe:animate-pulse rounded-full bg-[var(--c-surface-sunken)]" /><span class="sr-only">{{ l('Loading', 'در حال بارگذاری') }}</span></td></tr></tbody></table>
         <div class="mt-4 grid grid-cols-2 gap-4 border-t pt-4 text-center text-sm"><div class="flex flex-col items-center gap-1.5"><p class="font-medium">{{ l('No model matches', 'مدلی پیدا نشد') }}</p><p :class="small">{{ l('Two filters are on.', 'دو فیلتر فعال است.') }}</p><Button size="sm">{{ l('Clear the filters', 'پاک کردن فیلترها') }}</Button></div><div class="flex flex-col items-center gap-1.5"><p class="font-medium">{{ l('Could not be loaded', 'بارگذاری نشد') }}</p><p :class="small">{{ l('The server did not answer in time.', 'سرور به‌موقع پاسخ نداد.') }}</p><Button size="sm">{{ t('states.tryAgain') }}</Button></div></div>
       </section>
+      <section :class="card" class="flex items-center gap-4"><div class="flex-1"><h2 :class="heading">{{ l('In a dialog', 'در یک پنجره') }}</h2><p class="mt-1 text-pretty" :class="small">{{ l('The days and the help open over the dialog. Escape closes the innermost of them, then the dialog.', 'تقویم و راهنما روی پنجره باز می‌شوند. Escape اول داخلی‌ترین بخش باز و سپس پنجره را می‌بندد.') }}</p></div><Button class="h-(--control-h)" @click="dialog = true">{{ l('Open a dialog', 'باز کردن پنجره') }}</Button></section>
       <section :class="card" class="flex-1">
         <h2 :class="heading">{{ l('One height for a row of controls', 'یک ارتفاع برای یک ردیف') }}</h2>
         <div v-for="[name, height] in densities" :key="name" class="mt-3 flex items-center gap-3" :style="{ '--control-h': height }"><span class="w-20" :class="small">{{ name }}</span><Select v-model="vendor" class="w-40" :label="l('Vendor', 'سازنده')" :options="options" /><input class="control w-28" :aria-label="l('Example', 'نمونه')" :value="calendarOf(stage.lang).read('2026-12-12').slice(0, 6)" /><Button class="h-(--control-h)">{{ t('dashboard.page.export') }}</Button></div>
       </section>
       </div>
 
-      <div class="col-span-5 flex flex-col gap-4">
+      <div class="col-span-5 flex flex-col gap-5">
       <section :class="card"><h2 :class="heading">{{ l('Text', 'متن') }}</h2>
         <div v-for="[look, name, spec] in type" :key="spec" class="flex min-h-10 items-center gap-3 border-b last:border-0"><span class="min-w-0 flex-1" :class="look">{{ name }}</span><span class="tabular text-xs text-[var(--c-text-muted)]" dir="ltr">{{ spec }}</span></div>
       </section>
@@ -154,5 +164,13 @@ const small = 'text-xs text-[var(--c-text-secondary)]'
       </section>
       </div>
     </div>
+    <Modal :open="dialog" size="sm" :title="l('Request a list', 'درخواست فهرست')" @close="dialog = false" @submit="dialog = false">
+      <div class="flex flex-col gap-4">
+        <Field v-slot="{ id }" :label="l('Vendor', 'سازنده')"><Select :id="id" v-model="vendor" :options="options" autofocus /></Field>
+        <Field :label="l('Threshold', 'آستانه')"><template #help><HelpTip article="threshold" :label="l('Threshold', 'آستانه')" /></template><template #default="{ id }"><input :id="id" class="control tabular" :value="n(283)" /></template></Field>
+        <Field v-slot="{ id }" :label="l('From', 'از')"><DateInput :id="id" v-model="from" :max="TODAY" /></Field>
+      </div>
+      <template #actions><Button variant="ghost" class="h-(--control-h)" @click="dialog = false">{{ t('actions.cancel') }}</Button><Button type="submit" variant="primary" class="h-(--control-h)">{{ l('Request', 'درخواست') }}</Button></template>
+    </Modal>
   </Frame>
 </template>
