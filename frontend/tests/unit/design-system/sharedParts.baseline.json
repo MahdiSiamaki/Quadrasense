@@ -1,0 +1,649 @@
+{
+  "/src/features/admin/audit/AuditIntegrityBanner.vue": {
+    "banners": 3
+  },
+  "/src/features/admin/audit/AuditLogPage.vue": {
+    "labels": 8,
+    "fields": 5,
+    "lists": 3,
+    "banners": 1,
+    "tables": 1,
+    "buttons": 2,
+    "titles": 2,
+    "badges": 1
+  },
+  "/src/features/admin/roles/PermissionMatrixPage.vue": {
+    "tables": 1,
+    "badges": 1,
+    "titles": 1
+  },
+  "/src/features/admin/roles/RoleDetailPage.vue": {
+    "badges": 2,
+    "banners": 2,
+    "labels": 1,
+    "checkboxes": 1
+  },
+  "/src/features/admin/roles/RolesPage.vue": {
+    "badges": 2,
+    "titles": 1,
+    "labels": 1,
+    "checkboxes": 1
+  },
+  "/src/features/admin/security/SecurityPage.vue": {
+    "banners": 3,
+    "labels": 1,
+    "fields": 1
+  },
+  "/src/features/admin/security/SignInPolicyCard.vue": {
+    "labels": 1,
+    "fields": 1,
+    "banners": 2
+  },
+  "/src/features/admin/users/CreateUserDialog.vue": {
+    "banners": 2,
+    "labels": 1,
+    "checkboxes": 1
+  },
+  "/src/features/admin/users/UserDetailPage.vue": {
+    "badges": 2,
+    "banners": 2,
+    "labels": 1,
+    "checkboxes": 1
+  },
+  "/src/features/admin/users/UserPermissionsPanel.vue": {
+    "badges": 1,
+    "titles": 1,
+    "buttons": 1,
+    "banners": 1
+  },
+  "/src/features/admin/users/UsersPage.vue": {
+    "banners": 1,
+    "labels": 4,
+    "fields": 1,
+    "lists": 3,
+    "tables": 1,
+    "badges": 2,
+    "titles": 1
+  },
+  "/src/features/auth/AuthShell.vue": {
+    "buttons": 1
+  },
+  "/src/features/auth/CaptchaField.vue": {
+    "labels": 1,
+    "fields": 1,
+    "buttons": 2
+  },
+  "/src/features/auth/ChangePasswordForm.vue": {
+    "banners": 2
+  },
+  "/src/features/auth/ForcedPasswordChangePage.vue": {
+    "pageNames": 1
+  },
+  "/src/features/auth/ForcedTwoStepPage.vue": {
+    "pageNames": 1
+  },
+  "/src/features/auth/LoginPage.vue": {
+    "pageNames": 1,
+    "labels": 1,
+    "titles": 1,
+    "checkboxes": 1,
+    "buttons": 1
+  },
+  "/src/features/auth/NoAccessPage.vue": {
+    "pageNames": 1
+  },
+  "/src/features/auth/RecoverPage.vue": {
+    "pageNames": 4,
+    "banners": 2,
+    "buttons": 1
+  },
+  "/src/features/auth/RecoveryCodesList.vue": {
+    "banners": 1
+  },
+  "/src/features/auth/SecondStepForm.vue": {
+    "pageNames": 1,
+    "buttons": 2
+  },
+  "/src/features/auth/TwoStepSetup.vue": {
+    "labels": 1,
+    "checkboxes": 1
+  },
+  "/src/features/auth/UserMenu.vue": {
+    "buttons": 2,
+    "titles": 1,
+    "badges": 2
+  },
+  "/src/features/dashboard/components/ActionMenu.vue": {
+    "buttons": 2,
+    "titles": 1
+  },
+  "/src/features/dashboard/components/AddWidgetDialog.vue": {
+    "buttons": 3,
+    "labels": 1,
+    "fields": 1,
+    "lists": 1,
+    "banners": 1
+  },
+  "/src/features/dashboard/components/ConfigForm.vue": {
+    "lists": 5,
+    "labels": 7,
+    "checkboxes": 1,
+    "fields": 1,
+    "banners": 1
+  },
+  "/src/features/dashboard/components/DashboardSettingsDialog.vue": {
+    "labels": 1,
+    "fields": 1
+  },
+  "/src/features/dashboard/components/DashboardSwitcher.vue": {
+    "pageNames": 1,
+    "buttons": 7,
+    "labels": 1,
+    "fields": 1,
+    "titles": 2
+  },
+  "/src/features/dashboard/components/DeleteDialog.vue": {
+    "banners": 1
+  },
+  "/src/features/dashboard/components/ExportDialog.vue": {
+    "labels": 2,
+    "checkboxes": 2,
+    "banners": 2
+  },
+  "/src/features/dashboard/components/LensBar.vue": {
+    "labels": 1,
+    "lists": 1,
+    "badges": 1,
+    "titles": 2,
+    "buttons": 1
+  },
+  "/src/features/dashboard/components/NameDialog.vue": {
+    "labels": 1,
+    "fields": 1,
+    "banners": 1
+  },
+  "/src/features/dashboard/components/ReportView.vue": {
+    "pageNames": 1
+  },
+  "/src/features/dashboard/components/ShareDialog.vue": {
+    "labels": 2,
+    "fields": 1,
+    "lists": 1,
+    "banners": 1
+  },
+  "/src/features/dashboard/components/WidgetErrorBoundary.vue": {
+    "banners": 1
+  },
+  "/src/features/dashboard/components/WidgetFrame.vue": {
+    "titles": 5
+  },
+  "/src/features/dashboard/DashboardPage.vue": {
+    "badges": 2,
+    "titles": 2,
+    "buttons": 1,
+    "fields": 1,
+    "banners": 3
+  },
+  "/src/features/dashboard/widgets/change/PeriodComparisonWidget.vue": {
+    "banners": 1
+  },
+  "/src/features/dashboard/widgets/change/VendorMovementWidget.vue": {
+    "tables": 1
+  },
+  "/src/features/dashboard/widgets/devices/ModelArrivalsWidget.vue": {
+    "banners": 1,
+    "tables": 1
+  },
+  "/src/features/dashboard/widgets/devices/NewModelsWidget.vue": {
+    "banners": 1,
+    "tables": 1
+  },
+  "/src/features/dashboard/widgets/operations/FreshnessWidget.vue": {
+    "titles": 1,
+    "buttons": 1
+  },
+  "/src/features/dashboard/widgets/operations/ImportStatusWidget.vue": {
+    "banners": 1,
+    "titles": 1
+  },
+  "/src/features/dashboard/widgets/operations/RecentImportsWidget.vue": {
+    "tables": 1,
+    "titles": 2
+  },
+  "/src/features/dashboard/widgets/operations/WorkerHealthWidget.vue": {
+    "banners": 2
+  },
+  "/src/features/dashboard/widgets/quality/EnrichmentWidget.vue": {
+    "tables": 1
+  },
+  "/src/features/dashboard/widgets/quality/FeedTrendWidget.vue": {
+    "tables": 1
+  },
+  "/src/features/dashboard/widgets/quality/FlaggedDaysWidget.vue": {
+    "badges": 1
+  },
+  "/src/features/dashboard/widgets/quality/SignalsWidget.vue": {
+    "banners": 1,
+    "tables": 1
+  },
+  "/src/features/dashboard/widgets/risk/EvidenceQualityWidget.vue": {
+    "tables": 1,
+    "titles": 1
+  },
+  "/src/features/dashboard/widgets/risk/RiskDistributionWidget.vue": {
+    "titles": 1
+  },
+  "/src/features/dashboard/widgets/risk/RiskListWidget.vue": {
+    "titles": 3,
+    "banners": 2,
+    "tables": 1,
+    "buttons": 1
+  },
+  "/src/features/dashboard/widgets/risk/RiskNotice.vue": {
+    "banners": 2
+  },
+  "/src/features/dashboard/widgets/risk/RiskOverviewWidget.vue": {
+    "tables": 1
+  },
+  "/src/features/dashboard/widgets/risk/RiskStatusWidget.vue": {
+    "badges": 4,
+    "titles": 2,
+    "tables": 1
+  },
+  "/src/features/dashboard/widgets/tools/ExplorerAggregateWidget.vue": {
+    "banners": 1,
+    "tables": 1
+  },
+  "/src/features/dashboard/widgets/tools/ModelNetworkAgeWidget.vue": {
+    "titles": 1
+  },
+  "/src/features/dashboard/widgets/tools/QuickLookupWidget.vue": {
+    "labels": 1,
+    "fields": 1
+  },
+  "/src/features/devices/DeviceDetailPage.vue": {
+    "pageNames": 1,
+    "buttons": 2,
+    "titles": 1
+  },
+  "/src/features/devices/DeviceIdentifiersPanel.vue": {
+    "labels": 1,
+    "checkboxes": 1,
+    "tables": 1,
+    "titles": 1
+  },
+  "/src/features/devices/DeviceImage.vue": {
+    "badges": 1,
+    "titles": 1
+  },
+  "/src/features/devices/DeviceImageReviewPage.vue": {
+    "labels": 6,
+    "lists": 4,
+    "checkboxes": 2,
+    "banners": 3,
+    "titles": 1
+  },
+  "/src/features/devices/DeviceImageUpload.vue": {
+    "fields": 2,
+    "labels": 1
+  },
+  "/src/features/devices/DeviceListPage.vue": {
+    "pageNames": 1,
+    "labels": 1,
+    "fields": 1,
+    "lists": 3,
+    "buttons": 8,
+    "tables": 1,
+    "titles": 1
+  },
+  "/src/features/devices/DeviceTimelineChart.vue": {
+    "titles": 1
+  },
+  "/src/features/devices/ImageCandidateCard.vue": {
+    "labels": 2,
+    "checkboxes": 1,
+    "badges": 2,
+    "banners": 1,
+    "buttons": 1,
+    "titles": 1,
+    "fields": 1
+  },
+  "/src/features/devices/NewModelsPage.vue": {
+    "pageNames": 1,
+    "banners": 1,
+    "labels": 5,
+    "fields": 1,
+    "lists": 1,
+    "checkboxes": 1,
+    "tables": 1
+  },
+  "/src/features/explorer/AdvancedExplorer.vue": {
+    "titles": 1,
+    "badges": 1,
+    "banners": 3
+  },
+  "/src/features/explorer/ConditionRow.vue": {
+    "labels": 1,
+    "titles": 1,
+    "checkboxes": 1,
+    "lists": 4,
+    "fields": 2,
+    "buttons": 1,
+    "banners": 1
+  },
+  "/src/features/explorer/ConditionTree.vue": {
+    "labels": 1,
+    "checkboxes": 1,
+    "buttons": 1,
+    "banners": 1
+  },
+  "/src/features/explorer/EntityPanel.vue": {
+    "buttons": 1,
+    "titles": 3
+  },
+  "/src/features/explorer/ExplorerPage.vue": {
+    "pageNames": 1
+  },
+  "/src/features/explorer/PlanSummary.vue": {
+    "banners": 1,
+    "badges": 1,
+    "titles": 1
+  },
+  "/src/features/explorer/ResultGrid.vue": {
+    "banners": 1,
+    "tables": 1,
+    "buttons": 2,
+    "titles": 2
+  },
+  "/src/features/explorer/SavedQueriesPanel.vue": {
+    "tables": 1
+  },
+  "/src/features/explorer/SaveQueryDialog.vue": {
+    "labels": 1,
+    "fields": 1,
+    "banners": 1
+  },
+  "/src/features/explorer/ShapeEditor.vue": {
+    "buttons": 4,
+    "titles": 3,
+    "lists": 5,
+    "labels": 2,
+    "checkboxes": 1,
+    "fields": 1
+  },
+  "/src/features/explorer/SimpleExplorer.vue": {
+    "labels": 1,
+    "fields": 1,
+    "banners": 1
+  },
+  "/src/features/explorer/TemplatesPanel.vue": {
+    "buttons": 1,
+    "labels": 1,
+    "fields": 1
+  },
+  "/src/features/help/ApiReference.vue": {
+    "titles": 1
+  },
+  "/src/features/help/ConnectingSystemGuide.vue": {
+    "badges": 1
+  },
+  "/src/features/help/HelpLayout.vue": {
+    "pageNames": 1
+  },
+  "/src/features/help/ImportingFilesGuide.vue": {
+    "tables": 2
+  },
+  "/src/features/imports/FilePreview.vue": {
+    "tables": 1
+  },
+  "/src/features/imports/ImportCenterPage.vue": {
+    "pageNames": 1,
+    "banners": 7,
+    "titles": 1,
+    "fields": 1,
+    "lists": 2
+  },
+  "/src/features/imports/ImportDetailPage.vue": {
+    "pageNames": 1,
+    "badges": 1,
+    "titles": 1,
+    "banners": 2,
+    "buttons": 3,
+    "tables": 1
+  },
+  "/src/features/imports/ImportHistoryTable.vue": {
+    "tables": 1,
+    "titles": 3
+  },
+  "/src/features/imports/ImportProgressPanel.vue": {
+    "badges": 1
+  },
+  "/src/features/imports/TacVersionPanel.vue": {
+    "banners": 2,
+    "badges": 1,
+    "buttons": 1
+  },
+  "/src/features/imports/UploadDropzone.vue": {
+    "buttons": 2,
+    "fields": 1,
+    "titles": 1
+  },
+  "/src/features/integration/IntegrationClientDialog.vue": {
+    "banners": 4,
+    "labels": 2,
+    "checkboxes": 1,
+    "fields": 1
+  },
+  "/src/features/integration/IntegrationClientsPage.vue": {
+    "tables": 1,
+    "badges": 1,
+    "titles": 3,
+    "banners": 1
+  },
+  "/src/features/integration/IssuedSecretDialog.vue": {
+    "labels": 2,
+    "fields": 2
+  },
+  "/src/features/lookup/DerivedIccid.vue": {
+    "titles": 1
+  },
+  "/src/features/lookup/ImsiHistoryPanel.vue": {
+    "labels": 2,
+    "buttons": 1
+  },
+  "/src/features/lookup/ImsiSearchPanel.vue": {
+    "banners": 1,
+    "labels": 5,
+    "checkboxes": 1,
+    "lists": 2,
+    "tables": 1,
+    "buttons": 1,
+    "titles": 1
+  },
+  "/src/features/lookup/ImsiSummaryCard.vue": {
+    "titles": 1
+  },
+  "/src/features/lookup/RelationshipGraph.vue": {
+    "banners": 2,
+    "buttons": 2
+  },
+  "/src/features/lookup/SubscriberBindings.vue": {
+    "banners": 2,
+    "tables": 1,
+    "badges": 1,
+    "titles": 1
+  },
+  "/src/features/monitoring/AnalysisPage.vue": {
+    "labels": 1,
+    "lists": 1,
+    "banners": 1,
+    "titles": 1
+  },
+  "/src/features/monitoring/EventsPage.vue": {
+    "labels": 6,
+    "fields": 1,
+    "lists": 6,
+    "checkboxes": 1,
+    "buttons": 3,
+    "titles": 2,
+    "banners": 1,
+    "tables": 1
+  },
+  "/src/features/monitoring/HealthPage.vue": {
+    "badges": 1,
+    "tables": 1,
+    "banners": 1
+  },
+  "/src/features/monitoring/LogDates.vue": {
+    "labels": 2,
+    "buttons": 1,
+    "banners": 1
+  },
+  "/src/features/monitoring/LogDownload.vue": {
+    "lists": 1,
+    "banners": 1
+  },
+  "/src/features/monitoring/MonitoringLayout.vue": {
+    "pageNames": 1
+  },
+  "/src/features/monitoring/PeriodPicker.vue": {
+    "buttons": 1,
+    "labels": 5,
+    "checkboxes": 1,
+    "fields": 2,
+    "banners": 1
+  },
+  "/src/features/monitoring/RecordingState.vue": {
+    "banners": 2
+  },
+  "/src/features/monitoring/RefreshControls.vue": {
+    "lists": 1
+  },
+  "/src/features/monitoring/SnapshotPanel.vue": {
+    "banners": 1
+  },
+  "/src/features/monitoring/SystemPage.vue": {
+    "fields": 1
+  },
+  "/src/features/planning/CampaignListsPage.vue": {
+    "pageNames": 1,
+    "tables": 1,
+    "banners": 2,
+    "labels": 1,
+    "fields": 1
+  },
+  "/src/features/planning/CampaignRequestDialog.vue": {
+    "labels": 1,
+    "fields": 1,
+    "banners": 2
+  },
+  "/src/features/planning/PlanningBandsView.vue": {
+    "banners": 1,
+    "tables": 2,
+    "buttons": 3,
+    "titles": 2,
+    "badges": 1
+  },
+  "/src/features/planning/PlanningBreakdown.vue": {
+    "banners": 1,
+    "tables": 1,
+    "titles": 2
+  },
+  "/src/features/planning/PlanningLifecycleView.vue": {
+    "banners": 2,
+    "tables": 3,
+    "titles": 2
+  },
+  "/src/features/planning/PlanningNtnView.vue": {
+    "banners": 1,
+    "buttons": 1,
+    "tables": 1,
+    "titles": 1
+  },
+  "/src/features/planning/PlanningNumbers.vue": {
+    "banners": 1,
+    "tables": 1
+  },
+  "/src/features/planning/PlanningPage.vue": {
+    "pageNames": 1,
+    "badges": 1,
+    "titles": 2,
+    "banners": 5,
+    "labels": 1,
+    "lists": 1,
+    "buttons": 3,
+    "tables": 2
+  },
+  "/src/features/profile/ProfilePage.vue": {
+    "pageNames": 1,
+    "banners": 1,
+    "badges": 1,
+    "titles": 1
+  },
+  "/src/features/profile/SessionList.vue": {
+    "badges": 2,
+    "titles": 2,
+    "buttons": 1
+  },
+  "/src/features/quality/DataQualityPage.vue": {
+    "pageNames": 1,
+    "titles": 2,
+    "banners": 1,
+    "tables": 3,
+    "badges": 1
+  },
+  "/src/features/risk/ColumnHeading.vue": {
+    "titles": 1
+  },
+  "/src/features/risk/RiskDistributionChart.vue": {
+    "tables": 1
+  },
+  "/src/features/risk/RiskLevelBadge.vue": {
+    "badges": 1
+  },
+  "/src/features/risk/RiskListView.vue": {
+    "labels": 4,
+    "fields": 2,
+    "lists": 2,
+    "banners": 2,
+    "buttons": 3,
+    "tables": 1,
+    "titles": 1
+  },
+  "/src/features/risk/RiskPage.vue": {
+    "pageNames": 1,
+    "badges": 3,
+    "titles": 2,
+    "banners": 2,
+    "buttons": 1,
+    "tables": 1
+  },
+  "/src/features/settings/AppearancePreview.vue": {
+    "tables": 1
+  },
+  "/src/features/settings/AppearanceSettings.vue": {
+    "banners": 1,
+    "labels": 3,
+    "fields": 3
+  },
+  "/src/features/settings/SettingsLayout.vue": {
+    "pageNames": 1
+  },
+  "/src/features/shell/AppSidebar.vue": {
+    "buttons": 2,
+    "titles": 1
+  },
+  "/src/features/shell/AppTopBar.vue": {
+    "buttons": 1
+  },
+  "/src/features/timeline/TimelineChart.vue": {
+    "buttons": 1,
+    "titles": 2
+  },
+  "/src/features/timeline/TimelineView.vue": {
+    "buttons": 1,
+    "banners": 1,
+    "titles": 1,
+    "tables": 1
+  }
+}
