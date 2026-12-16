@@ -20,8 +20,7 @@ them rather than rediscovering them.
 
 ## Foundations
 
-- **Stack.** Vue 3 + TypeScript, Tailwind CSS v4, ECharts 6, TanStack Query. `reka-ui` is installed
-  and unused.
+- **Stack.** Vue 3 + TypeScript, Tailwind CSS v4, ECharts 6, TanStack Query. The shared controls use native browser elements. W4 removed the unused `reka-ui` dependency.
 - **Direction, references, approvals.** `21-design-governance.md` is the rulebook for interface work: who
   decides, the steps, the review, the inventory that is never changed without the owner, and the register of
   what is settled. Every visible change needs the owner's approval first; what is approved and waits to be built is in
