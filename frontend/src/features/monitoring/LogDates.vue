@@ -19,10 +19,10 @@ function recent(days: number) {
 
 <template>
   <div class="grid grid-cols-2 gap-3">
-    <Field v-slot="{ control }" :label="t('logs.from')">
+    <Field v-slot="{ control }" control-id="log-from" :label="t('logs.from')">
       <DateField :id="control.id" v-model="start" class="control w-full" />
     </Field>
-    <Field v-slot="{ control }" :label="t('logs.to')">
+    <Field v-slot="{ control }" control-id="log-to" :label="t('logs.to')">
       <DateField :id="control.id" v-model="end" class="control w-full" />
     </Field>
     <div class="col-span-2 flex flex-wrap gap-4">

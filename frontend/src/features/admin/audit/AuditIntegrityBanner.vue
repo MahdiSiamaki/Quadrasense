@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import StoredText from '@/i18n/StoredText.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -27,40 +28,25 @@ const checked = computed(() => state.value?.checkedAt ?? null)
 
 <template>
   <div v-if="state" class="text-sm" data-testid="audit-integrity">
-    <div
-      v-if="state.status === 'broken'"
-      class="rounded-[var(--radius-md)] border px-3 py-2"
-      :style="{
-        borderColor: 'var(--c-danger)',
-        backgroundColor: 'var(--c-danger-subtle)',
-        color: 'var(--c-danger-text)',
-      }"
-      role="alert"
-    >
-      <div class="flex flex-wrap items-start justify-between gap-2">
-        <div class="min-w-0">
-          <p class="font-semibold">{{ t('screens.audit.theAuditTrailHasBeenAltered') }}</p>
-          <p class="mt-0.5">
-            <I18nT keypath="screens.audit.chainFails" scope="global">
-              <template #seal><IdentifierText :value="String(state.firstBrokenSeq ?? '')" /></template>
-              <template #problem><StoredText source="chain" :text="state.problem ?? ''" /></template>
-            </I18nT>
-          </p>
-          <p class="mt-0.5 text-xs">
-            <I18nT keypath="screens.audit.verifyCopy" scope="global">
-              <template #when><DateText :value="checked" as="datetime" /></template>
-            </I18nT>
-          </p>
-        </div>
+    <Notice v-if="state.status === 'broken'" tone="danger">
+      <p class="font-semibold">{{ t('screens.audit.theAuditTrailHasBeenAltered') }}</p>
+      <p class="mt-0.5">
+        <I18nT keypath="screens.audit.chainFails" scope="global">
+          <template #seal><IdentifierText :value="String(state.firstBrokenSeq ?? '')" /></template>
+          <template #problem><StoredText source="chain" :text="state.problem ?? ''" /></template>
+        </I18nT>
+      </p>
+      <p class="mt-0.5 text-xs">
+        <I18nT keypath="screens.audit.verifyCopy" scope="global">
+          <template #when><DateText :value="checked" as="datetime" /></template>
+        </I18nT>
+      </p>
+      <template #action>
         <Button size="sm" :pending="verify.isPending.value" @click="verify.mutate()">{{ t('screens.audit.checkAgain') }}</Button>
-      </div>
-    </div>
+      </template>
+    </Notice>
 
-    <div
-      v-else
-      class="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border px-3 py-2 text-[var(--c-text-secondary)]"
-      role="status"
-    >
+    <Notice v-else>
       <p class="min-w-0">
         <template v-if="state.status === 'intact'">
           <span class="font-medium text-[var(--c-text)]">{{ t('screens.audit.sealedAndIntact') }}</span>
@@ -84,22 +70,20 @@ const checked = computed(() => state.value?.checkedAt ?? null)
           {{ t('screens.audit.theServerChecksTheChainWithinA') }}
         </template>
       </p>
-      <Button
-        v-if="state.status !== 'unavailable'"
-        size="sm"
-        :pending="verify.isPending.value"
-        @click="verify.mutate()"
-      >
-        {{ t('screens.audit.checkNow') }}
-      </Button>
-    </div>
+      <template #action>
+        <Button
+          v-if="state.status !== 'unavailable'"
+          size="sm"
+          :pending="verify.isPending.value"
+          @click="verify.mutate()"
+        >
+          {{ t('screens.audit.checkNow') }}
+        </Button>
+      </template>
+    </Notice>
 
-    <p
-      v-if="verify.isError.value"
-      class="mt-1 text-xs text-[var(--c-danger-text)]"
-      role="alert"
-    >
+    <Notice v-if="verify.isError.value" class="mt-1" tone="danger">
       {{ t('screens.audit.theCheckCouldNotRunTryAgain') }}
-    </p>
+    </Notice>
   </div>
 </template>
