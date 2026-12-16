@@ -136,7 +136,7 @@ unit after a figure can remain a label. Never trim a word off the translated dur
 
 | Source | How the page chooses the wording | What remains available |
 |---|---|---|
-| A response written on request | Return a stable code and its values beside the original text. The generic processing error uses `titleCode`. Risk and planning use `staleCode`, with `dataThrough` for the newer delivery. TAC activation uses `messageCode` with the version labels. Skipped archive entries carry `reasonCode` and an optional `format`. | Existing response fields, including the English sentence |
+| A response written on request | Return a stable code and its values beside the original text. The generic processing error uses `titleCode`. Risk and planning use `staleCode`, with `dataThrough` for the newer delivery. Risk and new models use `notReadyCode` with `settingsProblems` for invalid risk settings and `daysWritten` and `daysInLog` for first appearances in progress. Pages and dashboard cards read the same explanations. TAC activation uses `messageCode` with the version labels. Skipped archive entries carry `reasonCode` and an optional `format`. | Existing response fields, including the English sentence |
 | A stored sentence | `i18n/stored.ts` matches a complete pattern only within the given source. `StoredText.vue` renders named values in notices, audit chain problems, image evidence and import history. | The original record, including any unknown diagnostic |
 | A built-in role | Match the seeded role code and the corresponding original name or description. A name alone is ambiguous. | A custom or edited value exactly as entered |
 | Other data | Keep names, GSMA classifications, unknown text and source values intact. | The original filter and export values |

@@ -213,6 +213,21 @@ public sealed class RiskEndpointTests : IClassFixture<WebApplicationFactory<Prog
     }
 
     [Fact]
+    public async Task Risk_status_carries_the_readiness_reason_and_its_original_diagnostics()
+    {
+        _threshold = null;
+        var (_, waiting, _) = await SendAsync(HttpMethod.Get, "/api/v1/risk/status");
+        Assert.Equal("risk.notCalibrated", waiting.GetProperty("notReadyCode").GetString());
+        Assert.StartsWith("Risk thresholds are not calibrated yet.", waiting.GetProperty("notReady").GetString(), StringComparison.Ordinal);
+
+        _threshold = -2;
+        var (_, invalid, _) = await SendAsync(HttpMethod.Get, "/api/v1/risk/status");
+        Assert.Equal("risk.invalidSettings", invalid.GetProperty("notReadyCode").GetString());
+        var problem = Assert.Single(invalid.GetProperty("settingsProblems").EnumerateArray()).GetString();
+        Assert.Equal("The Risk settings are invalid: " + problem, invalid.GetProperty("notReady").GetString());
+    }
+
+    [Fact]
     public async Task Nothing_is_judged_before_a_threshold_is_calibrated()
     {
         _threshold = null;

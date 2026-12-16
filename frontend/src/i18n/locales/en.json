@@ -3922,6 +3922,8 @@
     }
   },
   "phrases": {
+    "riskFloorProblem": "{setting} is {value}, below the storage floor {floor}: values between them are not stored.",
+    "riskSettingsProblems": "The Risk settings are invalid: {problems}",
     "modelsWriting": "First appearances are still being written ({written} of {total} days); run {command}.",
     "withheld": "withheld",
     "equal": "is",
@@ -4095,6 +4097,12 @@
     }
   },
   "service": {
+    "riskNotDeployed": "Risk signals are not deployed on this server (analytics migrations 023 and 024).",
+    "riskNotComputed": "Risk measures have not been computed yet. The import worker computes them while it is idle; Sqm.Ingestion --refresh-risk computes them now.",
+    "riskNotCalibrated": "Risk thresholds are not calibrated yet. Each is cut from the measured distribution at the number of entities analysts can review (ADR-014); until then nothing is judged.",
+    "riskPairSettings": "Risk:Thresholds:Randomisation20Imeis and Randomisation20Tacs are set together or not at all.",
+    "riskDefectSetting": "Risk:MaxDefectShare is a share, between 0 and 1.",
+    "riskChunksSetting": "Risk:Compute:Chunks is between 1 and 256.",
     "modelsNotDeployed": "New models are not deployed on this server (analytics migration 025).",
     "roleViewer": "Viewer",
     "roleViewerNote": "Aggregate analytics only. Cannot resolve an individual subscriber.",

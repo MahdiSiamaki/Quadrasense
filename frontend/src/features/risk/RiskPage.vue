@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { CHECK_LABELS, RULE_TITLES, riskDescription, riskWarning, useRiskDaily, useRiskOverview, useRiskStatus, type RiskListKind, type RiskRule } from '@/api/risk'
+import { CHECK_LABELS, RULE_TITLES, riskDescription, riskReadiness, riskWarning, useRiskDaily, useRiskOverview, useRiskStatus, type RiskListKind, type RiskRule } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import SplitView from '@/design-system/SplitView.vue'
 import Card from '@/design-system/Card.vue'
@@ -51,7 +51,7 @@ const tabs = computed(() => [
     disabled: !can(l.permission as never)
       ? t('screens.risk.listsByIdentifierWhichNeedsThePermission', { v0: l.kind, v1: l.permission })
       : data.value && !data.value.ready
-        ? data.value.notReady
+        ? riskReadiness(data.value)
         : null,
   })),
   { id: 'rules' as Tab, get label() { return t('dashboard.widget.labels.rules') }, disabled: null as string | null },
@@ -136,7 +136,7 @@ function drill(identifier: string) {
           class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-sm text-[var(--c-text-secondary)]"
           role="status"
         >
-          {{ data.notReady }}
+          {{ riskReadiness(data) }}
         </p>
         <p
           v-if="data.run?.stale"
