@@ -138,7 +138,7 @@ function describe(agent: string | null): string {
                 <template #reason><bdi>{{ session.revokedReason }}</bdi></template>
               </I18nT>
             </template>
-            <template v-else-if="!isLive(session)"> {{ t('screens.profile.expired') }}</template>
+            <template v-else-if="!isLive(session)"> · {{ t('screens.profile.expired') }}</template>
           </p>
         </div>
 

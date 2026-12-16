@@ -340,7 +340,7 @@ function onToggle(event: Event) {
     <details class="mt-3 text-2xs">
       <summary class="cursor-pointer rounded-[var(--radius-sm)] select-none">
         <span class="font-semibold" :style="{ color: scoreTone }">{{ t('screens.devices.qualityScore', { score: formatFull(candidate.qualityScore) }) }}</span>
-        <span class="text-[var(--c-text-muted)]"> {{ t('screens.devices.howItWasScored') }}</span>
+        <span class="text-[var(--c-text-muted)]"> · {{ t('screens.devices.howItWasScored') }}</span>
       </summary>
 
       <ul class="mt-1.5 space-y-0.5">

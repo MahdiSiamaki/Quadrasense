@@ -65,7 +65,7 @@ const emit = defineEmits<{
             </td>
             <td class="px-4 py-2 text-xs text-[var(--c-text-secondary)]">
               {{ q.query.dataset === 'Events' ? t('phrases.events') : t('dashboard.lens.units.bindings') }}
-              <template v-if="(q.query.groupBy?.length ?? 0) > 0 || (q.query.measures?.length ?? 0) > 0"> {{ t('screens.explorer.grouped') }}</template>
+              <template v-if="(q.query.groupBy?.length ?? 0) > 0 || (q.query.measures?.length ?? 0) > 0"> · {{ t('screens.explorer.grouped') }}</template>
             </td>
             <td class="tabular px-4 py-2 text-xs whitespace-nowrap text-[var(--c-text-secondary)]">
               <DateText :value="q.updatedAt" as="datetime" />

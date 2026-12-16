@@ -422,20 +422,16 @@ const bandsOpen = ref(false)
               <Card :title="t('screens.devices.related')">
                 <ul class="flex flex-col gap-1.5 text-sm">
                   <li v-if="can(Permission.LookupImsi)">
-                    <RouterLink to="/explorer?kind=imsi" class="text-[var(--c-accent)] hover:underline">
-                      {{ t('screens.devices.searchByIMSI') }}
-                    </RouterLink>
-                    <span class="text-2xs text-[var(--c-text-muted)]">
-                      {{ t('screens.devices.oneSIMSHandsetsAndHistory') }}
-                    </span>
+                    <I18nT keypath="screens.devices.relatedLink" scope="global">
+                      <template #link><RouterLink to="/explorer?kind=imsi" class="text-[var(--c-accent)] hover:underline">{{ t('screens.devices.searchByIMSI') }}</RouterLink></template>
+                      <template #description><span class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.devices.oneSIMSHandsetsAndHistory') }}</span></template>
+                    </I18nT>
                   </li>
                   <li v-if="can(Permission.LookupSubscriber)">
-                    <RouterLink to="/explorer?kind=msisdn" class="text-[var(--c-accent)] hover:underline">
-                      {{ t('screens.devices.subscriberLookup') }}
-                    </RouterLink>
-                    <span class="text-2xs text-[var(--c-text-muted)]">
-                      {{ t('screens.devices.oneNumberSSIMsAndHandsets') }}
-                    </span>
+                    <I18nT keypath="screens.devices.relatedLink" scope="global">
+                      <template #link><RouterLink to="/explorer?kind=msisdn" class="text-[var(--c-accent)] hover:underline">{{ t('screens.devices.subscriberLookup') }}</RouterLink></template>
+                      <template #description><span class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.devices.oneNumberSSIMsAndHandsets') }}</span></template>
+                    </I18nT>
                   </li>
                   <li v-if="can(Permission.ImportView)">
                     <RouterLink to="/imports" class="text-[var(--c-accent)] hover:underline">

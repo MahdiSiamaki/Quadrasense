@@ -79,7 +79,7 @@ const renumbered = computed(() => props.summary.distinctSubscribers > 1)
               </span>
               <template v-else><DateText :value="summary.firstSeen" /></template>
               <!-- A SIM still bound has no end: its last change is not when it was last seen. -->
-              <template v-if="summary.activeBindings > 0"> {{ t('screens.lookup.stillActive') }}</template>
+              <template v-if="summary.activeBindings > 0"> – {{ t('screens.lookup.stillActive') }}</template>
               <template v-else-if="summary.lastSeen && summary.lastSeen !== summary.firstSeen">
                 – <DateText :value="summary.lastSeen" />
               </template>

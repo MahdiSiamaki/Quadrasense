@@ -84,7 +84,7 @@ function correlationId(e: unknown): string | null {
       flush
     >
       <template #subtitle>
-        <IdentifierText :value="result.msisdn" :kind="result.wellFormed ? 'msisdn' : null" /><template v-if="!result.wellFormed"> {{ t('screens.lookup.unusualLengthShownForReview') }}</template>
+        <IdentifierText :value="result.msisdn" :kind="result.wellFormed ? 'msisdn' : null" /><template v-if="!result.wellFormed"> — {{ t('screens.lookup.unusualLengthShownForReview') }}</template>
       </template>
 
       <!-- Masking is a server decision; the page reports it rather than performing it. -->
