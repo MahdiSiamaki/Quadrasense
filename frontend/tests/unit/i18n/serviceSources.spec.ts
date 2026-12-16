@@ -127,6 +127,14 @@ describe('English that Persian pages translate by exact match', () => {
     expect(warnings).toHaveLength(11)
   })
 
+  it('recognises every stored audit chain problem including a truncated tail', () => {
+    const source = readFileSync('../backend/src/Sqm.Infrastructure/Audit/PostgresAuditChainStore.cs', 'utf8')
+    const messages = [...source.matchAll(/\(brokenAt, problem\) = [^;]*?\$"([^"]+)"/g)]
+    const normalized = (s: string) => s.replace(/\{[^}]+\}/g, 'sample')
+    expect(messages.map(m => normalized(m[1]!)).sort()).toEqual(Object.values(en.stored.chain).map(normalized).sort())
+    for (const m of messages) expect(storedSentence('chain', normalized(m[1]!))).not.toBeNull()
+  })
+
   it('recognises every SQL notice, including both expiry verbs, without translating new incident text', () => {
     const source = readFileSync('../backend/src/Sqm.Infrastructure/Operations/PostgresSecurityNoticeStore.cs', 'utf8')
     const messages = [...source.matchAll(/\bformat\('((?:''|[^'])+)'/g)].map(m => m[1]!.replaceAll("''", "'"))

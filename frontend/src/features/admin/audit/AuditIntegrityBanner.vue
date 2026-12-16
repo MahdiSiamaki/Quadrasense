@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import StoredText from '@/i18n/StoredText.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import Button from '@/design-system/Button.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -39,10 +41,15 @@ const checked = computed(() => state.value?.checkedAt ?? null)
         <div class="min-w-0">
           <p class="font-semibold">{{ t('screens.audit.theAuditTrailHasBeenAltered') }}</p>
           <p class="mt-0.5">
-            {{ t('screens.audit.theChainFirstFailsAtSeal') }} {{ state.firstBrokenSeq }}: {{ state.problem }}
+            <I18nT keypath="screens.audit.chainFails" scope="global">
+              <template #seal><IdentifierText :value="String(state.firstBrokenSeq ?? '')" /></template>
+              <template #problem><StoredText source="chain" :text="state.problem ?? ''" /></template>
+            </I18nT>
           </p>
           <p class="mt-0.5 text-xs">
-            {{ t('screens.audit.checked') }} <DateText :value="checked" as="datetime" />{{ t('screens.audit.compareWithTheCopyInTheSIEM') }}
+            <I18nT keypath="screens.audit.verifyCopy" scope="global">
+              <template #when><DateText :value="checked" as="datetime" /></template>
+            </I18nT>
           </p>
         </div>
         <Button size="sm" :pending="verify.isPending.value" @click="verify.mutate()">{{ t('screens.audit.checkAgain') }}</Button>
@@ -57,13 +64,15 @@ const checked = computed(() => state.value?.checkedAt ?? null)
       <p class="min-w-0">
         <template v-if="state.status === 'intact'">
           <span class="font-medium text-[var(--c-text)]">{{ t('screens.audit.sealedAndIntact') }}</span>
-          {{ t('screens.audit.everyOneOf') }} {{ formatFull(state.sealed) }} {{ t('screens.audit.entriesStillMatchesItsSealChecked') }}
-          <DateText :value="checked" as="relative" />.
+          <I18nT keypath="screens.audit.intact" scope="global" :plural="state.sealed">
+            <template #n>{{ formatFull(state.sealed) }}</template>
+            <template #when><DateText :value="checked" as="relative" /></template>
+          </I18nT>
           <template v-if="state.unsealed > 0">
-            {{ formatFull(state.unsealed) }} {{ t('screens.audit.waitingToBeSealed') }}
+            {{ t('screens.audit.pending', { n: formatFull(state.unsealed) }) }}
           </template>
           <template v-if="state.unverifiable > 0">
-            {{ formatFull(state.unverifiable) }} {{ t('screens.audit.sealedUnderAKeyThisServerDoes') }}
+            {{ t('screens.audit.unknownKey', { n: formatFull(state.unverifiable) }) }}
           </template>
         </template>
         <template v-else-if="state.status === 'unavailable'">

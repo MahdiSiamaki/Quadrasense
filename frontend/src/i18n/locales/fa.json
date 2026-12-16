@@ -2450,16 +2450,14 @@
   },
   "screens": {
     "audit": {
+      "intact": "هر {n} رکورد همچنان با مهر خود مطابقت دارد. آخرین بررسی {when} بود. | هر {n} رکورد همچنان با مهر خود مطابقت دارند. آخرین بررسی {when} بود.",
+      "chainFails": "اولین اختلال زنجیره در مهر {seal} رخ داده است. {problem}",
+      "verifyCopy": "در {when} بررسی شد. با نسخهٔ SIEM که همهٔ رکوردها را همراه مهرشان دارد مقایسه کنید.",
+      "pending": "{n} رکورد در انتظار مهر است.",
+      "unknownKey": "{n} رکورد با کلیدی مهر شده که این سرور در اختیار ندارد.",
       "theAuditTrailHasBeenAltered": "گزارش ممیزی دست‌کاری شده است.",
-      "theChainFirstFailsAtSeal": "نخستین شکست زنجیره در مهر شمارهٔ",
-      "checked": "زمان بررسی",
-      "compareWithTheCopyInTheSIEM": ". با نسخهٔ SIEM مقایسه کنید که همهٔ رویدادها را همراه مهرشان نگه می‌دارد.",
       "checkAgain": "بررسی دوباره",
       "sealedAndIntact": "مهرها سالم‌اند.",
-      "everyOneOf": "هر",
-      "entriesStillMatchesItsSealChecked": "رویداد با مهر خود مطابقت دارند. آخرین بررسی",
-      "waitingToBeSealed": "رویداد در انتظار مهر است.",
-      "sealedUnderAKeyThisServerDoes": "رویداد با کلیدی مهر شده که این سرور در اختیار ندارد.",
       "notSealed": "بدون مهر.",
       "thisServerHasNoKeySoEntries": "این سرور کلید ندارد. رویدادها فقط به انتهای گزارش افزوده می‌شوند و زنجیره تشکیل نمی‌دهند.",
       "notCheckedYet": "هنوز بررسی نشده است.",
@@ -4018,6 +4016,12 @@
     "ntnBands": "باندهای NTN مدل‌ها"
   },
   "stored": {
+    "chain": {
+      "missing": "مهر {idMissing} وجود ندارد. زنجیره از {idBefore} به {idAfter} می‌رسد.",
+      "gone": "رکورد {idEntry} از {source} که مهر {idSeal} آن را پوشش می‌داد، حذف شده است.",
+      "changed": "رکورد {idEntry} از {source} دیگر با مهر {idSeal} مطابقت ندارد. رکورد یا یکی از مهرهای پیش از آن تغییر کرده است.",
+      "shortened": "زنجیره در {idEnd} به پایان می‌رسد، اما این سرور پیش‌تر آن را تا {idHighest} دیده است. تازه‌ترین رکوردها و مهرهایشان حذف شده‌اند."
+    },
     "import": {
       "riskMissing": "تعویض‌های سیم‌کارت این روز برای نشانه‌های ریسک ثبت نشد ({detail}). ورود داده کامل شد. برای ثبت آن‌ها فرمان Sqm.Ingestion --refresh-risk-days --from {idFrom} --to {idTo} را اجرا کنید.",
       "riskAbsent": "نشانه‌های ریسک راه‌اندازی نشده است و تعویض‌های سیم‌کارت این روز ثبت نشد. مهاجرت تحلیلی 023 و سپس فرمان Sqm.Ingestion --refresh-risk-days را اجرا کنید.",

@@ -2450,16 +2450,14 @@
   },
   "screens": {
     "audit": {
+      "intact": "The {n} entry still matches its seal, checked {when}. | Every one of {n} entries still matches its seal, checked {when}.",
+      "chainFails": "The chain first fails at seal {seal}: {problem}",
+      "verifyCopy": "Checked {when}. Compare with the copy in the SIEM, which has every entry with its seal.",
+      "pending": "{n} waiting to be sealed.",
+      "unknownKey": "{n} sealed under a key this server does not hold.",
       "theAuditTrailHasBeenAltered": "The audit trail has been altered.",
-      "theChainFirstFailsAtSeal": "The chain first fails at seal",
-      "checked": "Checked",
-      "compareWithTheCopyInTheSIEM": ". Compare with the copy in the SIEM, which has every entry with its seal.",
       "checkAgain": "Check again",
       "sealedAndIntact": "Sealed and intact.",
-      "everyOneOf": "Every one of",
-      "entriesStillMatchesItsSealChecked": "entries still matches its seal, checked",
-      "waitingToBeSealed": "waiting to be sealed.",
-      "sealedUnderAKeyThisServerDoes": "sealed under a key this server does not hold.",
       "notSealed": "Not sealed.",
       "thisServerHasNoKeySoEntries": "This server has no key, so entries are kept append-only but not chained.",
       "notCheckedYet": "Not checked yet.",
@@ -4018,6 +4016,12 @@
     "ntnBands": "NTN models: NTN bands"
   },
   "stored": {
+    "chain": {
+      "missing": "Seal {idMissing} is missing: the chain goes from {idBefore} to {idAfter}.",
+      "gone": "The {source} entry {idEntry} that seal {idSeal} covers is gone.",
+      "changed": "The {source} entry {idEntry} no longer matches seal {idSeal}: the entry or a seal before it was changed.",
+      "shortened": "The chain ends at {idEnd}, but this server has seen it reach {idHighest}: the newest entries and their seals were removed."
+    },
     "import": {
       "riskMissing": "Risk signals: this day's SIM changes were not written ({detail}). The import is complete; write them with Sqm.Ingestion --refresh-risk-days --from {idFrom} --to {idTo}.",
       "riskAbsent": "Risk signals: not deployed, so this day's SIM changes were not recorded. Apply analytics migration 023 and run Sqm.Ingestion --refresh-risk-days.",
