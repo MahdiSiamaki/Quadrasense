@@ -27,7 +27,11 @@ public sealed record RiskRuleInfo(
 /// <param name="AsOf">yyyy-MM-dd: the day every window ends on.</param>
 /// <param name="PublishedAt">When they were published, UTC.</param>
 /// <param name="Stale">Why they no longer match the data; null when they do.</param>
-public sealed record RiskRunInfo(string AsOf, DateTimeOffset PublishedAt, string? Stale);
+public sealed record RiskRunInfo(string AsOf, DateTimeOffset PublishedAt, string? Stale)
+{
+    /// <summary>Identifies the explanation beside Stale. AsOf remains the date of the published figures.</summary>
+    public string? StaleCode => Stale is null ? null : "risk.measuresChanged";
+}
 
 /// <summary>What the risk pages can show, and on what basis.</summary>
 /// <param name="Ready">True when lists and entities can be served.</param>

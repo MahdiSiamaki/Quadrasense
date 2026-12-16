@@ -77,8 +77,12 @@ public sealed class StoreTimeoutResponseTests : IClassFixture<WebApplicationFact
     {
         _failure = new InvalidOperationException("something else");
 
-        var (status, _) = await KpiAsync();
+        var (status, body) = await KpiAsync();
 
         Assert.Equal(HttpStatusCode.InternalServerError, status);
+        using var document = System.Text.Json.JsonDocument.Parse(body);
+        var problem = document.RootElement;
+        Assert.Equal("An error occurred while processing your request.", problem.GetProperty("title").GetString());
+        Assert.Equal("request.processingFailed", problem.GetProperty("titleCode").GetString());
     }
 }

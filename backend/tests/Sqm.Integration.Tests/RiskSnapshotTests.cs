@@ -500,7 +500,12 @@ public sealed class RiskSnapshotTests : IAsyncLifetime
 
         // A corrected day: the worker's fingerprint moves, and the reader computes the same one.
         await ImportAsync(store, May(31), Add(8, 8, P31[..^1] + "2"));
-        Assert.NotNull((await reader.GetStateAsync(settings.Floors, ct)).Stale);
+        var corrected = await reader.GetStateAsync(settings.Floors, ct);
+        Assert.NotNull(corrected.Stale);
+        var response = await RiskQueries.StatusAsync(reader, new RiskContext(settings, settings.Settings(), corrected, [], true, null), ct);
+        Assert.Equal(corrected.Stale, response.Run!.Stale);
+        Assert.Equal("risk.measuresChanged", response.Run.StaleCode);
+        Assert.Equal("2026-05-31", response.Run.AsOf);
     }
 
     [Fact]

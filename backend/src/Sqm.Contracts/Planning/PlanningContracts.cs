@@ -27,7 +27,14 @@ public sealed record PlanningStatusResponse(
     IReadOnlyList<PlanningRunInfo> Runs,
     PlanningProgress? Running,
     string? Stale,
-    PlanningCatalogue? Catalogue);
+    PlanningCatalogue? Catalogue)
+{
+    /// <summary>The day the source has reached if it is newer than Runs[0].AsOfDate.</summary>
+    public string? DataThrough { get; init; }
+
+    /// <summary>Identifies the warning without requiring a reader to parse the English dates.</summary>
+    public string? StaleCode => DataThrough is null ? null : "planning.newerDelivery";
+}
 
 /// <summary>A run being built.</summary>
 public sealed record PlanningProgress(ulong RunId, int AsOfSequence, string? AsOfDate, int ChunksDone, int ChunksTotal);

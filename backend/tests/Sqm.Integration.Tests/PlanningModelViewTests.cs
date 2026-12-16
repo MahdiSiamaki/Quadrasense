@@ -199,6 +199,27 @@ public sealed class PlanningModelViewTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_newer_delivery_identifies_both_dates_without_changing_the_warning()
+    {
+        Assert.SkipWhen(_unavailable is not null, _unavailable ?? "");
+        var ct = TestContext.Current.CancellationToken;
+        await QueryAsync($"""
+            INSERT INTO {_database}.planning_run (run_id, as_of_seq, as_of_date, state, updated_at)
+            VALUES (2, 8, '2026-10-31', 'published', '2026-11-06 04:27:28.725')
+            """);
+        var reader = Reader();
+        Assert.Null((await reader.GetStatusAsync(ct)).StaleCode);
+        await QueryAsync($"CREATE TABLE {_database}.binding_event (day Date) ENGINE = MergeTree PARTITION BY day ORDER BY day");
+        await QueryAsync($"INSERT INTO {_database}.binding_event VALUES ('2026-11-02')");
+
+        var status = await reader.GetStatusAsync(ct);
+        Assert.Equal("planning.newerDelivery", status.StaleCode);
+        Assert.Equal("2026-11-02", status.DataThrough);
+        Assert.Equal("2026-10-31", status.Runs[0].AsOfDate);
+        Assert.Equal("The data now runs to 2026-11-02; these figures describe 2026-10-31. The next run is built while the import worker is idle.", status.Stale);
+    }
+
+    [Fact]
     public async Task Planning_status_reports_the_publication_time_in_utc()
     {
         Assert.SkipWhen(_unavailable is not null, _unavailable ?? "");

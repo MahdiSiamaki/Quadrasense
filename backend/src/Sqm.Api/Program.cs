@@ -378,7 +378,15 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 // writes them, against a configured maximum. A declared content length is a client's claim.
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = null);
 
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+{
+    // Preserve the framework's title and any more specific problem supplied by an endpoint.
+    var problem = context.ProblemDetails;
+    if (problem.Title == "An error occurred while processing your request.")
+    {
+        problem.Extensions.TryAdd("titleCode", "request.processingFailed");
+    }
+});
 // A store timeout is a 504 that says so (StoreTimeoutExceptionHandler); everything else stays a 500.
 builder.Services.AddExceptionHandler<Sqm.Api.Infrastructure.StoreTimeoutExceptionHandler>();
 builder.Services.AddOpenApi();
