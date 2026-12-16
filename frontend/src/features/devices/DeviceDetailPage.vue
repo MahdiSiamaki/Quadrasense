@@ -13,7 +13,7 @@ import DeviceImageUpload from './DeviceImageUpload.vue'
 import { useDevice, useDeviceTimeline } from '@/api/devices'
 import { networkAgeText, useModelNetworkAge } from '@/api/modelArrivals'
 import { useAuth, Permission } from '@/features/auth/useAuth'
-import { formatFull, formatSignedDecimal } from '@/lib/format'
+import { allocationDay, formatFull, formatSignedDecimal } from '@/lib/format'
 
 const { t } = useI18n()
 
@@ -63,7 +63,7 @@ const specification = computed(() => {
     { get label() { return t('dashboard.form.filters.operatingSystem') }, value: d.operatingSystem },
     { get label() { return t('screens.devices.oem') }, value: d.oem },
     { get label() { return t('screens.devices.organisationID') }, value: d.organisationId },
-    { get label() { return t('screens.devices.allocated') }, value: d.allocationDate },
+    { get label() { return t('screens.devices.allocated') }, value: d.allocationDate, date: allocationDay(d.allocationDate) },
     { get label() { return t('screens.devices.gsmaRecordUpdated') }, value: d.lastUpdatedDate },
     { get label() { return t('screens.devices.simSlots') }, value: d.simSlots },
     { get label() { return t('screens.devices.imeisPerDevice') }, value: d.imeiQuantity },
@@ -384,8 +384,9 @@ const bandsOpen = ref(false)
                     <dt class="shrink-0 text-xs text-[var(--c-text-secondary)]">
                       {{ row.label }}
                     </dt>
-                    <dd class="min-w-0 text-end" :title="row.value ?? undefined">
-                      <bdi class="truncate-name">{{ row.value }}</bdi>
+                    <dd class="min-w-0 text-end" :title="row.date ? undefined : row.value ?? undefined">
+                      <DateText v-if="row.date" :value="row.date" />
+                      <bdi v-else class="truncate-name">{{ row.value }}</bdi>
                     </dd>
                   </div>
                 </dl>
