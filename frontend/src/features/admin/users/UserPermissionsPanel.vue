@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { roleName, serviceText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
@@ -193,7 +193,7 @@ async function submit() {
               <template v-if="permission.deniedDirectly">
                 <span class="font-medium text-[var(--c-danger-text)]">{{ t('screens.users.deniedDirectly') }}</span>
                 <template v-if="permission.grantedByRoles.length">
-                  {{ t('screens.users.overrides') }} {{ grantingRoles(permission) }}.
+                  {{ t('screens.users.overridesRoles', { roles: grantingRoles(permission) }) }}
                 </template>
                 <template v-if="permission.overrideReason">
                   &ldquo;{{ permission.overrideReason }}&rdquo;
@@ -201,11 +201,10 @@ async function submit() {
               </template>
 
               <template v-else-if="permission.grantedDirectly">
-                <span class="font-medium text-[var(--c-accent)]">{{ t('screens.users.grantedDirectly') }}</span>
-                <template v-if="permission.grantedByRoles.length">
-                  {{ t('screens.users.andBy') }} {{ grantingRoles(permission) }}.
-                </template>
-                <template v-else> {{ t('screens.users.noRoleCarriesIt') }}</template>
+                <I18nT :keypath="permission.grantedByRoles.length ? 'screens.users.directAndRoles' : 'screens.users.directOnly'" scope="global">
+                  <template #direct><span class="font-medium text-[var(--c-accent)]">{{ t('screens.users.grantedDirectly') }}</span></template>
+                  <template #roles>{{ grantingRoles(permission) }}</template>
+                </I18nT>
                 <template v-if="permission.overrideReason">
                   &ldquo;{{ permission.overrideReason }}&rdquo;
                 </template>
@@ -213,7 +212,7 @@ async function submit() {
 
               <template v-else-if="permission.grantedByRoles.length">
                 <span class="text-[var(--c-text-secondary)]">
-                  {{ t('screens.users.from') }} {{ grantingRoles(permission) }}.
+                  {{ t('screens.users.grantedBy', { roles: grantingRoles(permission) }) }}
                 </span>
               </template>
 

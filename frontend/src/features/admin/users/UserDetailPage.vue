@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { roleDescription, roleName } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Card from '@/design-system/Card.vue'
@@ -209,7 +209,9 @@ const resetError = computed(() => message(resetPassword.error.value))
               <template v-if="user.data.value.jobTitle"> · <bdi>{{ user.data.value.jobTitle }}</bdi></template>
               <template v-if="user.data.value.email"> · <bdi>{{ user.data.value.email }}</bdi></template>
               <span class="text-[var(--c-text-muted)]">
-                · {{ user.data.value.provider }} {{ t('screens.users.account') }}
+                <I18nT keypath="screens.users.providerAccount" scope="global">
+                  <template #provider><bdi>{{ user.data.value.provider }}</bdi></template>
+                </I18nT>
               </span>
             </p>
           </div>
@@ -326,7 +328,9 @@ const resetError = computed(() => message(resetPassword.error.value))
                   <dd class="tabular text-end">
                     {{ formatFull(user.data.value.failedLoginCount) }}
                     <span v-if="locked" class="text-[var(--c-warning-text)]">
-                      {{ t('screens.users.until') }} <DateText :value="user.data.value.lockedUntil" as="relative" />
+                       · <I18nT keypath="screens.users.lockUntil" scope="global">
+                        <template #when><DateText :value="user.data.value.lockedUntil" as="relative" /></template>
+                      </I18nT>
                     </span>
                   </dd>
                 </div>
@@ -341,7 +345,9 @@ const resetError = computed(() => message(resetPassword.error.value))
                   <dt class="text-[var(--c-text-muted)]">{{ t('auth.secondStep.heading') }}</dt>
                   <dd class="tabular text-end">
                     <span v-if="user.data.value.twoStepEnabledAt">
-                      {{ t('screens.users.on') }} <DateText :value="user.data.value.twoStepEnabledAt" as="relative" />
+                      <I18nT keypath="screens.users.onSince" scope="global">
+                        <template #when><DateText :value="user.data.value.twoStepEnabledAt" as="relative" /></template>
+                      </I18nT>
                     </span>
                     <span v-else class="text-[var(--c-text-muted)]">{{ t('screens.users.off') }}</span>
                   </dd>
@@ -369,29 +375,27 @@ const resetError = computed(() => message(resetPassword.error.value))
 
                 <div class="mt-1 border-t pt-2.5 text-xs text-[var(--c-text-muted)]">
                   <p>
-                    {{ t('screens.roles.created') }} <DateText :value="user.data.value.createdAt" as="datetime" />
-                    <template v-if="user.data.value.createdBy">
-                      {{ t('screens.roles.by') }} {{ user.data.value.createdBy }}
-                    </template>
+                    <I18nT :keypath="user.data.value.createdBy ? 'screens.users.createdBy' : 'screens.users.createdAt'" scope="global">
+                      <template #when><DateText :value="user.data.value.createdAt" as="datetime" /></template>
+                      <template #actor><bdi>{{ user.data.value.createdBy }}</bdi></template>
+                    </I18nT>
                   </p>
                   <p class="mt-0.5">
-                    {{ t('screens.users.updated') }} <DateText :value="user.data.value.updatedAt" as="datetime" />
-                    <template v-if="user.data.value.updatedBy">
-                      {{ t('screens.roles.by') }} {{ user.data.value.updatedBy }}
-                    </template>
+                    <I18nT :keypath="user.data.value.updatedBy ? 'screens.users.updatedBy' : 'screens.users.updatedAt'" scope="global">
+                      <template #when><DateText :value="user.data.value.updatedAt" as="datetime" /></template>
+                      <template #actor><bdi>{{ user.data.value.updatedBy }}</bdi></template>
+                    </I18nT>
                   </p>
                   <!--
                     Kept on screen rather than only in the audit log. "Why is this account off?"
                     is asked far more often than anyone opens the log to find out.
                   -->
                   <p v-if="user.data.value.deactivatedAt" class="mt-1.5 text-[var(--c-text-secondary)]">
-                    {{ t('screens.users.deactivated') }} <DateText :value="user.data.value.deactivatedAt" as="datetime" />
-                    <template v-if="user.data.value.deactivatedBy">
-                      {{ t('screens.roles.by') }} {{ user.data.value.deactivatedBy }}
-                    </template>
-                    <template v-if="user.data.value.deactivationReason">
-                      — &ldquo;{{ user.data.value.deactivationReason }}&rdquo;
-                    </template>
+                    <I18nT :keypath="user.data.value.deactivatedBy ? 'screens.users.deactivatedBy' : 'screens.users.deactivatedAt'" scope="global">
+                      <template #when><DateText :value="user.data.value.deactivatedAt" as="datetime" /></template>
+                      <template #actor><bdi>{{ user.data.value.deactivatedBy }}</bdi></template>
+                    </I18nT>
+                    <template v-if="user.data.value.deactivationReason"> — <bdi>&ldquo;{{ user.data.value.deactivationReason }}&rdquo;</bdi></template>
                   </p>
                 </div>
               </dl>

@@ -113,7 +113,7 @@ const selectClass =
       <template #actions>
         <!-- Only once loaded: "0 total" during the first load, or after an error, read as no users. -->
         <span v-if="users.data.value" class="tabular text-xs text-[var(--c-text-muted)]">
-          {{ formatFull(users.data.value.total) }} {{ users.data.value.total === 1 ? t('screens.users.user') : t('screens.users.users') }}
+          {{ t('screens.users.userCount', { n: formatFull(users.data.value.total) }, users.data.value.total) }}
         </span>
       </template>
 
