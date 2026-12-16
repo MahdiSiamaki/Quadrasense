@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { CHECK_LABELS, RULE_TITLES, riskDescription, useRiskDaily, useRiskOverview, useRiskStatus, type RiskListKind, type RiskRule } from '@/api/risk'
+import { CHECK_LABELS, RULE_TITLES, riskDescription, riskWarning, useRiskDaily, useRiskOverview, useRiskStatus, type RiskListKind, type RiskRule } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import SplitView from '@/design-system/SplitView.vue'
 import Card from '@/design-system/Card.vue'
@@ -143,7 +143,7 @@ function drill(identifier: string) {
           class="rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] px-4 py-3 text-sm text-[var(--c-text)]"
           role="status"
         >
-          {{ data.run.staleCode === 'risk.measuresChanged' ? t('service.riskMeasuresChanged') : data.run.stale }}{{ ' ' }}
+          {{ riskWarning(data.run) }}{{ ' ' }}
           <I18nT keypath="screens.risk.asOfUntilRefresh" scope="global">
             <template #day><DateText :value="data.run.asOf" /></template>
           </I18nT>

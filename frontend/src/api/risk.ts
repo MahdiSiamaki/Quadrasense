@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
 import { i18n } from '@/i18n'
+import { serviceText } from '@/i18n/service'
 
 /** GSMA's type stays verbatim. The rule that selected it belongs to the application. */
 export function riskDeviceBasis(basis = 'handset') {
@@ -59,6 +60,13 @@ export interface RiskStatus {
   rules: RiskRule[]
   /** GSMA device types IMEI and SIM lists can be narrowed to. */
   deviceTypes: string[]
+}
+
+/** The same published run is shown on the page and on each risk card. */
+export function riskWarning(run: NonNullable<RiskStatus['run']>) {
+  if (run.stale && run.staleCode === 'risk.measuresChanged' && i18n.global.locale.value === 'fa')
+    return i18n.global.t('service.riskMeasuresChanged')
+  return serviceText(run.stale)
 }
 
 export interface RiskOverviewRule {
