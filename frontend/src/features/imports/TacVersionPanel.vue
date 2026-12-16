@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import DateText from '@/design-system/DateText.vue'
-import { useTacVersions, useActivateTacVersion, type TacVersion } from './useTacVersions'
+import { useTacVersions, useActivateTacVersion, type TacActivation, type TacVersion } from './useTacVersions'
 import { formatFull } from '@/lib/format'
 import { ApiError } from '@/api/client'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 
 /**
  * TAC versions, and the decision to activate one.
@@ -25,7 +26,7 @@ const versions = useTacVersions()
 const activate = useActivateTacVersion()
 
 const confirming = ref<number | null>(null)
-const result = ref<string | null>(null)
+const result = ref<TacActivation | null>(null)
 const failure = ref<string | null>(null)
 
 /** The observed monthly revision, from the only two data points the project has. */
@@ -46,8 +47,7 @@ async function confirm(id: number) {
   result.value = null
 
   try {
-    const response = await activate.mutateAsync(id)
-    result.value = response.message
+    result.value = await activate.mutateAsync(id)
   } catch (error) {
     failure.value =
       error instanceof ApiError
@@ -79,7 +79,14 @@ const tone: Record<string, string> = {
       class="mx-4 mt-3 rounded-[var(--radius-md)] bg-[var(--c-success-subtle)] px-3 py-2 text-xs text-[var(--c-success-text)]"
       role="status"
     >
-      {{ result }}
+      <I18nT v-if="result.messageCode === 'tac.activated'" keypath="screens.imports.tacActivated" scope="global">
+        <template #version><IdentifierText :value="result.versionLabel" /></template>
+      </I18nT>
+      <I18nT v-else-if="result.messageCode === 'tac.replaced' && result.replacedVersionLabel" keypath="screens.imports.tacReplaced" scope="global">
+        <template #version><IdentifierText :value="result.versionLabel" /></template>
+        <template #previous><IdentifierText :value="result.replacedVersionLabel" /></template>
+      </I18nT>
+      <bdi v-else>{{ result.message }}</bdi>
     </p>
     <p
       v-if="failure"
@@ -99,7 +106,7 @@ const tone: Record<string, string> = {
                 class="rounded-full px-2 py-0.5 text-2xs font-medium"
                 :style="{ color: tone[version.status], backgroundColor: 'var(--c-surface-sunken)' }"
               >
-                {{ version.status }}
+                {{ te(`screens.imports.tac${version.status}`) ? t(`screens.imports.tac${version.status}`) : version.status }}
               </span>
             </div>
             <p class="mt-0.5 text-xs text-[var(--c-text-muted)]">

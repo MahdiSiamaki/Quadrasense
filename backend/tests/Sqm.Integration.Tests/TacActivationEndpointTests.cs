@@ -25,6 +25,7 @@ public sealed class TacActivationEndpointTests : IClassFixture<WebApplicationFac
     private readonly List<string> _calls = [];
     private readonly List<(string Source, string Reason)> _owed = [];
     private bool _switchFails;
+    private bool _first;
 
     public TacActivationEndpointTests(WebApplicationFactory<Program> factory) =>
         _factory = factory.WithWebHostBuilder(host => host.ConfigureTestServices(services =>
@@ -47,7 +48,7 @@ public sealed class TacActivationEndpointTests : IClassFixture<WebApplicationFac
                 return method.Name switch
                 {
                     "ActivateTacVersionAsync" => Task.FromResult<TacActivationResult?>(
-                        new TacActivationResult(3, 1595, "v2026.10.04", 2, "v2026.09.16")),
+                        new TacActivationResult(3, 1595, "v2026.10.04", _first ? null : 2, _first ? null : "v2026.09.16")),
                     "MarkDashboardOwedAsync" => Record((string)args[0]!, (string)args[2]!),
                     "RevertTacActivationAsync" or "WriteAuditAsync" => Task.CompletedTask,
                     _ => throw new NotSupportedException(method.Name),
@@ -102,6 +103,21 @@ public sealed class TacActivationEndpointTests : IClassFixture<WebApplicationFac
         // the dashboard against the version that is still active, for nothing.
         Assert.True(_calls.IndexOf("ActivateAsync") < _calls.IndexOf("MarkDashboardOwedAsync"));
         Assert.Contains("rebuilt", body.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Equal("tac.replaced", body.GetProperty("messageCode").GetString());
+        Assert.Equal("v2026.10.04", body.GetProperty("versionLabel").GetString());
+        Assert.Equal("v2026.09.16", body.GetProperty("replacedVersionLabel").GetString());
+    }
+
+    [Fact]
+    public async Task The_first_activation_names_only_the_new_version()
+    {
+        _first = true;
+        var (status, body) = await ActivateAsync();
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("tac.activated", body.GetProperty("messageCode").GetString());
+        Assert.Equal("v2026.10.04", body.GetProperty("versionLabel").GetString());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("replacedVersionLabel").ValueKind);
+        Assert.Equal("v2026.10.04 is now the active TAC version.", body.GetProperty("message").GetString());
     }
 
     [Fact]

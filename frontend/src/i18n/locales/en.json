@@ -3299,6 +3299,14 @@
       "aBinding": "A binding"
     },
     "imports": {
+      "tacActivated": "{version} is now the active TAC version.",
+      "tacReplaced": "{version} is now active, replacing {previous}. The dashboard is rebuilt with the new mapping as soon as the import worker is idle - about half an hour.",
+      "tacDraft": "Draft",
+      "tacProcessing": "Processing",
+      "tacReady": "Ready",
+      "tacActive": "Active",
+      "tacSuperseded": "Superseded",
+      "tacFailed": "Failed",
       "readingTheFirstRows": "Reading the first rows…",
       "theOriginalFileCouldNotBeRead": "The original file could not be read. It may have been deleted.",
       "column": "column",

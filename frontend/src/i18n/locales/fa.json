@@ -3299,6 +3299,14 @@
       "aBinding": "پیوند"
     },
     "imports": {
+      "tacActivated": "نسخهٔ {version} اکنون نسخهٔ فعال TAC است.",
+      "tacReplaced": "نسخهٔ {version} به‌جای {previous} فعال شد. به‌محض بیکار شدن پردازشگر ورود داده، داشبورد با نگاشت جدید بازسازی می‌شود. بازسازی حدود نیم ساعت طول می‌کشد.",
+      "tacDraft": "پیش‌نویس",
+      "tacProcessing": "در حال پردازش",
+      "tacReady": "آماده",
+      "tacActive": "فعال",
+      "tacSuperseded": "جایگزین‌شده",
+      "tacFailed": "ناموفق",
       "readingTheFirstRows": "در حال خواندن ردیف‌های اول…",
       "theOriginalFileCouldNotBeRead": "فایل اصلی خوانده نشد. ممکن است حذف شده باشد.",
       "column": "ستون",
