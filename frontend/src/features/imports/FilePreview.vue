@@ -51,12 +51,12 @@ const preview = useQuery({
 
     <template v-else-if="preview.data.value">
       <p class="text-2xs text-[var(--c-text-muted)]">
-        {{ formatFull(preview.data.value.columns.length) }} {{ preview.data.value.columns.length === 1 ? t('screens.imports.column') : t('screens.imports.columns') }} ·
-        {{ formatBytes(preview.data.value.fileBytes) }}
+        {{ t('screens.imports.columnsCount', { n: formatFull(preview.data.value.columns.length) }, preview.data.value.columns.length) }}
+        · {{ formatBytes(preview.data.value.fileBytes) }}
         <template v-if="preview.data.value.totalRows > 0">
-          · {{ formatFull(preview.data.value.totalRows) }} {{ preview.data.value.totalRows === 1 ? t('screens.explorer.row') : t('charts.feedTrend.axisRows') }} {{ t('screens.imports.inTotal') }}
+          · {{ t('screens.imports.rowsTotal', { n: formatFull(preview.data.value.totalRows) }, preview.data.value.totalRows) }}
         </template>
-        {{ t('screens.imports.showingTheFirst') }} {{ formatFull(preview.data.value.rows.length) }}
+        · {{ t('screens.imports.firstRows', { n: formatFull(preview.data.value.rows.length) }) }}
       </p>
 
       <div class="overflow-x-auto rounded-[var(--radius-md)] border">
