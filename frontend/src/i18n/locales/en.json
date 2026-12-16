@@ -2627,6 +2627,7 @@
       "notShorterThanTheFirstLock": "Not shorter than the first lock."
     },
     "users": {
+      "grantCount": "{granted} of {total} granted · {overrides} direct override | {granted} of {total} granted · {overrides} direct overrides",
       "createdBy": "Created {when} by {actor}",
       "updatedBy": "Updated {when} by {actor}",
       "deactivatedBy": "Deactivated {when} by {actor}",
@@ -2686,7 +2687,6 @@
       "deactivate2": "Deactivate {v0}?",
       "theyAreSignedOutImmediatelyAndCannot": "They are signed out immediately and cannot sign in again until reactivated.",
       "leftTheCompany": "Left the company",
-      "ofGrantedDirectOverrideS": "{v0} of {v1} granted · {v2} direct override(s)",
       "editOverrides": "Edit overrides",
       "sensitiveGrantsAccessToRawIdentifiersIrreversible": "Sensitive: grants access to raw identifiers, irreversible actions, or administration.",
       "deniedDirectly": "Denied directly.",
@@ -2932,6 +2932,7 @@
       "custom": "Custom"
     },
     "explorer": {
+      "unrecognisedLength": "{digits} digit does not say what it is: a number is {number}, a handset {handset}, a SIM {sim}. To search SIMs by the start of their IMSI, choose IMSI. | {digits} digits do not say what it is: a number is {number}, a handset {handset}, a SIM {sim}. To search SIMs by the start of their IMSI, choose IMSI.",
       "negateSet": "NOT this whole set",
       "negateGroup": "NOT this group",
       "addMeasureCondition": "+ Add condition on a measure",
@@ -3095,8 +3096,6 @@
       "aHandsetIMEIIsDigitsInThis": "A handset (IMEI) is {v0} digits in this feed.",
       "digitsOnlyANumberAnIMSIAn": "Digits only: a number, an IMSI, an ICCID or an IMEI.",
       "label8DigitsIsAModelTACNot": "8 digits is a model (TAC), not one identifier.",
-      "digitsDoesNotSayWhatItIs": "{v0} digits does not say what it is: a number is {v1}, a handset ",
-      "aSIMToSearchSIMsByThe": "{v0}, a SIM {v1}. To search SIMs by the start of their IMSI, choose IMSI.",
       "notOn": "not on",
       "onOrAfter": "on or after",
       "onOrBefore": "on or before",

@@ -2627,6 +2627,7 @@
       "notShorterThanTheFirstLock": "نباید از نخستین قفل کوتاه‌تر باشد."
     },
     "users": {
+      "grantCount": "{granted} از {total} مجوز داده شده · {overrides} استثنای مستقیم | {granted} از {total} مجوز داده شده · {overrides} استثنای مستقیم",
       "createdBy": "در {when} به دست {actor} ایجاد شد",
       "updatedBy": "در {when} به دست {actor} به‌روز شد",
       "deactivatedBy": "در {when} به دست {actor} غیرفعال شد",
@@ -2686,7 +2687,6 @@
       "deactivate2": "«{v0}» غیرفعال شود؟",
       "theyAreSignedOutImmediatelyAndCannot": "کاربر بلافاصله خارج می‌شود و تا فعال‌سازی دوباره نمی‌تواند وارد شود.",
       "leftTheCompany": "ترک سازمان",
-      "ofGrantedDirectOverrideS": "{v0} از {v1} مجوز داده شده · {v2} استثنای مستقیم",
       "editOverrides": "ویرایش استثناها",
       "sensitiveGrantsAccessToRawIdentifiersIrreversible": "حساس است و به شناسه‌های کامل، عملیات برگشت‌ناپذیر یا مدیریت سامانه دسترسی می‌دهد.",
       "deniedDirectly": "مستقیماً رد شده است.",
@@ -2932,6 +2932,7 @@
       "custom": "دلخواه"
     },
     "explorer": {
+      "unrecognisedLength": "نوع شناسه با {digits} رقم مشخص نیست. شماره {number} رقم، گوشی {handset} رقم و سیم‌کارت {sim} رقم دارد. برای جست‌وجو با پیشوند، IMSI را انتخاب کنید. | نوع شناسه با {digits} رقم مشخص نیست. شماره {number} رقم، گوشی {handset} رقم و سیم‌کارت {sim} رقم دارد. برای جست‌وجو با پیشوند، IMSI را انتخاب کنید.",
       "negateSet": "نقیض این مجموعه",
       "negateGroup": "نقیض این گروه",
       "addMeasureCondition": "+ افزودن شرط روی سنجه",
@@ -3095,8 +3096,6 @@
       "aHandsetIMEIIsDigitsInThis": "کد IMEI گوشی در این داده‌ها {v0} رقمی است.",
       "digitsOnlyANumberAnIMSIAn": "فقط رقم وارد کنید. شماره، IMSI، ICCID یا IMEI پذیرفته می‌شود.",
       "label8DigitsIsAModelTACNot": "۸ رقم، کد مدل (TAC) است. شناسهٔ یک مورد را وارد کنید.",
-      "digitsDoesNotSayWhatItIs": "نوع شناسه با {v0} رقم مشخص نیست. شماره {v1} رقم، گوشی ",
-      "aSIMToSearchSIMsByThe": "{v0} رقم و سیم‌کارت {v1} رقم دارد. برای جست‌وجو با پیشوند، IMSI را انتخاب کنید.",
       "notOn": "غیر از تاریخ",
       "onOrAfter": "از تاریخ",
       "onOrBefore": "تا تاریخ",

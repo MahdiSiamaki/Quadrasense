@@ -122,7 +122,9 @@ async function submit() {
 <template>
   <Card
     :title="t('screens.roles.permissions')"
-    :subtitle="t('screens.users.ofGrantedDirectOverrideS', { v0: formatFull(grantedCount), v1: formatFull(user.permissions.length), v2: formatFull(overrideCount) })"
+    :subtitle="t('screens.users.grantCount', {
+      granted: formatFull(grantedCount), total: formatFull(user.permissions.length), overrides: formatFull(overrideCount),
+    }, overrideCount)"
     flush
   >
     <template v-if="editable" #actions>
