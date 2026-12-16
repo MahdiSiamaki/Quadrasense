@@ -63,6 +63,7 @@ function job(status: ImportStatus, extra: Partial<ImportJobSummary> = {}): Impor
       stageStartedAt: '2026-10-26T10:01:00Z',
       ...extra,
     },
+    hasEffectiveDay: extra.isEffective ?? false,
     fileId: 1,
     sha256: 'sha',
     storedPath: 'SQM/x.csv',

@@ -192,7 +192,11 @@ public sealed partial class PostgresImportJobRepository
                    (SELECT s.id FROM imports.import_job s
                      WHERE s.supersedes_job_id = j.id
                      ORDER BY s.created_at DESC LIMIT 1) AS SupersededByJobId,
-                   f.archive_name        AS ArchiveName
+                   f.archive_name        AS ArchiveName,
+                   EXISTS (SELECT 1 FROM imports.import_job active
+                           WHERE active.source_code = j.source_code
+                             AND active.business_date = j.business_date
+                             AND active.is_effective) AS HasEffectiveDay
               FROM imports.import_job j
               JOIN imports.import_file f ON f.id = j.file_id
               LEFT JOIN imports.schema_version sv ON sv.id = j.schema_version_id
@@ -255,7 +259,8 @@ public sealed partial class PostgresImportJobRepository
             row.SupersededByJobId,
             row.SupersedesJobId,
             row.ReprocessOfJobId,
-            row.ArchiveName);
+            row.ArchiveName,
+            row.HasEffectiveDay);
     }
 
     private sealed record JobDetailRow(
@@ -266,7 +271,8 @@ public sealed partial class PostgresImportJobRepository
         long? DurationMs, string CreatedBy, string? ErrorSummary,
         bool Cancellable, bool CancelRequested, string? CurrentStage, DateTimeOffset? StageStartedAt,
         long FileId, string Sha256, string StoredPath, bool IsBlobPresent, string? SchemaVersion,
-        long? SupersedesJobId, long? ReprocessOfJobId, long? SupersededByJobId, string? ArchiveName)
+        long? SupersedesJobId, long? ReprocessOfJobId, long? SupersededByJobId, string? ArchiveName,
+        bool HasEffectiveDay)
     {
         public ImportJobSummary ToSummary() => new(
             JobId, SourceCode, OriginalFileName, FileBytes,
