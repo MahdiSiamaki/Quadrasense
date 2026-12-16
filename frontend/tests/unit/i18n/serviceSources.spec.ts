@@ -3,6 +3,7 @@ import { STATUS_CODES } from 'node:http'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import en from '@/i18n/locales/en.json'
+import { storedSentence } from '@/i18n/stored'
 import { setLanguage } from '@/i18n'
 import { planNote, serviceText, validationText } from '@/i18n/service'
 
@@ -75,6 +76,20 @@ const generated = [
 ] satisfies (keyof typeof en.service)[]
 
 describe('English that Persian pages translate by exact match', () => {
+  it('recognises every SQL notice, including both expiry verbs, without translating new incident text', () => {
+    const source = readFileSync('../backend/src/Sqm.Infrastructure/Operations/PostgresSecurityNoticeStore.cs', 'utf8')
+    const messages = [...source.matchAll(/\bformat\('((?:''|[^'])+)'/g)].map(m => m[1]!.replaceAll("''", "'"))
+    const originals = Object.values(en.stored.notice).map(message =>
+      message.replace(/\{\w+\}/g, '%s').replace(/\) expires?d? %s/, ') %s %s'),
+    )
+    expect([...new Set(originals)].sort()).toEqual(messages.sort())
+    for (const [key, format] of Object.entries(en.stored.notice)) {
+      const sample = format.replace('{time}', '2026-03-20 09:11').replace(/\{n\w+\}/g, '45').replace(/\{\w+\}/g, 'sample')
+      expect(storedSentence('notice', sample)?.key).toBe('stored.notice.' + key)
+      expect(storedSentence('notice', 'Unknown: ' + sample)).toBeNull()
+    }
+  })
+
   it('translates the actual interpolated password, plan and network messages', () => {
     // Take the words from the producer. Supply only the variable numbers, dates and choices.
     const read = (file: string) => readFileSync('../backend/src/' + file + '.cs', 'utf8').replace(/"\s*\+\s*"/g, '')

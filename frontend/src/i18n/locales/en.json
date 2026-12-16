@@ -2544,6 +2544,12 @@
       "createRole": "Create role"
     },
     "security": {
+      "waitingCount": "({n} waiting)",
+      "failureTime": "Failing since {when}",
+      "deliveredEntries": "up to entry {sent} of {total}",
+      "resendAt": "Sending again from entry {entry}.",
+      "backupLate": "No good backup for more than {hours} hour. | No good backup for more than {hours} hours.",
+      "noticeSent": "Sent to {n} administrator {when}. | Sent to {n} administrators {when}.",
       "theAuditTrailAndWhereItGoes": "The audit trail and where it goes, the backups, and what the administrators were told.",
       "theAuditTrailInTheSIEM": "The audit trail in the SIEM",
       "mciRedLine24Row1": "MCI red line 2-4 row 1",
@@ -4034,6 +4040,19 @@
     "ntnNetwork": "NTN models: with the terrestrial network?",
     "ntnOrbit": "NTN models: orbits",
     "ntnBands": "NTN models: NTN bands"
+  },
+  "stored": {
+    "notice": {
+      "logins": "{nAttempts} failed sign-ins in the last {nMinutes} minutes, from {nAddresses} addresses, naming {nAccounts} accounts. See the audit log.",
+      "lock": "The account {account} was locked after repeated failed sign-ins, until {time} UTC.",
+      "chain": "The audit chain fails at seal {idSeal}: {detail}",
+      "siem": "Sending the audit trail to the SIEM has failed since {time} UTC: {detail}. Entries wait and will be sent once it answers.",
+      "failed": "The database backup started {time} UTC failed: {detail}",
+      "none": "No backup of the database has succeeded since backups began to be expected, {time} UTC.",
+      "last": "The last good backup of the database finished {time} UTC.",
+      "expired": "The secret of {client} ({idClient}) expired {time} UTC. Issue a new one on the API clients page and give it to the system's operator.",
+      "expires": "The secret of {client} ({idClient}) expires {time} UTC. Issue a new one on the API clients page and give it to the system's operator."
+    }
   },
   "service": {
     "roleViewer": "Viewer",

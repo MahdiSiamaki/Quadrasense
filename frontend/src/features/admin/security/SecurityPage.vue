@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import StoredText from '@/i18n/StoredText.vue'
 import DateText from '@/design-system/DateText.vue'
 import AuditIntegrityBanner from '@/features/admin/audit/AuditIntegrityBanner.vue'
 import SignInPolicyCard from './SignInPolicyCard.vue'
@@ -101,7 +102,9 @@ const inputClass =
                   class="font-medium text-[var(--c-danger-text)]"
                   role="alert"
                 >
-                  {{ t('screens.security.failingSince') }} <DateText :value="exporting.data.value.failingSince" as="datetime" />
+                  <I18nT keypath="screens.security.failureTime" scope="global">
+                    <template #when><DateText :value="exporting.data.value.failingSince" as="datetime" /></template>
+                  </I18nT>
                 </span>
                 <span v-else>{{ t('screens.security.delivering') }}</span>
               </dd>
@@ -113,10 +116,9 @@ const inputClass =
 
               <dt class="text-[var(--c-text-muted)]">{{ t('screens.security.delivered') }}</dt>
               <dd class="tabular">
-                {{ t('screens.security.upToEntry') }} {{ formatFull(exporting.data.value.sentThrough) }} {{ t('screens.security.of') }}
-                {{ formatFull(exporting.data.value.sealedThrough) }}
+                {{ t('screens.security.deliveredEntries', { sent: formatFull(exporting.data.value.sentThrough), total: formatFull(exporting.data.value.sealedThrough) }) }}
                 <span v-if="backlog > 0" class="text-[var(--c-text-muted)]">
-                  ({{ formatFull(backlog) }} {{ t('screens.security.waiting') }}
+                  {{ t('screens.security.waitingCount', { n: formatFull(backlog) }) }}
                 </span>
               </dd>
 
@@ -141,7 +143,7 @@ const inputClass =
                 {{ t('screens.security.forACollectorThatLostWhatIt') }}
               </p>
               <p v-if="resent" class="basis-full text-xs" role="status">
-                {{ t('screens.security.sendingAgainFromEntry') }} {{ formatFull(resent) }}.
+                {{ t('screens.security.resendAt', { entry: formatFull(resent) }) }}
               </p>
             </form>
           </template>
@@ -167,7 +169,7 @@ const inputClass =
               }"
               role="alert"
             >
-              {{ t('screens.security.noGoodBackupForMoreThan') }} {{ formatFull(backups.data.value.overdueAfterHours) }} {{ t('screens.security.hours') }}
+              {{ t('screens.security.backupLate', { hours: formatFull(backups.data.value.overdueAfterHours) }, backups.data.value.overdueAfterHours) }}
             </p>
 
             <p v-if="lastBackup" class="text-sm">
@@ -217,11 +219,13 @@ const inputClass =
               <span class="font-medium">{{ kindLabel[notice.kind] ?? notice.subject }}</span>
               <DateText :value="notice.raisedAt" as="datetime" class="text-xs text-[var(--c-text-muted)]" />
             </div>
-            <p class="mt-0.5 text-[var(--c-text-secondary)]"><bdi>{{ notice.body }}</bdi></p>
+            <p class="mt-0.5 text-[var(--c-text-secondary)]"><StoredText source="notice" :text="notice.body" /></p>
             <p class="mt-0.5 text-xs" :class="notice.sentAt ? 'text-[var(--c-text-muted)]' : 'text-[var(--c-warning-text)]'">
               <template v-if="notice.sentAt">
-                {{ t('screens.security.sentTo') }} {{ formatFull(notice.recipients) }} {{ notice.recipients === 1 ? t('screens.security.administrator') : t('screens.security.administrators') }}
-                <DateText :value="notice.sentAt" as="relative" />.
+                <I18nT keypath="screens.security.noticeSent" scope="global" :plural="notice.recipients">
+                  <template #n>{{ formatFull(notice.recipients) }}</template>
+                  <template #when><DateText :value="notice.sentAt" as="relative" /></template>
+                </I18nT>
               </template>
               <template v-else>{{ notice.lastError ?? t('screens.security.waitingToBeSent') }}</template>
             </p>
