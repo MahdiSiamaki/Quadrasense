@@ -3615,6 +3615,7 @@
       "lookupFailed": "Lookup failed"
     },
     "planning": {
+      "newerDelivery": "The data now runs to {through}; these figures describe {asOf}. The next run is built while the import worker is idle.",
       "listsOfNumbersTakenOutOfThe": "Lists of numbers taken out of the system for a campaign. Each records why it was asked for; above the threshold a second person approves it, and nobody approves their own. Every request, decision and download is in the audit log.",
       "everyListNeedsASecondPersonS": "Every list needs a second person's approval.",
       "listsOfMoreThan": "Lists of more than",
@@ -3902,8 +3903,7 @@
       "areNotStoredTheShadedRangeIs": "are not stored. The shaded range is what the list holds.",
       "theDistributionCouldNotBeLoaded": "The distribution could not be loaded.",
       "whatTheListIsMadeOf": "What the list is made of",
-      "listedAtTheConfiguredThresholdByGSMA": "Listed at the configured threshold, by GSMA device type of the",
-      "chooseOneToNarrowTheListTo": ". Choose one to narrow the list to it.",
+      "deviceTypesByBasis": "Listed at the configured threshold, by GSMA device type of the {basis}. Choose one to narrow the list to it.",
       "notAvailableForThisRule": "Not available for this rule.",
       "nothingListed": "Nothing listed.",
       "simChangesPerDay": "SIM changes per day",
@@ -3920,7 +3920,7 @@
       "numbersSIMsAndIMEIsWhoseObservedChanges": "Numbers, SIMs and IMEIs whose observed changes are out of line, judged against thresholds cut from the measured data. Observed, not proven: a level states how strong the evidence is, never that anyone did anything.",
       "published": "Published {v0}",
       "riskAsOf": "Risk as of",
-      "untilThenEverythingHereIsAsOf": "Until then, everything here is as of",
+      "asOfUntilRefresh": "Until then, everything here is as of {day}.",
       "dataQualityNotRisk": "data quality (not risk)",
       "openList": "Open list",
       "numbersWhoseSIMChangedCountedAndSet": "Numbers whose SIM changed: counted, and set aside as feed defects. Shaded days were flagged by the feed-quality monitor.",
@@ -4036,6 +4036,11 @@
     "ntnBands": "NTN models: NTN bands"
   },
   "service": {
+    "processingFailed": "An error occurred while processing your request.",
+    "riskMeasuresChanged": "The data has changed since these measures were computed - a new, late or corrected day, a GSMA version activated, or the storage floors changed. New measures are computed while the import worker is idle.",
+    "ntnOnly": "NTN only",
+    "ntnAndTn": "NTN and TN",
+    "iotM2m": "IoT / M2M",
     "explorerNumber": "Number",
     "explorerThePhoneNumberMSISDNStartsWithReadsA": "The phone number (MSISDN). Starts-with reads a range of numbers.",
     "explorerSIM": "SIM",

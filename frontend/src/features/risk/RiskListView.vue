@@ -7,6 +7,7 @@ import {
   RULE_TITLES,
   RULE_UNITS,
   riskReason,
+  riskDeviceBasis,
   columnLabel,
   useRiskExport,
   useRiskList,
@@ -297,15 +298,14 @@ const kindLabel = computed(() =>
           <div class="px-4 pt-4">
             <h3 class="text-xs font-semibold text-[var(--c-text)]">{{ t('screens.risk.whatTheListIsMadeOf') }}</h3>
             <p class="text-2xs text-[var(--c-text-muted)]">
-              {{ t('screens.risk.listedAtTheConfiguredThresholdByGSMA') }}
-              {{ typeBreakdown.data.value?.basis ?? t('dashboard.cards.risk.deviceTypes.basis.handset') }}{{ t('screens.risk.chooseOneToNarrowTheListTo') }}
+              {{ t('screens.risk.deviceTypesByBasis', { basis: riskDeviceBasis(typeBreakdown.data.value?.basis) }) }}
             </p>
           </div>
           <!-- Capped: with a dozen device types this card stretched the chart card beside it into a blank block. -->
           <div v-if="deviceRows.length" class="max-h-[20rem] overflow-y-auto">
             <DimensionTable
               :rows="deviceRows"
-              header="Device type"
+              :header="t('dashboard.lens.filters.deviceType')"
               :unit="rule?.family === 'Sim' ? t('dashboard.cards.risk.deviceTypes.unit.sims') : t('risk.rules.HighDeviceCount30.unit')"
               @select="filterTo"
             />

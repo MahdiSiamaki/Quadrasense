@@ -27,6 +27,8 @@ export interface PlanningStatus {
   runs: PlanningRun[]
   running: { runId: number; asOfSequence: number; asOfDate: string | null; chunksDone: number; chunksTotal: number } | null
   stale: string | null
+  staleCode?: string | null
+  dataThrough?: string | null
   catalogue: { tacVersionId: number; parserVersion: number; models: number; unparsedModels: number; volteMentions: number } | null
 }
 

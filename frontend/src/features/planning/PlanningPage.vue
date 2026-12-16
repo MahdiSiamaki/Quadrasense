@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { serviceText } from '@/i18n/service'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useEsim, useIot, usePlanningStatus, useSunset, type PlanningClass, type PlanningFilter, type PlanningModelTrendPoint, type PlanningTrendPoint } from '@/api/planning'
@@ -213,7 +213,15 @@ const requestLabel = computed(() => {
             class="rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] px-4 py-3 text-sm text-[var(--c-text)]"
             role="status"
           >
-            {{ data.stale }}
+            <I18nT
+              v-if="data.staleCode === 'planning.newerDelivery' && data.dataThrough && data.runs[0]?.asOfDate"
+              keypath="screens.planning.newerDelivery"
+              scope="global"
+            >
+              <template #through><DateText :value="data.dataThrough" /></template>
+              <template #asOf><DateText :value="data.runs[0].asOfDate" /></template>
+            </I18nT>
+            <bdi v-else>{{ data.stale }}</bdi>
           </p>
 
           <div class="flex flex-wrap items-end gap-3">

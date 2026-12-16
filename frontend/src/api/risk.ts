@@ -4,6 +4,13 @@ import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
 import { i18n } from '@/i18n'
 
+/** GSMA's type stays verbatim. The rule that selected it belongs to the application. */
+export function riskDeviceBasis(basis = 'handset') {
+  if (basis === 'handset') return i18n.global.t('dashboard.cards.risk.deviceTypes.basis.handset')
+  if (basis === 'most frequent TAC in 20 days') return i18n.global.t('dashboard.cards.risk.deviceTypes.basis.frequentTac')
+  return basis
+}
+
 /*
   Risk signals. Mirrors Sqm.Contracts.Risk.
 
@@ -48,7 +55,7 @@ export interface RiskStatus {
   ruleSetVersion: string
   maxDefectShare: number | null
   dataThrough: string | null
-  run: { asOf: string; publishedAt: string; stale: string | null } | null
+  run: { asOf: string; publishedAt: string; stale: string | null; staleCode?: string | null } | null
   rules: RiskRule[]
   /** GSMA device types IMEI and SIM lists can be narrowed to. */
   deviceTypes: string[]

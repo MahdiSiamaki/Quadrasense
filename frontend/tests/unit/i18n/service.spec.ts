@@ -10,6 +10,20 @@ import fa from '@/i18n/locales/fa.json'
 describe('PI text on the remaining pages', () => {
   afterEach(() => setLanguage('en'))
 
+  it('uses the request failure code while preserving the original and unknown diagnostics', () => {
+    const title = 'An error occurred while processing your request.'
+    const raw = { title, titleCode: 'request.processingFailed' }
+    const error = new ApiError(500, raw, null)
+    setLanguage('fa')
+    expect(error.problem?.title).toBe(fa.service.processingFailed)
+    expect(new ApiError(500, { title }, null).message).toBe(fa.service.processingFailed)
+    expect(new ApiError(500, { ...raw, title: 'Reworded by the server' }, null).message).toBe(fa.service.processingFailed)
+    expect(new ApiError(500, { title: 'Unrecognised diagnostic' }, null).message).toBe('Unrecognised diagnostic')
+    expect(error.rawProblem).toEqual({ title, titleCode: 'request.processingFailed' })
+    setLanguage('en')
+    expect(error.problem).toEqual(raw)
+  })
+
   it('switches catalogue and API prose without altering the underlying document', () => {
     const source = 'Updating the binding history'
     expect(serviceText(source)).toBe(source)

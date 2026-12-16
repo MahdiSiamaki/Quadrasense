@@ -82,6 +82,7 @@ export function setUnauthenticatedHandler(handler: () => void): void {
 export interface ProblemDetails {
   type?: string
   title?: string
+  titleCode?: string
   status?: number
   detail?: string
   errors?: Record<string, string[]>
@@ -92,6 +93,12 @@ export interface ProblemDetails {
  * An API failure carrying everything needed to show the user something useful
  * and to find the request in the logs afterwards.
  */
+function problemTitle(problem: ProblemDetails) {
+  return problem.titleCode === 'request.processingFailed' && i18n.global.locale.value === 'fa'
+    ? i18n.global.t('service.processingFailed')
+    : validationText(problem.title ?? '')
+}
+
 export class ApiError extends Error {
   readonly status: number
   readonly rawProblem: ProblemDetails | null
@@ -102,7 +109,7 @@ export class ApiError extends Error {
     if (!raw) return null
     return {
       ...raw,
-      ...(raw.title && { title: validationText(raw.title) }),
+      ...(raw.title && { title: problemTitle(raw) }),
       ...(raw.detail && { detail: validationText(raw.detail) }),
       ...(raw.errors && {
         errors: Object.fromEntries(
@@ -118,7 +125,7 @@ export class ApiError extends Error {
   // parameter properties, which `erasableSyntaxOnly` disallows: that flag keeps
   // the source strippable to plain JS with no TypeScript-only runtime semantics.
   constructor(status: number, problem: ProblemDetails | null, correlationId: string | null) {
-    super(problem?.title ? validationText(problem.title) : i18n.global.t('service.failed', { status }))
+    super(problem?.title ? problemTitle(problem) : i18n.global.t('service.failed', { status }))
     this.name = 'ApiError'
     this.status = status
     this.rawProblem = problem

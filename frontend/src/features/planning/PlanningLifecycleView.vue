@@ -58,7 +58,7 @@ function pct(value: number | null) {
     <template v-else-if="data">
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div v-for="k in data.kinds" :key="k.kind" class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4">
-          <p class="text-xs text-[var(--c-text-secondary)]">{{ k.label }}</p>
+          <p class="text-xs text-[var(--c-text-secondary)]">{{ serviceText(k.label) }}</p>
           <p class="tabular mt-1 text-2xl font-semibold">{{ formatFull(k.changes) }}</p>
           <p class="tabular text-2xs text-[var(--c-text-muted)]">{{ formatPercent(k.sharePercent) }} {{ t('screens.planning.ofChanges') }}</p>
         </div>
