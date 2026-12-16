@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { ApiError } from '@/api/client'
 import { iccidFromImsi } from '@/api/iccid'
@@ -10,7 +10,7 @@ import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
-import { formatFull, formatImei, formatMsisdn } from '@/lib/format'
+import { formatConjunction, formatFull, formatImei, formatMsisdn } from '@/lib/format'
 import FirstSeen from './FirstSeen.vue'
 import HeldPeriods from './HeldPeriods.vue'
 import TimelineChart, { type ChartRow } from './TimelineChart.vue'
@@ -137,7 +137,7 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
 <template>
   <Card :title="data ? t('screens.timeline.timeline', { v0: KIND_LABEL[data.kind].one }) : t('dashboard.cards.risk.entity.timeline')">
     <template #subtitle>
-      <IdentifierText :value="centreText" /><template v-if="centreIccid"> {{ t('screens.timeline.iccid') }} <IdentifierText :value="centreIccid" /> {{ t('screens.timeline.derived') }}</template>
+      <IdentifierText :value="centreText" /><template v-if="centreIccid"> · <I18nT keypath="screens.timeline.derivedIccid" scope="global"><template #id><IdentifierText :value="centreIccid" /></template></I18nT></template>
     </template>
     <template #actions>
       <div class="flex flex-wrap items-center gap-2">
@@ -220,19 +220,23 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
         <!-- What the reader may not see, and what the feed did that does not fit. -->
         <ul class="flex flex-col gap-1 text-2xs">
           <li v-if="data.withheld.length" class="text-[var(--c-warning-text)]">
-            {{ data.withheld.map((k) => KIND_LABEL[k].many).join(t('screens.timeline.and')) }} {{ t('screens.timeline.withheldYourAccountMayNotLookThem') }}
+            {{ t('screens.timeline.withheld', { kinds: formatConjunction(data.withheld.map(k => KIND_LABEL[k].many)) }) }}
           </li>
           <li v-if="data.masked" class="text-[var(--c-warning-text)]">
-            {{ t('screens.explorer.identifiersAreMaskedYourAccountDoesNot') }} <code dir="ltr" class="font-mono">identifier.reveal</code>{{ t('screens.timeline.aMaskedIdentifierCannotBeOpened') }}
+            <I18nT keypath="screens.timeline.masked" scope="global">
+              <template #permission><code dir="ltr" class="font-mono">identifier.reveal</code></template>
+            </I18nT>
           </li>
           <li v-if="data.truncated" class="text-[var(--c-warning-text)]">
-            {{ t('screens.timeline.showingThe') }} {{ formatFull(data.maxBindings) }} {{ t('screens.timeline.mostRecentlyChangedBindingsOfMore') }}
+            {{ t('screens.timeline.truncated', { n: formatFull(data.maxBindings) }, data.maxBindings) }}
           </li>
           <li v-if="data.summary.redundantAdds || data.summary.orphanRemoves" class="text-[var(--c-text-muted)]">
-            {{ t('screens.timeline.feedNotes') }} {{ formatFull(data.summary.redundantAdds) }} {{ t('screens.timeline.addSOfABindingAlreadyHeld') }} {{ formatFull(data.summary.orphanRemoves) }} {{ t('screens.timeline.removeSOfOneNotHeldMarked') }}
+            {{ t(data.summary.redundantAdds === 1 ? 'screens.timeline.singleAdd' : 'screens.timeline.multipleAdds',
+              { adds: formatFull(data.summary.redundantAdds), removes: formatFull(data.summary.orphanRemoves) },
+              data.summary.orphanRemoves) }}
           </li>
           <li v-if="data.summary.stateDisagreements" class="text-[var(--c-warning-text)]">
-            {{ formatFull(data.summary.stateDisagreements) }} {{ t('screens.timeline.bindingSEndDifferentlyByTheirEvents') }}
+            {{ t('screens.timeline.differentState', { n: formatFull(data.summary.stateDisagreements) }, data.summary.stateDisagreements) }}
           </li>
         </ul>
 
@@ -249,7 +253,7 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
         </div>
 
         <Button v-if="!showAll && allRows.length > LIMIT" size="sm" variant="ghost" class="w-fit" @click="showAll = true">
-          {{ t('screens.timeline.showAll') }} {{ formatFull(allRows.length) }}
+          {{ t('screens.timeline.allRows', { n: formatFull(allRows.length) }) }}
         </Button>
 
         <!-- The legend states the limits of the data in the place it is read. -->
@@ -308,8 +312,11 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
         </details>
 
         <p class="tabular text-2xs text-[var(--c-text-muted)]">
-          {{ t('dashboard.cards.freshness.dataThrough') }} <DateText :value="data.dataThrough" empty="—" /> · {{ formatFull(data.elapsedMs) }} {{ t('screens.devices.ms2') }}
-          {{ formatFull(data.rowsRead) }} {{ t('screens.explorer.rowsRead') }}
+          <I18nT keypath="screens.timeline.timelineCost" scope="global" :plural="data.rowsRead">
+            <template #day><DateText :value="data.dataThrough" empty="—" /></template>
+            <template #ms>{{ formatFull(data.elapsedMs) }}</template>
+            <template #rows>{{ formatFull(data.rowsRead) }}</template>
+          </I18nT>
         </p>
       </div>
     </AsyncBoundary>

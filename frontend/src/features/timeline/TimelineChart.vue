@@ -137,14 +137,22 @@ function marker(e: TimelineEvent) {
   return {
     left: x(e.date) + (xEnd(e.date) - x(e.date)) / 2,
     odd: e.effect !== 'applied',
-    title: `${formatDateBoth(e.date)}: ${e.change === 'add' ? t('phrases.addEvent') : t('phrases.removeEvent')}${e.effect === 'redundant' ? t('screens.timeline.alreadyHeld') : e.effect === 'orphan' ? t('screens.timeline.notHeld') : ''}`,
+    title: t(e.effect === 'redundant' ? 'screens.timeline.redundantAdd'
+      : e.effect === 'orphan' ? 'screens.timeline.orphanRemove'
+        : e.change === 'add' ? 'screens.timeline.addedOn' : 'screens.timeline.removedOn',
+    { day: formatDateBoth(e.date) }),
   }
 }
 
 function describe(row: ChartRow): string {
   if (row.periods.length === 0) return t('screens.timeline.neverHeldByTheFeed')
   return row.periods
-    .map((p) => t('screens.timeline.to', { v0: p.startsInDump ? t('phrases.initial') : formatDateBoth(p.start), v1: p.end ? formatDateBoth(p.end) : t('screens.timeline.notYetRemoved') }))
+    .map(p => t(
+      p.startsInDump
+        ? (p.end ? 'screens.timeline.dumpUntil' : 'screens.timeline.dumpOngoing')
+        : (p.end ? 'screens.timeline.heldUntil' : 'screens.timeline.heldOngoing'),
+      { from: formatDateBoth(p.start), to: p.end ? formatDateBoth(p.end) : '' },
+    ))
     .join('; ')
 }
 </script>

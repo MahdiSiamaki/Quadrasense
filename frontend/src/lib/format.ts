@@ -20,6 +20,11 @@ function persian(): boolean {
   return i18n.global.locale.value === 'fa'
 }
 
+/** A list of names in a sentence follows the selected language, including the final conjunction. */
+export function formatConjunction(names: string[]): string {
+  return new Intl.ListFormat(persian() ? PERSIAN : LOCALE).format(names)
+}
+
 const numberFormats = new Map<string, Intl.NumberFormat>()
 
 /** A number format in the person's language, built once for each set of options. */
