@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
@@ -149,7 +149,9 @@ async function renew() {
                     {{ client.isActive ? t('screens.users.active2') : t('screens.users.deactivated') }}
                   </span>
                   <p class="mt-0.5 text-2xs text-[var(--c-text-muted)]" :title="formatDateTimeBoth(client.secretSetAt)">
-                    {{ t('screens.integration.secretSet') }} <DateText :value="client.secretSetAt" as="relative" />
+                    <I18nT keypath="screens.integration.setAt" scope="global">
+                      <template #when><DateText :value="client.secretSetAt" as="relative" /></template>
+                    </I18nT>
                   </p>
                   <p
                     v-if="client.secretExpiresAt"
@@ -158,10 +160,14 @@ async function renew() {
                     :title="formatDateTimeBoth(client.secretExpiresAt)"
                     :data-testid="`expiry-${client.clientId}`"
                   >
-                    {{ expiry(client) === 'expired' ? t('screens.integration.secretExpired') : t('screens.integration.secretExpires') }} <DateText :value="client.secretExpiresAt" as="relative" />
+                    <I18nT :keypath="expiry(client) === 'expired' ? 'screens.integration.expiredAt' : 'screens.integration.expiresAt'" scope="global">
+                      <template #when><DateText :value="client.secretExpiresAt" as="relative" /></template>
+                    </I18nT>
                   </p>
                   <p v-if="client.allowedNetworks.length" class="mt-0.5 font-mono text-2xs text-[var(--c-text-muted)]">
-                    {{ t('screens.integration.from') }} {{ client.allowedNetworks.join(', ') }}
+                    <I18nT keypath="screens.integration.fromNetworks" scope="global">
+                      <template #networks><bdi dir="ltr">{{ client.allowedNetworks.join(', ') }}</bdi></template>
+                    </I18nT>
                   </p>
                 </td>
 

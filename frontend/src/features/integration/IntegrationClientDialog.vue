@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { serviceText } from '@/i18n/service'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Modal from '@/design-system/Modal.vue'
 import Button from '@/design-system/Button.vue'
@@ -250,7 +250,9 @@ async function submit() {
           tone="success"
         />
         <p v-if="deactivating" class="text-xs text-[var(--c-warning-text)]" role="status">
-          {{ t('screens.integration.savingThisEndsEveryToken') }} {{ client?.displayName }} {{ t('screens.integration.holdsNow') }}
+          <I18nT keypath="screens.integration.endTokens" scope="global">
+            <template #system><bdi>{{ client?.displayName }}</bdi></template>
+          </I18nT>
         </p>
       </template>
 
