@@ -29,10 +29,8 @@ interface Knob {
   field: Field
   label: string
   unit: string
-  /** The unit for exactly one, where English says it differently: "1 minute", not "1 minutes". */
-  one?: string
-  /** How a value reads, where "<value> <unit>" would not. */
-  reads?: (value: number) => string
+  /** The complete value, including any unit or qualifier. */
+  reading: string
   min: number
   max: number
   /** A value outside the range that means "off". */
@@ -44,33 +42,32 @@ const groups: { title: string; knobs: Knob[] }[] = [
   {
     get title() { return t('screens.security.sessions') },
     knobs: [
-      { field: 'sessionHours', get label() { return t('screens.security.aSessionLastsAtMost') }, get unit() { return t('screens.security.hours2') }, get one() { return t('screens.security.hour') }, min: 1, max: 24 },
-      { field: 'idleMinutes', get label() { return t('screens.security.signedOutAfterIdling') }, get unit() { return t('screens.security.minutes') }, min: 5, max: 480, off: 0, get offLabel() { return t('time.never') } },
-      { field: 'rememberDays', get label() { return t('screens.security.rememberMeLasts') }, get unit() { return t('screens.security.days') }, get one() { return t('screens.security.day') }, min: 1, max: 30, off: 0, get offLabel() { return t('screens.security.notOffered') } },
+      { field: 'sessionHours', get label() { return t('screens.security.aSessionLastsAtMost') }, get unit() { return t('screens.security.hours2') }, reading: 'screens.security.hours2Value', min: 1, max: 24 },
+      { field: 'idleMinutes', get label() { return t('screens.security.signedOutAfterIdling') }, get unit() { return t('screens.security.minutes') }, reading: 'screens.security.minutesValue', min: 5, max: 480, off: 0, get offLabel() { return t('time.never') } },
+      { field: 'rememberDays', get label() { return t('screens.security.rememberMeLasts') }, get unit() { return t('screens.security.days') }, reading: 'screens.security.daysValue', min: 1, max: 30, off: 0, get offLabel() { return t('screens.security.notOffered') } },
     ],
   },
   {
     get title() { return t('screens.security.lockout') },
     knobs: [
-      { field: 'lockoutAttempts', get label() { return t('screens.security.lockedAfter') }, get unit() { return t('screens.security.failuresInARow') }, min: 3, max: 10 },
-      { field: 'lockoutFirstMinutes', get label() { return t('screens.security.firstLock') }, get unit() { return t('screens.security.minutesDoubling') }, get one() { return t('screens.security.minuteDoubling') }, min: 1, max: 60 },
-      { field: 'lockoutLongestMinutes', get label() { return t('screens.security.longestLock') }, get unit() { return t('screens.security.minutes') }, get one() { return t('screens.security.minute') }, min: 1, max: 60 },
+      { field: 'lockoutAttempts', get label() { return t('screens.security.lockedAfter') }, get unit() { return t('screens.security.failuresInARow') }, reading: 'screens.security.failuresInARowValue', min: 3, max: 10 },
+      { field: 'lockoutFirstMinutes', get label() { return t('screens.security.firstLock') }, get unit() { return t('screens.security.minutesDoubling') }, reading: 'screens.security.minutesDoublingValue', min: 1, max: 60 },
+      { field: 'lockoutLongestMinutes', get label() { return t('screens.security.longestLock') }, get unit() { return t('screens.security.minutes') }, reading: 'screens.security.minutesValue', min: 1, max: 60 },
     ],
   },
   {
     get title() { return t('screens.security.passwords') },
     knobs: [
-      { field: 'passwordMinLength', get label() { return t('screens.security.atLeast') }, get unit() { return t('screens.security.characters') }, min: 10, max: 64 },
-      { field: 'passwordMaxAgeDays', get label() { return t('screens.security.mustBeChangedAfter') }, get unit() { return t('screens.security.days') }, min: 30, max: 365, off: 0, get offLabel() { return t('time.never') } },
+      { field: 'passwordMinLength', get label() { return t('screens.security.atLeast') }, get unit() { return t('screens.security.characters') }, reading: 'screens.security.charactersValue', min: 10, max: 64 },
+      { field: 'passwordMaxAgeDays', get label() { return t('screens.security.mustBeChangedAfter') }, get unit() { return t('screens.security.days') }, reading: 'screens.security.daysValue', min: 30, max: 365, off: 0, get offLabel() { return t('time.never') } },
       {
         field: 'passwordHistory',
         get label() { return t('screens.security.earlierPasswordsRefused') },
-        get unit() { return t('screens.security.mostRecent') },
-        reads: (value) => (value === 1 ? t('screens.security.theMostRecentOne') : t('screens.security.theMostRecent', { v0: value })),
+        get unit() { return t('screens.security.mostRecent') }, reading: 'screens.security.mostRecentValue',
         min: 1,
         max: 12,
         off: 0,
-        offLabel: 'none',
+        get offLabel() { return t('screens.security.noHistory') },
       },
     ],
   },
@@ -128,8 +125,7 @@ const canSave = computed(() => changed.value && Object.keys(localProblems.value)
 
 function describe(knob: Knob, value: number): string {
   if (knob.off !== undefined && value === knob.off) return knob.offLabel!
-  if (knob.reads) return knob.reads(value)
-  return `${formatFull(value)} ${value === 1 && knob.one ? knob.one : knob.unit}`
+  return t(knob.reading, { n: formatFull(value) }, value)
 }
 
 function start() {
@@ -202,7 +198,7 @@ const inputClass =
                     {{ problem(knob.field) }}
                   </span>
                   <span v-else-if="knob.off !== undefined" class="mt-0.5 block text-2xs text-[var(--c-text-muted)]">
-                    {{ formatFull(knob.off) }} {{ t('screens.security.for') }} {{ knob.offLabel }}
+                    {{ t('screens.security.offValue', { n: formatFull(knob.off), label: knob.offLabel }) }}
                   </span>
                 </template>
                 <span v-else :data-testid="`policy-${knob.field}`">{{ describe(knob, draft[knob.field]) }}</span>

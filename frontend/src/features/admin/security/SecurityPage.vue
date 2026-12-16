@@ -173,9 +173,11 @@ const inputClass =
             </p>
 
             <p v-if="lastBackup" class="text-sm">
-              {{ t('screens.security.lastGoodBackup') }} <DateText :value="lastBackup.finishedAt" as="relative" />:
-              <span class="font-mono text-xs">{{ lastBackup.file }}</span>,
-              {{ lastBackup.sizeBytes !== null ? formatBytes(lastBackup.sizeBytes) : '' }}.
+              <I18nT :keypath="lastBackup.sizeBytes === null ? 'screens.security.backupFile' : 'screens.security.backupFileSize'" scope="global">
+                <template #when><DateText :value="lastBackup.finishedAt" as="relative" /></template>
+                <template #file><bdi class="font-mono text-xs">{{ lastBackup.file }}</bdi></template>
+                <template #size>{{ lastBackup.sizeBytes !== null ? formatBytes(lastBackup.sizeBytes) : '' }}</template>
+              </I18nT>
             </p>
             <p v-else class="text-sm text-[var(--c-text-secondary)]">{{ t('screens.security.noBackupHasSucceededYet') }}</p>
 
@@ -189,7 +191,7 @@ const inputClass =
                 <span
                   :class="run.status === 'failed' ? 'font-medium text-[var(--c-danger-text)]' : 'text-[var(--c-text-secondary)]'"
                 >
-                  {{ run.status === 'ok' ? t('screens.security.verified') : run.status }}
+                  {{ run.status === 'ok' ? t('screens.security.verified') : run.status === 'failed' ? t('screens.security.failed') : run.status === 'running' ? t('screens.security.running') : run.status }}
                 </span>
                 <span v-if="run.error" class="basis-full break-words text-[var(--c-text-muted)]">{{ run.error }}</span>
               </li>
