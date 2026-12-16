@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { VueQueryPlugin } from '@tanstack/vue-query'
 import LogDownload from '@/features/monitoring/LogDownload.vue'
 import { api } from '@/api/client'
 import { i18n } from '@/i18n'
@@ -29,7 +30,10 @@ it('explains the download limit quietly and announces only a failed download', a
   signIn(['data.export'])
   const download = vi.spyOn(api, 'download').mockRejectedValue(new Error('offline'))
   try {
-    const view = mount(LogDownload, { props: { count: 10001, disabled: false, query: {} } })
+    const view = mount(LogDownload, {
+      global: { plugins: [[VueQueryPlugin, { queryClient }]] },
+      props: { count: 10001, disabled: false, query: {} },
+    })
     expect(view.text()).toContain(i18n.global.t('logs.limit'))
     expect(view.get('button').attributes('disabled')).toBeDefined()
     expect(view.find('[role=alert]').exists()).toBe(false)

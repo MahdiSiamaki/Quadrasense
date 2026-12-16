@@ -52,7 +52,7 @@ watch(
       const field = element.querySelector<HTMLElement>(
         'form > div :is(input:not([type="hidden"]), textarea, select, [role="radio"][tabindex="0"]):not(:disabled):not([aria-disabled="true"])',
       )
-      const start = field ?? element.querySelector<HTMLElement>('footer button:enabled')
+      const start = field ?? element.querySelector<HTMLElement>('footer button:not(:disabled)')
         ?? element.querySelector('h2')!
       // Let the native opening steps choose the target before the close button can take focus.
       const hadAutofocus = start.hasAttribute('autofocus')
