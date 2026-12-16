@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useId, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import Field from './Field.vue'
 import { useI18n } from 'vue-i18n'
 
 /**
@@ -67,7 +68,6 @@ const props = withDefaults(
 defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const { t } = useI18n()
-const id = useId()
 
 const revealed = ref(false)
 
@@ -97,90 +97,65 @@ const input = ref<HTMLInputElement | null>(null)
 onMounted(() => {
   if (props.autofocus) input.value?.focus()
 })
-const describedBy = computed(() =>
-  props.error ? `${id}-error` : props.hint ? `${id}-hint` : undefined,
-)
 </script>
 
 <template>
-  <div class="flex flex-col gap-1">
-    <div class="flex items-baseline justify-between gap-2">
-      <label :for="id" class="text-xs font-medium text-[var(--c-text-secondary)]">
-        {{ label }}
-        <span v-if="required" class="text-[var(--c-danger-text)]" aria-hidden="true">*</span>
-      </label>
-      <span v-if="optionalNote" class="text-2xs text-[var(--c-text-muted)]">
-        {{ optionalNote }}
-      </span>
-    </div>
-
+  <Field
+    v-slot="{ control }"
+    :label="label"
+    :required="required"
+    :hint="hint"
+    :error="error"
+    :optional-note="optionalNote"
+  >
     <div class="relative" :dir="leftToRight ? 'ltr' : undefined">
-    <input
-      :id="id"
-      ref="input"
-      :type="inputType"
-      :value="modelValue"
-      :dir="!leftToRight && modelValue ? 'auto' : undefined"
-      :placeholder="placeholder"
-      :autocomplete="autocomplete"
-      :required="required"
-      :disabled="disabled"
-      :autofocus="autofocus || undefined"
-      :inputmode="inputmode"
-      :maxlength="maxlength"
-      :aria-invalid="error ? 'true' : undefined"
-      :aria-describedby="describedBy"
-      :class="[
-        size === 'lg' ? 'py-2' : 'py-1.5',
-        revealable ? 'pe-9' : '',
-        code ? 'tabular text-center font-mono text-lg tracking-[0.3em]' : '',
-      ]"
-      class="w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 text-sm text-[var(--c-text)] transition-colors placeholder:text-[var(--c-text-muted)] disabled:opacity-60"
-      :style="error ? { borderColor: 'var(--c-danger)' } : undefined"
-      @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
-    />
+      <input
+        v-bind="control"
+        ref="input"
+        :type="inputType"
+        :value="modelValue"
+        :dir="!leftToRight && modelValue ? 'auto' : undefined"
+        :placeholder="placeholder"
+        :autocomplete="autocomplete"
+        :required="required"
+        :disabled="disabled"
+        :autofocus="autofocus || undefined"
+        :inputmode="inputmode"
+        :maxlength="maxlength"
+        :class="[
+          size === 'lg' ? 'h-auto py-2' : '',
+          revealable ? 'pe-9' : '',
+          code ? 'tabular text-center font-mono text-lg tracking-[0.3em]' : '',
+        ]"
+        class="control w-full"
+        @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
+      />
 
-    <button
-      v-if="revealable"
-      type="button"
-      class="absolute inset-y-0 end-0 flex w-9 items-center justify-center rounded-e-[var(--radius-md)] text-[var(--c-text-muted)] hover:text-[var(--c-text)] disabled:cursor-not-allowed disabled:opacity-50"
-      :aria-label="revealed ? t('field.hidePassword') : t('field.showPassword')"
-      :aria-pressed="revealed"
-      :disabled="disabled"
-      @click="revealed = !revealed"
-    >
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
+      <button
+        v-if="revealable"
+        type="button"
+        class="absolute inset-y-0 end-0 flex w-9 items-center justify-center rounded-e-[var(--radius-md)] text-[var(--c-text-muted)] hover:text-[var(--c-text)] disabled:cursor-not-allowed disabled:opacity-50"
+        :aria-label="revealed ? t('field.hidePassword') : t('field.showPassword')"
+        :aria-pressed="revealed"
+        :disabled="disabled"
+        @click="revealed = !revealed"
       >
-        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
-        <circle cx="12" cy="12" r="3" />
-        <path v-if="revealed" d="M4 4l16 16" />
-      </svg>
-    </button>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+          <circle cx="12" cy="12" r="3" />
+          <path v-if="revealed" d="M4 4l16 16" />
+        </svg>
+      </button>
     </div>
-
-    <p
-      v-if="error"
-      :id="`${id}-error`"
-      class="text-xs text-[var(--c-danger-text)]"
-      role="alert"
-    >
-      <bdi>{{ error }}</bdi>
-    </p>
-    <p
-      v-else-if="hint"
-      :id="`${id}-hint`"
-      class="text-xs text-[var(--c-text-muted)]"
-    >
-      <bdi>{{ hint }}</bdi>
-    </p>
-  </div>
+  </Field>
 </template>
