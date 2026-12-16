@@ -115,12 +115,15 @@ const tone: Record<string, string> = {
               </span>
             </div>
             <p class="mt-0.5 text-xs text-[var(--c-text-muted)]">
-              {{ formatFull(version.rowCount ?? 0) }} {{ t('screens.imports.tacs') }}
-              <template v-if="version.datasetDate"> {{ t('screens.imports.dated') }} <DateText :value="version.datasetDate" /></template>
+              {{ t('screens.imports.tacCount', { n: formatFull(version.rowCount ?? 0) }, version.rowCount ?? 0) }}
+              <template v-if="version.datasetDate">
+                · <I18nT keypath="screens.imports.datedFile" scope="global"><template #day><DateText :value="version.datasetDate" /></template></I18nT>
+              </template>
               <template v-if="version.activatedAt">
-                {{ t('screens.imports.activated') }}
-                <DateText :value="version.activatedAt" as="relative" />
-                <template v-if="version.activatedBy"> {{ t('screens.roles.by') }} {{ version.activatedBy }}</template>
+                · <I18nT :keypath="version.activatedBy ? 'screens.imports.activationActor' : 'screens.imports.activationTime'" scope="global">
+                  <template #when><DateText :value="version.activatedAt" as="relative" /></template>
+                  <template #actor><bdi>{{ version.activatedBy }}</bdi></template>
+                </I18nT>
               </template>
             </p>
           </div>
@@ -170,7 +173,7 @@ const tone: Record<string, string> = {
         </dl>
 
         <p v-if="isUnusual(version)" class="mt-1.5 text-xs text-[var(--c-warning-text)]">
-          {{ formatFull(changeTotal(version)) }} {{ t('screens.imports.tacsChangedAMonthSRevisionHas') }}
+          {{ t('screens.imports.unusualChanges', { n: formatFull(changeTotal(version)) }, changeTotal(version)) }}
         </p>
 
         <!-- Confirmation is inline and states the consequence, not a generic "are you sure". -->
@@ -179,7 +182,9 @@ const tone: Record<string, string> = {
           class="mt-3 rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] p-3"
         >
           <p class="text-xs">
-            {{ t('screens.imports.activating') }} <strong>{{ version.versionLabel }}</strong> {{ t('screens.imports.changesTheManufacturerModelAndCapabilityShown') }}
+            <I18nT keypath="screens.imports.activateVersion" scope="global">
+              <template #version><strong><IdentifierText :value="version.versionLabel" /></strong></template>
+            </I18nT>
           </p>
           <div class="mt-2 flex gap-2">
             <Button variant="primary" size="sm" :pending="activate.isPending.value" @click="confirm(version.id)">

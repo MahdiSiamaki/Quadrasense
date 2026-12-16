@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import StoredText from '@/i18n/StoredText.vue'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Card from '@/design-system/Card.vue'
 import Modal from '@/design-system/Modal.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import DateText from '@/design-system/DateText.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import ImportProgressPanel from './ImportProgressPanel.vue'
@@ -141,7 +142,11 @@ function toggleRule(summaryId: number) {
               wrap-anywhere: a user name has no length limit and must not widen a phone's page.
             -->
             <p class="mt-1 text-sm wrap-anywhere text-[var(--c-text-secondary)]">
-              {{ summary.sourceCode }}<template v-if="summary.businessDate"> · <DateText :value="summary.businessDate" /></template> · {{ formatBytes(summary.fileBytes) }} {{ t('screens.imports.uploadedBy') }} {{ summary.createdBy }}
+              {{ summary.sourceCode }}<template v-if="summary.businessDate"> · <DateText :value="summary.businessDate" /></template>
+              · {{ formatBytes(summary.fileBytes) }}
+              · <I18nT keypath="screens.imports.uploader" scope="global">
+                <template #actor><bdi>{{ summary.createdBy }}</bdi></template>
+              </I18nT>
             </p>
           </div>
 
@@ -299,9 +304,10 @@ function toggleRule(summaryId: number) {
                       </span>
                       <span class="block text-2xs text-[var(--c-text-muted)]">
                         {{ group.ruleCode
-                        }}<template v-if="group.columnName"> {{ t('screens.imports.column2') }} {{ group.columnName }}</template>
+                        }}<template v-if="group.columnName"> · <I18nT keypath="screens.imports.columnNamed" scope="global"><template #name><bdi>{{ group.columnName }}</bdi></template></I18nT></template>
                         <template v-if="group.firstRowNumber">
-                          {{ t('screens.imports.firstAtLine') }} {{ formatFull(group.firstRowNumber) }}</template
+   · {{ t('screens.imports.atLine', { line: formatFull(group.firstRowNumber) }) }}
+</template
                         >
                       </span>
                     </span>
@@ -400,32 +406,31 @@ function toggleRule(summaryId: number) {
                 <dt class="text-[var(--c-text-muted)]">{{ t('screens.imports.lineage') }}</dt>
                 <dd class="mt-1 space-y-1">
                   <p v-if="detail.data.value.reprocessOfJobId">
-                    {{ t('screens.imports.reRunOf') }}
-                    <RouterLink
-                      :to="`/imports/${detail.data.value.reprocessOfJobId}`"
-                      class="font-medium text-[var(--c-accent)] hover:underline"
-                    >
-                      {{ t('screens.imports.import') }} {{ detail.data.value.reprocessOfJobId }}
-                    </RouterLink>
+                    <I18nT keypath="screens.imports.rerun" scope="global">
+                      <template #job><RouterLink :to="`/imports/${detail.data.value.reprocessOfJobId}`" class="font-medium text-[var(--c-accent)] hover:underline">
+                      <I18nT keypath="screens.imports.jobLink" scope="global">
+                        <template #id><IdentifierText :value="String(detail.data.value.reprocessOfJobId)" /></template>
+                      </I18nT>
+                    </RouterLink></template>
+                    </I18nT>
                   </p>
                   <p v-if="detail.data.value.supersedesJobId">
-                    {{ t('screens.imports.replaced') }}
-                    <RouterLink
-                      :to="`/imports/${detail.data.value.supersedesJobId}`"
-                      class="font-medium text-[var(--c-accent)] hover:underline"
-                    >
-                      {{ t('screens.imports.import') }} {{ detail.data.value.supersedesJobId }}
-                    </RouterLink>
-                    {{ t('screens.imports.forThisDay') }}
+                    <I18nT keypath="screens.imports.replacedJob" scope="global">
+                      <template #job><RouterLink :to="`/imports/${detail.data.value.supersedesJobId}`" class="font-medium text-[var(--c-accent)] hover:underline">
+                      <I18nT keypath="screens.imports.jobLink" scope="global">
+                        <template #id><IdentifierText :value="String(detail.data.value.supersedesJobId)" /></template>
+                      </I18nT>
+                    </RouterLink></template>
+                    </I18nT>
                   </p>
                   <p v-if="detail.data.value.supersededByJobId" class="text-[var(--c-warning-text)]">
-                    {{ t('screens.imports.supersededBy') }}
-                    <RouterLink
-                      :to="`/imports/${detail.data.value.supersededByJobId}`"
-                      class="font-medium hover:underline"
-                    >
-                      {{ t('screens.imports.import') }} {{ detail.data.value.supersededByJobId }}
-                    </RouterLink>
+                    <I18nT keypath="screens.imports.supersededJob" scope="global">
+                      <template #job><RouterLink :to="`/imports/${detail.data.value.supersededByJobId}`" class="font-medium hover:underline">
+                      <I18nT keypath="screens.imports.jobLink" scope="global">
+                        <template #id><IdentifierText :value="String(detail.data.value.supersededByJobId)" /></template>
+                      </I18nT>
+                    </RouterLink></template>
+                    </I18nT>
                   </p>
                 </dd>
               </div>
