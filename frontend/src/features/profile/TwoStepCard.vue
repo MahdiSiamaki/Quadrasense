@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { formatFull } from '@/lib/format'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
@@ -98,11 +99,9 @@ async function turnOff() {
   >
     <template v-if="enabled">
       <p class="text-xs text-[var(--c-text-secondary)]">
-        <template v-if="status.data.value?.enabledAt">
-          {{ t('screens.profile.onSince') }}
-          <DateText :value="status.data.value.enabledAt" as="relative" />.
-        </template>
-        {{ left }} {{ t('screens.profile.recovery') }} {{ left === 1 ? t('screens.profile.code') : t('screens.profile.codes') }} {{ t('screens.profile.left') }}
+        <I18nT v-if="status.data.value?.enabledAt" keypath="screens.profile.enabledSince" scope="global">
+          <template #when><DateText :value="status.data.value.enabledAt" as="relative" /></template>
+        </I18nT>{{ ' ' }}{{ t('screens.profile.codesLeft', { n: formatFull(left) }, left) }}
       </p>
 
       <FormMessage v-if="left <= 2" tone="warning" class="mt-3">
