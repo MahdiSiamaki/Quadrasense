@@ -3,7 +3,7 @@ import { riskReason, type RiskReason } from '@/api/risk'
 import { planNote } from '@/i18n/service'
 import { ApiError } from '@/api/client'
 import { i18n, setLanguage } from '@/i18n'
-import { serviceText } from '@/i18n/service'
+import { roleName, serviceText } from '@/i18n/service'
 import en from '@/i18n/locales/en.json'
 import fa from '@/i18n/locales/fa.json'
 
@@ -22,6 +22,15 @@ describe('PI text on the remaining pages', () => {
     expect(error.rawProblem).toEqual({ title, titleCode: 'request.processingFailed' })
     setLanguage('en')
     expect(error.problem).toEqual(raw)
+  })
+
+  it('translates only the original name of a built-in role', () => {
+    const role = { id: 8, displayName: 'Viewer', code: 'viewer' }
+    expect(roleName(role)).toBe('Viewer')
+    setLanguage('fa')
+    expect(roleName(role)).toBe('مشاهده‌گر')
+    expect(roleName({ ...role, code: 'custom' })).toBe('Viewer')
+    expect(roleName({ ...role, displayName: 'Custom label' })).toBe('Custom label')
   })
 
   it('switches catalogue and API prose without altering the underlying document', () => {

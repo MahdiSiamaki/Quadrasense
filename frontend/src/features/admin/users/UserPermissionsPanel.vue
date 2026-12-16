@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { serviceText } from '@/i18n/service'
+import { roleName, serviceText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -26,6 +26,15 @@ const { t } = useI18n()
  * somebody has cannot answer a question about what they should not.
  */
 const props = defineProps<{ user: UserDetail; editable: boolean }>()
+
+// Older responses only identify a granting role by display name. Ambiguity must not
+// turn a name chosen by a person into the translation of a built-in role.
+function grantingRoles(permission: PermissionResolution) {
+  return permission.grantedByRoles.map(name => {
+    const matching = props.user.roles.filter(role => role.displayName === name)
+    return matching.length === 1 ? roleName(matching[0]!) : name
+  }).join(t('lists.separator'))
+}
 
 const save = useSetUserPermissions()
 
@@ -184,7 +193,7 @@ async function submit() {
               <template v-if="permission.deniedDirectly">
                 <span class="font-medium text-[var(--c-danger-text)]">{{ t('screens.users.deniedDirectly') }}</span>
                 <template v-if="permission.grantedByRoles.length">
-                  {{ t('screens.users.overrides') }} {{ permission.grantedByRoles.join(t('lists.separator')) }}.
+                  {{ t('screens.users.overrides') }} {{ grantingRoles(permission) }}.
                 </template>
                 <template v-if="permission.overrideReason">
                   &ldquo;{{ permission.overrideReason }}&rdquo;
@@ -194,7 +203,7 @@ async function submit() {
               <template v-else-if="permission.grantedDirectly">
                 <span class="font-medium text-[var(--c-accent)]">{{ t('screens.users.grantedDirectly') }}</span>
                 <template v-if="permission.grantedByRoles.length">
-                  {{ t('screens.users.andBy') }} {{ permission.grantedByRoles.join(t('lists.separator')) }}.
+                  {{ t('screens.users.andBy') }} {{ grantingRoles(permission) }}.
                 </template>
                 <template v-else> {{ t('screens.users.noRoleCarriesIt') }}</template>
                 <template v-if="permission.overrideReason">
@@ -204,7 +213,7 @@ async function submit() {
 
               <template v-else-if="permission.grantedByRoles.length">
                 <span class="text-[var(--c-text-secondary)]">
-                  {{ t('screens.users.from') }} {{ permission.grantedByRoles.join(t('lists.separator')) }}.
+                  {{ t('screens.users.from') }} {{ grantingRoles(permission) }}.
                 </span>
               </template>
 
@@ -273,7 +282,7 @@ async function submit() {
                   <span class="block text-2xs text-[var(--c-text-muted)]">
                     {{
                       permission.grantedByRoles.length
-                        ? t('screens.users.rolesGrantThis', { v0: permission.grantedByRoles.join(t('lists.separator')) })
+                        ? t('screens.users.rolesGrantThis', { v0: grantingRoles(permission) })
                         : t('screens.users.noRoleGrantsThis')
                     }}
                   </span>

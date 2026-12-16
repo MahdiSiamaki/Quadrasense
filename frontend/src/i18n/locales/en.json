@@ -4036,6 +4036,16 @@
     "ntnBands": "NTN models: NTN bands"
   },
   "service": {
+    "roleViewer": "Viewer",
+    "roleViewerNote": "Aggregate analytics only. Cannot resolve an individual subscriber.",
+    "roleAnalyst": "Analyst",
+    "roleAnalystNote": "Analytics, subscriber lookup and export. No write access to the pipeline.",
+    "roleOperator": "Data Operator",
+    "roleOperatorNote": "Everything an Analyst can do, plus submitting and re-running imports. Cannot activate a TAC version, delete an import, or administer the system.",
+    "roleAdministrator": "Administrator",
+    "roleAdministratorNote": "Full access, including user and role management and the audit log.",
+    "roleAuditor": "Auditor",
+    "roleAuditorNote": "Reads every page and the audit log. Changes nothing, and cannot look up a subscriber.",
     "processingFailed": "An error occurred while processing your request.",
     "riskMeasuresChanged": "The data has changed since these measures were computed - a new, late or corrected day, a GSMA version activated, or the storage floors changed. New measures are computed while the import worker is idle.",
     "ntnOnly": "NTN only",

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { serviceText } from '@/i18n/service'
+import { roleName, serviceText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
@@ -121,7 +121,7 @@ const orphaned = computed(() =>
                     :to="`/settings/roles/${role.id}`"
                     class="text-xs font-semibold hover:text-[var(--c-accent)] hover:underline"
                   >
-                    <bdi>{{ role.displayName }}</bdi>
+                    <bdi>{{ roleName(role) }}</bdi>
                   </RouterLink>
                   <span class="tabular block text-2xs font-normal text-[var(--c-text-muted)]">
                     {{ formatFull(role.memberCount) }} {{ t('screens.roles.memberS') }}
@@ -193,7 +193,7 @@ const orphaned = computed(() =>
                       aria-hidden="true"
                     />
                     <span class="sr-only">
-                      <bdi>{{ role.displayName }}</bdi>
+                      <bdi>{{ roleName(role) }}</bdi>
                       {{ has(index, permission.code) ? t('screens.roles.has') : t('screens.roles.doesNotHave') }}
                       {{ serviceText(permission.displayName) }}
                     </span>

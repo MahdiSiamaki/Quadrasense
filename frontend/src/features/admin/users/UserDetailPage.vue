@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roleDescription, roleName } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -295,7 +296,7 @@ const resetError = computed(() => message(resetPassword.error.value))
                   :to="`/settings/roles/${role.id}`"
                   class="rounded-full border px-2.5 py-1 text-xs font-medium hover:bg-[var(--c-surface-hover)]"
                 >
-                  <bdi>{{ role.displayName }}</bdi>
+                  <bdi>{{ roleName(role) }}</bdi>
                 </RouterLink>
               </div>
               <p v-else class="text-sm text-[var(--c-warning-text)]">
@@ -453,9 +454,9 @@ const resetError = computed(() => message(resetPassword.error.value))
             @change="toggleRole(role.code)"
           />
           <span class="min-w-0">
-            <span class="block text-sm font-medium"><bdi>{{ role.displayName }}</bdi></span>
+            <span class="block text-sm font-medium"><bdi>{{ roleName(role) }}</bdi></span>
             <span class="block text-xs text-[var(--c-text-muted)]">
-              <bdi>{{ role.description }}</bdi>
+              <bdi>{{ roleDescription(role) }}</bdi>
             </span>
           </span>
         </label>

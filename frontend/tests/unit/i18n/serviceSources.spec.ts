@@ -126,7 +126,7 @@ describe('English that Persian pages translate by exact match', () => {
       if (key === 'forbidden') return text !== STATUS_CODES[403]
       if (key === 'internal') return text !== STATUS_CODES[500]
       if (key.startsWith('reference') && key !== 'referenceData') return !document.has(text)
-      if (key.startsWith('permission')) return !seeds.has(text)
+      if (key.startsWith('permission') || key.startsWith('role')) return !seeds.has(text)
       if (key.startsWith('scope')) return !api.has(text) || !document.has(text)
       return !api.has(text) && !seeds.has(text) && !document.has(text)
     })

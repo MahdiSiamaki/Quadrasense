@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { serviceText } from '@/i18n/service'
+import { roleDescription, roleName, serviceText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -197,7 +197,7 @@ const deleteError = computed(() => message(remove.error.value))
         {{ t('settings.sections.roles') }}
       </RouterLink>
       <span aria-hidden="true"> / </span>
-      <span>{{ role.data.value?.displayName ?? '…' }}</span>
+      <span>{{ role.data.value ? roleName(role.data.value) : '…' }}</span>
     </nav>
 
     <AsyncBoundary
@@ -211,7 +211,7 @@ const deleteError = computed(() => message(remove.error.value))
         <header class="flex flex-wrap items-start justify-between gap-4">
           <div class="min-w-0">
             <h2 class="flex items-center gap-2 text-lg font-semibold tracking-tight">
-              <bdi>{{ role.data.value.displayName }}</bdi>
+              <bdi>{{ roleName(role.data.value) }}</bdi>
               <span
                 v-if="role.data.value.isSystem"
                 class="rounded-full bg-[var(--c-surface-sunken)] px-2 py-0.5 text-xs text-[var(--c-text-muted)]"
@@ -221,7 +221,7 @@ const deleteError = computed(() => message(remove.error.value))
             </h2>
             <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
               <code dir="ltr" class="text-xs">{{ role.data.value.code }}</code>
-              · {{ role.data.value.description || t('screens.roles.noDescription') }}
+              · {{ roleDescription(role.data.value) || t('screens.roles.noDescription') }}
             </p>
           </div>
 
