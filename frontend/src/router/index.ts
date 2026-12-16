@@ -264,6 +264,13 @@ const routes: RouteRecordRaw[] = [
     children: [
       { path: '', name: 'help', redirect: '/help/importing-files' },
       {
+        path: 'logs',
+        name: 'help-logs',
+        component: () => import('@/features/help/articles/ArticleContent.vue'),
+        props: { id: 'logs' },
+        meta: { titleKey: 'monitor.events' },
+      },
+      {
         path: 'importing-files',
         name: 'help-importing-files',
         component: () => import('@/features/help/ImportingFilesGuide.vue'),
