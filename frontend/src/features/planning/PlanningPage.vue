@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { serviceText } from '@/i18n/service'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useEsim, useIot, usePlanningStatus, useSunset, type PlanningClass, type PlanningFilter, type PlanningModelTrendPoint, type PlanningTrendPoint } from '@/api/planning'
+import { useEsim, useIot, usePlanningStatus, useSunset, type PlanningClass, type PlanningFilter, type PlanningModelTrendPoint } from '@/api/planning'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
@@ -120,15 +120,15 @@ function series(classes: PlanningClass[] | undefined, colors: Record<string, str
   return (classes ?? []).map((c) => ({ key: c.class, label: serviceText(c.label), color: colors[c.class] ?? '--viz-null' }))
 }
 
-function trendPoints(points: PlanningTrendPoint[] | undefined) {
-  const byRun = new Map<number, TrendPoint>()
-  for (const p of points ?? []) {
-    const entry = byRun.get(p.asOfSequence) ?? trendPoint(p.asOfSequence, p.asOfDate)
-    entry.values[p.class] = (entry.values[p.class] ?? 0) + p.numbers
-    byRun.set(p.asOfSequence, entry)
-  }
-  return [...byRun.values()]
-}
+// The filtered views have no trend. Published runs still identify the first delivery
+// of the next method for the selected run, even after more than one change.
+const methodChanges = computed(() => {
+  if (tab.value !== 'sunset' && tab.value !== 'esim') return []
+  const ordered = [...runs.value].sort((a, b) => a.method - b.method || a.asOfSequence - b.asOfSequence)
+  return ordered.filter((r, i) => i > 0 && r.method !== ordered[i - 1]!.method)
+})
+const nextMethod = computed(() => methodChanges.value.find((r) => run.value && r.method > run.value.method))
+const latestMethod = computed(() => methodChanges.value.at(-1))
 
 function modelPoints(points: PlanningModelTrendPoint[] | undefined) {
   const bySeq = new Map<number, TrendPoint>()
@@ -247,6 +247,16 @@ const requestLabel = computed(() => {
           />
 
           <section id="planning-panel" role="tabpanel" :aria-labelledby="tabId('planning-panel', TABS.findIndex((t) => t.value === tab))" class="flex flex-col gap-4">
+            <I18nT
+              v-if="nextMethod"
+              keypath="screens.planning.olderDelivery"
+              tag="p"
+              scope="global"
+              role="status"
+              class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-sm text-[var(--c-text)]"
+            >
+              <template #date><DateText :value="nextMethod.asOfDate" /></template>
+            </I18nT>
             <!-- ====================================================== N1 -->
             <template v-if="tab === 'sunset'">
               <p v-if="sunset.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
@@ -320,7 +330,7 @@ const requestLabel = computed(() => {
                   <Card :title="t('screens.planning.numbersByClassPerPlanningRun')" :subtitle="t('screens.planning.onePointPerDeliveryARunWas')">
                     <PlanningTrendChart
                       v-if="!sunset.data.value.filtered && sunset.data.value.trend.length"
-                      :points="trendPoints(sunset.data.value.trend)"
+                      :points="sunset.data.value.trend"
                       :series="series(sunset.data.value.classes, SUNSET_COLORS)"
                       :unit="t('risk.rules.SharedImeiNumbers30.unit')"
                     />
@@ -333,6 +343,7 @@ const requestLabel = computed(() => {
                     :subtitle="t('screens.planning.perModelFromTheDashboardSOwn')"
                   >
                     <PlanningTrendChart
+                      fill
                       :points="modelPoints(sunset.data.value.modelTrend)"
                       :series="series(sunset.data.value.classes, SUNSET_COLORS)"
                       :unit="t('units.bindings')"
@@ -401,7 +412,7 @@ const requestLabel = computed(() => {
                   <Card :title="t('screens.planning.numbersByClassPerPlanningRun')">
                     <PlanningTrendChart
                       v-if="!esim.data.value.filtered && esim.data.value.trend.length"
-                      :points="trendPoints(esim.data.value.trend)"
+                      :points="esim.data.value.trend"
                       :series="series(esim.data.value.classes, ESIM_COLORS)"
                       :unit="t('risk.rules.SharedImeiNumbers30.unit')"
                     />
@@ -411,6 +422,7 @@ const requestLabel = computed(() => {
                   </Card>
                   <Card :title="t('screens.planning.bindingsOnESIMCapableModelsPerDelivery')" :subtitle="t('screens.planning.perModelUnderTodaySCatalogueBindings')">
                     <PlanningTrendChart
+                      fill
                       :points="modelPoints(esim.data.value.modelTrend)"
                       :series="series(esim.data.value.classes, ESIM_COLORS)"
                       :unit="t('units.bindings')"
@@ -549,6 +561,15 @@ const requestLabel = computed(() => {
               <li><strong>{{ t('screens.users.active2') }}</strong> {{ t('screens.planning.meansTheOperatorSLastEventFor') }}</li>
               <li>{{ t('screens.planning.everyShareIsOfTheNumbersHolding') }} {{ formatFull(sunset.data.value?.totalNumbers ?? esim.data.value?.totalNumbers ?? 0) }}.</li>
               <li>{{ t('screens.planning.aNumberSClassIsDecidedBy') }}</li>
+              <I18nT
+                v-if="latestMethod"
+                :keypath="tab === 'esim' ? 'screens.planning.beforeEsim' : 'screens.planning.beforeSunset'"
+                tag="li"
+                scope="global"
+              >
+                <template #date><DateText :value="latestMethod.asOfDate" /></template>
+                <template #label>{{ t('service.planningNotStatedForAtLeastOneHandset') }}</template>
+              </I18nT>
               <li>{{ t('screens.planning.handsetsAreDistinctIMEIsCountedWithHyperLogLog') }}</li>
               <li>{{ t('screens.planning.published') }} <DateText :value="run.publishedAt" as="datetime" />{{ t('screens.planning.forDelivery') }} <DeliveryText :sequence="run.asOfSequence" :date="run.asOfDate" /><template v-if="run.asOfDate">
                 (<DateText :value="run.asOfDate" />)</template>.</li>
