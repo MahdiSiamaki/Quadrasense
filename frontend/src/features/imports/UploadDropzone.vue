@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { onBeforeUnmount, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import UploadOutcome from './UploadOutcome.vue'
 import Button from '@/design-system/Button.vue'
 import ProgressBar from '@/design-system/ProgressBar.vue'
 import { formatFull, formatBytes, formatRate, formatTimeLeft } from '@/lib/format'
@@ -126,7 +127,9 @@ const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status
       @drop.prevent="onDrop"
     >
       <span class="text-sm font-medium text-[var(--c-text)]">
-        {{ t('screens.imports.drop') }} {{ sourceCode }} {{ t('screens.imports.filesHereOrChooseFiles') }}
+        <I18nT keypath="screens.imports.dropFiles" scope="global">
+          <template #source><bdi>{{ sourceCode }}</bdi></template>
+        </I18nT>
       </span>
       <span class="text-xs text-[var(--c-text-muted)]">
         {{
@@ -156,8 +159,7 @@ const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status
       aria-live="polite"
     >
       <span class="tabular">
-        {{ formatFull(totals.files) }} {{ totals.files === 1 ? t('screens.imports.file') : t('screens.imports.files') }} ·
-        {{ formatBytes(totals.bytesLeft) }} {{ t('screens.imports.left2') }} {{ pace(totals.rate, totals.bytesLeft) }}
+        {{ t('screens.imports.filesRemaining', { n: formatFull(totals.files), size: formatBytes(totals.bytesLeft), pace: pace(totals.rate, totals.bytesLeft) }, totals.files) }}
       </span>
       <Button v-if="totals.files > 1" size="sm" variant="ghost" @click="cancelAll(sourceCode)">
         {{ t('screens.imports.cancelAll') }}
@@ -197,7 +199,7 @@ const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status
             class="mt-1 text-2xs text-[var(--c-warning-text)]"
             aria-live="polite"
           >
-            {{ t('screens.imports.connectionLostResumingWhereItStoppedTry') }} {{ item.reconnecting }})
+            {{ t('screens.imports.resuming', { attempt: formatFull(item.reconnecting) }) }}
           </p>
           <p v-else class="tabular mt-1 text-2xs text-[var(--c-text-muted)]">
             {{ pace(item.rate, item.file.size - item.sent) }}
@@ -206,7 +208,8 @@ const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status
 
         <template v-else-if="item.message">
           <p class="mt-1 text-2xs wrap-anywhere" :style="{ color: tone[item.status] }">
-            {{ item.message }}
+            <UploadOutcome v-if="item.result" :result="item.result" />
+            <template v-else>{{ item.message }}</template>
             <RouterLink
               v-if="item.status === 'queued' && item.jobId"
               :to="`/imports/${item.jobId}`"
@@ -226,10 +229,11 @@ const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status
 
           <!-- An archive: what became of each file it held, and what was left out of it. -->
           <ul v-if="item.lines?.length" class="mt-1.5 space-y-1 border-s ps-2">
-            <li v-for="line in item.lines" :key="line.name" class="text-2xs">
+            <li v-for="(line, index) in item.lines" :key="line.name" class="text-2xs">
               <span class="font-medium wrap-anywhere">{{ line.name }}</span>
               <span class="wrap-anywhere" :style="{ color: lineTone[line.tone] }">
-                · {{ line.text }}
+                · <UploadOutcome v-if="item.result" :result="item.result" :index="index" />
+                <template v-else>{{ line.text }}</template>
                 <RouterLink
                   v-if="line.jobId"
                   :to="`/imports/${line.jobId}`"
