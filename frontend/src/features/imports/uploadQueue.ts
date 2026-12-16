@@ -1,7 +1,7 @@
 import { formatFull } from '@/lib/format'
 import { i18n } from '@/i18n'
 import { computed, reactive } from 'vue'
-import { uploadImportFile, type UploadPreflight, type UploadResult } from '@/api/imports'
+import { uploadImportFile, type SkippedEntry, type UploadPreflight, type UploadResult } from '@/api/imports'
 import { ApiError } from '@/api/client'
 import { formatDateBoth } from '@/lib/format'
 import { createRateMeter, timeLeftMs, type RateMeter } from '@/lib/transfer-rate'
@@ -205,6 +205,30 @@ function dated(date: string | null | undefined, from: string | null | undefined)
   return i18n.global.t('screens.imports.dated2', { v0: formatDateBoth(date), v1: from === 'archive' ? i18n.global.t('phrases.archiveName') : '' })
 }
 
+// Older responses have only the explanation. Keep them and unfamiliar diagnostics verbatim.
+export function skippedReason(entry: SkippedEntry): string {
+  const t = i18n.global.t
+  switch (entry.reasonCode) {
+    case 'archive.empty': return t('screens.imports.skippedEmpty')
+    case 'archive.metadata': return t('screens.imports.skippedMetadata')
+    case 'archive.notCsv': return t('screens.imports.skippedOther')
+    case 'archive.nested': {
+      if (!entry.format) return t('screens.imports.skippedArchive')
+      const formats = new Map([
+        ['a 7z archive', 'screens.imports.packed7z'],
+        ['an xz file', 'screens.imports.packedXz'],
+        ['a Zstandard file', 'screens.imports.packedZstd'],
+        ['a bzip2 file', 'screens.imports.packedBzip'],
+        ['a tar archive', 'screens.imports.packedTar'],
+        ['an older Office document (.xls or .doc)', 'screens.imports.packedOffice'],
+      ])
+      const key = formats.get(entry.format)
+      return key ? t('screens.imports.skippedFormat', { format: t(key) }) : entry.reason
+    }
+    default: return entry.reason
+  }
+}
+
 function apply(item: UploadItem, result: UploadResult): void {
   item.sent = item.file.size
   item.note = undefined
@@ -259,7 +283,7 @@ function apply(item: UploadItem, result: UploadResult): void {
             jobId: f.outcome === 'queued' ? (f.jobId ?? undefined) : undefined,
           }),
         ),
-        ...result.skipped.map((s): UploadLine => ({ name: s.name, tone: 'muted', text: i18n.global.t('screens.imports.leftOut2', { v0: s.reason }) })),
+        ...result.skipped.map((s): UploadLine => ({ name: s.name, tone: 'muted', text: i18n.global.t('screens.imports.leftOut2', { v0: skippedReason(s) }) })),
       ]
       return
     }

@@ -3,6 +3,7 @@ import { STATUS_CODES } from 'node:http'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import en from '@/i18n/locales/en.json'
+import { skippedReason } from '@/features/imports/uploadQueue'
 import { storedSentence } from '@/i18n/stored'
 import { setLanguage } from '@/i18n'
 import { planNote, serviceText, validationText } from '@/i18n/service'
@@ -133,6 +134,29 @@ describe('English that Persian pages translate by exact match', () => {
     const normalized = (s: string) => s.replace(/\{[^}]+\}/g, 'sample')
     expect(messages.map(m => normalized(m[1]!)).sort()).toEqual(Object.values(en.stored.chain).map(normalized).sort())
     for (const m of messages) expect(storedSentence('chain', normalized(m[1]!))).not.toBeNull()
+  })
+
+  it('knows the formats and reasons the unpacker can leave out of an archive', () => {
+    const source = (name: string) => readFileSync('../backend/src/Sqm.Infrastructure/DataImport/' + name + '.cs', 'utf8')
+    const reasons = [...source('ImportArrivals').matchAll(/new SkippedEntry\(\s*entry.Path, [^;]*?"(archive\.\w+)"/g)]
+    const formats = [...source('FileSignature').matchAll(/what = "([^"]+)"/g)]
+    expect(reasons).toHaveLength(4)
+    expect(formats.length).toBeGreaterThan(0)
+    setLanguage('fa')
+    try {
+      const file = { name: 'sample.csv', reason: 'Unrecognised' }
+      for (const [, reasonCode] of reasons) expect(skippedReason({ ...file, reasonCode })).toMatch(/[آ-ی]/)
+      for (const [, format] of formats) {
+        const entry = { ...file, reasonCode: 'archive.nested', format }
+        expect(skippedReason(entry)).toMatch(/[آ-ی]/)
+        setLanguage('en')
+        expect(skippedReason(entry)).toBe('It is ' + format + ': a packing inside a packing is not unpacked.')
+        setLanguage('fa')
+      }
+      expect(skippedReason({ ...file, reasonCode: 'unknown' })).toBe(file.reason)
+    } finally {
+      setLanguage('en')
+    }
   })
 
   it('recognises every SQL notice, including both expiry verbs, without translating new incident text', () => {

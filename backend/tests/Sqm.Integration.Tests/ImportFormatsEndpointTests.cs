@@ -84,6 +84,40 @@ public sealed class ImportFormatsEndpointTests : IClassFixture<WebApplicationFac
     }
 
     [Fact]
+    public async Task Skipped_entries_keep_their_reasons_and_identify_the_format_for_translation()
+    {
+        var zip = Zip(
+            ("day.csv", Day(1, 2)),
+            ("readme.txt", "notes"u8.ToArray()),
+            (".index", "index"u8.ToArray()),
+            ("empty.csv", []),
+            ("nested.csv", Gzip(Day(3, 1))),
+            ("other.csv", "BZh9"u8.ToArray()));
+
+        using var response = await UploadAsync("SQM", "batch.zip", zip);
+        var body = await JsonAsync(response);
+        var skipped = body.GetProperty("skipped").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("name").GetString()!, StringComparer.Ordinal);
+        Assert.Equal(5, skipped.Count);
+        void Check(string name, string code, string text, string? format = null)
+        {
+            var item = skipped[name];
+            Assert.Equal(code, item.GetProperty("reasonCode").GetString());
+            Assert.Equal(text, item.GetProperty("reason").GetString());
+            if (format is not null)
+            {
+                Assert.Equal(format, item.GetProperty("format").GetString());
+            }
+        }
+
+        Check("readme.txt", "archive.notCsv", "Not a .csv file.");
+        Check(".index", "archive.metadata", "Not data: the packing program adds it.");
+        Check("empty.csv", "archive.empty", "It is empty.");
+        Check("nested.csv", "archive.nested", "It is itself an archive: a packing inside a packing is not unpacked.");
+        Check("other.csv", "archive.nested", "It is a bzip2 file: a packing inside a packing is not unpacked.", "a bzip2 file");
+    }
+
+    [Fact]
     public async Task A_zip_answers_with_what_became_of_each_file_in_it()
     {
         var zip = Zip(

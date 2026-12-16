@@ -341,6 +341,8 @@ export interface ArchivedFile {
 export interface SkippedEntry {
   name: string
   reason: string
+  reasonCode?: string
+  format?: string | null
 }
 
 /**

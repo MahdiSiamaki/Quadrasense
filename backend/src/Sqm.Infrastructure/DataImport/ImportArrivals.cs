@@ -14,7 +14,9 @@ public sealed record ArrivedOutcome(string FileName, StoredFile Stored, IntakeRe
 /// <summary>Something an archive held that was not taken.</summary>
 /// <param name="Name">Its path inside the archive.</param>
 /// <param name="Reason">Why, in words for the person who sent it.</param>
-public sealed record SkippedEntry(string Name, string Reason);
+/// <param name="ReasonCode">Stable translation key for the reason.</param>
+/// <param name="Format">The recognised format of a nested file, when known.</param>
+public sealed record SkippedEntry(string Name, string Reason, string ReasonCode, string? Format = null);
 
 /// <summary>What became of something that arrived.</summary>
 /// <param name="FileName">The name it arrived under.</param>
@@ -356,14 +358,15 @@ public sealed partial class ImportArrivals
 
                 if (peeked.Head.Length == 0)
                 {
-                    skipped.Add(new SkippedEntry(entry.Path, "It is empty."));
+                    skipped.Add(new SkippedEntry(entry.Path, "It is empty.", "archive.empty"));
                     return;
                 }
 
                 if (FileSignature.Read(peeked.Head, out var what) != FileKind.Plain)
                 {
                     skipped.Add(new SkippedEntry(
-                        entry.Path, $"It is {what ?? "itself an archive"}: a packing inside a packing is not unpacked."));
+                        entry.Path, $"It is {what ?? "itself an archive"}: a packing inside a packing is not unpacked.",
+                        "archive.nested", what));
                     return;
                 }
 
@@ -663,7 +666,7 @@ internal static class ArchiveContents
 
             if (addedByThePacker)
             {
-                skipped.Add(new SkippedEntry(entry.Path, "Not data: the packing program adds it."));
+                skipped.Add(new SkippedEntry(entry.Path, "Not data: the packing program adds it.", "archive.metadata"));
             }
             else if (name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
             {
@@ -671,7 +674,7 @@ internal static class ArchiveContents
             }
             else
             {
-                skipped.Add(new SkippedEntry(entry.Path, "Not a .csv file."));
+                skipped.Add(new SkippedEntry(entry.Path, "Not a .csv file.", "archive.notCsv"));
             }
         }
 

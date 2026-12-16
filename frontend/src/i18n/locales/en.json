@@ -3306,6 +3306,17 @@
       "aBinding": "A binding"
     },
     "imports": {
+      "skippedEmpty": "It is empty.",
+      "skippedMetadata": "Not data: the packing program adds it.",
+      "skippedOther": "Not a .csv file.",
+      "skippedArchive": "It is itself an archive: a packing inside a packing is not unpacked.",
+      "skippedFormat": "It is {format}: a packing inside a packing is not unpacked.",
+      "packed7z": "a 7z archive",
+      "packedXz": "an xz file",
+      "packedZstd": "a Zstandard file",
+      "packedBzip": "a bzip2 file",
+      "packedTar": "a tar archive",
+      "packedOffice": "an older Office document (.xls or .doc)",
       "elapsedOfTypical": "{elapsed} of usually {usual}",
       "overdue": "Taking longer than usual: this stage usually takes {usual} (from the last {n} import). | Taking longer than usual: this stage usually takes {usual} (from the last {n} imports).",
       "overdueWithRemainder": "Taking longer than usual: this stage usually takes {usual} (from the last {n} import). After it, {span} more. | Taking longer than usual: this stage usually takes {usual} (from the last {n} imports). After it, {span} more.",

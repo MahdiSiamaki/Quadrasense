@@ -180,7 +180,7 @@ public static class ImportEndpoints
                 report.FileName,
                 report.Kind.ToString().ToLowerInvariant(),
                 [.. report.Files.Select(ArchivedFileResponse.Of)],
-                [.. report.Skipped.Select(s => new SkippedEntryResponse(s.Name, s.Reason))]));
+                [.. report.Skipped.Select(s => new SkippedEntryResponse(s.Name, s.Reason, s.ReasonCode, s.Format))]));
         }
 
         var file = report.Files[0];
@@ -762,7 +762,9 @@ public sealed record ArchivedFileResponse(
 /// <summary>Something an archive held that was not taken.</summary>
 /// <param name="Name">Its path inside the archive.</param>
 /// <param name="Reason">Why it was left.</param>
-public sealed record SkippedEntryResponse(string Name, string Reason);
+/// <param name="ReasonCode">Stable translation key for the reason.</param>
+/// <param name="Format">The recognised format of a nested file, when known.</param>
+public sealed record SkippedEntryResponse(string Name, string Reason, string ReasonCode, string? Format = null);
 
 /// <summary>A stored file with no import, as the Import Center lists it.</summary>
 /// <param name="FileId">The file.</param>
