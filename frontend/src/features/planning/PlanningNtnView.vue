@@ -74,18 +74,16 @@ function modelPoints(points: PlanningModelTrendPoint[]) {
           </p>
           <p class="tabular mt-1 text-2xl font-semibold">~{{ formatFull(c.numbers) }}</p>
           <p class="tabular text-2xs text-[var(--c-text-muted)]">
-            {{ formatPercent(c.sharePercent) }} {{ t('screens.planning.ofNumbers') }} {{ formatFull(c.bindings) }} {{ t('screens.planning.bindings') }}{{ formatFull(c.handsets) }} {{ t('dashboard.form.units.handsets') }}
+            {{ t('screens.planning.classFigures', { share: formatPercent(c.sharePercent), bindings: formatFull(c.bindings), handsets: formatFull(c.handsets) }) }}
           </p>
         </button>
       </div>
       <p class="text-2xs text-[var(--c-text-muted)]">
-        {{ t('screens.planning.numbersHoldingSuchAModelEstimatedA') }}
-        {{ formatFull(data.totalNumbers) }} {{ t('screens.planning.numbersHoldingAHandsetNotClassifiableTACs') }}
-        {{ formatFull(data.notClassified.bindings) }} {{ t('screens.planning.bindings2') }}
+        {{ t('screens.planning.ntnScope', { total: formatFull(data.totalNumbers), bindings: formatFull(data.notClassified.bindings) }) }}
       </p>
 
       <div v-for="n in data.noData" :key="n.topic" class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-xs">
-        <p class="font-medium">{{ serviceText(n.topic) }}{{ t('screens.planning.noData') }}</p>
+        <p class="font-medium">{{ t('screens.planning.missingTopic', { topic: serviceText(n.topic) }) }}</p>
         <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ serviceText(n.reason) }}</p>
       </div>
 

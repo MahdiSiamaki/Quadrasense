@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { ref } from 'vue'
 import { saveFile } from '@/api/client'
 import {
@@ -79,9 +79,10 @@ function what(r: CampaignExport) {
     >
       <template v-if="list.data.value">
         <p class="text-xs text-[var(--c-text-secondary)]">
-          <template v-if="list.data.value.approvalThreshold === 0">{{ t('screens.planning.everyListNeedsASecondPersonS') }}</template>
-          <template v-else>{{ t('screens.planning.listsOfMoreThan') }} {{ formatFull(list.data.value.approvalThreshold) }} {{ t('screens.planning.numbersNeedASecondPersonSApproval') }}</template>
-          {{ t('screens.planning.anApprovedListCanBeDownloadedFor') }} {{ formatFull(list.data.value.validHours) }} {{ t('screens.security.hours') }}
+          {{ list.data.value.approvalThreshold === 0
+            ? t('screens.planning.everyListNeedsASecondPersonS')
+            : t('screens.planning.approvalLimit', { n: formatFull(list.data.value.approvalThreshold) }, list.data.value.approvalThreshold) }}
+          {{ t('screens.planning.validFor', { n: formatFull(list.data.value.validHours) }, list.data.value.validHours) }}
         </p>
 
         <Card flush>
@@ -104,7 +105,11 @@ function what(r: CampaignExport) {
                 <tr v-for="r in list.data.value.requests" :key="r.id" class="border-t align-top">
                   <td class="px-3 py-2">
                     <p>{{ what(r) }}</p>
-                    <p class="tabular text-2xs text-[var(--c-text-muted)]">{{ t('screens.planning.delivery') }} <DeliveryText :sequence="r.asOfSequence" :date="r.asOfDate" /></p>
+                    <p class="tabular text-2xs text-[var(--c-text-muted)]">
+  <I18nT keypath="screens.planning.deliveryLabel" scope="global">
+    <template #delivery><DeliveryText :sequence="r.asOfSequence" :date="r.asOfDate" /></template>
+  </I18nT>
+</p>
                   </td>
                   <td class="tabular px-3 py-2 text-end">{{ formatFull(r.rowCount) }}</td>
                   <td class="max-w-72 px-3 py-2 text-[var(--c-text-secondary)]">{{ r.purpose }}</td>
@@ -115,11 +120,17 @@ function what(r: CampaignExport) {
                   <td class="px-3 py-2">
                     <p>{{ STATUS[r.status] }}</p>
                     <p v-if="r.decidedBy" class="text-2xs text-[var(--c-text-muted)]">
-                      {{ t('screens.roles.by') }} {{ r.decidedBy }}<template v-if="r.decisionNote">: “{{ r.decisionNote }}”</template>
+                      <I18nT :keypath="r.decisionNote ? 'screens.planning.decisionWithNote' : 'screens.planning.decisionBy'" scope="global">
+                        <template #person><bdi>{{ r.decidedBy }}</bdi></template>
+                        <template #note><bdi>{{ r.decisionNote }}</bdi></template>
+                      </I18nT>
                     </p>
                     <p v-else-if="r.status === 'approved' && !r.needsApproval" class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.planning.withinTheThreshold') }}</p>
                     <p v-if="r.status === 'approved' && r.expiresAt" class="text-2xs text-[var(--c-text-muted)]">
-                      {{ t('screens.planning.until') }} <DateText :value="r.expiresAt" as="datetime" /> · {{ formatFull(r.downloads) }} {{ t('screens.planning.download', r.downloads) }}
+                      <I18nT keypath="screens.planning.downloadUntil" scope="global" :plural="r.downloads">
+                        <template #until><DateText :value="r.expiresAt" as="datetime" /></template>
+                        <template #n>{{ formatFull(r.downloads) }}</template>
+                      </I18nT>
                     </p>
                   </td>
                   <td class="px-3 py-2">

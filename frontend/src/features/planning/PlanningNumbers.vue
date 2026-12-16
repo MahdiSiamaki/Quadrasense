@@ -54,7 +54,8 @@ watch(() => [props.view, props.planningClass, props.reason, props.run, props.fil
 
     <template v-else-if="result">
       <p class="text-2xs text-[var(--c-text-muted)]">
-        {{ formatFull(result.total) }} {{ t('screens.planning.number', result.total) }} {{ t('screens.planning.inThisClass') }}<template v-if="result.masked">{{ t('screens.planning.masked') }}</template>{{ t('screens.planning.pagesReachTheFirst10000The') }}
+        {{ t(result.masked ? 'screens.planning.maskedSize' : 'screens.planning.classSize', { n: formatFull(result.total) }, result.total) }}
+        {{ t('screens.planning.campaignLimit') }}
       </p>
       <div class="overflow-x-auto">
         <table class="w-full text-xs">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { serviceText } from '@/i18n/service'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { useBands, type PlanningBandRow, type PlanningClass, type PlanningFilter } from '@/api/planning'
 import Card from '@/design-system/Card.vue'
@@ -58,16 +58,16 @@ const blocks = computed(() => {
     <p v-if="bands.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
     <template v-else-if="data">
       <div v-for="n in data.noData" :key="n.topic" class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-xs">
-        <p class="font-medium">{{ serviceText(n.topic) }}{{ t('screens.planning.noData') }}</p>
+        <p class="font-medium">{{ t('screens.planning.missingTopic', { topic: serviceText(n.topic) }) }}</p>
         <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ serviceText(n.reason) }}</p>
       </div>
 
       <p class="text-2xs text-[var(--c-text-muted)]">
-        {{ t('screens.planning.perModelANumberHoldingTwoModels') }}
-        {{ formatFull(data.totalNumbers) }} {{ t('screens.planning.numbersHoldingAHandset') }}
-        <template v-if="data.operatorLte.length || data.operatorNr.length">
-          {{ t('screens.planning.theOperatorSBandsAsConfiguredLTE') }} {{ data.operatorLte.join(', ') || '—' }}{{ t('screens.planning.nr') }} {{ data.operatorNr.map((b) => `n${b}`).join(', ') || '—' }}.
-        </template>
+        {{ t('screens.planning.perModelScope', { total: formatFull(data.totalNumbers) }) }}
+        <I18nT v-if="data.operatorLte.length || data.operatorNr.length" keypath="screens.planning.configuredBands" scope="global">
+          <template #lte><bdi dir="ltr">{{ data.operatorLte.join(', ') || '—' }}</bdi></template>
+          <template #nr><bdi dir="ltr">{{ data.operatorNr.map((b) => `n${b}`).join(', ') || '—' }}</bdi></template>
+        </I18nT>
       </p>
 
       <div class="grid gap-3 lg:grid-cols-3">
@@ -96,8 +96,9 @@ const blocks = computed(() => {
       <p class="text-2xs text-[var(--c-text-muted)]">
         {{ t('screens.planning.aModelIs5GOnlyWhenIts') }}
         <button type="button" class="hover:underline" :class="chosen === 'ambiguous' ? 'font-medium text-[var(--c-accent)]' : ''" @click="chosen = 'ambiguous'">
-          {{ formatFull(data.ambiguous.numbers) }} {{ t('screens.planning.numbersHoldAModelWithABand') }}
-        </button>{{ t('screens.planning.itIsKeptAsWrittenNotGuessed') }}
+          {{ t('screens.planning.ambiguousBand', { n: formatFull(data.ambiguous.numbers) }, data.ambiguous.numbers) }}
+        </button>
+        {{ t('screens.planning.keptVerbatim') }}
       </p>
 
       <div class="grid gap-3 lg:grid-cols-2">

@@ -100,7 +100,7 @@ const unknownKey = (key: string) => key.startsWith('(unknown')
         </tbody>
       </table>
       <p v-if="(breakdown.data.value?.total ?? 0) > rows.length" class="border-t px-3 py-2 text-2xs text-[var(--c-text-muted)]">
-        {{ t('screens.planning.theLargest') }} {{ formatFull(rows.length) }} {{ t('screens.security.of') }} {{ formatFull(breakdown.data.value!.total) }} {{ t('screens.planning.byActiveBindingsOrderedByNumbersThe') }}
+        {{ t('screens.planning.largestGroups', { shown: formatFull(rows.length), total: formatFull(breakdown.data.value!.total) }) }}
       </p>
     </div>
   </div>

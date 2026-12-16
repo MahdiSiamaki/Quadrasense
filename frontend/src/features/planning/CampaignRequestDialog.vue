@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useCampaignExports, useRequestCampaignExport, type CampaignExport } from '@/api/campaigns'
@@ -108,7 +108,7 @@ async function submit() {
       <p class="text-2xs text-[var(--c-text-muted)]">
         <template v-if="threshold === 0">{{ t('screens.planning.everyCampaignListIsApprovedByA') }}</template>
         <template v-else>
-          {{ t('screens.planning.aListOfMoreThan') }} {{ formatFull(threshold) }} {{ t('screens.planning.numbersIsApprovedByASecondPerson') }}
+          {{ t('screens.planning.approvalRequired', { n: formatFull(threshold) }, threshold) }}
         </template>
         {{ t('screens.planning.nobodyApprovesTheirOwn') }}
       </p>
@@ -120,11 +120,14 @@ async function submit() {
 
     <div v-else class="flex flex-col gap-2 text-sm" role="status">
       <p class="font-medium">
-        {{ done.status === 'approved' ? t('screens.devices.approved') : t('screens.planning.waitingForASecondPerson') }} -
-        {{ formatFull(done.rowCount) }} {{ t('screens.planning.numbers') }}
+        {{ t('screens.planning.decisionSize', { status: done.status === 'approved' ? t('screens.devices.approved') : t('screens.planning.waitingForASecondPerson'), n: formatFull(done.rowCount) }, done.rowCount) }}
       </p>
       <p class="text-xs text-[var(--c-text-secondary)]">
-        <template v-if="done.status === 'approved'">{{ t('screens.planning.itCanBeDownloadedUntil') }} <DateText :value="done.expiresAt" as="datetime" />.</template>
+        <template v-if="done.status === 'approved'">
+  <I18nT keypath="screens.planning.expires" scope="global">
+    <template #when><DateText :value="done.expiresAt" as="datetime" /></template>
+  </I18nT>
+</template>
         <template v-else>{{ t('screens.planning.someoneHoldingTheApprovalPermissionDecidesYou') }}</template>
       </p>
       <RouterLink to="/settings/campaign-lists" class="w-fit text-xs text-[var(--c-accent)] hover:underline">
