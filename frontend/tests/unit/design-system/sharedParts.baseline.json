@@ -1,17 +1,4 @@
 {
-  "/src/features/admin/audit/AuditIntegrityBanner.vue": {
-    "banners": 3
-  },
-  "/src/features/admin/audit/AuditLogPage.vue": {
-    "labels": 8,
-    "fields": 5,
-    "lists": 3,
-    "banners": 1,
-    "tables": 1,
-    "buttons": 2,
-    "titles": 2,
-    "badges": 1
-  },
   "/src/features/admin/roles/PermissionMatrixPage.vue": {
     "tables": 1,
     "badges": 1,
@@ -473,35 +460,8 @@
     "badges": 1,
     "titles": 1
   },
-  "/src/features/monitoring/AnalysisPage.vue": {
-    "labels": 1,
-    "lists": 1,
-    "banners": 1,
-    "titles": 1
-  },
   "/src/features/monitoring/EventsPage.vue": {
-    "labels": 6,
-    "fields": 1,
-    "lists": 6,
-    "checkboxes": 1,
-    "buttons": 3,
-    "titles": 2,
-    "banners": 1,
-    "tables": 1
-  },
-  "/src/features/monitoring/HealthPage.vue": {
-    "badges": 1,
-    "tables": 1,
-    "banners": 1
-  },
-  "/src/features/monitoring/LogDates.vue": {
-    "labels": 2,
-    "buttons": 1,
-    "banners": 1
-  },
-  "/src/features/monitoring/LogDownload.vue": {
-    "lists": 1,
-    "banners": 1
+    "titles": 1
   },
   "/src/features/monitoring/MonitoringLayout.vue": {
     "pageNames": 1
@@ -512,18 +472,6 @@
     "checkboxes": 1,
     "fields": 2,
     "banners": 1
-  },
-  "/src/features/monitoring/RecordingState.vue": {
-    "banners": 2
-  },
-  "/src/features/monitoring/RefreshControls.vue": {
-    "lists": 1
-  },
-  "/src/features/monitoring/SnapshotPanel.vue": {
-    "banners": 1
-  },
-  "/src/features/monitoring/SystemPage.vue": {
-    "fields": 1
   },
   "/src/features/planning/CampaignListsPage.vue": {
     "pageNames": 1,
