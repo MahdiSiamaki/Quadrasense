@@ -139,6 +139,7 @@ Where one needs explaining, a Persian tooltip carries it.
 | Move up · down · to the start · to the end | انتقال به بالا · پایین · آغاز · پایان | |
 | Manufacturer (as GSMA names it) | تولیدکننده | Beside Vendor (سازنده) where the two differ, as in a widget's settings |
 | Delivery · Delivered day · Running total | تحویل · روز تحویل‌شده · مجموع تجمعی | Of the daily files |
+| Counting method | روش شمارش | How Network planning assigns numbers to classes |
 | Initial dump | بارگذاری اولیه | The first load, before the daily files |
 | Daily marts · Pre-computed table | جدول‌های تجمیعی روزانه · جدول ازپیش‌محاسبه‌شده | |
 | Feed · Pipeline · Worker | داده ورودی · خط پردازش · پردازشگر | |
