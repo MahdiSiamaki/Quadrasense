@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -91,7 +91,7 @@ function isWithheld(key: string): boolean {
             </p>
           </div>
           <p class="text-2xs text-[var(--c-text-muted)]">
-            {{ formatFull(graph.elapsedMs) }} {{ t('screens.devices.ms2') }} {{ formatFull(graph.rowsExamined) }} {{ t('screens.explorer.rowsRead') }}
+            {{ t('screens.explorer.timing', { ms: formatFull(graph.elapsedMs), rows: formatFull(graph.rowsExamined) }, graph.rowsExamined) }}
           </p>
         </div>
 
@@ -111,8 +111,9 @@ function isWithheld(key: string): boolean {
           v-if="masked"
           class="mt-3 rounded-[var(--radius-md)] bg-[var(--c-warning-subtle)] px-3 py-2 text-xs"
         >
-          {{ t('screens.lookup.identifiersAreShownMaskedYourAccountDoes') }}
-          <code dir="ltr" class="font-mono">identifier.reveal</code>{{ t('screens.lookup.soTheServerRedactedThemBeforeSending2') }}
+          <I18nT keypath="screens.lookup.maskedGraph" scope="global">
+            <template #permission><code dir="ltr" class="font-mono">identifier.reveal</code></template>
+          </I18nT>
         </p>
       </Card>
 
@@ -129,7 +130,7 @@ function isWithheld(key: string): boolean {
             v-if="isWithheld(section.key)"
             class="px-4 py-3 text-xs text-[var(--c-warning-text)]"
           >
-            {{ t('screens.lookup.withheldYouDoNotHavePermissionTo') }} {{ section.title.toLowerCase() }}{{ t('screens.lookup.thisIsNotAnEmptyResult') }}
+            {{ t('screens.lookup.withheldSection', { section: section.title.toLowerCase() }) }}
           </p>
 
           <ul v-else class="max-h-[28rem] divide-y overflow-y-auto">
@@ -155,7 +156,9 @@ function isWithheld(key: string): boolean {
                   </span>
                   ·
                   <template v-if="node.lastConfirmed">
-                    {{ t('screens.lookup.lastConfirmed') }} <DateText :value="node.lastConfirmed" />
+                    <I18nT keypath="screens.lookup.confirmationDate" scope="global">
+                      <template #day><DateText :value="node.lastConfirmed" /></template>
+                    </I18nT>
                   </template>
                   <template v-else>{{ t('screens.lookup.neverInADailyFile') }}</template>
                 </span>
@@ -185,9 +188,9 @@ function isWithheld(key: string): boolean {
               </span>
               <span class="mt-0.5 block text-2xs text-[var(--c-text-muted)]">
                 <template v-if="pair.marketingName">{{ pair.marketingName }} · </template>
-                {{ t('screens.lookup.sameModelAtAPairedIMEIPosition') }}
-                <strong>{{ formatFull(pair.sharedSubscribers) }}</strong>
-                {{ t('screens.lookup.phoneNumber', pair.sharedSubscribers) }} {{ t('screens.lookup.seenOnBoth') }}
+                <I18nT keypath="screens.lookup.sharedNumbers" scope="global" :plural="pair.sharedSubscribers">
+                  <template #n><strong>{{ formatFull(pair.sharedSubscribers) }}</strong></template>
+                </I18nT>
               </span>
             </button>
           </li>
@@ -207,15 +210,23 @@ function isWithheld(key: string): boolean {
           -->
           <div class="space-y-2 text-2xs text-[var(--c-text-muted)]">
             <p>
-              <strong>{{ t('screens.lookup.thisWillNotShowEveryRealPair') }}</strong> {{ t('screens.lookup.theFeedRecordsABindingNumberSIM') }} <em>{{ t('screens.devices.and') }}</em> {{ t('screens.lookup.theSamePhoneNumberHasBeenSeen') }}
+              <I18nT keypath="screens.lookup.evidence" scope="global">
+                <template #limit><strong>{{ t('screens.lookup.thisWillNotShowEveryRealPair') }}</strong></template>
+                <template #both><em>{{ t('screens.devices.and') }}</em></template>
+              </I18nT>
             </p>
             <p>
-              {{ t('screens.lookup.manufacturersDoNotAllocateAlikeAndThere') }}
-              <strong>{{ t('screens.lookup.adjacentSerialInOneTAC') }}</strong> {{ t('screens.lookup.xiaomiAndRedmiMeasuredOnOneRedmi') }} <strong>{{ t('screens.lookup.zero') }}</strong> {{ t('screens.lookup.atDistances23And1000') }} <strong>{{ t('screens.lookup.identicalSerialInATwinTAC') }}</strong> {{ t('screens.lookup.samsungWhereTheGSMADatabaseListsBoth') }}
+              <I18nT keypath="screens.lookup.pairTypes" scope="global">
+                <template #adjacent><strong>{{ t('screens.lookup.adjacentSerialInOneTAC') }}</strong></template>
+                <template #zero><strong>{{ t('screens.lookup.zero') }}</strong></template>
+                <template #twin><strong>{{ t('screens.lookup.identicalSerialInATwinTAC') }}</strong></template>
+              </I18nT>
             </p>
             <p>
-              {{ t('screens.lookup.theLimitThatRemainsIsTheFeed') }} <em>{{ t('screens.lookup.this') }}</em> {{ t('screens.lookup.networkHasUsedItSoAPhone') }}
-              <em>{{ t('screens.lookup.not') }}</em> {{ t('screens.lookup.shownToBeSingleSIMCoverageWill') }}
+              <I18nT keypath="screens.lookup.pairCoverage" scope="global">
+                <template #network><em>{{ t('screens.lookup.this') }}</em></template>
+                <template #negative><em>{{ t('screens.lookup.not') }}</em></template>
+              </I18nT>
             </p>
           </div>
         </template>

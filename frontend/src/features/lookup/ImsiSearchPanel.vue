@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
 import DateField from '@/design-system/DateField.vue'
@@ -144,17 +144,21 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
           <span v-if="problem" class="text-[var(--c-danger-text)]">{{ problem }}</span>
 
           <span v-else-if="term.digits.length === 0" class="text-[var(--c-text-muted)]">
-            {{ t('screens.lookup.everyIMSIHereBegins') }} <code dir="ltr" class="font-mono">{{ IMSI_CONSTANT_PREFIX }}</code> {{ t('screens.lookup.mcc432MNC11SoTheFirst') }}
-            {{ MIN_IMSI_PREFIX }}.
+            <I18nT keypath="screens.lookup.imsiStart" scope="global">
+              <template #prefix><code dir="ltr" class="font-mono"><IdentifierText :value="IMSI_CONSTANT_PREFIX" /></code></template>
+              <template #min>{{ formatFull(MIN_IMSI_PREFIX) }}</template>
+            </I18nT>
           </span>
 
           <span v-else-if="term.isExact" class="text-[var(--c-success-text)]">
-            {{ formatFull(term.digits.length) }} {{ t('screens.lookup.digitsACompleteIMSI') }}
+            {{ t('screens.lookup.fullImsi', { digits: formatFull(term.digits.length) }) }}
           </span>
 
           <span v-else class="text-[var(--c-text-secondary)]">
-            {{ formatFull(term.digits.length) }} {{ t('screens.lookup.digitsAPrefixCoveringUpTo') }}
-            <span class="tabular font-medium">{{ formatFull(breadth) }}</span> {{ t('screens.lookup.possibleSIMs') }}
+            <I18nT keypath="screens.lookup.imsiPrefix" scope="global" :plural="breadth">
+              <template #digits>{{ formatFull(term.digits.length) }}</template>
+              <template #breadth><span class="tabular font-medium">{{ formatFull(breadth) }}</span></template>
+            </I18nT>
           </span>
         </p>
 
@@ -245,8 +249,9 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
           color: 'var(--c-warning-text)',
         }"
       >
-        {{ t('screens.lookup.identifiersAreShownMaskedYourAccountDoes') }}
-        <code dir="ltr" class="font-mono">identifier.reveal</code>{{ t('screens.lookup.soTheServerRedactedThemBeforeSending') }}
+        <I18nT keypath="screens.lookup.maskedSearch" scope="global">
+          <template #permission><code dir="ltr" class="font-mono">identifier.reveal</code></template>
+        </I18nT>
       </p>
 
       <p
@@ -258,7 +263,7 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
           color: 'var(--c-warning-text)',
         }"
       >
-        {{ formatFull(result.term.length) }} {{ t('screens.lookup.digitsAnIMSIIs') }} {{ IMSI_LENGTH }}{{ t('screens.lookup.shownForReview28RowsInThe') }}
+        {{ t('screens.lookup.unusualImsi', { digits: formatFull(result.term.length), length: formatFull(IMSI_LENGTH) }) }}
       </p>
 
       <ImsiSummaryCard v-if="result.summary" :summary="result.summary" :imsi="result.term" />
@@ -271,15 +276,15 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
             and hides the difference.
           -->
           <span class="tabular text-2xs text-[var(--c-text-muted)]">
-            {{ formatFull(result.timing.elapsedMs) }} {{ t('screens.devices.ms2') }}
-            {{ formatFull(result.timing.rowsExamined) }} {{ t('screens.lookup.rowsExamined') }}
+            {{ t('screens.lookup.searchCost', { ms: formatFull(result.timing.elapsedMs), rows: formatFull(result.timing.rowsExamined) }, result.timing.rowsExamined) }}
           </span>
         </template>
 
         <div v-if="result.items.length === 0" class="px-4 py-10 text-center">
           <p class="text-sm text-[var(--c-text-secondary)]">
-            {{ t('screens.lookup.noBindingMatches') }}
-            <code dir="ltr" class="font-mono"><IdentifierText :value="result.isExact ? result.term : `${result.term}…`" /></code>.
+            <I18nT keypath="screens.lookup.emptySearch" scope="global">
+              <template #term><code dir="ltr" class="font-mono"><IdentifierText :value="result.isExact ? result.term : `${result.term}…`" /></code></template>
+            </I18nT>
           </p>
           <p class="mt-1 text-xs text-[var(--c-text-muted)]">
             {{ result.leftOut ? t('screens.lookup.thisSIMHoldsNoHandset') : t('screens.lookup.theSIMMayNotBeOnThis') }}
@@ -344,7 +349,9 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
                     with no handset at all never reaches this table.
                   -->
                   <span v-else class="text-xs text-[var(--c-text-muted)]">
-                    {{ t('risk.columns.tac') }} {{ match.tac }} {{ t('screens.lookup.notInTheDatabase') }}
+                    <I18nT keypath="screens.lookup.missingTac" scope="global">
+                      <template #tac><IdentifierText :value="match.tac ?? ''" /></template>
+                    </I18nT>
                   </span>
                 </td>
 

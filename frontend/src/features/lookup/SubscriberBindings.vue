@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatFull } from '@/lib/format'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
 import { lookupMsisdn, type LookupResult } from '@/api/dashboard'
 import { ApiError } from '@/api/client'
@@ -72,7 +72,9 @@ function correlationId(e: unknown): string | null {
     >
       <p class="text-sm font-semibold">{{ errorMessage(error) }}</p>
       <p v-if="correlationId(error)" class="mt-1 font-mono text-2xs text-[var(--c-text-muted)]">
-        {{ t('screens.lookup.reference') }} {{ correlationId(error) }}
+        <I18nT keypath="screens.lookup.correlation" scope="global">
+          <template #id><IdentifierText :value="correlationId(error) ?? ''" /></template>
+        </I18nT>
       </p>
     </div>
 
@@ -90,8 +92,9 @@ function correlationId(e: unknown): string | null {
         v-if="result.identifiers === 'Masked'"
         class="mx-4 my-3 rounded-[var(--radius-md)] bg-[var(--c-warning-subtle)] px-3 py-2 text-xs"
       >
-        {{ t('screens.lookup.simAndHandsetIdentifiersAreShownMasked') }}
-        <code dir="ltr" class="font-mono">identifier.reveal</code>{{ t('screens.lookup.soTheServerRedactedThemBeforeSending3') }}
+        <I18nT keypath="screens.lookup.maskedBindings" scope="global">
+          <template #permission><code dir="ltr" class="font-mono">identifier.reveal</code></template>
+        </I18nT>
       </p>
 
       <div v-if="result.count === 0" class="px-4 py-8 text-center text-sm text-[var(--c-text-secondary)]">
@@ -144,7 +147,9 @@ function correlationId(e: unknown): string | null {
                   v-else-if="b.lastChangeDate"
                   class="mt-0.5 block text-2xs text-[var(--c-text-muted)]"
                 >
-                  {{ b.isActive ? t('screens.lookup.confirmed') : t('charts.tooltip.removed') }} <DateText :value="b.lastChangeDate" />
+                  <I18nT :keypath="b.isActive ? 'screens.lookup.confirmedOn' : 'screens.lookup.removedOn'" scope="global">
+                    <template #day><DateText :value="b.lastChangeDate" /></template>
+                  </I18nT>
                 </span>
               </td>
               <td class="px-4 py-2.5 font-mono text-xs tabular">
