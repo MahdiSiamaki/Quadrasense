@@ -3,6 +3,7 @@ import { computed, useId } from 'vue'
 
 const props = defineProps<{
   label: string
+  controlId?: string
   hideLabel?: boolean
   required?: boolean
   hint?: string
@@ -10,10 +11,11 @@ const props = defineProps<{
   error?: string | null
 }>()
 
-const id = useId()
-const description = computed(() => props.error ? id + '-error' : props.hint ? id + '-hint' : undefined)
+const generated = useId()
+const id = computed(() => props.controlId ?? generated)
+const description = computed(() => props.error ? id.value + '-error' : props.hint ? id.value + '-hint' : undefined)
 const control = computed(() => ({
-  id,
+  id: id.value,
   'aria-describedby': description.value,
   'aria-invalid': props.error ? 'true' as const : undefined,
 }))

@@ -24,6 +24,7 @@ const props = defineProps<{
   columns: readonly DataColumn[]
   rows: readonly Row[]
   rowKey: (row: Row) => string | number
+  rowTone?: (row: Row) => 'warning' | 'danger' | undefined
   detailLabel?: (row: Row) => string
   sort?: TableSort
   twoLines?: boolean
@@ -35,6 +36,12 @@ const props = defineProps<{
   resetKey?: string | number
 }>()
 const emit = defineEmits<{ sort: [value: TableSort]; retry: [] }>()
+
+const rowSurfaces = { warning: 'bg-[var(--c-warning-subtle)]', danger: 'bg-[var(--c-danger-subtle)]' }
+function surface(row: Row) {
+  const tone = props.rowTone?.(row)
+  return tone ? rowSurfaces[tone] : 'hover:bg-[var(--c-surface-hover)]'
+}
 
 const open = reactive(new Set<string | number>())
 watch(() => props.resetKey, () => open.clear())
@@ -102,8 +109,7 @@ function sortBy(key: string) {
         <tbody class="divide-y">
           <template v-for="row in rows" :key="rowKey(row)">
             <tr
-              class="hover:bg-[var(--c-surface-hover)]"
-              :class="[twoLines ? 'h-[3rem]' : 'h-[2.5rem]', { 'cursor-pointer': detailLabel }]"
+              :class="[surface(row), twoLines ? 'h-[3rem]' : 'h-[2.5rem]', { 'cursor-pointer': detailLabel }]"
               @click="activate($event, row)"
             >
               <td v-if="detailLabel" class="ps-[0.75rem]">

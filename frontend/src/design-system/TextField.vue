@@ -46,6 +46,7 @@ const props = withDefaults(
     /** The keyboard a phone offers. */
     inputmode?: 'text' | 'numeric' | 'tel' | 'email'
     maxlength?: number
+    min?: number
     /** Set out for a short code: centred, in figures of one width. */
     code?: boolean
     /** Written in Latin letters, as a username or a key is: left to right from the start, like the password below it. */
@@ -122,6 +123,7 @@ onMounted(() => {
         :autofocus="autofocus || undefined"
         :inputmode="inputmode"
         :maxlength="maxlength"
+        :min="min"
         :class="[
           size === 'lg' ? 'h-auto py-2' : '',
           revealable ? 'pe-9' : '',
