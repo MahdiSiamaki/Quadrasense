@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import en from './locales/en.json'
 import { formatDecimal, formatFull } from '@/lib/format'
 
@@ -8,6 +9,7 @@ type Part = { name: string; kind: 'time' | 'day' | 'number' | 'id' | 'text'; val
 type Pattern = { key: string; fields: string[]; match: RegExp }
 
 function capture(name: string) {
+  if (name === 'status') return '([A-Z_]+)'
   if (name === 'time') return String.raw`(\d{4}-\d\d-\d\d \d\d:\d\d)`
   if (name === 'day') return String.raw`(\d{4}-\d\d-\d\d)`
   if (/^n[A-Z]/.test(name)) return String.raw`(\d[\d,]*(?:\.\d+)?)`
@@ -27,6 +29,10 @@ function compile([key, pattern]: [string, string]): Pattern {
 function part(name: string, value: string): Part {
   if (name === 'time') return { name, kind: 'time', value: value.replace(' ', 'T') + ':00Z' }
   if (name === 'day') return { name, kind: 'day', value }
+  if (name === 'status') {
+    const status = Object.keys(en.imports.status).find(s => s.toUpperCase() === value.replaceAll('_', ''))
+    if (status) return { name, kind: 'text', value: i18n.global.t('imports.status.' + status) }
+  }
   if (/^n[A-Z]/.test(name)) {
     const n = Number(value.replaceAll(',', ''))
     const decimals = value.split('.')[1]?.length ?? 0

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StoredText from '@/i18n/StoredText.vue'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
@@ -223,7 +224,7 @@ function toggleRule(summaryId: number) {
           role="alert"
         >
           <p class="text-sm font-semibold">{{ t('screens.imports.whyItFailed') }}</p>
-          <p class="mt-1 text-sm wrap-anywhere">{{ summary.errorSummary }}</p>
+          <p class="mt-1 text-sm wrap-anywhere"><StoredText source="import" :text="summary.errorSummary" /></p>
         </div>
 
         <!-- Counters -->
@@ -294,7 +295,7 @@ function toggleRule(summaryId: number) {
                     />
                     <span class="min-w-0 flex-1">
                       <span class="block text-sm font-medium">
-                        {{ group.message }}
+                        <StoredText source="import" :text="group.message" />
                       </span>
                       <span class="block text-2xs text-[var(--c-text-muted)]">
                         {{ group.ruleCode

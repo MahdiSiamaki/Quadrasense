@@ -76,6 +76,31 @@ const generated = [
 ] satisfies (keyof typeof en.service)[]
 
 describe('English that Persian pages translate by exact match', () => {
+  it('keeps the import timeline and quarantine explanations tied to their producers', () => {
+    const source = [
+      ...sources('../backend/src/Sqm.Ingestion/Processing', '.cs'),
+      ...sources('../backend/src/Sqm.Infrastructure/DataImport', '.cs'),
+    ].join('\n').replace(/"\s*\+\s*\$?"/g, '')
+      .replace(/"\s*\+\s*\(total > UnusualDiffThreshold\s*\? \$"/g, '')
+      // The timeline omits the imported-with-warnings suffix, including on past events.
+      .replace(/(?:; |, )\{warned:N0\} imported with warnings\./g, '.')
+      .replace(/"Feed quality: " \+ finding\.Explanation/g, '"Feed quality: {detail}"')
+    const normalise = (s: string) => s.replace(/\{[^{}\r\n]+\}/g, '{}')
+    const templates = normalise(source)
+    const messages = Object.values(en.stored.import)
+    const stale = messages.filter(message => !templates.includes(normalise(message)))
+    expect(stale).toEqual([])
+    const written = [...normalise(source).matchAll(/(?:EnterStage(?:UnlessCancelled)?Async\(\s*ImportJobStatus\.\w+|NoteAsync\(\s*"(?:info|warning|error)"|SqmRules\.\w+\s*=>)\s*,?\s*\$?"([^"\n]+)"/g)]
+    const known = new Set(messages.map(normalise))
+    expect(written.length).toBeGreaterThan(15)
+    expect(written.map(m => normalise(m[1]!)).filter(line => !known.has(line))).toEqual([])
+    for (const [key, format] of Object.entries(en.stored.import)) {
+      const sample = format.replace('{day}', '2026-03-20').replace('{status}', 'COMPLETED')
+        .replace(/\{n\w+\}/g, '45').replace(/\{\w+\}/g, 'sample')
+      expect(storedSentence('import', sample)?.key, sample).toBe('stored.import.' + key)
+    }
+  })
+
   it('recognises warning and score details from both image producers and live replacement warnings', () => {
     const script = (name: string) => readFileSync('../tools/' + name + '.py', 'utf8')
     const pkg = script('import_device_image_package')

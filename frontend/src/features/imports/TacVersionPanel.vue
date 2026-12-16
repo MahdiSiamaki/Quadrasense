@@ -58,6 +58,11 @@ async function confirm(id: number) {
   }
 }
 
+function versionStatus(status: string) {
+  const key = 'screens.imports.tac' + status
+  return te(key) ? t(key) : status
+}
+
 const tone: Record<string, string> = {
   Active: 'var(--c-success-text)',
   Ready: 'var(--c-warning-text)',
@@ -106,7 +111,7 @@ const tone: Record<string, string> = {
                 class="rounded-full px-2 py-0.5 text-2xs font-medium"
                 :style="{ color: tone[version.status], backgroundColor: 'var(--c-surface-sunken)' }"
               >
-                {{ te(`screens.imports.tac${version.status}`) ? t(`screens.imports.tac${version.status}`) : version.status }}
+                {{ versionStatus(version.status) }}
               </span>
             </div>
             <p class="mt-0.5 text-xs text-[var(--c-text-muted)]">
