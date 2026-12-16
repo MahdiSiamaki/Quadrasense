@@ -4579,6 +4579,8 @@
     "permissiondevice_viewHelp": "Open the Devices section: models, manufacturers, brands, capabilities and how many handsets of each are on the network. Contains no personal identifiers.",
     "permissionlookup_imei": "Search by IMEI",
     "permissionlookup_imeiHelp": "Resolve one handset to the SIMs and numbers bound to it, now and historically.",
+    "permissiondevice_identifiers": "List a device's identifiers",
+    "permissiondevice_identifiersHelp": "Page through every IMEI, IMSI and MSISDN bound to a device model. Bulk exposure: a popular model covers hundreds of thousands of subscribers. Audited on every request.",
     "permissiondevice_image_manage": "Manage device images",
     "permissiondevice_image_manageHelp": "Upload or replace the photograph shown on a device page. Device images are curated here; the GSMA TAC record contains no imagery.",
     "permissionexplorer_query": "Run Explorer queries",

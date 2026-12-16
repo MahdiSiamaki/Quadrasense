@@ -173,6 +173,34 @@ describe('English that Persian pages translate by exact match', () => {
     }
   })
 
+  it('can explain every seeded permission in the role dialog, including names with apostrophes', () => {
+    // Match quoted SQL values before statement terminators. A description can contain a semicolon.
+    const insert = /INSERT INTO auth\.permission\s*\([^)]*\)\s*VALUES(?:'(?:''|[^'])*'|[^';])*/gi
+    const permissionRow = /\(\s*'((?:''|[^'])+)'\s*,\s*'((?:''|[^'])+)'\s*,\s*'((?:''|[^'])+)'\s*,\s*'((?:''|[^'])+)'\s*,\s*(?:true|false)\s*,\s*\d+\s*\)/gi
+    const codes = new Set<string>()
+    const missing: string[] = []
+    setLanguage('fa')
+    try {
+      for (const sql of sources('../db/operational/migrations', '.sql')) {
+        for (const [statement] of sql.replace(/--.*$/gm, '').matchAll(insert)) {
+          const rows = [...statement.matchAll(permissionRow)]
+          expect(rows.length).toBeGreaterThan(0)
+          for (const [, code, ...labels] of rows) {
+            codes.add(code!)
+            for (const label of labels) {
+              const text = normal(label.replaceAll("''", "'"))
+              if (!/[آ-ی]/.test(serviceText(text))) missing.push(code + ' ' + text)
+            }
+          }
+        }
+      }
+      expect(codes.size).toBeGreaterThanOrEqual(33)
+      expect(missing).toEqual([])
+    } finally {
+      setLanguage('en')
+    }
+  })
+
   it('translates the actual interpolated password, plan and network messages', () => {
     // Take the words from the producer. Supply only the variable numbers, dates and choices.
     const read = (file: string) => readFileSync('../backend/src/' + file + '.cs', 'utf8').replace(/"\s*\+\s*"/g, '')
