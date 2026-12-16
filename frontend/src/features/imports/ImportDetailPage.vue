@@ -198,7 +198,7 @@ function toggleRule(summaryId: number) {
           </p>
 
           <template #actions>
-            <Button :disabled="cancel.isPending.value" @click="confirmingCancel = false">
+            <Button variant="ghost" :disabled="cancel.isPending.value" @click="confirmingCancel = false">
               {{ t('screens.imports.keepIt') }}
             </Button>
             <Button variant="danger" :pending="cancel.isPending.value" @click="confirmCancel">

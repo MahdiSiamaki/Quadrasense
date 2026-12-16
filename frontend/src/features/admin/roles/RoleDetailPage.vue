@@ -446,7 +446,7 @@ const deleteError = computed(() => message(remove.error.value))
       </div>
 
       <template #actions>
-        <Button :disabled="saveDetails.isPending.value" @click="editingDetails = false">
+        <Button variant="ghost" :disabled="saveDetails.isPending.value" @click="editingDetails = false">
           {{ t('actions.cancel') }}
         </Button>
         <Button
@@ -489,7 +489,7 @@ const deleteError = computed(() => message(remove.error.value))
       </p>
 
       <template #actions>
-        <Button :disabled="remove.isPending.value" @click="deleting = false">{{ t('actions.cancel') }}</Button>
+        <Button variant="ghost" :disabled="remove.isPending.value" @click="deleting = false">{{ t('actions.cancel') }}</Button>
         <Button
           variant="danger"
           :pending="remove.isPending.value"
@@ -510,7 +510,7 @@ const deleteError = computed(() => message(remove.error.value))
       @close="requiringTwoStep = false"
     >
       <template #actions>
-        <Button :disabled="setTwoStep.isPending.value" @click="requiringTwoStep = false">
+        <Button variant="ghost" :disabled="setTwoStep.isPending.value" @click="requiringTwoStep = false">
           {{ t('actions.cancel') }}
         </Button>
         <Button variant="primary" :pending="setTwoStep.isPending.value" @click="confirmTwoStep">

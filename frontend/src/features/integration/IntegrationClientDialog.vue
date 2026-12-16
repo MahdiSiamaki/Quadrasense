@@ -269,7 +269,7 @@ async function submit() {
     </div>
 
     <template #actions>
-      <Button :disabled="pending" @click="emit('close')">{{ t('actions.cancel') }}</Button>
+      <Button variant="ghost" :disabled="pending" @click="emit('close')">{{ t('actions.cancel') }}</Button>
       <Button type="submit" variant="primary" :pending="pending" :disabled="!canSubmit">
         {{ editing ? t('actions.save') : t('screens.integration.registerAndIssueASecret') }}
       </Button>

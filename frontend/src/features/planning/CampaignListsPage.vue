@@ -169,7 +169,7 @@ function what(r: CampaignExport) {
         {{ (decide.error.value as Error | null)?.message }}
       </p>
       <template #actions>
-        <Button :disabled="decide.isPending.value" @click="deciding = null">{{ t('actions.cancel') }}</Button>
+        <Button variant="ghost" :disabled="decide.isPending.value" @click="deciding = null">{{ t('actions.cancel') }}</Button>
         <Button type="submit" :variant="deciding?.approve ? 'primary' : 'danger'" :pending="decide.isPending.value">
           {{ deciding?.approve ? t('screens.devices.approve') : t('screens.devices.reject') }}
         </Button>

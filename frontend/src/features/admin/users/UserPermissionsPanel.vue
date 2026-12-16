@@ -319,7 +319,7 @@ async function submit() {
       </p>
 
       <template #actions>
-        <Button :disabled="save.isPending.value" @click="editing = false">{{ t('actions.cancel') }}</Button>
+        <Button variant="ghost" :disabled="save.isPending.value" @click="editing = false">{{ t('actions.cancel') }}</Button>
         <Button variant="primary" :pending="save.isPending.value" @click="submit">
           {{ t('screens.users.saveOverrides') }}
         </Button>
