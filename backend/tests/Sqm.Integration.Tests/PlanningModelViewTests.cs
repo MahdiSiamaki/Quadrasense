@@ -54,7 +54,7 @@ public sealed class PlanningModelViewTests : IAsyncLifetime
                 await QueryAsync($"CREATE TABLE {_database}.{table} AS sqm.{table}");
             }
 
-            foreach (var migration in new[] { "029_tac_radio.sql", "030_planning_snapshot.sql", "031_planning_lifecycle.sql", "032_planning_figures_and_model_index.sql" })
+            foreach (var migration in new[] { "029_tac_radio.sql", "030_planning_snapshot.sql", "031_planning_lifecycle.sql", "032_planning_figures_and_model_index.sql", "037_planning_counting_method.sql" })
             {
                 foreach (var statement in SqlScript.Split(MigrationText(migration).Replace("sqm.", _database + ".", StringComparison.Ordinal)))
                 {
@@ -150,6 +150,25 @@ public sealed class PlanningModelViewTests : IAsyncLifetime
         }
 
         _http.Dispose();
+    }
+
+    [Fact]
+    public async Task Changing_a_runs_state_preserves_the_method_it_was_planned_with()
+    {
+        Assert.SkipWhen(_unavailable is not null, _unavailable ?? "");
+        var ct = TestContext.Current.CancellationToken;
+        // A later method distinguishes copying the value from recomputing the historical default.
+        await QueryAsync($"""
+            INSERT INTO {_database}.planning_run (run_id, as_of_seq, as_of_date, state, updated_at, method)
+            VALUES (1800000000000, 8, '2026-10-31', 'running', '2026-11-02 00:00:00', 3)
+            """);
+        var store = Store();
+        var run = await store.LatestPlanningRunAsync("running", ct);
+        Assert.NotNull(run);
+        await store.EndPlanningRunAsync(run, "abandoned", "test", ct);
+        Assert.Equal("abandoned\t3", await QueryAsync($"""
+            SELECT state, method FROM {_database}.planning_run FINAL WHERE run_id = {run.RunId}
+            """));
     }
 
     [Fact]

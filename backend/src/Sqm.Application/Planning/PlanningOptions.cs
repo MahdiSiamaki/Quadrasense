@@ -14,6 +14,12 @@ public sealed class PlanningOptions
     public const int DefinitionVersion = 3;
 
     /// <summary>
+    /// 1 before ADR-020, 2 since. Raise this and DefinitionVersion together only when the same
+    /// delivery would give different class counts. Adding a measure changes the fingerprint alone.
+    /// </summary>
+    public const int CountingMethod = 2;
+
+    /// <summary>
     /// A new handset replaces the old one on a number when the old one leaves at most this many days
     /// after the new one arrives; a longer overlap is two devices used side by side. The product owner's
     /// decision of 2026-10-27, from the measured overlaps (analytics migration 031).
