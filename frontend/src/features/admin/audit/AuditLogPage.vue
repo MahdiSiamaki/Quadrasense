@@ -202,7 +202,7 @@ const categories: Record<string, string> = {
                       An actor with no account id is a failed sign-in against a username that does
                       not exist. Keeping those is what makes a password spray visible at all.
                     -->
-                    <span v-else class="text-[var(--c-text-muted)]">{{ entry.actorName }}</span>
+                    <span v-else class="text-[var(--c-text-secondary)]">{{ entry.actorName }}</span>
                   </td>
 
                   <td class="px-4 py-2">
@@ -227,14 +227,14 @@ const categories: Record<string, string> = {
                   <td class="px-4 py-2 text-xs text-[var(--c-text-secondary)]">
                     <template v-if="entry.targetName || entry.targetId">
                       <bdi>{{ entry.targetName ?? entry.targetId }}</bdi>
-                      <span v-if="entry.targetType" class="text-[var(--c-text-muted)]">
+                      <span v-if="entry.targetType" class="text-[var(--c-text-secondary)]">
                         ({{ entry.targetType }})
                       </span>
                     </template>
-                    <span v-else class="text-[var(--c-text-muted)]">—</span>
+                    <span v-else class="text-[var(--c-text-secondary)]">—</span>
                   </td>
 
-                  <td class="tabular px-4 py-2 text-xs text-[var(--c-text-muted)]">
+                  <td class="tabular px-4 py-2 text-xs text-[var(--c-text-secondary)]">
                     <bdi dir="ltr">{{ entry.sourceIp ?? '—' }}</bdi>
                   </td>
                 </tr>

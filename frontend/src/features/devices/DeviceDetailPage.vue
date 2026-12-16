@@ -308,8 +308,8 @@ const bandsOpen = ref(false)
                       :style="{
                         color:
                           Math.round(detail.population.changePercent * 100) >= 0
-                            ? 'var(--viz-3)'
-                            : 'var(--viz-6)',
+                            ? 'var(--c-success-text)'
+                            : 'var(--c-danger-text)',
                       }"
                     >
                       {{ formatSignedDecimal(detail.population.changePercent, 2) }}%
@@ -325,8 +325,8 @@ const bandsOpen = ref(false)
                       :style="{
                         color:
                           Math.round(detail.population.vsNetworkPoints * 10) >= 0
-                            ? 'var(--viz-3)'
-                            : 'var(--viz-6)',
+                            ? 'var(--c-success-text)'
+                            : 'var(--c-danger-text)',
                       }"
                     >
                       {{ formatSignedDecimal(detail.population.vsNetworkPoints, 1) }} {{ t('screens.devices.pts') }}
