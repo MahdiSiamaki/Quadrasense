@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { roleDescription, roleName, serviceText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Card from '@/design-system/Card.vue'
@@ -276,7 +276,7 @@ const deleteError = computed(() => message(remove.error.value))
               {{
                 role.data.value.memberCount === 0
                   ? t('screens.roles.nobodyHoldsThisRoleYet')
-                  : t('screens.roles.affectsUserSImmediately', { v0: formatFull(role.data.value.memberCount) })
+                  : t('screens.roles.affectedImmediately', { n: formatFull(role.data.value.memberCount) }, role.data.value.memberCount)
               }}
             </p>
 
@@ -407,19 +407,21 @@ const deleteError = computed(() => message(remove.error.value))
                 <div>
                   <dt class="text-[var(--c-text-muted)]">{{ t('screens.roles.created') }}</dt>
                   <dd class="tabular">
-                    <DateText :value="role.data.value.createdAt" as="datetime" />
-                    <template v-if="role.data.value.createdBy">
-                      {{ t('screens.roles.by') }} {{ role.data.value.createdBy }}
-                    </template>
+                    <I18nT v-if="role.data.value.createdBy" keypath="screens.roles.historyActor" scope="global">
+                      <template #when><DateText :value="role.data.value.createdAt" as="datetime" /></template>
+                      <template #actor><bdi>{{ role.data.value.createdBy }}</bdi></template>
+                    </I18nT>
+                    <DateText v-else :value="role.data.value.createdAt" as="datetime" />
                   </dd>
                 </div>
                 <div>
                   <dt class="text-[var(--c-text-muted)]">{{ t('screens.roles.lastChanged') }}</dt>
                   <dd class="tabular">
-                    <DateText :value="role.data.value.updatedAt" as="datetime" />
-                    <template v-if="role.data.value.updatedBy">
-                      {{ t('screens.roles.by') }} {{ role.data.value.updatedBy }}
-                    </template>
+                    <I18nT v-if="role.data.value.updatedBy" keypath="screens.roles.historyActor" scope="global">
+                      <template #when><DateText :value="role.data.value.updatedAt" as="datetime" /></template>
+                      <template #actor><bdi>{{ role.data.value.updatedBy }}</bdi></template>
+                    </I18nT>
+                    <DateText v-else :value="role.data.value.updatedAt" as="datetime" />
                   </dd>
                 </div>
               </dl>
@@ -470,7 +472,7 @@ const deleteError = computed(() => message(remove.error.value))
     >
       <p class="text-sm">
         <template v-if="(role.data.value?.memberCount ?? 0) > 0">
-          {{ formatFull(role.data.value?.memberCount ?? 0) }} {{ t('screens.roles.userSStillHoldThisRoleRemove') }}
+          {{ t('screens.roles.stillHeld', { n: formatFull(role.data.value?.memberCount ?? 0) }, role.data.value?.memberCount ?? 0) }}
         </template>
         <template v-else> {{ t('screens.roles.nobodyHoldsThisRoleSoNobodyLoses') }} </template>
       </p>
@@ -505,7 +507,7 @@ const deleteError = computed(() => message(remove.error.value))
       :open="requiringTwoStep"
       :title="t('screens.roles.requireTwoStepSignIn2')"
       size="sm"
-      :description="t('screens.roles.eachOfTheMembersWhoHasNot', { v0: formatFull(role.data.value?.memberCount ?? 0) })"
+      :description="t('screens.roles.twoStepMembers', { n: formatFull(role.data.value?.memberCount ?? 0) }, role.data.value?.memberCount ?? 0)"
       :busy="setTwoStep.isPending.value"
       @close="requiringTwoStep = false"
     >

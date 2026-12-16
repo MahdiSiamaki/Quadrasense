@@ -217,7 +217,7 @@ async function submit() {
 
         <fieldset>
           <legend class="text-xs font-medium text-[var(--c-text-secondary)]">
-            {{ t('screens.roles.permissions2') }}{{ formatFull(selected.length) }} {{ t('screens.roles.selected') }}
+            {{ t('screens.roles.permissionCount', { n: formatFull(selected.length) }) }}
           </legend>
 
           <div class="mt-2 flex flex-col gap-3">
