@@ -19,6 +19,12 @@ See `21-design-governance.md` for the supported screens.
 
 ## Rules for right to left
 
+- **Latin words inside Persian messages.** At load time `i18n/index.ts` adds a right-to-left mark
+  (U+200F) before an initial Latin word in each plural choice and after a Latin word immediately before
+  `،`, `؛` or `:`. This keeps names in reading order in lists and gives a title in `bdi` the right
+  direction. Keep the source messages free of additional marks. Use `withoutDisplayMarks` when translated
+  text leaves the page, including recovery files, inventory reports, downloads and clipboard selections.
+
 - **Mirror what points**: chevrons, back and forward, the sidebar's collapse control, breadcrumb separators.
 - **Never mirror what does not**: the brand mark, check marks, numbers, clocks, media.
 - **A bar that grows from zero starts where the page starts**: ranked bars (in a chart, a table or a list),
