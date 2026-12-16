@@ -3,7 +3,7 @@ import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, useId, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useDeviceFacets } from '@/api/devices'
-import { networkAgeText, useModelArrivals, useModelArrivalStatus, useNewModels } from '@/api/modelArrivals'
+import { modelReadiness, networkAgeText, useModelArrivals, useModelArrivalStatus, useNewModels } from '@/api/modelArrivals'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Card from '@/design-system/Card.vue'
 import DateField from '@/design-system/DateField.vue'
@@ -106,7 +106,7 @@ const result = computed(() => list.data.value ?? null)
         class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-sm text-[var(--c-text-secondary)]"
         role="status"
       >
-        {{ status.data.value.notReady }}
+        {{ modelReadiness(status.data.value) }}
       </p>
 
       <template v-else>

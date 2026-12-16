@@ -1,8 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
-import { formatFull } from '@/lib/format'
+import { formatFull, isolated } from '@/lib/format'
 import { i18n } from '@/i18n'
+import { serviceText } from '@/i18n/service'
 
 /*
   New models and network age. Mirrors Sqm.Contracts.Devices (ModelArrivalContracts).
@@ -15,9 +16,23 @@ import { i18n } from '@/i18n'
 export interface ModelArrivalStatus {
   ready: boolean
   notReady: string | null
+  notReadyCode?: string | null
+  daysWritten?: number | null
+  daysInLog?: number | null
   dataThrough: string | null
   /** The first daily file: anything in the initial dump was seen before it. */
   dataStart: string
+}
+
+/** Read status values from the same delivery as its explanation, never from the visible page. */
+export function modelReadiness(status: ModelArrivalStatus) {
+  if (!status.notReady || i18n.global.locale.value === 'en') return status.notReady
+  if (status.notReadyCode === 'models.notDeployed') return i18n.global.t('service.modelsNotDeployed')
+  if (status.notReadyCode === 'models.writing' && status.daysWritten != null && status.daysInLog != null)
+    return i18n.global.t('phrases.modelsWriting', {
+      written: formatFull(status.daysWritten), total: formatFull(status.daysInLog), command: isolated('Sqm.Ingestion --refresh-tac-days'),
+    })
+  return serviceText(status.notReady)
 }
 
 export interface NewModel {

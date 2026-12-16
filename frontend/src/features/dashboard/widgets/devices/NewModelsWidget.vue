@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { networkAgeText, useModelArrivalStatus, useNewModels } from '@/api/modelArrivals'
+import { modelReadiness, networkAgeText, useModelArrivalStatus, useNewModels } from '@/api/modelArrivals'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
 import { resolveRange } from '@/features/dashboard/composables/lens'
@@ -83,7 +83,7 @@ const caption = computed(() => {
         class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-3 py-2 text-xs text-[var(--c-text-secondary)]"
         role="status"
       >
-        {{ status.data.value.notReady }}
+        {{ modelReadiness(status.data.value) }}
       </p>
       <template v-else-if="result">
         <div class="min-h-0 flex-1 overflow-auto">

@@ -3922,6 +3922,7 @@
     }
   },
   "phrases": {
+    "modelsWriting": "First appearances are still being written ({written} of {total} days); run {command}.",
     "withheld": "withheld",
     "equal": "is",
     "ambiguous": "3 April or 4 March: both are offered, and you choose.",
@@ -4094,6 +4095,7 @@
     }
   },
   "service": {
+    "modelsNotDeployed": "New models are not deployed on this server (analytics migration 025).",
     "roleViewer": "Viewer",
     "roleViewerNote": "Aggregate analytics only. Cannot resolve an individual subscriber.",
     "roleAnalyst": "Analyst",

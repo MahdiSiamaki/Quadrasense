@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { riskReason, type RiskReason } from '@/api/risk'
+import { modelReadiness } from '@/api/modelArrivals'
 import { planNote } from '@/i18n/service'
 import { ApiError } from '@/api/client'
 import { i18n, setLanguage } from '@/i18n'
@@ -9,6 +10,20 @@ import fa from '@/i18n/locales/fa.json'
 
 describe('PI text on the remaining pages', () => {
   afterEach(() => setLanguage('en'))
+
+  it('uses first appearance progress from the response without translating unknown reasons', () => {
+    const status = {
+      ready: false, dataStart: '2026-01-26', dataThrough: null, notReadyCode: 'models.writing',
+      notReady: 'Original explanation', daysWritten: 120, daysInLog: 233,
+    }
+    expect(modelReadiness(status)).toBe(status.notReady)
+    setLanguage('fa')
+    expect(modelReadiness(status)).toContain('۱۲۰ روز از ۲۳۳ روز')
+    expect(modelReadiness({ ...status, daysWritten: 0 })).toContain('۰ روز از ۲۳۳ روز')
+    expect(modelReadiness({ ...status, daysWritten: null })).toBe(status.notReady)
+    expect(modelReadiness({ ...status, notReadyCode: 'models.notDeployed' })).toBe(fa.service.modelsNotDeployed)
+    expect(modelReadiness({ ...status, notReadyCode: 'unknown' })).toBe(status.notReady)
+  })
 
   it('uses the request failure code while preserving the original and unknown diagnostics', () => {
     const title = 'An error occurred while processing your request.'

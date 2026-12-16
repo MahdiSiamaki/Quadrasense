@@ -98,6 +98,19 @@ public sealed class ModelArrivalEndpointTests : IClassFixture<WebApplicationFact
     }
 
     [Fact]
+    public async Task First_appearance_status_includes_progress_beside_the_original_explanation()
+    {
+        _complete = false;
+        var (status, body) = await GetAsync("/api/v1/devices/arrivals/status");
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("models.writing", body.GetProperty("notReadyCode").GetString());
+        Assert.Equal(120, body.GetProperty("daysWritten").GetInt32());
+        Assert.Equal(233, body.GetProperty("daysInLog").GetInt32());
+        Assert.Equal("First appearances are still being written (120 of 233 days); run Sqm.Ingestion --refresh-tac-days.",
+            body.GetProperty("notReady").GetString());
+    }
+
+    [Fact]
     public async Task Nothing_is_listed_from_a_half_written_table()
     {
         _complete = false;
