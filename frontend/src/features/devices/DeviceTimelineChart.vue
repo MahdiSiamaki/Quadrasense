@@ -97,7 +97,7 @@ const totals = computed(() => ({
 
     <div class="tabular flex justify-between text-2xs text-[var(--c-text-muted)]">
       <span><DateText :value="bars[0]!.date" /></span>
-      <span>{{ formatFull(bars.length) }} {{ t('screens.devices.day', bars.length) }} {{ t('screens.devices.withMovement') }}</span>
+      <span>{{ t('screens.devices.movementDays', { n: formatFull(bars.length) }, bars.length) }}</span>
       <span><DateText :value="bars[bars.length - 1]!.date" /></span>
     </div>
   </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
@@ -135,8 +135,9 @@ const problem = computed(() => {
         v-if="masked"
         class="mb-3 rounded-[var(--radius-md)] border px-2.5 py-1.5 text-xs text-[var(--c-text-secondary)]"
       >
-        {{ t('screens.devices.identifiersAreRedactedBecauseYouDoNot') }}
-        <code dir="ltr" class="text-2xs">identifier.reveal</code> {{ t('screens.devices.permissionTheCompleteValuesWereNeverSent') }}
+        <I18nT keypath="screens.devices.redacted" scope="global">
+          <template #permission><code dir="ltr" class="text-2xs">identifier.reveal</code></template>
+        </I18nT>
       </div>
 
       <div v-if="data.items.length === 0" class="py-8 text-center">
@@ -201,9 +202,13 @@ const problem = computed(() => {
       />
 
       <p class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]">
-        <span class="tabular">{{ formatFull(data.total) }}</span> {{ t('screens.devices.bindingTerm', data.total) }}
-        · {{ formatFull(data.timing.elapsedMs) }} {{ t('screens.devices.ms2') }}
-        <span class="tabular">{{ formatFull(data.timing.rowsExamined) }}</span> {{ t('screens.devices.rowsExaminedServedFromAnIMEIOrdered') }}
+        <I18nT keypath="screens.devices.bindingQuery" scope="global" :plural="data.total">
+          <template #n><span class="tabular">{{ formatFull(data.total) }}</span></template>
+          <template #ms>{{ formatFull(data.timing.elapsedMs) }}</template>
+        </I18nT>
+        · <I18nT keypath="screens.devices.queryRows" scope="global" :plural="data.timing.rowsExamined">
+          <template #rows><span class="tabular">{{ formatFull(data.timing.rowsExamined) }}</span></template>
+        </I18nT>
       </p>
     </template>
   </Card>

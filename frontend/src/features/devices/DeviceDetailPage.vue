@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateField from '@/design-system/DateField.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import DateText from '@/design-system/DateText.vue'
 import DeviceImage from './DeviceImage.vue'
 import DeviceTimelineChart from './DeviceTimelineChart.vue'
@@ -142,7 +143,9 @@ const bandsOpen = ref(false)
                   <span
                     class="rounded-[var(--radius-sm)] bg-[var(--c-surface-sunken)] px-2 py-0.5 text-2xs text-[var(--c-text-muted)]"
                   >
-                    {{ t('screens.devices.gsmaSnapshotV') }}{{ detail.tacVersionId }}
+                    <I18nT keypath="screens.devices.snapshotVersion" scope="global">
+                      <template #version><IdentifierText :value="String(detail.tacVersionId)" /></template>
+                    </I18nT>
                   </span>
                 </div>
 
@@ -156,7 +159,9 @@ const bandsOpen = ref(false)
                   v-if="!detail.knownToGsma"
                   class="mt-2 rounded-[var(--radius-md)] border border-[var(--c-warning)] px-2.5 py-1.5 text-xs"
                 >
-                  {{ t('screens.devices.thisCodeAppearsInSubscriberDataBut') }} <strong>{{ t('screens.devices.notInTheActiveGSMASnapshot') }}</strong>{{ t('screens.devices.soThereIsNoManufacturerOrCapability') }}
+                  <I18nT keypath="screens.devices.unknownDetails" scope="global">
+                    <template #missing><strong>{{ t('screens.devices.notInTheActiveGSMASnapshot') }}</strong></template>
+                  </I18nT>
                 </p>
               </div>
 
@@ -256,9 +261,11 @@ const bandsOpen = ref(false)
                 </AsyncBoundary>
 
                 <p class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]">
-                  {{ t('screens.devices.theseAre') }} <em>{{ t('dashboard.cards.vendorMovement.events') }}</em>{{ t('screens.devices.oneSIMMovingBetweenTwoHandsetsOf') }}
+                  <I18nT keypath="screens.devices.movementEvents" scope="global">
+                    <template #events><em>{{ t('dashboard.cards.vendorMovement.events') }}</em></template>
+                  </I18nT>
                   <span v-if="timeline.data.value">
-                    {{ t('screens.devices.queryCost') }} {{ formatFull(timeline.data.value.timing.elapsedMs) }} {{ t('screens.devices.ms') }}
+                    {{ t('screens.devices.queryTiming', { ms: formatFull(timeline.data.value.timing.elapsedMs) }) }}
                   </span>
                 </p>
               </Card>
@@ -270,9 +277,10 @@ const bandsOpen = ref(false)
 
               <Card v-else :title="t('dashboard.widget.options.identifiers')">
                 <p class="text-sm text-[var(--c-text-secondary)]">
-                  {{ t('screens.devices.listingTheIMEIsSIMsAndNumbersBound') }}
-                  <code dir="ltr" class="text-xs">device.identifiers</code> {{ t('screens.devices.permissionItIsSeparateFromThePer') }}
-                  {{ formatFull(detail.population.handsets) }} {{ t('screens.devices.handsets') }}
+                  <I18nT keypath="screens.devices.bulkPermission" scope="global" :plural="detail.population.handsets">
+                    <template #n>{{ formatFull(detail.population.handsets) }}</template>
+                    <template #permission><code dir="ltr" class="text-xs">device.identifiers</code></template>
+                  </I18nT>
                 </p>
               </Card>
             </div>
@@ -329,7 +337,7 @@ const bandsOpen = ref(false)
                             : 'var(--viz-6)',
                       }"
                     >
-                      {{ formatSignedDecimal(detail.population.vsNetworkPoints, 1) }} {{ t('screens.devices.pts') }}
+                      {{ t('screens.devices.sharePoints', { points: formatSignedDecimal(detail.population.vsNetworkPoints, 1) }) }}
                     </dd>
                   </div>
                 </dl>
@@ -338,7 +346,9 @@ const bandsOpen = ref(false)
                   v-if="detail.population.vsNetworkPoints !== null"
                   class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]"
                 >
-                  {{ t('screens.devices.theWholeActivePopulationFellOverThis') }} <em>{{ t('screens.devices.share') }}</em>.
+                  <I18nT keypath="screens.devices.populationExplanation" scope="global">
+                    <template #share><em>{{ t('screens.devices.share') }}</em></template>
+                  </I18nT>
                 </p>
                 <p v-else class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]">
                   {{ t('screens.devices.thisModelHadNoBindingsAtThe') }}
@@ -396,7 +406,7 @@ const bandsOpen = ref(false)
                     class="text-xs text-[var(--c-accent)] hover:underline"
                     @click="bandsOpen = !bandsOpen"
                   >
-                    {{ bandsOpen ? t('dashboard.form.hideUnknown') : t('dashboard.catalogue.show') }} {{ t('screens.devices.radioBands') }}
+                    {{ t(bandsOpen ? 'screens.devices.hideBands' : 'screens.devices.showBands') }}
                   </button>
                   <!-- Behind a disclosure because this field runs to several hundred characters. -->
                   <p
@@ -432,7 +442,7 @@ const bandsOpen = ref(false)
                       {{ t('pages.importCenter') }}
                     </RouterLink>
                     <span class="text-2xs text-[var(--c-text-muted)]">
-                      {{ t('screens.devices.whereGSMASnapshotV') }}{{ detail.tacVersionId }} {{ t('screens.devices.cameFrom') }}
+                      — <I18nT keypath="screens.devices.snapshotSource" scope="global"><template #version><IdentifierText :value="String(detail.tacVersionId)" /></template></I18nT>
                     </span>
                   </li>
                 </ul>
@@ -442,21 +452,28 @@ const bandsOpen = ref(false)
                      makes a model whose early bindings were replaced look newer than it is. -->
                 <p v-if="age.data.value" class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]">
                   <template v-if="age.data.value.inDump">
-                    {{ t('screens.devices.seenInTheInitialDumpBeforeThe') }}
-                    {{ networkAgeText(age.data.value.networkAgeDays, true) }}.
+                    {{ t('screens.devices.dumpAge', { age: networkAgeText(age.data.value.networkAgeDays, true) }) }}
                   </template>
                   <template v-else>
-                    {{ t('screens.devices.firstSeenInTheDailyFileOf') }} <DateText :value="age.data.value.firstSeen" />{{ t('screens.devices.networkAge') }}
-                    {{ networkAgeText(age.data.value.networkAgeDays, false) }}.
+                    <I18nT keypath="screens.devices.fileAge" scope="global">
+                      <template #day><DateText :value="age.data.value.firstSeen" /></template>
+                      <template #age>{{ networkAgeText(age.data.value.networkAgeDays, false) }}</template>
+                    </I18nT>
                   </template>
                   {{ t('screens.devices.networkAgeIsTimeInThisData') }}
-                  <template v-if="detail.population.lastSeen"> {{ t('screens.devices.lastNamed') }} <DateText :value="detail.population.lastSeen" />.</template>
+                  <template v-if="detail.population.lastSeen">
+  <I18nT keypath="screens.devices.lastMention" scope="global">
+    <template #day><DateText :value="detail.population.lastSeen" /></template>
+  </I18nT>
+</template>
                 </p>
                 <p
                   v-else-if="detail.population.firstSeen || detail.population.lastSeen"
                   class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]"
                 >
-                  {{ t('screens.devices.dailyFilesLastNamedThisModelOn') }} <DateText :value="detail.population.lastSeen" />.
+                  <I18nT keypath="screens.devices.lastDailyMention" scope="global">
+                    <template #day><DateText :value="detail.population.lastSeen" /></template>
+                  </I18nT>
                 </p>
                 <p v-else class="mt-3 border-t pt-2 text-2xs text-[var(--c-text-muted)]">
                   {{ t('screens.devices.noDailyFileHasEverNamedA') }}
