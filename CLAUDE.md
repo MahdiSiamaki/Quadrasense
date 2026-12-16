@@ -143,8 +143,12 @@ and the register of what is approved, refused and excepted. In short:
   might be lost and a prototype that runs in a browser, then wait. Approving one proposal approves no other. Routine
   translation choices need no approval. When unsure, ask, and carry on meanwhile with work that does not depend on the
   answer.
-- **Audit, proposals, prototypes and roadmap** are in `docs/design/`. A proposal is approved only where the table in
-  `docs/design/proposals.md` says so.
+- **Approved by the owner, 2026-12-14: the whole first round** - proposals 1 to 9 and F10 in version A, the faults and the
+  smaller corrections, English weeks from Monday. **`docs/design/roadmap.md` is the one document it is built from**: rules for
+  every page, shared parts, packages W1b to W11 in their order, criteria and tests. What it says needs no second yes; what it
+  does not say does.
+- **Audit, decisions, prototypes and roadmap** are in `docs/design/`, with the message that starts Codex
+  (`codex-handoff.md`). A later proposal is approved only where the table in `docs/design/proposals.md` says so.
 - **Order of authority among references:** the product's own strengths first (the rulebook's inventory), then the
   **Nili Design System** (the primary reference for layout, navigation, components, Persian and RTL), then the Stageshow
   skill, then Magic UI. All three are React and this app is Vue: they are patterns, rebuilt in Vue on our
@@ -153,8 +157,8 @@ and the register of what is approved, refused and excepted. In short:
   glossary (`docs/architecture/23-persian-glossary.md`).
 - **Approved by the owner, 2026-12-02:** the sidebar in place of the top bar, as the preview showed it -
   264 px expanded and a 72 px rail (the rail below 1440 px), a drawer on phones, breadcrumbs and status in a
-  slim bar above the page. Theme and language live in the account menu, under Preferences; the sidebar's foot
-  holds rows of one kind (ADR-034).
+  slim bar above the page, until package W5 replaces the bar with one page header. Theme and language live in the account
+  menu, under Preferences; the sidebar's foot holds rows of one kind (ADR-034).
 - **Tools:** Stageshow is a project skill (`.claude/skills/stageshow`, restored by `npx skills install` from
   `skills-lock.json`); Magic UI is an MCP server in Claude Code's user configuration (`magicui`, pinned).
 

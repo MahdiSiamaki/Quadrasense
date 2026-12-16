@@ -163,7 +163,8 @@ trend. Since ADR-020 a row with no handset decides nothing about a number (below
 2026-11-06 follow it. 31 October was counted before and after it: 55,259,286 and then 59,370,635 numbers with no eSIM-capable
 handset. Every earlier delivery was counted by the older rule only, so 4.1 million of the rise the eSIM chart shows there is
 the rule, not the estate. The sunset classes move by less than 0.1 million: 73,998 more numbers are exposed, and 66,216 of them were in no
-class before. How the page should say so waits for the owner (`docs/design/proposals.md`, F10).
+class before. How the page will say so is decided (the owner, 2026-12-14) and specified in
+`docs/design/roadmap.md`, W1b: each method gets a line of its own, and a note gives the size of the step.
 
 Trends that the per-model mart can answer are drawn beside them for every delivery it holds
 (`agg_device_model`, 67 deliveries on the laptop): bindings per model class under **today's**

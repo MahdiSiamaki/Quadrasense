@@ -7,7 +7,8 @@ files of `frontend/src`. Count again with:
 python tools/design-audit/inventory.py frontend/src
 ```
 
-This page says what exists. What should change is in [`proposals.md`](proposals.md), and nothing there is approved yet.
+This page says what existed that day. What takes its place is approved and stands in [`roadmap.md`](roadmap.md), section 5. Package W9b
+counts again.
 
 A **recipe** below is one set of height, padding, text size and corner classes written on an element. Width, margin and
 position are left out, so two copies count as different only where they look different.
@@ -60,7 +61,7 @@ Uses and files are counted in templates.
 | `StatusBadge` | 3 | 3 | Extend: 26 status labels are written by hand beside it |
 | `SplitView`, `ProgressBar`, `DayRuns`, `BrandMark`, `ThemeIcon` | 12 | - | Keep |
 
-`reka-ui` (2.10) is in `package.json` and no file imports it.
+`reka-ui` (2.10) is in `package.json` and no file imports it. It goes with package W4.
 
 ## Written by hand
 
