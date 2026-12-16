@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
+import LogDownload from '@/features/monitoring/LogDownload.vue'
+import { api } from '@/api/client'
+import { i18n } from '@/i18n'
 import LogDates from '@/features/monitoring/LogDates.vue'
 import { addDays, today } from '@/lib/jalali'
 import { CURRENT_USER_KEY, type CurrentUser } from '@/api/auth'
@@ -21,6 +24,27 @@ function signIn(permissions: string[]) {
     id: 8, username: 'operator', permissions, roles: [], mustChangePassword: false, mustSetUpTwoStep: false,
   } as unknown as CurrentUser)
 }
+
+it('explains the download limit quietly and announces only a failed download', async () => {
+  signIn(['data.export'])
+  const download = vi.spyOn(api, 'download').mockRejectedValue(new Error('offline'))
+  try {
+    const view = mount(LogDownload, { props: { count: 10001, disabled: false, query: {} } })
+    expect(view.text()).toContain(i18n.global.t('logs.limit'))
+    expect(view.get('button').attributes('disabled')).toBeDefined()
+    expect(view.find('[role=alert]').exists()).toBe(false)
+    expect(download).not.toHaveBeenCalled()
+
+    await view.setProps({ count: 10000 })
+    await view.get('button').trigger('click')
+    await flushPromises()
+    expect(download).toHaveBeenCalledTimes(1)
+    expect(view.get('[role=alert]').text()).toBe(i18n.global.t('logs.failed'))
+    view.unmount()
+  } finally {
+    download.mockRestore()
+  }
+})
 
 describe('monitoring navigation', () => {
   it('moves audit out of Settings without stranding readers or old bookmarks', async () => {

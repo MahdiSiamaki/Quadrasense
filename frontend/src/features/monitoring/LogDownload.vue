@@ -40,8 +40,11 @@ async function download() {
     <Button size="sm" :pending="pending" :disabled="disabled || !count || count > 10000" @click="download">
       {{ history ? t('archive.metricExport') : t('logs.download', { n: formatFull(count) }) }}
     </Button>
-    <span v-if="count > 10000 || error" role="alert" class="text-xs text-[var(--c-danger-text)]">
-      {{ t(`logs.${(error || 'limit')}`) }}
+    <span v-if="error" role="alert" class="text-xs text-[var(--c-danger-text)]">
+      {{ t(`logs.${error}`) }}
+    </span>
+    <span v-else-if="count > 10000" class="text-xs text-[var(--c-text-secondary)]">
+      {{ t('logs.limit') }}
     </span>
   </div>
 </template>
