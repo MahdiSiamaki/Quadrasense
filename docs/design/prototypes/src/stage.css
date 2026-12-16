@@ -6,8 +6,10 @@
 @source '../../../../frontend/src/features';
 @source './';
 
-/* ---- What the proposals would add to tokens.css -------------------------------------------------- */
+/* ---- What the approved proposals add to tokens.css ------------------------------------------------ */
 :root {
+  /* How much of the window the page's header covers. PageHeader measures itself and writes it here. */
+  --header-h: 3.5rem;
   /* One height for every control on a row. Compact 28 px, normal 32, comfortable 36. */
   --control-h: 2rem;
   --control-h-sm: 1.75rem;
@@ -64,17 +66,11 @@
   }
 }
 
-@theme {
-  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
-  @keyframes shimmer {
-    50% {
-      opacity: 0.45;
-    }
-  }
-}
-
 html {
   background: var(--c-canvas);
+  /* Nothing jumps sideways when a page grows past its window (F11), and no target stops behind the header. */
+  scrollbar-gutter: stable;
+  scroll-padding-top: calc(var(--header-h) + 1rem);
 }
 /* The stage is a picture of the product: the states a pointer cannot hold are shown with these. */
 [data-show='hover'] .control,
@@ -88,7 +84,14 @@ button[data-show='focus'] {
   outline-offset: 2px;
 }
 
-/* Proposal 9: a card's title takes a second line before it is cut, and the cards of a row share their headings' height. */
+/* Proposal 9: a card's title takes a second line before it is cut. */
+@utility title-lines {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* The cards of one CSS grid row also share their headings' height. Dashboard cards cannot: GridStack places them one by one. */
 .whole-titles > section {
   display: grid;
   grid-row: span 2;

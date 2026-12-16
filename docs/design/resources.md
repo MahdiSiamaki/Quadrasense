@@ -15,9 +15,10 @@ patterns, everything is rebuilt in Vue on our tokens, and React is never added.
 | Cloudflare's security audit skill | No | A security review of changes to sign-in, permissions or exports | Add it, for single changes. The full audit runs only when the owner asks |
 | microinteractions.dev | Not a library | Ideas for small feedback, with the reasons | Read it, install nothing |
 | Magic UI | Yes, as a tool for Claude Code | A rare effect with a purpose | Keep. Nothing in these proposals uses it |
-| `reka-ui` | Yes, in `package.json`, and no file uses it | Unstyled Vue parts: lists, dialogs, calendars | Do not build on it now; measured below |
+| `reka-ui` | Yes, in `package.json`, and no file uses it | Unstyled Vue parts: lists, dialogs, calendars | **It goes**, with package W4 (the owner, 2026-12-14); measured below |
 
-Updating and adding are installations, so they wait for the owner's approval like everything else.
+Updating and adding are installations. The approval of 2026-12-14 did not name them, so they still wait for the owner
+(`docs/backlog.md`).
 
 ## Nili Design System and Nili Tabs
 
@@ -82,13 +83,13 @@ tabs and check box.
 | Choosing a year without stepping through months | Not in its calendar | Yes, from the heading |
 | Words for a screen reader in Persian | "Event Date", "Previous page" until each is replaced | Persian |
 
-**Recommendation:** build the parts ourselves, on the browser's own list, popover and dialog, and take `reka-ui` out of
-`package.json` in the same change. The exception is a list with thousands of entries that must be searched, such as vendor
-and model on Network planning. If suggestions while typing are wanted there, its `Combobox` is the right base and it stays.
+**Decided** (the owner, 2026-12-14): we build the parts ourselves, on the browser's own list, popover and dialog, and `reka-ui`
+leaves `package.json` with package W4. The one place that might have needed its `Combobox`, vendor and model on Network
+planning, gets suggestions from the browser's own `<datalist>` (W7).
 
 ## What was decided from this
 
 1. One design system: ours. The resources are read and their patterns rebuilt on our tokens.
 2. None of the proposals needs a new package.
-3. Motion follows the tokens we have. The proposals add one loading shimmer and the moving line under a tab. Both stop under
-   reduced motion.
+3. Motion follows the tokens we have. The one new movement is the line under a tab. Loading keeps today's pulse. Both stop
+   under reduced motion.

@@ -140,7 +140,8 @@ python tools/test_device_image_pipeline.py          # no network, no database
 - **The product owner approves every change to the interface before it is built** - its look, its behaviour, its
   navigation and its shared components, small refinements included. Show the problem, a recommendation, the
   trade-offs, what might be lost and a prototype ([design governance](docs/architecture/21-design-governance.md);
-  the open proposals are in [docs/design](docs/design/README.md)). Routine translation choices need no approval.
+  what is approved and waits to be built is in the [design roadmap](docs/design/roadmap.md)). Routine translation choices
+  need no approval.
 - **Vue, never React.** Patterns taken from React design systems are rebuilt in Vue, on the tokens.
 - **Look at it in a browser, in both languages.** No test can see where a text is cut, or what is drawn over
   what.

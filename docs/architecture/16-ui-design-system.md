@@ -24,7 +24,8 @@ them rather than rediscovering them.
   and unused.
 - **Direction, references, approvals.** `21-design-governance.md` is the rulebook for interface work: who
   decides, the steps, the review, the inventory that is never changed without the owner, and the register of
-  what is settled. Every visible change needs the owner's approval first. `22-internationalization.md` sets the rules for Persian and right to left: logical
+  what is settled. Every visible change needs the owner's approval first; what is approved and waits to be built is in
+  [`docs/design/roadmap.md`](../design/roadmap.md). `22-internationalization.md` sets the rules for Persian and right to left: logical
   properties, identifiers isolated left to right, every visible change checked in both directions.
 - **Tokens.** `frontend/src/design-system/tokens.css` holds colours, radii, shadows and motion (two
   curves, five durations, the indeterminate sweep), light and
@@ -46,6 +47,27 @@ them rather than rediscovering them.
     `tokens.css`.
   - **ECharts' tooltip ignores `animation: false`.** It defaults `transitionDuration` to 0.4s
     and throttles repositioning to 50ms; `tooltipBounds` sets it to 0.
+
+### What is about to change
+
+This page describes the product as it is. The owner approved the changes below on 2026-12-14
+([`docs/design/roadmap.md`](../design/roadmap.md)). Each package corrects its part of this page when it is built. New work in one of these
+places follows the roadmap, and does not add to what is about to go.
+
+| Here | What comes in its place | Package |
+|---|---|---|
+| Foundations: `reka-ui` | It leaves `package.json` | W4 |
+| Page frame: each page writes its own `h1` and subtitle under the slim bar | `PageHeader`: one line of 56 px with the name once, and tabs on a second line | W5 |
+| Section menus: the menu's title is a heading, and Help scrolls by itself | The header names the page, and the router keeps scroll positions | W5 |
+| Side-by-side panels, rule 2: a long list beside a chart scrolls inside a cap | It shows whole rows and then "Show all (n)", and cards of one row end together | W8 |
+| SplitView and sticky toolbars: `top-16`, `top-20`, `100dvh-6rem` | The header's measured height, `--header-h` | W5 |
+| Tables that scroll sideways | `DataTable`: fewer columns, and a row that opens. Only tables whose columns come from the data or the person still scroll (R33) | W4, W9 |
+| Controls: `SegmentedControl` as a tab row (`tabs`) | `Tabs`, which are links | W5 |
+| Controls: each control has a height of its own | `--control-h` and `--control-h-sm`, which follow density | W4 |
+| Dialogs: Cancel with an edge or without, and focus where no field is | Cancel is a `ghost` button, and the focus starts on it | W2 |
+| What exists only in a `title`, and the "i" of a KPI card | `HelpTip`, one mark for every explanation | W4 |
+| Figures and words: `DateField` | `DateInput` and `PeriodField`, one picker for both calendars | W6 |
+| "A heading's name is never cut" | In the page header it is cut at its own end | W5 |
 
 ## Page frame and spacing rhythm
 

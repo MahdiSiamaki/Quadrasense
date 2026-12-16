@@ -12,6 +12,7 @@ import Icon from '../parts/Icon.vue'
 import Notice from '../parts/Notice.vue'
 import PeriodField, { type Period } from '../parts/PeriodField.vue'
 import Pill from '../parts/Pill.vue'
+import RowButton, { opensRow } from '../parts/RowButton.vue'
 import Search from '../parts/Search.vue'
 import Select from '../parts/Select.vue'
 import { usePopover } from '../usePopover'
@@ -29,7 +30,7 @@ const period = ref<Period>({ preset: '1d', from: '2026-12-13', to: '2026-12-13',
 const more = ref(stage.page === 'more')
 const order = ref('newest')
 const size = ref('25')
-const opened = ref('')
+const opened = ref<Record<string, boolean>>({})
 const shown = ref(stage.state)
 
 const options = (values: string[], label = (v: string) => v) => [{ value: '', label: t('logs.any') }, ...values.map((v) => ({ value: v, label: label(v) }))]
@@ -67,7 +68,7 @@ const tone = { info: 'neutral', warning: 'warning', error: 'danger' } as const
 
 const exportButton = ref<HTMLElement | null>(null)
 const exportCard = ref<HTMLElement | null>(null)
-const { open: exporting, place: exportPlace, close: closeExport } = usePopover(exportButton, exportCard, { align: 'end' })
+const { open: exporting, home: exportHome, place: exportPlace, close: closeExport } = usePopover(exportButton, exportCard, { align: 'end' })
 </script>
 
 <template>
@@ -118,11 +119,11 @@ const { open: exporting, place: exportPlace, close: closeExport } = usePopover(e
       <div class="ms-auto flex items-center gap-2">
         <Select v-model="order" class="w-36" :label="t('logs.sort')" :options="[{ value: 'newest', label: t('logs.newest') }, { value: 'slowest', label: t('logs.slowest') }]" />
         <span ref="exportButton"><Button class="h-(--control-h)" aria-haspopup="dialog" :aria-expanded="exporting" :disabled="shown !== 'ready' || !rows.length" @click="exporting = !exporting"><Icon name="download" :size="15" />{{ l('Export', 'خروجی') }}</Button></span>
-        <Teleport to="body">
+        <Teleport :to="exportHome">
           <div v-if="exporting" ref="exportCard" role="dialog" :aria-label="l('Export', 'خروجی')" :style="exportPlace" class="fixed z-50 w-72 rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-3 text-sm shadow-[var(--shadow-md)] transition-[opacity,scale] duration-(--duration-popover) ease-out starting:opacity-0 motion-safe:starting:scale-[0.97]">
             <p class="font-medium">{{ total > 10000 ? l(`${n(total)} events match`, `${n(total)} رویداد مطابقت دارد`) : t('logs.download', { n: n(total) }) }}</p>
-            <p v-if="total > 10000" class="mt-1 text-pretty text-[var(--c-text-secondary)]">{{ l('An export holds at most 10,000. Narrow the filters, or take the newest 10,000.', 'هر خروجی حداکثر ۱۰٬۰۰۰ مورد دارد. فیلترها را محدود کنید یا ۱۰٬۰۰۰ مورد جدیدتر را بگیرید.') }}</p>
-            <div class="mt-3 flex gap-2"><Button size="sm" variant="primary" @click="closeExport()">CSV</Button><Button size="sm" @click="closeExport()">JSON</Button></div>
+            <p v-if="total > 10000" class="mt-1 text-pretty text-[var(--c-text-secondary)]">{{ l('An export holds at most 10,000. Narrow the filters or the period.', 'هر خروجی حداکثر ۱۰٬۰۰۰ مورد دارد. فیلترها یا بازهٔ زمانی را محدودتر کنید.') }}</p>
+            <div class="mt-3 flex gap-2"><Button size="sm" variant="primary" :disabled="total > 10000" @click="closeExport()">CSV</Button><Button size="sm" :disabled="total > 10000" @click="closeExport()">JSON</Button></div>
           </div>
         </Teleport>
       </div>
@@ -130,7 +131,7 @@ const { open: exporting, place: exportPlace, close: closeExport } = usePopover(e
 
     <div v-if="shown === 'loading'" aria-busy="true" :aria-label="t('states.loading')">
       <div v-for="i in 10" :key="i" class="flex h-10 items-center gap-8 border-b px-4">
-        <span v-for="w in ['w-36', 'w-16', 'w-80', 'w-10', 'w-14']" :key="w" class="h-3 rounded-[var(--radius-sm)] bg-[var(--c-surface-sunken)] motion-safe:animate-shimmer" :class="w" />
+        <span v-for="w in ['w-36', 'w-16', 'w-80', 'w-10', 'w-14']" :key="w" class="h-3 rounded-[var(--radius-sm)] bg-[var(--c-surface-sunken)] motion-safe:animate-pulse" :class="w" />
       </div>
     </div>
     <div v-else-if="shown === 'error'" class="p-4">
@@ -157,19 +158,15 @@ const { open: exporting, place: exportPlace, close: closeExport } = usePopover(e
       </thead>
       <tbody class="divide-y">
         <template v-for="e in rows" :key="e.id">
-          <tr class="hover:bg-[var(--c-surface-hover)]">
-            <td class="ps-2">
-              <button type="button" class="grid size-7 place-items-center rounded-[var(--radius-md)] text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-sunken)]" :aria-label="`${t('logs.detail')}: ${e.method} ${e.route}`" :aria-expanded="opened === e.id" @click="opened = opened === e.id ? '' : e.id">
-                <Icon name="next" :size="14" class="motion-safe:transition-transform" :class="opened === e.id ? 'rotate-90' : 'rtl:-scale-x-100'" />
-              </button>
-            </td>
+          <tr class="h-10 cursor-pointer hover:bg-[var(--c-surface-hover)]" @click="opensRow($event) && (opened[e.id] = !opened[e.id])">
+            <td class="ps-2"><RowButton :open="!!opened[e.id]" :label="`${t('logs.detail')}: ${e.method} ${e.route}`" @click="opened[e.id] = !opened[e.id]" /></td>
             <td class="tabular px-3 py-1.5 whitespace-nowrap"><DateText :value="e.at" as="datetime" /></td>
-            <td class="px-3 py-1.5"><Pill :tone="tone[e.level]" :dot="e.level !== 'info'">{{ t(`logs.${e.level}`) }}</Pill></td>
+            <td class="px-3 py-1.5"><Pill :tone="tone[e.level]">{{ t(`logs.${e.level}`) }}</Pill></td>
             <td class="px-3 py-1.5 font-mono text-xs"><bdi dir="ltr"><span class="text-[var(--c-text-muted)]">{{ e.method }}</span> {{ e.route }}</bdi></td>
             <td class="tabular px-3 py-1.5 text-end"><bdi dir="ltr">{{ e.status }}</bdi></td>
             <td class="tabular px-3 py-1.5 pe-4 text-end whitespace-nowrap">{{ n(e.ms) }} {{ l('ms', 'میلی‌ثانیه') }}</td>
           </tr>
-          <tr v-if="opened === e.id" class="bg-[var(--c-surface-sunken)]">
+          <tr v-if="opened[e.id]" class="bg-[var(--c-canvas)]">
             <td />
             <td colspan="5" class="px-3 py-3">
               <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-xs">

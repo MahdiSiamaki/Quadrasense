@@ -29,12 +29,12 @@ const pairs: Array<{ calendar: Calendar; name: string; lang: string }> = [
 ]
 const days = ref(['2026-12-13', '2026-12-13'])
 const periods = ref<Period[]>([{ ...period.value }, { ...period.value }])
-const bad = ref(['2026-12-13', '2026-12-13'])
-const problems = ref(['', ''])
+const bad = ref(['2026-12-20', '2026-12-20'])
+const problems = ref<Array<string | null>>([null, null])
 </script>
 
 <template>
-  <MonitoringFrame :look="stage.v === 'today' ? 'today' : 'one'">
+  <MonitoringFrame :today="stage.v === 'today'">
     <template v-if="stage.v === 'today'">
       <h2 class="text-lg font-semibold">{{ t('monitor.events') }}</h2>
       <Card data-first><PeriodPicker v-model="custom" all /></Card>
@@ -59,7 +59,7 @@ const problems = ref(['', ''])
           <div class="flex w-56 flex-col gap-4">
             <Field v-slot="{ id }" :label="pair.lang === 'fa' ? 'یک روز' : 'One day'"><DateInput :id="id" v-model="days[i]!" :calendar="pair.calendar" max="2026-12-13" /></Field>
             <Field v-slot="{ id }" :label="pair.lang === 'fa' ? 'بازهٔ زمانی' : 'Time range'"><PeriodField :id="id" v-model="periods[i]!" :calendar="pair.calendar" times /></Field>
-            <Field v-slot="{ id, described }" :label="pair.lang === 'fa' ? 'روزی که مجاز نیست' : 'A day that is not allowed'" :error="problems[i] || (pair.lang === 'fa' ? 'آخرین روز مجاز ۲۲ آذر ۱۴۰۵ است' : 'The latest day is Dec 13, 2026')">
+            <Field v-slot="{ id, described }" :label="pair.lang === 'fa' ? 'روزی که مجاز نیست' : 'A day that is not allowed'" :error="problems[i] ?? (pair.lang === 'fa' ? 'آخرین روز مجاز ۲۲ آذر ۱۴۰۵ است' : 'The latest day is Dec 13, 2026')">
               <DateInput :id="id" v-model="bad[i]!" :calendar="pair.calendar" max="2026-12-13" :described-by="described" @problem="problems[i] = $event" />
             </Field>
             <Field v-slot="{ id }" :label="pair.lang === 'fa' ? 'غیرفعال' : 'Disabled'"><DateInput :id="id" model-value="2026-12-13" :calendar="pair.calendar" disabled /></Field>

@@ -1,8 +1,11 @@
 import { computed, ref } from 'vue'
+import type { NavIconName } from '@/design-system/NavIcon.vue'
+import type { IconName } from './parts/Icon.vue'
 import { l, stage } from './useStage'
 
 /**
- * Proposal 5: the Help Center's articles, one source for the page, the side panel and the short tips.
+ * Proposal 5: the Help Center's articles, one source for the page, the side panel and the short tips. There is a topic for
+ * every module of the sidebar, and for the integration API, the reader's account and administration.
  *
  * Example text, true to how the product counts and judges (ADR-014, ADR-020). Every article has the same five parts, so
  * a reader knows where to look: what it shows, how to use it, how it is worked out, its limits, what is easily misread.
@@ -194,6 +197,19 @@ export const articles = computed<Article[]>(() => {
       ],
     },
     {
+      id: 'dashboards',
+      module: 'dashboards',
+      title: l('Dashboards', 'داشبوردها'),
+      short: l('Cards over the same data: ready templates, and the dashboards you make from them.', 'کارت‌هایی روی یک دادهٔ مشترک: قالب‌های آماده و داشبوردهایی که از آن‌ها می‌سازید.'),
+      parts: [
+        part('use', [
+          'Make your own copy of a template to change it. Unit, range and filters stay in the address, so a link shows a colleague the same view.',
+          'برای تغییر یک قالب، نسخهٔ خودتان را از آن بسازید. واحد، بازه و فیلترها در نشانی صفحه می‌مانند و پیوند آن همان نما را به همکارتان نشان می‌دهد.',
+        ]),
+        part('limits', ['The range counts back from the last day in the data, not from today.', 'بازه از آخرین روز داده به عقب شمرده می‌شود، نه از امروز.']),
+      ],
+    },
+    {
       id: 'devices',
       module: 'devices',
       title: l('Devices and new models', 'دستگاه‌ها و مدل‌های جدید'),
@@ -208,15 +224,20 @@ export const articles = computed<Article[]>(() => {
   ]
 })
 
-export const modules = computed(() => [
-  { id: 'counting', icon: 'dashboard' as const, title: l('Reading the numbers', 'خواندن اعداد'), text: l('Units, estimates, gaps and how current the data is.', 'واحدها، تخمین‌ها، فاصله‌های خالی و تازگی داده.') },
-  { id: 'dashboards', icon: 'dashboard' as const, title: l('Dashboards', 'داشبوردها'), text: l('Templates, your own dashboards, widgets and exports.', 'قالب‌ها، داشبوردهای شما، ویجت‌ها و خروجی‌ها.') },
-  { id: 'devices', icon: 'devices' as const, title: l('Devices', 'دستگاه‌ها'), text: l('The catalogue, new models and what GSMA states.', 'کاتالوگ، مدل‌های جدید و اطلاعات GSMA.') },
-  { id: 'explorer', icon: 'explorer' as const, title: l('Explorer', 'کاوشگر'), text: l('Look up a number, SIM or handset, or build a query.', 'جست‌وجوی شماره، سیم‌کارت یا گوشی، یا ساخت پرس‌وجو.') },
-  { id: 'planning', icon: 'planning' as const, title: l('Network planning', 'برنامه‌ریزی شبکه'), text: l('Switch-off, 5G, eSIM, bands and campaign lists.', 'خاموشی شبکه، 5G، eSIM، باندها و فهرست‌های کمپین.') },
-  { id: 'risk', icon: 'risk' as const, title: l('Risk signals', 'نشانه‌های ریسک'), text: l('Rules, thresholds, levels and what they never say.', 'قاعده‌ها، آستانه‌ها، سطح‌ها و آنچه هرگز نمی‌گویند.') },
-  { id: 'imports', icon: 'imports' as const, title: l('Imports and data quality', 'ورود و کیفیت داده'), text: l('Daily files, the catalogue, faults and flagged days.', 'فایل‌های روزانه، کاتالوگ، نقص‌ها و روزهای علامت‌خورده.') },
-  { id: 'monitoring', icon: 'monitoring' as const, title: l('Monitoring', 'مانیتورینگ'), text: l('Health, history, logs and the audit trail.', 'سلامت، تاریخچه، لاگ‌ها و گزارش ممیزی.') },
+/** `icon` is the sidebar's, where the topic is a module of it. `mark` is for the two that are not. Six topics have an example article. */
+export const modules = computed<Array<{ id: string; icon?: NavIconName; mark?: IconName; title: string; text: string }>>(() => [
+  { id: 'counting', mark: 'book', title: l('Reading the numbers', 'خواندن اعداد'), text: l('Units, estimates, gaps and how current the data is.', 'واحدها، تخمین‌ها، فاصله‌های خالی و تازگی داده.') },
+  { id: 'dashboards', icon: 'dashboard', title: l('Dashboards', 'داشبوردها'), text: l('Templates, your own dashboards, widgets and exports.', 'قالب‌ها، داشبوردهای شما، ویجت‌ها و خروجی‌ها.') },
+  { id: 'devices', icon: 'devices', title: l('Devices', 'دستگاه‌ها'), text: l('The catalogue, new models and what GSMA states.', 'کاتالوگ، مدل‌های جدید و اطلاعات GSMA.') },
+  { id: 'explorer', icon: 'explorer', title: l('Explorer', 'کاوشگر'), text: l('Look up a number, SIM or handset, or build a query.', 'جست‌وجوی شماره، سیم‌کارت یا گوشی، یا ساخت پرس‌وجو.') },
+  { id: 'planning', icon: 'planning', title: l('Network planning', 'برنامه‌ریزی شبکه'), text: l('Switch-off, 5G, eSIM, bands and campaign lists.', 'خاموشی شبکه، 5G، eSIM، باندها و فهرست‌های کمپین.') },
+  { id: 'risk', icon: 'risk', title: l('Risk signals', 'نشانه‌های ریسک'), text: l('Rules, thresholds, levels and what they never say.', 'قاعده‌ها، آستانه‌ها، سطح‌ها و آنچه هرگز نمی‌گویند.') },
+  { id: 'imports', icon: 'imports', title: l('Imports', 'ورود داده'), text: l('Daily files, the GSMA catalogue and what to do when one fails.', 'فایل‌های روزانه، کاتالوگ GSMA و کار لازم هنگام خطا.') },
+  { id: 'quality', icon: 'quality', title: l('Data quality', 'کیفیت داده'), text: l('Rows left out, known faults and flagged days.', 'ردیف‌های کنارگذاشته، نقص‌های شناخته‌شده و روزهای علامت‌خورده.') },
+  { id: 'monitoring', icon: 'monitoring', title: l('Monitoring', 'مانیتورینگ'), text: l('Health, history, logs and the audit trail.', 'سلامت، تاریخچه، لاگ‌ها و گزارش ممیزی.') },
+  { id: 'api', mark: 'code', title: l('Integration API', 'API یکپارچه‌سازی'), text: l('Connecting another system, and the reference.', 'اتصال سامانه‌ای دیگر و مرجع API.') },
+  { id: 'account', icon: 'profile', title: l('Your account', 'حساب شما'), text: l('Signing in, two-step codes, language and display.', 'ورود، کد دومرحله‌ای، زبان و نمایش.') },
+  { id: 'administration', icon: 'settings', title: l('Administration', 'مدیریت سامانه'), text: l('Users, roles, security and campaign lists.', 'کاربران، نقش‌ها، امنیت و فهرست‌های کمپین.') },
 ])
 
 export const glossary = computed(() => [

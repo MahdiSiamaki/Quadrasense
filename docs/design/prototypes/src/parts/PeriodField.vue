@@ -22,7 +22,7 @@ const calendar = computed(() => props.calendar ?? calendarOf(stage.lang))
 const trigger = ref<HTMLElement | null>(null)
 const card = ref<HTMLElement | null>(null)
 const panel = ref<InstanceType<typeof DatePanel> | null>(null)
-const { open, place, close } = usePopover(trigger, card, { first: ['[aria-pressed=true]', '[data-day][tabindex="0"]:enabled'] })
+const { open, home, place, close } = usePopover(trigger, card, { first: ['[aria-pressed=true]', '[data-day][tabindex="0"]:enabled'] })
 const draft = ref<Period>({ ...period.value })
 const choosing = ref(false)
 const pointed = ref<string | null>(null)
@@ -100,7 +100,7 @@ function apply() {
       <span class="min-w-0 flex-1 truncate">{{ words(period) }}</span>
       <Icon name="down" :size="14" class="text-[var(--c-text-secondary)]" />
     </button>
-    <Teleport to="body">
+    <Teleport :to="home">
       <div
         v-if="open" ref="card" role="dialog" :aria-label="t('analysis.window')" :dir="calendar.dir" :lang="calendar.system === 'jalali' ? 'fa' : 'en'" :style="place"
         class="fixed z-50 flex rounded-[var(--radius-lg)] border bg-[var(--c-surface)] shadow-[var(--shadow-md)] transition-[opacity,scale] duration-(--duration-popover) ease-out starting:opacity-0 motion-safe:starting:scale-[0.97]"

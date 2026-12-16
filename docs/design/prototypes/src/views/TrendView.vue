@@ -19,6 +19,9 @@ import { l, persian, stage } from '../useStage'
  * delivery. `older` is the page with an older delivery chosen, whose figures have the same fault as the chart.
  *
  * The product's page goes on below the charts with who holds what, and the numbers. They do not change and are not drawn.
+ *
+ * It is drawn in today's frame, because it is built first (package W1b). The header, the filters and the help of the page as
+ * it will be are in `help`, where an older delivery shows the same line as a Notice in the same place.
  */
 const { t } = useI18n()
 const today = computed(() => stage.v === 'today')
@@ -158,14 +161,10 @@ onMounted(async () => {
           <Card :title="t('screens.planning.numbersByClassPerPlanningRun')" :subtitle="tab === 'sunset' ? t('screens.planning.onePointPerDeliveryARunWas') : undefined">
             <PlanningTrendChart v-if="today" :points="trend" :series="series" :unit="t('risk.rules.SharedImeiNumbers30.unit')" />
             <template v-else>
-              <RuleTrend :points="trend" :series="series" :unit="t('risk.rules.SharedImeiNumbers30.unit')" :show="stage.v === 'b' ? 'gap' : stage.v === 'c' ? 'new' : 'both'" />
+              <RuleTrend :points="trend" :series="series" :unit="t('risk.rules.SharedImeiNumbers30.unit')" />
               <p class="mt-2 text-xs leading-relaxed text-pretty text-[var(--c-text-secondary)]">
-                <template v-if="stage.v === 'c'">{{ l('Deliveries before', 'تحویل‌های پیش از') }} <DateText :value="CHANGED" /> {{ l('were counted by another method and are not shown.', 'به روش دیگری شمرده شده‌اند و نمایش داده نمی‌شوند.') }}</template>
-                <template v-else>
-                  {{ l('From', 'از') }} <DateText :value="CHANGED" /> {{ l('numbers are counted by a new method.', 'روش شمارش عوض شده است.') }}
-                  <template v-if="stage.v === 'a'">{{ l(`That delivery was counted both ways: the new method puts ${moved.count} more numbers in “${moved.label}”. The difference comes from the counting, not from the network.`, `آن تحویل به هر دو روش شمرده شده است: روش جدید ${moved.count} شمارهٔ بیشتر در ردهٔ «${moved.label}» می‌گذارد. این اختلاف از روش شمارش است، نه از شبکه.`) }}</template>
-                  <template v-else>{{ l('The lines stop before it and start again: compare points on the same side of the gap.', 'خط‌ها پیش از آن تمام و از نو آغاز می‌شوند: فقط نقطه‌های یک سمت این فاصله را با هم مقایسه کنید.') }}</template>
-                </template>
+                {{ l('From', 'از') }} <DateText :value="CHANGED" /> {{ l('numbers are counted by a new method.', 'روش شمارش عوض شده است.') }}
+                {{ l(`That delivery was counted both ways: the new method puts ${moved.count} more numbers in “${moved.label}”. The difference comes from the counting, not from the network.`, `آن تحویل به هر دو روش شمرده شده است: روش جدید ${moved.count} شمارهٔ بیشتر در ردهٔ «${moved.label}» می‌گذارد. این اختلاف از روش شمارش است، نه از شبکه.`) }}
               </p>
             </template>
           </Card>
