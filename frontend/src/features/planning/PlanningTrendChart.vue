@@ -6,10 +6,10 @@ import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/compon
 import { CanvasRenderer } from 'echarts/renderers'
 import { formatCompact, formatFull } from '@/lib/format'
 import { useChartRevision } from '@/lib/appearance'
-import { setThemedOption } from '@/lib/chart-theme'
+import { setThemedOption, themed } from '@/lib/chart-theme'
 import { edgeDateLabels } from '@/lib/chart-axis'
 import { chartColor } from '@/lib/chart-colors'
-import { legendPlace } from '@/lib/chart-legend'
+import { legendLines } from '@/lib/chart-legend'
 import { tooltipBounds } from '@/lib/chart-tooltip'
 import { reportInitOptions, useReportMode } from '@/lib/report-mode'
 import type { TrendPoint } from './trend'
@@ -49,12 +49,18 @@ function render() {
   const muted = chartColor('--c-text-muted')
   const border = chartColor('--c-border')
 
+  const width = chart.value.getWidth()
+  const font: { fontSize: number; fontFamily?: string } = themed({ textStyle: { fontSize: 11 } }).textStyle
+  const measure = (word: string, size = font.fontSize) => echarts.format.getTextRect(word, `${size}px ${font.fontFamily}`)
+  const legend = legendLines(props.series.map((s) => s.label), width, measure)
+  const top = Math.max(30, Math.ceil(legend.end + 4))
+
   setThemedOption(
     chart.value,
     {
       animation: false,
-      legend: { ...legendPlace(props.series.map((s) => ({ name: s.label }))), textStyle: { color: text, fontSize: 11 }, itemWidth: 10, itemHeight: 10 },
-      grid: { left: 8, right: 8, top: 30, bottom: 24, containLabel: true },
+      legend: legend.lines.map((line) => ({ ...line, textStyle: { color: text, fontSize: 11 } })),
+      grid: { left: 8, right: 8, top, bottom: 8 },
       tooltip: {
         ...tooltipBounds,
         trigger: 'axis',
@@ -102,7 +108,10 @@ onMounted(() => {
   if (!container.value) return
   chart.value = echarts.init(container.value, undefined, { renderer: 'canvas', ...reportInitOptions(report) })
   render()
-  observer = new ResizeObserver(() => chart.value?.resize())
+  observer = new ResizeObserver(() => {
+    chart.value?.resize()
+    render()
+  })
   observer.observe(container.value)
 })
 
