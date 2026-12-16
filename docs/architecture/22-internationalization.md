@@ -59,8 +59,9 @@ helps; a short Persian term over a long literal one. The glossary records every 
 has one name everywhere. A layout that a translation does not fit is fixed in the layout or with a shorter
 term, never by shrinking text or hiding content.
 
-Not translated: stored values, identifiers, database keys, API contracts, log messages, audit codes, and
-data people entered.
+Identifiers, database keys, API contracts, audit codes and text that people entered keep their original
+values. A page may translate a recognised message for display. Storage, downloads and the original
+diagnostics remain unchanged.
 
 ## Plan
 
@@ -124,6 +125,28 @@ This was a desktop pass over the listed flows. Delivery tests capture messages l
 external mail delivery and a complete accessibility audit are outside that verification.
 
 ## Working on it
+
+### Complete messages and their sources
+
+Use one key for the whole sentence in each language. Give values descriptive names. Pass the raw count
+to the plural selector and the formatted quantity to the named place in the message. A date, identifier,
+link or emphasised label goes in a named slot of `<I18nT scope="global">`. Use `DateText` and `IdentifierText`
+inside those slots. The translator chooses their order, including the spaces and punctuation. A stand-alone
+unit after a figure can remain a label. Never trim a word off the translated duration to fit another sentence.
+
+| Source | How the page chooses the wording | What remains available |
+|---|---|---|
+| A response written on request | Return a stable code and its values beside the original text. The generic processing error uses `titleCode`. Risk and planning use `staleCode`, with `dataThrough` for the newer delivery. TAC activation uses `messageCode` with the version labels. Skipped archive entries carry `reasonCode` and an optional `format`. | Existing response fields, including the English sentence |
+| A stored sentence | `i18n/stored.ts` matches a complete pattern only within the given source. `StoredText.vue` renders named values in notices, audit chain problems, image evidence and import history. | The original record, including any unknown diagnostic |
+| A built-in role | Match the seeded role code and the corresponding original name or description. A name alone is ambiguous. | A custom or edited value exactly as entered |
+| Other data | Keep names, GSMA classifications, unknown text and source values intact. | The original filter and export values |
+
+Keep `tests/unit/i18n/serviceSources.spec.ts` in step with each producer and test the code, values and
+existing text together at the response boundary. `wholeSentences.spec.ts` checks the edges of screen
+messages and detects adjacent translations in Vue prose. Review the rendered result in both languages
+as well. The tests cannot determine the grammatical meaning of arbitrary text.
+
+### Translation and layout checks
 
 - **Add both translations together.** Components use `t()` from `useI18n()`. The language tests check
   identical key sets, nonempty translations, placeholders, plural forms and Persian letter forms.
