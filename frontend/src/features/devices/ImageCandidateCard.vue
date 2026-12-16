@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StoredText from '@/i18n/StoredText.vue'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, useId } from 'vue'
 import Card from '@/design-system/Card.vue'
@@ -313,7 +314,7 @@ function onToggle(event: Event) {
             <span class="sr-only">{{ warning.severity === 'high' ? t('screens.devices.highRisk') : t('screens.devices.note') }}</span>
             {{ warningLabel(warning) }}
           </span>
-          <span class="text-[var(--c-text-secondary)]">{{ warning.detail }}</span>
+          <span class="text-[var(--c-text-secondary)]"><StoredText source="image" :text="warning.detail" /></span>
         </li>
       </ul>
       <button
@@ -348,8 +349,8 @@ function onToggle(event: Event) {
             {{ term.points > 0 ? '+' : '' }}{{ formatFull(term.points) }}
           </span>
           <span class="min-w-0 break-words">
-            <span class="text-[var(--c-text-secondary)]">{{ term.term }}</span>
-            <span v-if="term.detail" class="text-[var(--c-text-muted)]"> - {{ term.detail }}</span>
+            <span class="text-[var(--c-text-secondary)]"><StoredText source="image" :text="term.term" /></span>
+            <span v-if="term.detail" class="text-[var(--c-text-muted)]"> - <StoredText source="image" :text="term.detail" /></span>
           </span>
         </li>
       </ul>

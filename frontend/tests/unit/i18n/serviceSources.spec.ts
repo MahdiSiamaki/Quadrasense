@@ -76,6 +76,32 @@ const generated = [
 ] satisfies (keyof typeof en.service)[]
 
 describe('English that Persian pages translate by exact match', () => {
+  it('recognises warning and score details from both image producers and live replacement warnings', () => {
+    const script = (name: string) => readFileSync('../tools/' + name + '.py', 'utf8')
+    const pkg = script('import_device_image_package')
+    const source = script('source_device_images')
+    // Join adjacent Python literals and give every substitution a synthetic numeric value.
+    const examples = (program: string) => [...program.replace(/"\s*\r?\n\s*f?"/g, '').matchAll(/(?:f)?"([^"\n]+)"/g)]
+      .map(m => m[1]!.replace(/\{[^}]+%\}/g, '12%').replace(/\{[^}]+\}/g, '12'))
+    const actual = [
+      ...examples(pkg), ...examples(source),
+      ...[...readFileSync('../backend/src/Sqm.Infrastructure/Catalog/PostgresDeviceImageCandidateStore.cs', 'utf8')
+        .matchAll(/"detail":"([^"]+)"/g)].map(m => m[1]!),
+    ]
+    for (const [key, format] of Object.entries(en.stored.image)) {
+      const sample = format.replace(/\{\w+\}/g, '12')
+      // One Python concatenation has an alternative for unrecorded methods.
+      if (key === 'method' || key === 'unknownMethod') {
+        expect(pkg).toContain('"package matched by " + (", ".join(planned.match_methods) or "an unrecorded method")')
+      } else {
+        expect(actual, key).toContain(sample)
+      }
+      expect(storedSentence('image', sample)?.key, sample).toBe('stored.image.' + key)
+    }
+    const warnings = [...pkg.matchAll(/out\.append\(warning\(\s*"[^"]+",[^,\n]+,\s*f?"([^"]*)"/g)]
+    expect(warnings).toHaveLength(11)
+  })
+
   it('recognises every SQL notice, including both expiry verbs, without translating new incident text', () => {
     const source = readFileSync('../backend/src/Sqm.Infrastructure/Operations/PostgresSecurityNoticeStore.cs', 'utf8')
     const messages = [...source.matchAll(/\bformat\('((?:''|[^'])+)'/g)].map(m => m[1]!.replaceAll("''", "'"))
