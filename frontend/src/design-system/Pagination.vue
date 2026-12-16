@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from './Button.vue'
 import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { formatFull } from '@/lib/format'
@@ -29,11 +30,6 @@ const { t } = useI18n()
 const lastPage = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)))
 const first = computed(() => (props.total === 0 ? 0 : (props.page - 1) * props.pageSize + 1))
 const last = computed(() => Math.min(props.page * props.pageSize, props.total))
-
-const buttonClass =
-  'rounded-[var(--radius-md)] border px-2 py-1 text-xs font-medium ' +
-  'transition-[background-color,scale] duration-(--duration-press) ease-out motion-safe:enabled:active:scale-[0.97] ' +
-  'enabled:hover:bg-[var(--c-surface-hover)] disabled:cursor-not-allowed disabled:opacity-40'
 </script>
 
 <template>
@@ -51,25 +47,23 @@ const buttonClass =
     </p>
 
     <nav class="flex items-center gap-1.5" :aria-label="t('pagination.label')">
-      <button
-        type="button"
-        :class="buttonClass"
+      <Button
+        size="sm"
         :disabled="page <= 1"
         @click="emit('update:page', page - 1)"
       >
         {{ t('pagination.previous') }}
-      </button>
+      </Button>
       <span class="tabular px-1 text-xs text-[var(--c-text-muted)]">
         {{ t('pagination.page', { page: formatFull(page), last: formatFull(lastPage) }) }}
       </span>
-      <button
-        type="button"
-        :class="buttonClass"
+      <Button
+        size="sm"
         :disabled="page >= lastPage"
         @click="emit('update:page', page + 1)"
       >
         {{ t('pagination.next') }}
-      </button>
+      </Button>
     </nav>
   </div>
 </template>

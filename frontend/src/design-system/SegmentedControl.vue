@@ -49,10 +49,11 @@ const props = withDefaults(
     panelId?: string
     /** As wide as its container, the options sharing it: a column of choices, as in the account menu. */
     block?: boolean
+    size?: 'sm' | 'md'
     /** Tall enough for a finger, 36 px against 24: in the phone's drawer. */
     tall?: boolean
   }>(),
-  { tabs: false, panelId: undefined, block: false, tall: false },
+  { tabs: false, panelId: undefined, block: false, tall: false, size: 'md' },
 )
 
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
@@ -139,7 +140,7 @@ export function tabId(panelId: string, index: number): string {
   -->
   <div
     ref="group"
-    class="flex-wrap overflow-hidden rounded-[var(--radius-md)] border"
+    class="flex-wrap overflow-hidden relative rounded-[var(--radius-md)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-[var(--c-control)]"
     :class="block ? 'flex w-full' : 'inline-flex max-w-full'"
     :role="tabs ? 'tablist' : 'radiogroup'"
     :aria-label="label"
@@ -157,10 +158,10 @@ export function tabId(panelId: string, index: number): string {
       :tabindex="tabStop(index) ? 0 : -1"
       :title="option.disabled || option.title || undefined"
       :lang="option.lang"
-      class="rounded-none px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--c-accent)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+      class="rounded-none px-2.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--c-accent)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
       :class="[
         block ? 'flex-1' : '',
-        tall ? 'h-9' : '',
+        tall ? 'h-9' : size === 'sm' ? 'h-(--control-h-sm)' : 'h-(--control-h)',
         isOn(option)
           ? 'bg-[var(--c-accent-subtle)] text-[var(--c-accent)]'
           : 'bg-[var(--c-surface)] text-[var(--c-text-secondary)] not-aria-disabled:hover:bg-[var(--c-surface-hover)]',

@@ -4,7 +4,7 @@ import { computed } from 'vue'
 /**
  * The one button.
  *
- * Four variants, and the restraint is the point: on a data product a page with three competing
+ * Five variants, and the restraint is the point: on a data product a page with three competing
  * primary buttons has no primary action at all. `danger` exists because destructive actions
  * genuinely need a different signal, and it is used only where the action cannot be undone.
  *
@@ -18,7 +18,7 @@ import { computed } from 'vue'
  */
 const props = withDefaults(
   defineProps<{
-    variant?: 'primary' | 'secondary' | 'danger' | 'ghost'
+    variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'link'
     /** sm in dense rows, md by default, lg beside a full-size field (38px, the field's height). */
     size?: 'sm' | 'md' | 'lg'
     type?: 'button' | 'submit'
@@ -39,10 +39,10 @@ const classes = computed(() => {
 
   const size =
     props.size === 'sm'
-      ? 'px-2 py-1 text-xs'
+      ? 'h-(--control-h-sm) px-2 text-xs'
       : props.size === 'lg'
         ? 'px-4 py-2 text-sm'
-        : 'px-3 py-1.5 text-sm'
+        : 'h-(--control-h) px-3 text-base'
 
   // Every variant has a 1px border - transparent where none is drawn - so a primary button and a
   // secondary one beside it in a dialog footer are the same height, not 1px inset top and bottom.
@@ -52,10 +52,11 @@ const classes = computed(() => {
       'enabled:hover:bg-[var(--c-accent-hover)] ' +
       'shadow-[var(--shadow-xs)]',
     secondary:
-      'border bg-[var(--c-surface)] text-[var(--c-text)] enabled:hover:bg-[var(--c-surface-hover)]',
+      'border border-[var(--c-control)] bg-[var(--c-surface)] text-[var(--c-text)] enabled:hover:border-[var(--c-text-secondary)] enabled:hover:bg-[var(--c-surface-hover)]',
     danger:
       'border border-[var(--c-danger)] bg-[var(--c-surface)] text-[var(--c-danger-text)] ' +
       'enabled:hover:bg-[var(--c-danger-subtle)]',
+    link: 'border border-transparent text-[var(--c-accent)] enabled:hover:underline',
     ghost:
       'border border-transparent text-[var(--c-text-secondary)] ' +
       'enabled:hover:bg-[var(--c-surface-hover)] enabled:hover:text-[var(--c-text)]',
