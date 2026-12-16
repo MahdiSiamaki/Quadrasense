@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
+import Notice from '@/design-system/Notice.vue'
 import { useI18n } from 'vue-i18n'
 import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -16,8 +19,11 @@ const { t } = useI18n()
     <Card>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <span class="size-2.5 rounded-full" :class="health(s) === 'normal' ? 'bg-[var(--c-success)]' : health(s) === 'critical' ? 'bg-[var(--c-danger)]' : 'bg-[var(--c-warning)]'" />
-          <h3 class="font-semibold">{{ t(`monitor.${health(s)}`) }}</h3>
+          <h3>
+            <StatusBadge :tone="health(s) === 'normal' ? 'success' : health(s) === 'critical' ? 'danger' : 'warning'">
+              {{ t(`monitor.${health(s)}`) }}
+            </StatusBadge>
+          </h3>
           <span v-if="health(s) !== 'partial' && (!last?.memory || s.volumes.some(v => !v.space) || s.databases.some(db => !db.info))"
             class="text-xs text-[var(--c-text-secondary)]">{{ t('monitor.partial') }}</span>
         </div>
@@ -48,10 +54,9 @@ const { t } = useI18n()
           <div v-for="db in s.databases" :key="db.engine" class="space-y-3 py-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <strong class="text-sm"><bdi dir="ltr">{{ db.engine }}</bdi></strong>
-              <span class="rounded-full px-2 py-1 text-xs font-medium"
-                :class="db.info ? 'bg-[var(--c-success-subtle)] text-[var(--c-success-text)]' : 'bg-[var(--c-danger-subtle)] text-[var(--c-danger-text)]'">
+              <StatusBadge :tone="db.info ? 'success' : 'danger'">
                 {{ t(`monitor.${db.status}`) }} · {{ formatDuration(db.elapsedMs) }}
-              </span>
+              </StatusBadge>
             </div>
             <template v-if="db.info">
               <p class="text-xs text-[var(--c-text-secondary)]"><bdi dir="ltr">{{ db.info.name }} · {{ db.info.version }}</bdi></p>
@@ -66,29 +71,25 @@ const { t } = useI18n()
     </div>
     <Card v-if="s.recording" :title="t('archive.storage')" :subtitle="t('archive.storageHint')">
       <template #actions><RecordingState :recording="s.recording" /></template>
-      <table v-if="s.archive?.length" class="w-full text-start text-sm">
-        <thead class="text-xs text-[var(--c-text-secondary)]">
-          <tr>
-            <th scope="col" class="pb-2 text-start font-medium">{{ t('logs.source') }}</th>
-            <th scope="col" class="pb-2 text-start font-medium">{{ t('archive.bytes') }}</th>
-            <th scope="col" class="pb-2 text-start font-medium">{{ t('archive.first') }}</th>
-            <th scope="col" class="pb-2 text-start font-medium">{{ t('archive.last') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in s.archive" :key="row.kind" class="border-t">
-            <th scope="row" class="py-2 text-start font-medium">
-              <RouterLink class="text-[var(--c-accent)] hover:underline" :to="row.kind === 'events' ? '/monitoring/events' : '/monitoring/analysis'">
-                {{ row.kind === 'events' ? t('monitor.events') : t('archive.samples') }}
-              </RouterLink>
-            </th>
-            <td class="tabular"><bdi>{{ formatBytes(row.bytes) }}</bdi></td>
-            <td><DateText :value="row.firstAt" as="datetime" /></td>
-            <td><DateText :value="row.lastAt" as="datetime" /></td>
-          </tr>
-        </tbody>
-      </table>
-      <p v-else role="status" class="text-sm text-[var(--c-warning-text)]">{{ t('archive.unavailable') }}</p>
+      <DataTable
+        v-if="s.archive?.length" :label="t('archive.storage')" :rows="s.archive" :row-key="row => row.kind"
+        :columns="[
+          { key: 'source', label: t('logs.source'), rowHeader: true },
+          { key: 'bytes', label: t('archive.bytes'), numeric: true },
+          { key: 'first', label: t('archive.first') },
+          { key: 'last', label: t('archive.last') },
+        ]"
+      >
+        <template #cell="{ row, column }">
+          <RouterLink v-if="column.key === 'source'" class="text-[var(--c-accent)] hover:underline"
+            :to="row.kind === 'events' ? '/monitoring/events' : '/monitoring/analysis'">
+            {{ row.kind === 'events' ? t('monitor.events') : t('archive.samples') }}
+          </RouterLink>
+          <bdi v-else-if="column.key === 'bytes'">{{ formatBytes(row.bytes) }}</bdi>
+          <DateText v-else :value="column.key === 'first' ? row.firstAt : row.lastAt" as="datetime" />
+        </template>
+      </DataTable>
+      <Notice v-else tone="warning">{{ t('archive.unavailable') }}</Notice>
     </Card>
   </SnapshotPanel>
 </template>
