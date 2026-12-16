@@ -34,9 +34,12 @@ withDefaults(
     >
       <div class="min-w-0 flex-[1_1_10rem]">
         <!-- Cut at the name's own end in either language (truncate-name, tokens.css). -->
-        <h2 v-if="title" class="text-sm font-semibold text-[var(--c-text)]">
-          <bdi class="truncate-name">{{ title }}</bdi>
-        </h2>
+        <div :class="{ 'flex min-w-0 items-center gap-2': $slots.help }">
+          <h2 v-if="title" class="min-w-0 text-sm font-semibold text-[var(--c-text)]">
+            <bdi class="truncate-name">{{ title }}</bdi>
+          </h2>
+          <slot name="help" />
+        </div>
         <!-- The slot is for a subtitle that holds more than words, such as a date with its hover. -->
         <p v-if="subtitle || $slots.subtitle" class="mt-0.5 text-pretty break-words text-xs text-[var(--c-text-muted)]">
           <slot name="subtitle">{{ subtitle }}</slot>
