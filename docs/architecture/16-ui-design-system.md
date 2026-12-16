@@ -61,7 +61,7 @@ places follows the roadmap, and does not add to what is about to go.
 | Section menus: the menu's title is a heading, and Help scrolls by itself | The header names the page, and the router keeps scroll positions | W5 |
 | Side-by-side panels, rule 2: a long list beside a chart scrolls inside a cap | It shows whole rows and then "Show all (n)", and cards of one row end together | W8 |
 | SplitView and sticky toolbars: `top-16`, `top-20`, `100dvh-6rem` | The header's measured height, `--header-h` | W5 |
-| Tables that scroll sideways | `DataTable`: fewer columns, and a row that opens. Only the permission matrix scrolls | W4, W9 |
+| Tables that scroll sideways | `DataTable`: fewer columns, and a row that opens. Only tables whose columns come from the data or the person still scroll (R33) | W4, W9 |
 | Controls: `SegmentedControl` as a tab row (`tabs`) | `Tabs`, which are links | W5 |
 | Controls: each control has a height of its own | `--control-h` and `--control-h-sm`, which follow density | W4 |
 | Dialogs: Cancel with an edge or without, and focus where no field is | Cancel is a `ghost` button, and the focus starts on it | W2 |

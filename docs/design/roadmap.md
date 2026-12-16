@@ -145,9 +145,9 @@ menu.
 
 **R3. The name** (W5) is written once, in the page's only `h1`. On a page with tabs the header names the page and the tab names
 the part, and no heading below repeats either. On a page with a parent the header names the thing itself: the model, the file, the
-person. A name too long for its place is cut at its own end and can be read whole on the page or in the dashboard's switcher.
-Three places keep an `h1` of their own: the sign-in pages, No access, and the report an export draws (`ReportView.vue`). No
-heading level is skipped.
+person. A name too long for its place is cut at its own end and can be read whole on the page or in the dashboard's switcher. Two
+places keep an `h1` of their own: the pages of `features/auth/` (sign-in, recovery, the forced change of a password, the first
+set-up of the second step, No access) and the report an export draws (`ReportView.vue`). No heading level is skipped.
 
 **R4. The parent link** (W5), with an arrow after it in a `nav` named "Breadcrumb", returns to the list as the person left it:
 filters, order, page and scroll position. It goes back in the history when the step before is that list, and opens the plain list
@@ -271,8 +271,10 @@ dialog.
 
 **R33. One table** (from W4): `DataTable`. Headings 12/500 in secondary text, on no ground of their own. Figures and their
 headings stand at the end. A heading has the side padding of the cells under it. Rows are 40 px with one line and 48 px with two.
-A table that does not fit shows fewer columns and puts the rest into the opened row. It does not scroll sideways. The permission
-matrix is the one exception.
+A table that does not fit shows fewer columns and puts the rest into the opened row. It does not scroll sideways. The exceptions
+are tables whose columns come from the data or from the person: the permission matrix, the results of Explorer's advanced mode,
+the preview of an uploaded file, and the binding timeline. They scroll in their own positioned box, as today. So does a block of
+code.
 
 **R34. One way to open a row** (from W4). An arrow at the start turns a quarter when the row is open. A click anywhere on the row
 opens it too, but not on a link, a button, a field or selected text. Several rows can be open. The opened part stands on the
@@ -311,8 +313,8 @@ Nothing moves when the answer arrives.
 again**, and stays inside the block that failed.
 
 **R45. Movement** lasts 120 ms for a press, 150 ms for a panel or an opened row's arrow, 200 ms for the line under a tab and the
-side panel. Only `transform`, `translate`, `scale`, `rotate` and `opacity` move. With reduced motion nothing moves, and fades
-stay.
+side panel. Only `transform`, `translate`, `scale`, `rotate` and `opacity` move. These are the durations `tokens.css` has, and no
+new one is added. Dialogs, the gear and the theme icon keep theirs. With reduced motion nothing moves, and fades stay.
 
 ---
 
@@ -808,7 +810,7 @@ dashboard). `view=devices`. `view=help`, page `context`, for Network planning.
 | Test | The fault to put back |
 |---|---|
 | `PageHeader.spec.ts`: the name once, a parent only where there is one, a running upload, missing days in words, actions moved into ⋯ | Missing days as a colour |
-| `pageTitles.spec.ts`: no `<h1>` outside `PageHeader` but for the three places of R3 | An `h1` on a page |
+| `pageTitles.spec.ts`: no `<h1>` outside `PageHeader` but for the two places of R3 | An `h1` on a page |
 | `Tabs.spec.ts`: `aria-current`, a muted tab that opens, the local form's keys in both directions | A tab that is switched off |
 | Router: criterion 3; Back through tabs on Risk signals and Network planning; filters that do not scroll | Today's `replace` on Network planning |
 | No `tabs` property is left on `SegmentedControl` | - |
@@ -1146,8 +1148,8 @@ the work. **From:** proposal 5 in version A.
    quality, Monitoring, the integration API, your account, administration.
 3. **A topic has the same five parts**, each with its own anchor: what it shows, how to use it, how it is worked out, its limits,
    what is easily misread. A smaller article, such as "Thresholds", belongs to a topic and has the parts it needs.
-4. **Today's four guides** become articles in it and keep their words and addresses. The API reference stays a page of its own
-   inside it.
+4. **Today's three guides** (importing files, reading the numbers, connecting a system) become articles and keep their words and
+   addresses. The API reference, the fourth page of Help, stays a page of its own inside it.
 5. **The search** works in both languages. It treats as the same: Persian and Arabic letters, Persian, Arabic and Latin digits, a
    half-space, a space and nothing, and capital and small letters.
 6. **The word list** follows the glossary: each term with one sentence in the page's language, and the other language's word

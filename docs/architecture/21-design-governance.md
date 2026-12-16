@@ -211,7 +211,7 @@ moves there, and what it replaces goes.
 | The sign-in pages have a frame and colours of their own | Nothing of the application may show before sign-in |
 | Settings and Help have a menu beside the page | Seven and four pages that people move between. From W5 the page header stands above both |
 | From W5: Explorer's simple result has buttons that look like tabs | An identifier never goes into an address |
-| From W4: the permission matrix scrolls sideways | It has one column for each role |
+| From W4: the permission matrix, Explorer's advanced results, the preview of a file and the binding timeline scroll sideways in their own box | Their columns come from the data or from the person |
 | The gear turns for 250 ms | Kept by the owner |
 
 ## Quality bar
