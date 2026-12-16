@@ -316,6 +316,8 @@
 @utility control {
   min-inline-size: 0;
   block-size: var(--control-h);
+  &[data-size="sm"] { block-size: var(--control-h-sm); }
+  &[data-size="lg"] { block-size: auto; }
   padding-inline: 0.625rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--c-control);

@@ -124,8 +124,9 @@ onMounted(() => {
         :inputmode="inputmode"
         :maxlength="maxlength"
         :min="min"
+        :data-size="size"
         :class="[
-          size === 'lg' ? 'h-auto py-2' : '',
+          size === 'lg' ? 'py-2' : '',
           revealable ? 'pe-9' : '',
           code ? 'tabular text-center font-mono text-lg tracking-[0.3em]' : '',
         ]"

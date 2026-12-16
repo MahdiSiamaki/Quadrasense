@@ -10,6 +10,8 @@ it('keeps option value types and sends label attributes to the native list', asy
   const list = view.get('select')
   expect(list.attributes('id')).toBe('rows')
   expect(list.attributes('aria-describedby')).toBe('hint')
+  await view.setProps({ size: 'sm' })
+  expect(list.attributes('data-size')).toBe('sm')
   await list.setValue('50')
   expect(view.emitted('update:modelValue')).toEqual([[50]])
 })

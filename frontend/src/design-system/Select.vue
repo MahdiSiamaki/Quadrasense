@@ -12,7 +12,7 @@ const value = defineModel<T>({ required: true })
       v-bind="$attrs"
       v-model="value"
       class="control w-full cursor-pointer appearance-none truncate pe-[2rem]"
-      :class="{ 'h-(--control-h-sm) text-xs': size === 'sm' }"
+      :data-size="size"
     >
       <slot>
         <option v-for="option in options" :key="String(option.value)" :value="option.value" :disabled="option.disabled">
