@@ -194,19 +194,21 @@ export function formatRate(bytesPerSecond: number): string {
  * seconds or from past imports, and a precise-looking number would promise more than either
  * knows. Under a minute it says so rather than counting seconds down.
  */
-export function formatTimeLeft(ms: number | null): string | null {
+export function formatTimeLeft(ms: number | null, form: 'left' | 'span' | 'sentence' = 'left'): string | null {
   if (ms === null || !Number.isFinite(ms)) return null
   const t = i18n.global.t
-  if (ms < 60_000) return t('time.lessThanMinute')
+  const remaining = form === 'left'
+  const start = form === 'sentence'
+  if (ms < 60_000) return t(remaining ? 'time.lessThanMinute' : start ? 'time.shortStart' : 'time.shortSpan')
 
   const minutes = Math.round(ms / 60_000)
-  if (minutes < 60) return t('time.minutesLeft', { n: numbers().format(minutes) })
+  if (minutes < 60) return t(remaining ? 'time.minutesLeft' : start ? 'time.minutesStart' : 'time.minutesSpan', { n: numbers().format(minutes) })
 
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
   return rest
-    ? t('time.hoursMinutesLeft', { hours: numbers().format(hours), minutes: numbers().format(rest) })
-    : t('time.hoursLeft', { hours: numbers().format(hours) })
+    ? t(remaining ? 'time.hoursMinutesLeft' : start ? 'time.hoursMinutesStart' : 'time.hoursMinutesSpan', { hours: numbers().format(hours), minutes: numbers().format(rest) })
+    : t(remaining ? 'time.hoursLeft' : start ? 'time.hoursStart' : 'time.hoursSpan', { hours: numbers().format(hours) })
 }
 
 /**

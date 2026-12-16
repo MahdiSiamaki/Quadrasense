@@ -61,15 +61,17 @@ const bar = computed(() => {
 const line = computed(() => {
   const e = estimate.value
   if (!e) return null
-  const basis = t('screens.imports.fromTheLast', { v0: formatFull(e.basedOn), v1: e.basedOn === 1 ? t('screens.imports.import') : t('phrases.manyImports') })
+  const n = formatFull(e.basedOn)
   if (e.overdue) {
-    const usual = e.stages.find((s) => s.state === 'current')?.typicalMs ?? 0
-    const after = formatTimeLeft(e.msLeft)
-    return t('screens.imports.takingLongerThanUsualThisStageUsually', { v0: formatDuration(usual), v1: basis, v2: after && (e.msLeft ?? 0) >= 60_000 ? t('phrases.after', { span: after.replace(' left', '') }) : '' })
+    const usual = formatDuration(e.stages.find((s) => s.state === 'current')?.typicalMs ?? 0)
+    const span = formatTimeLeft(e.msLeft, 'span')
+    return span && (e.msLeft ?? 0) >= 60_000
+      ? t('screens.imports.overdueWithRemainder', { n, usual, span }, e.basedOn)
+      : t('screens.imports.overdue', { n, usual }, e.basedOn)
   }
-  const left = formatTimeLeft(e.msLeft)
-  if (!left) return null
-  return e.waiting ? t('screens.imports.onceItStarts', { v0: left.replace(' left', ''), v1: basis }) : t('screens.imports.estimated', { v0: left[0]!.toUpperCase(), v1: left.slice(1), v2: basis })
+  const span = formatTimeLeft(e.msLeft, e.waiting ? 'span' : 'sentence')
+  if (!span) return null
+  return t(e.waiting ? 'screens.imports.onceStarted' : 'screens.imports.estimate', { n, span }, e.basedOn)
 })
 </script>
 
@@ -99,7 +101,9 @@ const line = computed(() => {
           {{ stageLabel(s.stage) }}
         </span>
         <span v-if="s.state === 'current' && s.elapsedMs !== null" class="tabular text-[var(--c-text-muted)]">
-          {{ formatDuration(s.elapsedMs) }}<template v-if="s.typicalMs"> {{ t('screens.imports.ofUsually') }} {{ formatDuration(s.typicalMs) }}</template>
+          {{ s.typicalMs
+            ? t('screens.imports.elapsedOfTypical', { elapsed: formatDuration(s.elapsedMs), usual: formatDuration(s.typicalMs) })
+            : formatDuration(s.elapsedMs) }}
         </span>
         <span v-else-if="s.state === 'upcoming' && s.typicalMs" class="tabular text-[var(--c-text-muted)]">
           ~{{ formatDuration(s.typicalMs) }}
