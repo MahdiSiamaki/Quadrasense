@@ -2,6 +2,8 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { ref } from 'vue'
 import type { ImportJobDetail, ImportJobSummary, ImportStatus } from '@/api/imports'
+import { setLanguage } from '@/i18n'
+import { formatDate, formatDuration } from '@/lib/format'
 import { ApiError } from '@/api/client'
 
 /*
@@ -90,9 +92,54 @@ const page = async () => {
 const buttons = (w: Awaited<ReturnType<typeof page>>) => w.findAll('button').map((b) => b.text())
 
 beforeEach(() => {
+  reprocess.mutate.mockReset()
   cancel.mutate.mockReset()
   cancel.error.value = null
   document.body.innerHTML = ''
+})
+
+describe('importing a file again', () => {
+  it.each(['en', 'fa'] as const)('asks before replacing the effective day in %s, including a newer revision', async language => {
+    setLanguage(language)
+    detail.value = {
+      ...job('Completed', { durationMs: 120000, finishedAt: '2026-10-26T10:02:05Z' }),
+      hasEffectiveDay: true,
+    }
+    const wrapper = await page()
+    const trigger = wrapper.get('header button')
+    try {
+      await trigger.trigger('click')
+      expect(reprocess.mutate).not.toHaveBeenCalled()
+      const dialog = wrapper.get('dialog[open]')
+      expect(dialog.text()).toContain(language === 'en' ? 'Import this file again?' : 'این فایل دوباره وارد شود؟')
+      expect(dialog.text()).toContain(language === 'en' ? 'stays in the history' : 'در تاریخچه می‌ماند')
+      expect(dialog.text()).toContain(formatDate('2026-02-10'))
+      expect(dialog.text()).toContain(formatDuration(120000))
+      await dialog.get('footer button').trigger('click')
+      expect(wrapper.find('dialog[open]').exists()).toBe(false)
+      await trigger.trigger('click')
+      await wrapper.get('dialog[open]').trigger('cancel')
+      expect(wrapper.find('dialog[open]').exists()).toBe(false)
+      expect(reprocess.mutate).not.toHaveBeenCalled()
+      await trigger.trigger('click')
+      await wrapper.get('dialog[open] footer button:last-child').trigger('click')
+      expect(reprocess.mutate).toHaveBeenCalledExactlyOnceWith(42, expect.anything())
+    } finally {
+      wrapper.unmount()
+      setLanguage('en')
+    }
+  })
+
+  it('omits the removal and duration sentences when there is no effective import or recorded finish', async () => {
+    detail.value = job('Failed')
+    const wrapper = await page()
+    await wrapper.get('header button').trigger('click')
+    expect(wrapper.get('dialog[open]').findAll('form > div p').map(p => p.text())).toEqual([
+      'The file is loaded again as a new import, and this one stays in the history.',
+    ])
+    expect(reprocess.mutate).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
 })
 
 describe("an import's Cancel", () => {
