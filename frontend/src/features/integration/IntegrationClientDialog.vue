@@ -221,8 +221,9 @@ async function submit() {
 
       <div>
         <label for="client-networks" class="text-xs font-medium text-[var(--c-text-secondary)]">
-          {{ t('screens.integration.whereItMayCallFrom') }}
-          <span class="font-normal text-[var(--c-text-muted)]">{{ t('dashboard.form.optional') }}</span>
+          <I18nT keypath="screens.integration.allowedNetworks" scope="global">
+            <template #optional><span class="font-normal text-[var(--c-text-muted)]">{{ t('dashboard.form.optional') }}</span></template>
+          </I18nT>
         </label>
         <textarea dir="auto"
           id="client-networks"

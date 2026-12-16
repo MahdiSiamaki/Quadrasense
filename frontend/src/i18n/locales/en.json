@@ -3466,6 +3466,7 @@
       "leftOut2": "Left out. {v0}"
     },
     "integration": {
+      "allowedNetworks": "Where it may call from {optional}",
       "expiresAt": "secret expires {when}",
       "endTokens": "Saving this ends every token {system} holds now.",
       "setAt": "secret set {when}",
@@ -3482,7 +3483,6 @@
       "whoAskedForItAndWhatIt": "Who asked for it, and what it reads. The audit log names the client; this says why.",
       "whatItMayAskFor": "What it may ask for",
       "withNoScopeASystemCanObtain": "With no scope, a system can obtain a token and read nothing with it.",
-      "whereItMayCallFrom": "Where it may call from",
       "oneAddressOrNetworkALineEmpty": "One address or network a line. Empty: anywhere. From anywhere else it gets no token, and a token it holds is refused.",
       "aDeactivatedSystemCanObtainNoToken": "A deactivated system can obtain no token, and the tokens it holds stop working at once.",
       "registerAndIssueASecret": "Register and issue a secret",
