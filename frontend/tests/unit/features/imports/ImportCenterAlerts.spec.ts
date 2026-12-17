@@ -190,7 +190,7 @@ describe('a file that waits for its date', () => {
 
     expect(panel.text()).toContain('The date in its name can be read two ways. Which is the day it describes?')
     expect(panel.findAll('button').map((b) => b.text())).toEqual(['Mar 4, 2026', 'Apr 3, 2026'])
-    expect(panel.find('input[type="date"]').exists()).toBe(false)
+    expect(panel.find('input').exists()).toBe(false)
 
     await panel.findAll('button')[1]!.trigger('click')
 
@@ -207,10 +207,11 @@ describe('a file that waits for its date', () => {
     expect(panel.text()).toContain("Its name has no date. What is the dataset's own date?")
     expect(panel.text()).toContain('from catalogue.zip')
 
-    const input = panel.find('input[type="date"]')
+    const input = panel.get('form input[type="text"][required]')
     const submit = panel.find('button[type="submit"]')
     const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)
 
+    expect(panel.get('form button[aria-haspopup="dialog"]').attributes('aria-expanded')).toBe('false')
     expect(input.attributes('max')).toBe(tomorrow)
     expect(input.attributes('aria-label')).toBe('The date of DeviceDatabase.csv')
     expect(submit.attributes('disabled')).toBeDefined()
@@ -233,7 +234,7 @@ describe('a file that waits for its date', () => {
 
     const wrapper = await page()
     const panel = wrapper.find('#files-waiting-for-a-date')
-    await panel.find('input[type="date"]').setValue('2062-10-17')
+    await panel.get('form input[type="text"][required]').setValue('2062-10-17')
     await panel.find('form').trigger('submit')
 
     expect(panel.text()).toContain('2062-10-17 has not happened yet.')
