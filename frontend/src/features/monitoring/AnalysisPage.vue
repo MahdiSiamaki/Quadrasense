@@ -43,7 +43,7 @@ const format = (n: number | null) => n == null ? '—' : ratio.value ? formatPer
       :at="dataUpdatedAt ? new Date(dataUpdatedAt).toISOString() : undefined" @refresh="refetch()" />
   <Card>
     <div class="flex flex-wrap items-end justify-between gap-3">
-      <Field v-slot="{ control }" :label="t('analysis.window')" class="w-80">
+      <Field v-slot="{ control }" :label="t('analysis.window')" class="w-max min-w-80 max-w-full">
         <PeriodField v-bind="control" v-model="selection" :presets="presets" times />
       </Field>
       <Checkbox v-model="period.currentOnly" :label="t('archive.current')" />

@@ -130,7 +130,7 @@ const allowed = computed(() => (!props.min || current.value >= props.min) && (!p
   >
     <input
       :id="id" ref="field" type="text" dir="ltr" inputmode="numeric" autocomplete="off" size="10"
-      class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--c-text-muted)]"
+      class="min-h-6 min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--c-text-muted)]"
       :class="calendar.dir === 'rtl' ? 'text-end' : 'text-start'"
       :value="text" :placeholder="t('dateField.placeholder')"
       :title="day ? gregorianTitle(day) || calendar.alternate(day) : undefined"
