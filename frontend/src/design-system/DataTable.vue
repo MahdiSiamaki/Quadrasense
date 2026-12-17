@@ -6,6 +6,8 @@ export interface DataColumn {
   sortable?: boolean
   rowHeader?: boolean
   nowrap?: boolean
+  /** A long name can yield space to other columns. Its full text is in the detail. */
+  flexible?: boolean
 }
 export interface TableSort {
   key: string
@@ -28,6 +30,8 @@ const props = defineProps<{
   detailLabel?: (row: Row) => string
   sort?: TableSort
   twoLines?: boolean
+  /** Lists where every figure must fit beside a row header, even in a split view. */
+  compact?: boolean
   loading?: boolean
   loadingRows?: number
   failed?: boolean
@@ -85,15 +89,15 @@ function sortBy(key: string) {
         </div>
       </template>
       <template #empty-action><slot name="empty-action" /></template>
-      <table :aria-label="label" class="w-full text-start text-base">
+      <table :aria-label="label" class="w-full text-start" :class="compact ? 'text-sm' : 'text-base'">
         <thead class="border-b text-xs text-[var(--c-text-secondary)]">
           <tr>
             <th v-if="detailLabel" class="w-[2.25rem]" aria-hidden="true" />
             <th
               v-for="column in columns" :key="column.key"
-              scope="col" class="h-[2.25rem] px-[1rem] font-medium"
-              :class="column.numeric ? 'text-end' : 'text-start'"
-              :aria-sort="column.sortable ? sort?.key === column.key ? sort.direction : 'none' : undefined"
+              scope="col" class="h-[2.25rem] font-medium"
+              :class="[column.numeric ? 'text-end' : 'text-start', compact ? 'px-[0.5rem]' : 'px-[1rem]']"
+              :aria-sort="sort?.key === column.key ? sort.direction : column.sortable ? 'none' : undefined"
             >
               <button
                 v-if="column.sortable" type="button" class="inline-flex min-h-[1.5rem] items-center gap-1 text-inherit"
@@ -102,7 +106,11 @@ function sortBy(key: string) {
                 <slot name="heading-cell" :column="column">{{ column.label }}</slot>
                 <Icon name="down" :size="14" :class="{ 'rotate-180': sort?.key === column.key && sort.direction === 'ascending' }" />
               </button>
-              <slot v-else name="heading-cell" :column="column">{{ column.label }}</slot>
+              <template v-else>
+                <slot name="heading-cell" :column="column">{{ column.label }}</slot>
+                <Icon v-if="sort?.key === column.key" name="down" :size="13"
+                  class="inline-block" :class="{ 'rotate-180': sort.direction === 'ascending' }" />
+              </template>
             </th>
           </tr>
         </thead>
@@ -125,8 +133,9 @@ function sortBy(key: string) {
                 :is="column.rowHeader ? 'th' : 'td'"
                 v-for="column in columns" :key="column.key"
                 :scope="column.rowHeader ? 'row' : undefined"
-                class="px-[1rem] [overflow-wrap:anywhere]"
-                :class="[column.numeric ? 'tabular text-end' : 'text-start', { 'whitespace-nowrap': column.nowrap, 'font-medium': column.rowHeader }]"
+                class="[overflow-wrap:anywhere]"
+                :class="[compact ? 'px-[0.5rem]' : 'px-[1rem]', { 'max-w-0': column.flexible },
+                  column.numeric ? 'tabular text-end' : 'text-start', { 'whitespace-nowrap': column.nowrap, 'font-medium': column.rowHeader }]"
               >
                 <slot name="cell" :row="row" :column="column" />
               </component>
