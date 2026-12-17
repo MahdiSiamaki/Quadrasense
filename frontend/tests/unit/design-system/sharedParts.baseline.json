@@ -45,9 +45,6 @@
   },
   "/src/features/admin/users/UsersPage.vue": {
     "banners": 1,
-    "labels": 4,
-    "fields": 1,
-    "lists": 3,
     "tables": 1,
     "badges": 2,
     "titles": 1
