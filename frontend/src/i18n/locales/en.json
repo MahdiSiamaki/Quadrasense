@@ -640,6 +640,10 @@
     "hoursMinutesLeft": "about {hours} h {minutes} min left"
   },
   "filterBar": {
+    "export": "Export",
+    "matching": "{n} results match",
+    "eventsMatch": "{n} events match",
+    "limit": "An export holds at most 10,000. Narrow the filters or the period.",
     "title": "Filters",
     "more": "More filters",
     "active": "Filters in use",
