@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { h } from 'vue'
+import { h, provide, ref } from 'vue'
+import { headerSource, useHeaderSource } from '@/features/shell/headerSource'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import PageHeader from '@/design-system/PageHeader.vue'
@@ -30,11 +31,12 @@ async function render(heading: string, parent?: { label: string; to: string }) {
     routes: [{ path: '/:page(.*)', component: {} }],
   })
   await router.push('/devices/sample')
-  const view = mount(PageHeader, {
-    props: { title: heading, parent, fresh: true },
-    slots: { actions: () => h('button', 'Test') },
-    global: { plugins: [router] },
-  })
+  const view = mount({
+    setup() {
+      provide(headerSource, useHeaderSource(ref(false)))
+      return () => h(PageHeader, { title: heading, parent, fresh: true }, { actions: () => h('button', 'Test') })
+    },
+  }, { global: { plugins: [router] } })
   await flushPromises()
   return view
 }

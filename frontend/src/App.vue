@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { headerSource, useHeaderSource } from '@/features/shell/headerSource'
 import { RouterView, useRoute } from 'vue-router'
 import { computed, defineAsyncComponent, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -38,6 +39,7 @@ watch(
  * every request from until the password is changed.
  */
 const bare = computed(() => route.meta['chrome'] === false)
+provide(headerSource, useHeaderSource(bare))
 
 /*
   The phone's drawer is a native <dialog>, as Modal is: showModal() gives focus trapping, the page

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
-import { Permission, useAuth } from '@/features/auth/useAuth'
-import { useFreshness } from '@/features/imports/useImportQueries'
+import { headerSource } from './headerSource'
+import { RouterLink } from 'vue-router'
 import UploadIndicator from '@/features/imports/UploadIndicator.vue'
 import BrandMark from '@/design-system/BrandMark.vue'
 import NavIcon from '@/design-system/NavIcon.vue'
@@ -14,12 +14,10 @@ import { useSidebar } from './useSidebar'
 // the heading and actions, including on pages with a secondary side menu.
 const props = defineProps<{ fresh?: boolean }>()
 const { t } = useI18n()
-const { can } = useAuth()
 const { drawerOpen, openDrawer } = useSidebar()
-const allowed = computed(() => can(Permission.ImportView))
-const freshness = useFreshness({ enabled: allowed })
-const source = computed(() => props.fresh && allowed.value
-  ? freshness.data.value?.find(item => item.sourceCode === 'SQM') : undefined)
+const feed = inject(headerSource, null)
+const mountedInShell = feed !== null
+const source = computed(() => props.fresh ? feed?.value : undefined)
 const missing = computed(() => source.value?.missingBusinessDates.length ?? 0)
 const days = computed(() => source.value?.daysBehind ?? 0)
 const late = computed(() => missing.value > 0 || days.value > 45)
@@ -35,11 +33,11 @@ const dateMessage = computed(() => missing.value ? 'shell.missingDays' : late.va
     >
       <NavIcon name="menu" />
     </button>
-    <RouterLink to="/" class="shrink-0 lg:hidden" :aria-label="t('nav.home')">
+    <RouterLink v-if="mountedInShell" to="/" class="shrink-0 lg:hidden" :aria-label="t('nav.home')">
       <BrandMark :size="24" />
     </RouterLink>
     <slot />
-    <UploadIndicator />
+    <UploadIndicator v-if="mountedInShell" />
     <RouterLink
       v-if="source?.latestBusinessDate" to="/imports"
       class="tabular inline-flex h-[1.75rem] shrink-0 items-center gap-1.5 rounded-[var(--radius-md)] px-2 text-xs whitespace-nowrap text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)]"

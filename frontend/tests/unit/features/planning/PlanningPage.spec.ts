@@ -16,7 +16,8 @@ vi.mock('@/features/auth/useAuth', async (importOriginal) => {
   return { ...original, useAuth: () => ({ can: (p: string) => held.has(p) }) }
 })
 
-vi.mock('vue-router', () => ({
+vi.mock('vue-router', async importOriginal => ({
+  ...await importOriginal<typeof import('vue-router')>(),
   useRoute: () => ({ query: { tab: 'sunset' } }),
   useRouter: () => ({ replace: vi.fn() }),
   RouterLink: { template: '<a><slot /></a>' },
