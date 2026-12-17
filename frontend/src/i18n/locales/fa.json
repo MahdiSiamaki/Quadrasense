@@ -623,6 +623,7 @@
     "hoursMinutesLeft": "حدود {hours} ساعت و {minutes} دقیقه مانده"
   },
   "shell": {
+    "deviceHelp": "همهٔ مدل‌های دیده‌شده در شبکه و مدل‌هایی که برای نخستین بار دیده شده‌اند.",
     "chooseDashboard": "انتخاب داشبورد دیگر",
     "moreOnDashboard": "تازه‌سازی، تمام‌صفحه و موارد دیگر",
     "renameAndSettings": "تغییر نام و تنظیمات",

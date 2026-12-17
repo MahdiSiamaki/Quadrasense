@@ -734,6 +734,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `service.scopeReadTheDeviceAndSIMFactsAPolicy` | Read the device and SIM facts a policy decision is written against. | Integration / Clients |  |
 | `service.scopeReceiveIMSIsICCIDsAndIMEIsInFullWithout` | Receive IMSIs, ICCIDs and IMEIs in full; without it they are masked. | Integration / Clients |  |
 | `shell.dataThroughTitle` | Latest successfully imported day. No expected day is missing. \| Latest successfully imported day. {n} expected day missing. \| Latest successfully imported day. {n} expected days missing. | Shared navigation |  |
+| `shell.deviceHelp` | Every device model seen on the network, and the models seen for the first time. | Shared navigation | stays in the device name tip from the approved drawing (W5) |
 | `shell.logHelp` | Every request and service event the API recorded, across restarts. | shell | moved to the page name tip (W5) |
 | `shell.missingDays` | Data through {date} · {n} day missing \| Data through {date} · {n} days missing | Shared navigation | stays beside the data date (W5) |
 | `shell.riskObservation` | Observed, not proven: a level says how strong the evidence is, never that anyone did anything. | Shared navigation | stays above the overview figures (W5) |

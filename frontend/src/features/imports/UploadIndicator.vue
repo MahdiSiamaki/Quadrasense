@@ -28,7 +28,7 @@ const left = computed(() => (totals.value ? formatTimeLeft(totals.value.msLeft) 
     :aria-description="t('shell.uploadingTitle', { n: formatFull(totals.files) }, totals.files)"
     aria-live="polite"
   >
-    <span class="size-1.5 animate-pulse rounded-full bg-[var(--c-accent)]" aria-hidden="true" />
+    <span class="size-1.5 motion-safe:animate-pulse rounded-full bg-[var(--c-accent)]" aria-hidden="true" />
     {{ t('shell.uploading', { n: formatFull(totals.files), percent: formatPercent(Math.floor(totals.percent), 0) }, totals.files) }}<template v-if="left"> · {{ left }}</template>
   </RouterLink>
 </template>

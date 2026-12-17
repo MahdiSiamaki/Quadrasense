@@ -99,7 +99,7 @@ const bandsOpen = ref(false)
 
 <template>
   <div class="flex flex-col gap-5">
-    <PageHeader fresh :title="title" :parent="{ label: t('nav.devices'), to: '/devices' }" />
+    <PageHeader fresh :title="title" :help="t('shell.deviceHelp')" :parent="{ label: t('nav.devices'), to: '/devices' }" />
 
     <AsyncBoundary
       :is-loading="device.isPending.value"

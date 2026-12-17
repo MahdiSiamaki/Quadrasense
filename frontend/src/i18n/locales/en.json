@@ -623,6 +623,7 @@
     "hoursMinutesLeft": "about {hours} h {minutes} min left"
   },
   "shell": {
+    "deviceHelp": "Every device model seen on the network, and the models seen for the first time.",
     "chooseDashboard": "Choose another dashboard",
     "moreOnDashboard": "Refresh, full screen and more",
     "renameAndSettings": "Rename and settings",
