@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { param, useFilterAddress, useFilterText } from '@/lib/useFilterAddress'
+import Field from '@/design-system/Field.vue'
+import FilterResults from '@/design-system/FilterResults.vue'
+import FilterBar from '@/design-system/FilterBar.vue'
 import Search from '@/design-system/Search.vue'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
@@ -14,6 +18,12 @@ declare const __UI_STACK__: Record<string, string>
 const ui = __UI_STACK__
 const { t } = useI18n()
 const search = ref('')
+useFilterAddress({ search: param(search) })
+const { draft } = useFilterText(search)
+const chips = computed(() => [
+  search.value && { text: search.value, remove: () => { search.value = '' } },
+])
+const pending = computed(() => draft.value.trim() !== search.value)
 type Row = [string, string | undefined | null]
 interface Group { title: string; rows: Row[] }
 
@@ -65,9 +75,10 @@ function visible(s: Snapshot) {
 function download(s: Snapshot, format: 'md' | 'json') {
   const { at, runtime, volumes, databases, history } = s
   const escape = (value: string) => value.replace(/[&<>|\r\n]/g, c => '&#' + c.charCodeAt(0) + ';')
+  const rows = visible(s)
   const content = format === 'json'
-    ? JSON.stringify({ at, runtime, volumes, databases, sample: history.at(-1), ui }, null, 2)
-    : ['# ' + t('monitor.system'), at, ...groups(s).map(g => [
+    ? JSON.stringify(search.value ? { at, groups: rows } : { at, runtime, volumes, databases, sample: history.at(-1), ui }, null, 2)
+    : ['# ' + t('monitor.system'), at, ...rows.map(g => [
       '## ' + escape(g.title), '| ' + t('inventory.field') + ' | ' + t('inventory.value') + ' |', '| --- | --- |',
       ...g.rows.map(([k, v]) => '| ' + escape(k) + ' | ' + escape(v || t('monitor.unknown')) + ' |'),
     ].join('\n'))].join('\n\n')
@@ -78,13 +89,16 @@ function download(s: Snapshot, format: 'md' | 'json') {
 
 <template>
   <SnapshotPanel v-slot="{ snapshot }" manual>
-    <div class="flex flex-wrap items-center gap-3">
-      <div class="min-w-0 flex-1">
-        <Search v-model="search" :aria-label="t('inventory.search')" :placeholder="t('inventory.search')" />
-      </div>
-      <Button @click="download(snapshot, 'json')">{{ t('inventory.json') }}</Button>
-      <Button variant="primary" @click="download(snapshot, 'md')">{{ t('inventory.md') }}</Button>
+    <FilterBar :chips="chips">
+      <Field v-slot="{ control }" :label="t('inventory.search')">
+        <Search v-bind="control" v-model="draft" :placeholder="t('dashboard.widget.options.any')" />
+      </Field>
+    </FilterBar>
+    <div class="flex flex-wrap items-center justify-end gap-3">
+      <Button :disabled="pending" @click="download(snapshot, 'json')">{{ t('inventory.json') }}</Button>
+      <Button :disabled="pending" variant="primary" @click="download(snapshot, 'md')">{{ t('inventory.md') }}</Button>
     </div>
+    <FilterResults :count="visible(snapshot).reduce((n, group) => n + group.rows.length, 0)" :revision="search" />
     <p class="text-xs text-[var(--c-text-secondary)]">
       {{ t('inventory.note') }} <DateText :value="snapshot.at" as="datetime" />
     </p>
