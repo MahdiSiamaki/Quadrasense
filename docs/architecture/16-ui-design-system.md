@@ -62,7 +62,6 @@ places follows the roadmap, and does not add to what is about to go.
 | Tables that scroll sideways | `DataTable`: fewer columns, and a row that opens. Only tables whose columns come from the data or the person still scroll (R33) | W4, W9 |
 | Controls: `SegmentedControl` as a tab row (`tabs`) | `Tabs`, which are links | W5 |
 | Dialogs: Cancel with an edge or without, and focus where no field is | Cancel is a `ghost` button, and the focus starts on it | W2 |
-| Figures and words: `DateField` | `DateInput` and `PeriodField`, one picker for both calendars | W6 |
 | "A heading's name is never cut" | In the page header it is cut at its own end | W5 |
 
 ## Page frame and spacing rhythm
@@ -370,8 +369,12 @@ linear sRGB → WCAG luminance, against every ground the text is placed on. Neve
   (`22-internationalization.md`).
 - **A date on a page is `DateText`, an identifier `IdentifierText`** (ADR-033, Decision 6): the first carries the
   Gregorian date or the exact moment on hover, the second keeps a number from being drawn back to front in Persian.
-  **A date to type or pick is `DateField`** (Decision 8): the browser's own field in English, a Jalali one in Persian.
-  Tests fail on a page that does any of them another way.
+  **Use DateInput for one day and PeriodField for a period.** Both open the same DatePanel, with a Monday
+  start in English and Saturday in Persian. Its heading opens months, then years, inside the panel.
+  The calendar button is 24 px. Escape returns focus to the button. The panel follows the field inside
+  the nearest open dialog or on the page and closes when its field leaves the window.
+  Ready periods take effect immediately. In a custom period the two endpoints and optional 24-hour times
+  stay together until Apply. State which periods end on the last day in the data.
 - **A name cut to fit its box is `truncate-name` on a `<bdi>`** (`tokens.css`), so it is cut at its own end in
   either language. `truncate` cuts at the end of the page's line: on a Persian page that is where an English name
   begins, and "Top vendors by movement" showed as "…by movement". `truncate` stays right for words in the page's own
