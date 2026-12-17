@@ -13,7 +13,7 @@ function installed(name: string): string {
 
 const uiStack = Object.fromEntries([
   'vue', 'vue-router', 'vue-i18n', 'pinia', '@tanstack/vue-query', 'echarts', 'gridstack',
-  'tailwindcss', 'reka-ui', 'tus-js-client', 'typescript', 'vite',
+  'tailwindcss', 'tus-js-client', 'typescript', 'vite',
 ].map(name => [name, installed(name)]))
 
 export default defineConfig({
