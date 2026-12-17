@@ -1,3 +1,4 @@
+import { param } from '@/lib/useFilterAddress'
 import { computed, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { today } from '@/lib/calendars'
@@ -51,5 +52,30 @@ export function useArchivePeriod(period: Ref<Period>, all = false) {
       resolve: () => selectionOf({ minutes, currentOnly: period.value.currentOnly }),
     }))
   })
-  return { selection, presets }
+  const initial = period.value.minutes
+  // Rolling periods keep moving. A custom period carries the exact instants that were asked for.
+  const parameters = {
+    minutes: {
+      read(query: Record<string, unknown>) {
+        const { from, to, minutes } = query
+        const instant = (v: unknown): v is string => typeof v === 'string'
+          && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/.test(v)
+          && Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v
+        if (instant(from) && instant(to) && to > from) {
+          period.value = { minutes: 0, from, to, currentOnly: period.value.currentOnly }
+        } else {
+          const known = presets.value.find(p => p.id === minutes)
+          period.value = { minutes: known ? Number(known.id) : initial, currentOnly: period.value.currentOnly }
+        }
+      },
+      write: () => !period.value.minutes || period.value.minutes === initial ? undefined : String(period.value.minutes),
+    },
+    from: { read() {}, write: () => period.value.from },
+    to: { read() {}, write: () => period.value.to },
+    currentOnly: param(computed({
+      get: () => period.value.currentOnly,
+      set: currentOnly => { period.value.currentOnly = currentOnly },
+    })),
+  }
+  return { selection, presets, parameters }
 }

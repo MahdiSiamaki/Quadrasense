@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue'
-import { useQuery } from '@tanstack/vue-query'
+import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { api } from '@/api/client'
 import type { OperationalEvent } from './monitor'
 
@@ -69,6 +69,7 @@ export function useArchive<T>(endpoint: 'events/search' | 'history', period: Ref
   const key = computed(() => ['monitor-archive', endpoint, period.value, fields.value, pinned?.value] as const)
   return useQuery({
     queryKey: key,
+    placeholderData: keepPreviousData,
     queryFn: async ({ signal, queryKey }) => {
       const request = { ...queryKey[3], range: queryKey[4] ?? resolveRange(queryKey[2], Date.now()) }
       const payload = await api.post<{ result: T; recording: Recording }>('/api/v1/monitoring/' + endpoint, request, signal)

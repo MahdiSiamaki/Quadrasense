@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { param, useFilterAddress } from '@/lib/useFilterAddress'
+import FilterResults from '@/design-system/FilterResults.vue'
+import FilterBar from '@/design-system/FilterBar.vue'
 import Field from '@/design-system/Field.vue'
 import Select from '@/design-system/Select.vue'
 import Notice from '@/design-system/Notice.vue'
@@ -20,52 +23,57 @@ import TrendChart from './TrendChart.vue'
 
 const { t } = useI18n()
 const period = ref(recent(60))
-const { selection, presets } = useArchivePeriod(period)
+const { selection, presets, parameters } = useArchivePeriod(period)
 const interval = ref('15')
 const metric = ref('cpu')
+const metrics = ['cpu', 'ram', 'working', 'managed', 'threads', 'disk', 'apiFree', 'originalsFree']
+useFilterAddress({ ...parameters, metric: param(metric, metrics) })
+const chips = computed(() => [
+  period.value.currentOnly && { text: t('archive.current'), remove: () => { period.value.currentOnly = false } },
+])
 const fields = computed(() => ({ metric: metric.value }))
-const { data, isFetching, isPending, isError, error, refetch, dataUpdatedAt } =
+const { data, isPlaceholderData, isFetching, isPending, isError, error, refetch, dataUpdatedAt } =
   useArchive<MetricResult>('history', period, fields, interval)
 const result = computed(() => data.value?.result)
 const summary = computed(() => result.value?.summary)
-const metrics = ['cpu', 'ram', 'working', 'managed', 'threads', 'disk', 'apiFree', 'originalsFree']
-const ratio = computed(() => ['cpu', 'ram', 'disk'].includes(metric.value))
-const low = computed(() => metric.value.endsWith('Free'))
+// While changing metric, keep the old values in their own units.
+const displayed = computed(() => (data.value?.request as { metric?: string } | undefined)?.metric ?? metric.value)
+const ratio = computed(() => ['cpu', 'ram', 'disk'].includes(displayed.value))
+const low = computed(() => displayed.value.endsWith('Free'))
 const label = (key: string) => metrics.indexOf(key) < 5 ? t(`monitor.${key}`) : t(`archive.${key}`)
-const hint = computed(() => metrics.indexOf(metric.value) < 5
-  ? t(`analysis.${metric.value}`) : t(metric.value === 'disk' ? 'archive.diskHint' : 'archive.spaceHint'))
+const hint = computed(() => metrics.indexOf(displayed.value) < 5
+  ? t(`analysis.${displayed.value}`) : t(displayed.value === 'disk' ? 'archive.diskHint' : 'archive.spaceHint'))
 const format = (n: number | null) => n == null ? '—' : ratio.value ? formatPercent(n)
-  : metric.value === 'threads' ? formatDecimal(n, Number.isInteger(n) ? 0 : 1) : formatBytes(n)
+  : displayed.value === 'threads' ? formatDecimal(n, Number.isInteger(n) ? 0 : 1) : formatBytes(n)
 </script>
 
 <template>
   <RefreshControls v-model="interval" :busy="isFetching" :manual-only="!refreshes(period)"
       :at="dataUpdatedAt ? new Date(dataUpdatedAt).toISOString() : undefined" @refresh="refetch()" />
-  <Card>
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <Field v-slot="{ control }" :label="t('analysis.window')" class="w-max min-w-80 max-w-full">
-        <PeriodField v-bind="control" v-model="selection" :presets="presets" times />
-      </Field>
-      <Checkbox v-model="period.currentOnly" :label="t('archive.current')" />
-    </div>
-    <div class="mt-3 flex flex-wrap items-end gap-3 border-t pt-3">
-      <Field v-slot="{ control }" :label="t('analysis.metric')">
-        <Select v-bind="control" v-model="metric" size="sm">
-          <option v-for="key in metrics" :key="key" :value="key">{{ label(key) }}</option>
-        </Select>
-      </Field>
-      <RecordingState v-if="data" :recording="data.recording" :range="data.request.range" />
-      <LogDownload history class="ms-auto" :count="result?.points.length ?? 0" :query="data?.request" :disabled="isFetching || isError" />
-    </div>
-  </Card>
+  <FilterBar :chips="chips">
+    <Field v-slot="{ control }" :label="t('analysis.window')">
+      <PeriodField v-bind="control" v-model="selection" :presets="presets" times />
+    </Field>
+    <Field v-slot="{ control }" :label="t('analysis.metric')">
+      <Select v-bind="control" v-model="metric">
+        <option v-for="key in metrics" :key="key" :value="key">{{ label(key) }}</option>
+      </Select>
+    </Field>
+    <template #check><Checkbox v-model="period.currentOnly" :label="t('archive.current')" /></template>
+  </FilterBar>
+  <RecordingState v-if="data" :recording="data.recording" :range="data.request.range" />
+  <FilterResults :count="summary?.count" :pending="isPlaceholderData" :failed="isError" :revision="dataUpdatedAt" />
   <Notice v-if="data && isError" tone="danger">{{ t('monitor.stale') }}</Notice>
   <AsyncBoundary :is-loading="isPending" :is-error="isError && !data" :error="error"
     :is-empty="!summary?.count" :empty-message="t('archive.noData')" @retry="refetch()">
-    <Card v-if="data && result && summary" :title="label(metric)" :subtitle="hint">
+    <Card v-if="data && result && summary" :title="label(displayed)" :class="{ 'opacity-60': isPlaceholderData }" :subtitle="hint">
       <template #actions>
+        <div class="flex items-center gap-3">
         <span class="text-xs text-[var(--c-text-secondary)]">
           {{ t('analysis.samples', { n: formatFull(summary.count) }) }} · {{ t('archive.runs', { n: formatFull(summary.instances) }) }}
         </span>
+          <LogDownload history :count="result.points.length" :query="data.request" :disabled="isFetching || isError || isPlaceholderData" />
+        </div>
       </template>
       <dl class="mb-5 grid grid-cols-5 gap-3">
         <div v-for="key in (['min','mean','p95','max','previousMean'] as const)" :key="key">
@@ -80,7 +88,7 @@ const format = (n: number | null) => n == null ? '—' : ratio.value ? formatPer
         <span>{{ t('archive.observed') }} · <DateText :value="summary.firstAt" as="datetime" /> – <DateText :value="summary.lastAt" as="datetime" /></span>
         <span class="ms-auto">{{ t('archive.bucket', { n: formatDuration(result.bucketSeconds * 1000) }) }}</span>
       </div>
-      <TrendChart :result="result" :range="data.request.range" :label="label(metric)" :format="format" :percent="ratio" :low="low" />
+      <TrendChart :result="result" :range="data.request.range" :label="label(displayed)" :format="format" :percent="ratio" :low="low" />
       <p class="mt-3 text-xs text-[var(--c-text-secondary)]">{{ t(low ? 'archive.detailsLow' : 'archive.details') }} {{ t('archive.gap') }}</p>
     </Card>
   </AsyncBoundary>
