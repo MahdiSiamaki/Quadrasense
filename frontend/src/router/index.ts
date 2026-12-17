@@ -8,6 +8,7 @@ import { i18n } from '@/i18n'
 import { sectionsFor } from '@/features/settings/sections'
 import { monitorSections } from '@/features/monitoring/sections'
 import { pageTitle } from './pageTitle'
+import { scrollBehavior } from './scroll'
 
 /*
   Route-level code splitting. The dashboard pulls in ECharts; the lookup page
@@ -315,6 +316,7 @@ const routes: RouteRecordRaw[] = [
 
 export const router = createRouter({
   history: createWebHistory(),
+  scrollBehavior,
   routes,
 })
 

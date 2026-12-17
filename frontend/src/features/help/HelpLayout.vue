@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { HELP_SECTIONS, type HelpSection } from './sections'
 
@@ -15,17 +15,6 @@ const { t } = useI18n()
  * 11 px out even once scrolled to, when the page's scrollbar arrived with the document (2026-11-26).
  */
 const route = useRoute()
-
-/*
-  A Help page opens at its top. The menu stays beside the page as it scrolls, so a guide is often
-  chosen from the end of another - and the router keeps the scroll position, so it opened at its
-  end: from the API reference's last route, Importing files opened 350 px past its title
-  (2026-11-26). Only a new page: an anchor on the same page is the browser's to jump to.
-*/
-watch(
-  () => route.path,
-  () => window.scrollTo({ top: 0 }),
-)
 
 const groups = computed(() => {
   const byGroup = new Map<string, HelpSection[]>()
