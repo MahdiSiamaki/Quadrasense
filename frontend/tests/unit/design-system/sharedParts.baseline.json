@@ -502,12 +502,9 @@
     "badges": 1
   },
   "/src/features/risk/RiskListView.vue": {
-    "labels": 4,
-    "fields": 2,
-    "lists": 2,
-    "banners": 2,
-    "buttons": 3,
+    "banners": 1,
     "tables": 1,
+    "buttons": 2,
     "titles": 1
   },
   "/src/features/risk/RiskPage.vue": {

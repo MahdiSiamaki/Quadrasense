@@ -640,6 +640,12 @@
     "hoursMinutesLeft": "about {hours} h {minutes} min left"
   },
   "filterBar": {
+    "moreThan": "More than",
+    "show": "Show",
+    "configured": "The configured value",
+    "backTo": "Back to {n}",
+    "floor": "Counts under {n} are not stored",
+    "whole": "Enter a non-negative whole number.",
     "badAccount": "Enter a positive account ID.",
     "badIp": "Enter a valid IPv4 or IPv6 address.",
     "route": "Route",
