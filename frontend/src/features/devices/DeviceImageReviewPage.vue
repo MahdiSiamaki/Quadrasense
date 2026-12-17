@@ -1,7 +1,13 @@
 <script setup lang="ts">
+import { param, useFilterAddress } from '@/lib/useFilterAddress'
+import Checkbox from '@/design-system/Checkbox.vue'
+import Select from '@/design-system/Select.vue'
+import Field from '@/design-system/Field.vue'
+import FilterResults from '@/design-system/FilterResults.vue'
+import FilterBar from '@/design-system/FilterBar.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, toRefs, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import Button from '@/design-system/Button.vue'
@@ -58,17 +64,6 @@ const LIVE_STATUSES = [
   { value: 'all' as const, get label() { return t('dashboard.form.all') } },
 ]
 
-const live = useLiveImages(liveStatus, livePage)
-const liveDecision = useLiveImageDecision()
-
-const liveItems = computed(() => live.data.value?.items ?? [])
-const liveTotal = computed(() => live.data.value?.total ?? 0)
-
-function setLiveStatus(next: typeof liveStatus.value) {
-  liveStatus.value = next
-  livePage.value = 1
-}
-
 function keep(image: DeviceImageSummary) {
   liveDecision.mutate({ modelKey: image.modelKey, decision: 'verify' })
 }
@@ -113,6 +108,37 @@ const hasNarrowingFilters = computed(() =>
   filters.brand !== '' || filters.sourceType !== '' || filters.onNetwork !== null
   || filters.warnings !== 'any')
 
+const params = toRefs(filters)
+watch(filters, () => { page.value = 1 }, { flush: 'sync' })
+watch(liveStatus, () => { livePage.value = 1 }, { flush: 'sync' })
+const currentPage = computed({
+  get: () => tab.value === 'current' ? livePage.value : page.value,
+  set: (value: number) => {
+    if (tab.value === 'current') livePage.value = value
+    else page.value = value
+  },
+})
+const proposed = param(params.status, STATUSES.map(s => s.value))
+const current = param(liveStatus, LIVE_STATUSES.map(s => s.value))
+const queueStatus = () => tab.value === 'current' ? current : proposed
+useFilterAddress({
+  tab: param(tab, ['candidates', 'current']),
+  status: {
+    read: (q, k) => queueStatus().read(q, k),
+    write: () => queueStatus().write(),
+  },
+  brand: param(params.brand), sourceType: param(params.sourceType),
+  warnings: param(params.warnings, ['any', 'with', 'high', 'without']),
+  onNetwork: param(onNetworkOnly), sort: param(params.sort, ['bindings', 'score']),
+  page: param(currentPage),
+})
+
+const live = useLiveImages(liveStatus, livePage)
+const liveDecision = useLiveImageDecision()
+
+const liveItems = computed(() => live.data.value?.items ?? [])
+const liveTotal = computed(() => live.data.value?.total ?? 0)
+
 const queue = useImageCandidates(() => filters, page)
 const facets = useImageCandidateFacets(() => filters.status)
 
@@ -155,9 +181,15 @@ const warningOptions = computed(() => {
   ]
 })
 
-const selectClass =
-  'max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1.5 text-xs ' +
-  'text-[var(--c-text)]'
+const chips = computed(() => [
+  filters.brand && { text: filters.brand, remove: () => { filters.brand = '' } },
+  filters.sourceType && { text: filters.sourceType, remove: () => { filters.sourceType = '' } },
+  filters.warnings !== 'any' && {
+    text: warningOptions.value.find(o => o.value === filters.warnings)!.label,
+    remove: () => { filters.warnings = 'any' },
+  },
+  onNetworkOnly.value && { text: t('screens.devices.onTheNetworkOnly'), remove: () => { onNetworkOnly.value = false } },
+])
 
 // ------------------------------------------------------------------ proposed: selection
 
@@ -304,7 +336,6 @@ function goToPage(next: number) {
 }
 
 watch(filters, () => {
-  page.value = 1
   selected.value.clear()
   notice.value = null
 })
@@ -349,60 +380,61 @@ const emptyMessage = computed(() => {
         />
       </template>
     </PageHeader>
-    <SegmentedControl
-      v-if="tab === 'current'"
-      :model-value="liveStatus"
-      :options="LIVE_STATUSES"
-      :label="t('screens.devices.whichImages')"
-      @update:model-value="setLiveStatus"
-    />
+    <template v-if="tab === 'current'">
+      <FilterBar>
+        <Field v-slot="{ control }" :label="t('screens.devices.whichImages')">
+          <Select v-bind="control" v-model="liveStatus" :options="LIVE_STATUSES" />
+        </Field>
+      </FilterBar>
+      <FilterResults :count="live.data.value?.total" :pending="live.isPlaceholderData.value" :failed="live.isError.value" :revision="live.dataUpdatedAt.value" />
+    </template>
 
     <!-- ============================================================== Proposed -->
     <section v-if="tab === 'candidates'" class="space-y-3" :aria-label="t('screens.devices.proposedImages')">
-      <!-- One filter row. Every change goes back to page 1 and clears the selection. -->
-      <div ref="queueTop" tabindex="-1" class="flex flex-wrap items-center gap-2 focus:outline-none">
-        <SegmentedControl v-model="filters.status" :options="STATUSES" :label="t('screens.devices.reviewStatus')" />
-
-        <label class="sr-only" for="candidate-brand">{{ t('risk.columns.brand') }}</label>
-        <select id="candidate-brand" v-model="filters.brand" :class="selectClass">
-          <option value="">{{ counted(t('screens.devices.allBrands'), facetTotal) }}</option>
-          <option v-for="option in brandOptions" :key="option.value" :value="option.value">
-            {{ option.value }} ({{ formatFull(option.count) }})
-          </option>
-        </select>
-
-        <label class="sr-only" for="candidate-source">{{ t('dashboard.catalogue.about.source') }}</label>
-        <select id="candidate-source" v-model="filters.sourceType" :class="selectClass">
-          <option value="">{{ counted(t('screens.devices.allSources'), facetTotal) }}</option>
-          <option v-for="option in sourceOptions" :key="option.value" :value="option.value">
-            {{ option.value }} ({{ formatFull(option.count) }})
-          </option>
-        </select>
-
-        <label class="sr-only" for="candidate-warnings">{{ t('screens.devices.warnings') }}</label>
-        <select id="candidate-warnings" v-model="filters.warnings" :class="selectClass">
-          <option v-for="option in warningOptions" :key="option.value" :value="option.value">
-            {{ option.label }}
-          </option>
-        </select>
-
-        <label class="sr-only" for="candidate-sort">{{ t('screens.users.sort') }}</label>
-        <select id="candidate-sort" v-model="filters.sort" :class="selectClass">
-          <option value="bindings">{{ t('screens.devices.mostBindingsFirst') }}</option>
-          <option value="score">{{ t('screens.devices.highestScoreFirst') }}</option>
-        </select>
-
-        <label class="inline-flex items-center gap-2 px-1 text-xs text-[var(--c-text-secondary)]">
-          <input v-model="onNetworkOnly" type="checkbox" class="size-4 accent-[var(--c-accent)]" />
-          {{ t('screens.devices.onTheNetworkOnly') }}
-          <span v-if="facets.data.value" class="tabular text-[var(--c-text-muted)]">
-            ({{ formatFull(facets.data.value.onNetwork) }})
-          </span>
-        </label>
-
-        <p v-if="queue.data.value" class="tabular ms-auto text-2xs text-[var(--c-text-muted)]" aria-live="polite">
-          {{ t('screens.devices.candidateCount', { n: formatFull(total) }, total) }}
-        </p>
+      <div ref="queueTop" tabindex="-1" class="space-y-3 focus:outline-none">
+        <FilterBar :chips="chips">
+          <Field v-slot="{ control }" :label="t('screens.devices.reviewStatus')">
+            <Select v-bind="control" v-model="filters.status" :options="STATUSES" />
+          </Field>
+          <Field v-slot="{ control }" control-id="candidate-brand" :label="t('risk.columns.brand')">
+            <Select v-bind="control" v-model="filters.brand">
+              <option value="">{{ counted(t('screens.devices.allBrands'), facetTotal) }}</option>
+              <option v-for="option in brandOptions" :key="option.value" :value="option.value">
+                {{ option.value }} ({{ formatFull(option.count) }})
+              </option>
+            </Select>
+          </Field>
+          <Field v-slot="{ control }" control-id="candidate-source" :label="t('dashboard.catalogue.about.source')">
+            <Select v-bind="control" v-model="filters.sourceType">
+              <option value="">{{ counted(t('screens.devices.allSources'), facetTotal) }}</option>
+              <option v-for="option in sourceOptions" :key="option.value" :value="option.value">
+                {{ option.value }} ({{ formatFull(option.count) }})
+              </option>
+            </Select>
+          </Field>
+          <Field v-slot="{ control }" control-id="candidate-warnings" :label="t('screens.devices.warnings')">
+            <Select v-bind="control" v-model="filters.warnings">
+              <option v-for="option in warningOptions" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </option>
+            </Select>
+          </Field>
+          <template #check>
+            <Checkbox v-model="onNetworkOnly" :label="counted(t('screens.devices.onTheNetworkOnly'), facets.data.value?.onNetwork)" />
+          </template>
+        </FilterBar>
+        <FilterResults :count="queue.data.value?.total" :pending="stale" :failed="queue.isError.value" :revision="queue.dataUpdatedAt.value" />
+        <div class="flex items-center justify-between gap-3">
+          <p v-if="queue.data.value" class="tabular text-xs text-[var(--c-text-secondary)]">
+            {{ t('screens.devices.candidateCount', { n: formatFull(total) }, total) }}
+          </p>
+          <Field v-slot="{ control }" control-id="candidate-sort" :label="t('screens.users.sort')" hide-label>
+            <Select v-bind="control" v-model="filters.sort">
+              <option value="bindings">{{ t('screens.devices.mostBindingsFirst') }}</option>
+              <option value="score">{{ t('screens.devices.highestScoreFirst') }}</option>
+            </Select>
+          </Field>
+        </div>
       </div>
 
       <!--
@@ -538,7 +570,7 @@ const emptyMessage = computed(() => {
           </template>
         </p>
 
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" :class="{ 'opacity-60': live.isPlaceholderData.value }" :inert="live.isPlaceholderData.value">
           <Card v-for="image in liveItems" :key="image.modelKey">
             <div class="mx-auto size-36">
               <DeviceImage

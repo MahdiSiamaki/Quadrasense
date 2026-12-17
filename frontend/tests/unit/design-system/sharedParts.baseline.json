@@ -257,9 +257,8 @@
     "titles": 1
   },
   "/src/features/devices/DeviceImageReviewPage.vue": {
-    "labels": 6,
-    "lists": 4,
-    "checkboxes": 2,
+    "labels": 1,
+    "checkboxes": 1,
     "banners": 3,
     "titles": 1
   },

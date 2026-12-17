@@ -265,6 +265,7 @@ export function useLiveImages(
   page: MaybeRefOrGetter<number>,
 ) {
   return useQuery({
+    placeholderData: keepPreviousData,
     queryKey: ['live-images', computed(() => toValue(status)), computed(() => toValue(page))],
     queryFn: ({ signal }) =>
       api.get<DeviceImagePage>(
