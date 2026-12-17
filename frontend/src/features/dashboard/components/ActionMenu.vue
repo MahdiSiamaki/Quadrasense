@@ -150,7 +150,7 @@ defineExpose({ close: () => (open.value = false) })
       :aria-expanded="open"
       :aria-controls="panelId"
       :aria-label="text ? undefined : label"
-      :title="text ? undefined : label"
+      :title="text || $slots.content ? undefined : label"
       @click="open = !open"
     >
       <template v-if="text">{{ text }}<span aria-hidden="true" class="text-[var(--c-text-muted)]">▾</span></template>
@@ -160,13 +160,15 @@ defineExpose({ close: () => (open.value = false) })
     </button>
 
     <div
-      v-if="open"
+      v-if="open || $slots.content"
+      :inert="!open"
       :id="panelId"
       ref="panel"
       class="fixed z-30 min-w-48 overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border bg-[var(--c-surface)] py-1 shadow-[var(--shadow-md)] transition-[opacity,scale] duration-(--duration-popover) ease-out starting:opacity-0 motion-safe:starting:scale-[0.97]"
       :class="place.above ? (place.right ? 'origin-bottom-right' : 'origin-bottom-left') : place.right ? 'origin-top-right' : 'origin-top-left'"
-      :style="place.style"
+      :style="open ? place.style : { visibility: 'hidden', insetBlockStart: 0, insetInlineEnd: 0 }"
     >
+      <slot name="content" />
       <template v-for="(item, index) in items" :key="item.key">
         <div v-if="item.separated && index > 0" class="my-1 border-t" role="separator" />
         <button

@@ -623,6 +623,7 @@
     "hoursMinutesLeft": "حدود {hours} ساعت و {minutes} دقیقه مانده"
   },
   "shell": {
+    "moreActions": "کارهای بیشتر",
     "noDataYet": "هنوز داده‌ای ندارد",
     "subtitle": "موجودی مرجع",
     "groups": {
