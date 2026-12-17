@@ -53,8 +53,10 @@ async function download(format: string) {
         <p v-if="over" class="mt-1 text-pretty text-[var(--c-text-secondary)]">{{ t('filterBar.limit') }}</p>
         <Notice v-if="error" tone="danger">{{ t(`logs.${error}`) }}</Notice>
         <div class="mt-3 flex gap-2">
-          <Button size="sm" variant="primary" :disabled="disabled || pending || over || !count" @click="download('csv')">CSV</Button>
-          <Button size="sm" :disabled="disabled || pending || over || !count" @click="download('json')">JSON</Button>
+          <Button v-for="format in ['csv', 'json']" :key="format" size="sm" :variant="format === 'csv' ? 'primary' : 'secondary'"
+            :disabled="disabled || pending || over || !count" @click="download(format)">
+            {{ format.toUpperCase() }}
+          </Button>
         </div>
       </div>
     </Teleport>
