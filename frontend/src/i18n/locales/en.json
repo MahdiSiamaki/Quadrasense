@@ -580,6 +580,15 @@
     "gregorian": "Gregorian: {date}"
   },
   "dateField": {
+    "hoursOfDay": "{date}, {start}–{end}",
+    "timedRange": "{from} {start} – {to} {end}",
+    "chooseEnd": "Choose the last day.",
+    "invalidTime": "Write each time as 18:30.",
+    "reversed": "The end is before the start.",
+    "from": "From",
+    "through": "Through",
+    "startTime": "Start time, 24-hour",
+    "endTime": "End time, 24-hour",
     "pickMonth": "{month}. Choose a month",
     "pickYear": "{year}. Choose a year",
     "earlier": "Earlier",

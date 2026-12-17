@@ -580,6 +580,15 @@
     "gregorian": "میلادی: \u2068{date}\u2069"
   },
   "dateField": {
+    "hoursOfDay": "{date}، {start} تا {end}",
+    "timedRange": "{from}، {start} تا {to}، {end}",
+    "chooseEnd": "روز پایان را انتخاب کنید.",
+    "invalidTime": "هر ساعت را به شکل ۱۸:۳۰ بنویسید.",
+    "reversed": "پایان پیش از شروع است.",
+    "from": "از",
+    "through": "تا پایان",
+    "startTime": "ساعت شروع، ۲۴ساعته",
+    "endTime": "ساعت پایان، ۲۴ساعته",
     "pickMonth": "{month}، انتخاب ماه",
     "pickYear": "{year}، انتخاب سال",
     "earlier": "قبل‌تر",
