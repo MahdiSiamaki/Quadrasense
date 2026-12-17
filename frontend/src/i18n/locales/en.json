@@ -706,6 +706,11 @@
     "days30": "Days with adds in 30 days",
     "peak": "Most SIMs in one day"
   },
+  "riskGuides": {
+    "risk": "Risk signals",
+    "levels": "Evidence levels",
+    "threshold": "Thresholds and the stored floor"
+  },
   "shell": {
     "deviceHelp": "Every device model seen on the network, and the models seen for the first time.",
     "chooseDashboard": "Choose another dashboard",
