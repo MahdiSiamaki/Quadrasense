@@ -30,3 +30,17 @@ it('opens only by activation and closes before its dialog on Escape', async () =
     parent.remove()
   }
 })
+
+it('positions the first tip opened on the page even when its teleport target stays the body', async () => {
+  const view = mount(HelpTip, { attachTo: document.body, props: { label: 'Time', text: 'Elapsed time' } })
+  try {
+    // A real first press happens after the mounting task has finished.
+    await flushPromises()
+    view.get('button').element.click()
+    await flushPromises()
+    const tip = document.querySelector<HTMLElement>('[role=dialog][aria-label=Time]')!
+    expect(tip.style.visibility).not.toBe('hidden')
+    expect(tip.style.insetBlockStart).toBeTruthy()
+    expect(document.activeElement).toBe(tip)
+  } finally { view.unmount() }
+})

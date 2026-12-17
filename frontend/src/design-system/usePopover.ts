@@ -104,6 +104,6 @@ export function usePopover(
         target.focus({ preventScroll: true })
       })
     })
-  }, { flush: 'sync' })
+  })
   return { open, home, place, close, position }
 }
