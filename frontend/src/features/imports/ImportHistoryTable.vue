@@ -69,16 +69,16 @@ const columns = computed<DataColumn[]>(() => [
           {{ t('screens.imports.oldRevision') }}
         </span>
       </div>
-      <DateText v-else-if="column.key === 'day'" :value="row.businessDate" />
+      <div v-else-if="column.key === 'day'" class="leading-tight"><DateText :value="row.businessDate" /></div>
       <StatusBadge v-else-if="column.key === 'status'" :status="row.status" compact />
-      <div v-else-if="column.key === 'imported'" class="leading-tight">
+      <div v-else-if="column.key === 'imported'" class="leading-tight whitespace-nowrap">
         {{ formatFull(row.rowsInserted) }}
         <span v-if="row.rowsInvalid > 0" class="block text-xs leading-tight text-[var(--c-warning-text)]">
           {{ t('importTable.quarantined', { n: formatFull(row.rowsInvalid) }) }}
         </span>
       </div>
-      <template v-else-if="column.key === 'duration'">{{ formatDuration(row.durationMs) }}</template>
-      <DateText v-else-if="row.finishedAt" :value="row.finishedAt" as="relative" />
+      <div v-else-if="column.key === 'duration'" class="leading-tight">{{ formatDuration(row.durationMs) }}</div>
+      <div v-else-if="row.finishedAt" class="leading-tight"><DateText :value="row.finishedAt" as="relative" /></div>
       <span v-else-if="isTerminal(row.status)" :aria-label="t('screens.imports.finishedWhenWasNotRecorded')">—</span>
       <span v-else class="text-xs leading-tight text-[var(--c-text-secondary)]">{{ timeLeft(row) ?? t('screens.imports.notFinished') }}</span>
     </template>
