@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { Permission, useAuth } from '@/features/auth/useAuth'
+import { listTab } from '../../composables/riskLink'
 import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { RULE_TITLES, useRiskOverview } from '@/api/risk'
+import { type RiskRule, RULE_TITLES, useRiskOverview } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import WidgetBars from '../../components/WidgetBars.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -23,6 +25,12 @@ import { useKept } from '../overview/shared/useKept'
  */
 const props = defineProps<WidgetViewProps<RiskOverviewConfig>>()
 const { t } = useI18n()
+const { can } = useAuth()
+function destination(r: RiskRule) {
+  const tab = listTab(r.list)
+  const permission = { imei: Permission.LookupImei, sim: Permission.LookupImsi, number: Permission.LookupSubscriber }[tab]
+  return props.mode === 'view' && can(permission) ? { name: 'risk', query: { tab, rule: r.rule } } : null
+}
 type Snapshot = SnapshotData<'risk.overview'>
 
 const { active, status, ready } = useRiskSource(props)
@@ -45,7 +53,7 @@ const bars = computed(() => {
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
-    <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
+    <p v-if="instance.subtitle === null && mode !== 'view' && mode !== 'edit'" class="text-xs text-[var(--c-text-muted)]">
       <I18nT v-if="data" keypath="dashboard.cards.risk.overview.captionAsOf" scope="global">
         <template #date><DateText :value="data.asOf" /></template>
       </I18nT>
@@ -65,9 +73,9 @@ const bars = computed(() => {
       <div v-if="instance.config.display === 'bar'" class="relative">
         <WidgetBars :data="bars" :unit="t('dashboard.cards.risk.overview.unit')" height="auto" :selectable="false" />
       </div>
-      <div v-else class="min-h-0 flex-1 overflow-auto">
+      <div v-else class="min-h-0 flex-1">
         <table class="w-full text-xs">
-          <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
+          <thead class="bg-[var(--c-surface-sunken)] text-start text-xs text-[var(--c-text-muted)]">
             <tr>
               <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.overview.column.rule') }}</th>
               <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.risk.overview.column.listed') }}</th>
@@ -77,7 +85,12 @@ const bars = computed(() => {
           </thead>
           <tbody>
             <tr v-for="r in rules" :key="r.rule" class="border-t">
-              <td class="px-2 py-1.5">{{ RULE_TITLES[r.rule] ?? r.rule }}</td>
+              <td class="px-2 py-1.5">
+                <RouterLink v-if="destination(r)" :to="destination(r)!" class="inline-flex min-h-6 items-center text-[var(--c-accent)] hover:underline">
+                  {{ RULE_TITLES[r.rule] ?? r.rule }}
+                </RouterLink>
+                <template v-else>{{ RULE_TITLES[r.rule] ?? r.rule }}</template>
+              </td>
               <template v-if="counts.get(r.rule)">
                 <td class="tabular px-2 py-1.5 text-end font-medium">{{ formatFull(counts.get(r.rule)!.listed) }}</td>
                 <td class="px-2 py-1.5"><RiskLevelBadge :level="counts.get(r.rule)!.level" :capped="counts.get(r.rule)!.capped" compact /></td>

@@ -67,7 +67,7 @@ const rows = computed(() => {
       <div v-if="instance.config.display === 'bar'" class="relative">
         <WidgetBars :data="rows" :unit="unit" height="auto" show-percent :selectable="false" />
       </div>
-      <div v-else class="min-h-0 flex-1 overflow-auto">
+      <div v-else class="min-h-0 flex-1">
         <DimensionTable :rows="rows" :header="t('dashboard.cards.risk.deviceTypes.header')" :unit="unit" :selectable="false" />
       </div>
     </AsyncBoundary>

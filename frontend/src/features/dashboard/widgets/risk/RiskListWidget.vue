@@ -168,15 +168,15 @@ const thresholdKey = computed(() => {
       </p>
 
       <div v-if="result" class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-md)] border">
-        <div class="min-h-0 flex-1 overflow-auto">
+        <div class="min-h-0 flex-1">
           <table class="w-full text-xs" :aria-busy="list.isPending.value">
-            <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
+            <thead class="bg-[var(--c-surface-sunken)] text-start text-xs text-[var(--c-text-muted)]">
               <tr>
                 <th scope="col" class="px-2 py-1.5 font-medium">
                   {{ t(result.view === 'risk' ? 'dashboard.cards.risk.list.column.level' : 'dashboard.cards.risk.list.column.status') }}
                 </th>
                 <th scope="col" class="px-2 py-1.5 font-medium">{{ kindLabel }}</th>
-                <th v-for="c in columns" :key="c.name" scope="col" class="px-2 py-1.5 font-medium" :class="c.type === 'Number' ? 'text-end' : ''">
+                <th v-for="c in columns" :key="c.name" scope="col" class="wide-cell px-2 py-1.5 font-medium" :class="c.type === 'Number' ? 'text-end' : ''">
                   {{ columnLabel(c) }}
                 </th>
                 <th scope="col" class="min-w-[16rem] px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.list.column.reason') }}</th>
@@ -189,7 +189,7 @@ const thresholdKey = computed(() => {
               <tr v-for="row in result.rows" :key="row.key" class="border-t align-top">
                 <td class="px-2 py-1.5">
                   <RiskLevelBadge v-if="result.view === 'risk'" :level="row.level" compact />
-                  <span v-else class="text-2xs text-[var(--c-text-secondary)]">{{
+                  <span v-else class="text-xs text-[var(--c-text-secondary)]">{{
                     t(row.assessable ? 'dashboard.cards.risk.list.overBeforeScreens' : 'dashboard.cards.risk.list.mostlySetAside')
                   }}</span>
                 </td>
@@ -204,7 +204,7 @@ const thresholdKey = computed(() => {
                   </button>
                   <span v-else class="font-mono tabular" :title="row.drillable ? undefined : t('dashboard.cards.risk.list.maskedTitle')"><IdentifierText :value="row.key" /></span>
                 </td>
-                <td v-for="c in columns" :key="c.name" class="px-2 py-1.5 whitespace-nowrap" :class="c.type === 'Number' ? 'tabular text-end' : ''">
+                <td v-for="c in columns" :key="c.name" class="wide-cell px-2 py-1.5 whitespace-nowrap" :class="c.type === 'Number' ? 'tabular text-end' : ''">
                   <RiskMeasure :value="row.values[c.name]" :type="c.type" />
                 </td>
                 <td class="px-2 py-1.5 text-[var(--c-text-secondary)]">
@@ -224,7 +224,7 @@ const thresholdKey = computed(() => {
         />
       </div>
 
-      <p v-if="result" class="text-2xs text-[var(--c-text-muted)]">
+      <p v-if="result" class="text-xs text-[var(--c-text-muted)]">
         {{
           result.total > result.reachable
             ? t('dashboard.cards.risk.list.listedReachable', { n: formatFull(result.total), reachable: formatFull(result.reachable) })

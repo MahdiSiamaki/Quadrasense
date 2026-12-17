@@ -86,13 +86,13 @@ const caption = computed(() => {
         {{ modelReadiness(status.data.value) }}
       </p>
       <template v-else-if="result">
-        <div class="min-h-0 flex-1 overflow-auto">
+        <div class="min-h-0 flex-1">
           <table class="w-full text-xs">
-            <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
+            <thead class="bg-[var(--c-surface-sunken)] text-start text-xs text-[var(--c-text-muted)]">
               <tr>
                 <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.newModels.headers.model') }}</th>
                 <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.newModels.headers.firstSeen') }}</th>
-                <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.newModels.headers.networkAge') }}</th>
+                <th scope="col" class="wide-cell px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.newModels.headers.networkAge') }}</th>
                 <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.newModels.headers.handsets') }}</th>
               </tr>
             </thead>
@@ -110,19 +110,19 @@ const caption = computed(() => {
                     {{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}
                   </RouterLink>
                   <span v-else class="font-medium [overflow-wrap:anywhere]">{{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}</span>
-                  <span class="block text-2xs text-[var(--c-text-muted)]">
+                  <span class="block text-xs text-[var(--c-text-muted)]">
                     <template v-if="m.brand">{{ m.brand }} · </template><span class="tabular font-mono">{{ m.tac }}</span>
                   </span>
                 </td>
                 <td class="tabular px-2 py-1.5 whitespace-nowrap"><DateText :value="m.firstSeen" /></td>
-                <td class="tabular px-2 py-1.5 text-end whitespace-nowrap">{{ networkAgeText(m.networkAgeDays, false) }}</td>
+                <td class="wide-cell tabular px-2 py-1.5 text-end whitespace-nowrap">{{ networkAgeText(m.networkAgeDays, false) }}</td>
                 <td class="tabular px-2 py-1.5 text-end">{{ m.handsets === null ? '—' : formatFull(m.handsets) }}</td>
               </tr>
             </tbody>
           </table>
         </div>
         <!-- Vue drops a line break between two components, so the space before the link is written out. -->
-        <p class="shrink-0 text-2xs text-[var(--c-text-muted)]">
+        <p class="shrink-0 text-xs text-[var(--c-text-muted)]">
           <I18nT
             :keypath="result.total > result.rows.length ? 'dashboard.cards.newModels.top' : 'dashboard.cards.newModels.total'"
             :plural="result.total"

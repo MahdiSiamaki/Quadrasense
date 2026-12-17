@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { listTab } from '../composables/riskLink'
 import { countsBindings } from '../composables/countsBindings'
 import HelpTip from '@/design-system/HelpTip.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -151,6 +152,13 @@ const menu = computed<ActionMenuItem[]>(() => {
   }
   if (props.mode === 'view' && !blocked.value && definition.value) {
     const items: ActionMenuItem[] = []
+    const { type } = props.widget
+    const route = type === 'risk.status' || type === 'risk.evidenceQuality' ? '/risk?tab=rules'
+      : type === 'device.newModels' ? '/devices/new-models'
+      : type === 'ops.recentImports' ? '/imports'
+      : type === 'risk.list' && rule.value ? '/risk?tab=' + listTab(rule.value.list) + '&rule=' + encodeURIComponent(rule.value.rule)
+      : null
+    if (route) items.push({ key: route, label: t('dashboard.card.openFull') })
     const exportsOk = can('data.export')
     const hint = exportsOk ? undefined : t('dashboard.page.needs', { permissions: listed(['data.export']) })
     if (definition.value.exports.csv) items.push({ key: 'export:csv', label: t('dashboard.card.downloadCsv'), disabled: !exportsOk, hint })

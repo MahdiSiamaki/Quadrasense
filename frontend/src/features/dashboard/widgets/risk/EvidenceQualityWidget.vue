@@ -48,11 +48,20 @@ const rows = computed(() => {
       }
     })
 })
+
+function heldBy(r: (typeof rows.value)[number]) {
+  if (!r.flaggedDays) return r.checks.length ? t('dashboard.cards.risk.evidenceQuality.none') : '—'
+  return t('dashboard.cards.risk.evidenceQuality.held', {
+    n: formatFull(r.flaggedDays),
+    days: r.windowDays === null ? '—' : formatFull(r.windowDays),
+    checks: r.checks.join(t('lists.separator')),
+  })
+}
 </script>
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
-    <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
+    <p v-if="instance.subtitle === null && mode !== 'view' && mode !== 'edit'" class="text-xs text-[var(--c-text-muted)]">
       <I18nT v-if="data" keypath="dashboard.cards.risk.evidenceQuality.captionAsOf" scope="global">
         <template #date><DateText :value="data.asOf" /></template>
       </I18nT>
@@ -69,20 +78,23 @@ const rows = computed(() => {
       gap="none"
       @retry="status.isError.value ? status.refetch() : overview.refetch()"
     >
-      <div class="min-h-0 flex-1 overflow-auto">
+      <div class="min-h-0 flex-1">
         <table class="w-full text-xs">
-          <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
+          <thead class="bg-[var(--c-surface-sunken)] text-start text-xs text-[var(--c-text-muted)]">
             <tr>
               <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.rule') }}</th>
               <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.clean') }}</th>
               <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.defects') }}</th>
               <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.share') }}</th>
-              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.flagged') }}</th>
+              <th scope="col" class="wide-cell px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.flagged') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="r in rows" :key="r.rule" class="border-t align-top">
-              <td class="px-2 py-1.5">{{ RULE_TITLES[r.rule] ?? r.rule }}</td>
+              <td class="px-2 py-1.5">
+                {{ RULE_TITLES[r.rule] ?? r.rule }}
+                <span class="narrow-cell hidden text-xs text-[var(--c-text-secondary)]">{{ heldBy(r) }}</span>
+              </td>
               <td class="tabular px-2 py-1.5 text-end">{{ r.listed === null ? '—' : formatFull(r.listed) }}</td>
               <td class="tabular px-2 py-1.5 text-end">
                 <span v-if="!r.hasView" class="text-[var(--c-text-muted)]" :title="t('dashboard.cards.risk.evidenceQuality.naTitle')">{{
@@ -93,22 +105,12 @@ const rows = computed(() => {
               <td class="tabular px-2 py-1.5 text-end">
                 {{ r.hasView && r.defectShare !== null ? formatPercent(r.defectShare) : '—' }}
               </td>
-              <td class="px-2 py-1.5 text-2xs text-[var(--c-text-secondary)]">
-                <template v-if="r.flaggedDays > 0">{{
-                  t('dashboard.cards.risk.evidenceQuality.held', {
-                    n: formatFull(r.flaggedDays),
-                    days: r.windowDays === null ? '—' : formatFull(r.windowDays),
-                    checks: r.checks.join(t('lists.separator')),
-                  })
-                }}</template>
-                <template v-else-if="r.checks.length">{{ t('dashboard.cards.risk.evidenceQuality.none') }}</template>
-                <template v-else>—</template>
-              </td>
+              <td class="wide-cell px-2 py-1.5 text-xs text-[var(--c-text-secondary)]">{{ heldBy(r) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
     </AsyncBoundary>
-    <p class="shrink-0 text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.evidenceQuality.footer') }}</p>
+    <p class="shrink-0 text-xs text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.evidenceQuality.footer') }}</p>
   </div>
 </template>

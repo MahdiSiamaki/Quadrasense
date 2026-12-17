@@ -61,15 +61,15 @@ const caption = computed(() => {
       gap="none"
       @retry="history.refetch()"
     >
-      <div class="min-h-0 flex-1 overflow-auto">
+      <div class="min-h-0 flex-1">
         <table class="w-full text-xs">
-          <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
+          <thead class="bg-[var(--c-surface-sunken)] text-start text-xs text-[var(--c-text-muted)]">
             <tr>
               <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.recentImports.column.file') }}</th>
               <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.recentImports.column.day') }}</th>
               <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.recentImports.column.status') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.recentImports.column.rowsIn') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.recentImports.column.finished') }}</th>
+              <th scope="col" class="wide-cell px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.recentImports.column.rowsIn') }}</th>
+              <th scope="col" class="wide-cell px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.recentImports.column.finished') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -84,15 +84,15 @@ const caption = computed(() => {
                   <bdi class="truncate-name">{{ row.originalFileName }}</bdi>
                 </RouterLink>
                 <bdi v-else class="truncate-name font-medium" :title="row.originalFileName">{{ row.originalFileName }}</bdi>
-                <span class="text-2xs text-[var(--c-text-muted)]"
+                <span class="text-xs text-[var(--c-text-muted)]"
                   ><bdi>{{ row.sourceCode }}</bdi
                   ><template v-if="!row.isEffective && row.status === 'Completed'">{{ ' · ' + t('dashboard.cards.recentImports.superseded') }}</template></span
                 >
               </td>
               <td class="tabular px-2 py-1.5 whitespace-nowrap"><DateText :value="row.businessDate" /></td>
               <td class="px-2 py-1.5 whitespace-nowrap"><StatusBadge :status="row.status" /></td>
-              <td class="tabular px-2 py-1.5 text-end">{{ formatFull(row.rowsInput) }}</td>
-              <td class="tabular px-2 py-1.5 text-end whitespace-nowrap" :title="row.finishedAt ? formatDateTimeBoth(row.finishedAt) : undefined">
+              <td class="wide-cell tabular px-2 py-1.5 text-end">{{ formatFull(row.rowsInput) }}</td>
+              <td class="wide-cell tabular px-2 py-1.5 text-end whitespace-nowrap" :title="row.finishedAt ? formatDateTimeBoth(row.finishedAt) : undefined">
                 <DateText :value="row.finishedAt" as="relative" empty="—" />
               </td>
             </tr>
@@ -100,7 +100,7 @@ const caption = computed(() => {
         </table>
       </div>
     </AsyncBoundary>
-    <p v-if="page" class="shrink-0 text-2xs text-[var(--c-text-muted)]">
+    <p v-if="page" class="shrink-0 text-xs text-[var(--c-text-muted)]">
       {{ t('dashboard.cards.recentImports.shown', { shown: formatFull(page.items.length), n: formatFull(page.total) }) }}
       <RouterLink v-if="mode === 'view'" to="/imports" class="text-[var(--c-accent)] hover:underline">{{ t('dashboard.cards.ops.importCenter') }}</RouterLink>
     </p>

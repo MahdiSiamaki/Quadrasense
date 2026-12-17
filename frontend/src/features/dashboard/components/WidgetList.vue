@@ -88,7 +88,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div :data-list-min="minimum" class="widget-list">
+  <div :data-list-min="minimum" :class="report ? 'report-list' : 'widget-list'">
     <div ref="body"><slot /></div>
     <footer
       v-if="limit < total || expanded"
@@ -103,6 +103,29 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.widget-list {
+  container: widget / inline-size;
+}
+
+.widget-list :deep(table) {
+  overflow-wrap: anywhere;
+}
+
+@container widget (inline-size < 42rem) {
+  .widget-list :deep(.wide-cell) {
+    display: none;
+  }
+
+  .widget-list :deep(.narrow-cell) {
+    display: block;
+  }
+
+  .widget-list :deep(td) {
+    white-space: normal;
+  }
+}
+
+.report-list :deep([data-extra-row]),
 .widget-list :deep([data-extra-row]) {
   display: none;
 }

@@ -214,6 +214,7 @@ function onCommit(positions: { id: string; x: number; y: number; w: number; h: n
 }
 
 function onWidgetAction(widget: WidgetInstance, key: string) {
+  if (key.startsWith('/')) return router.push(key)
   if (key === 'configure') return openConfigure(widget)
   if (key === 'duplicate') return widgets.value.length < maxWidgets.value ? void draft.duplicateWidget(widget.id) : undefined
   if (key === 'remove') return draft.removeWidget(widget.id)
