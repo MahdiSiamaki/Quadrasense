@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import { useRiskStatus } from '@/api/risk'
 import { provideWarnings } from './composables/cardWarnings'
 import RiskNotice from './widgets/risk/RiskNotice.vue'
@@ -758,7 +759,11 @@ const warningPending = computed(() => risk.isPending.value && !warnings.value.si
         <Button variant="primary" :pending="update.isPending.value" :disabled="!draft.isDirty" @click="save">{{ t('actions.save') }}</Button>
       </template>
     </PageHeader>
-    <div v-if="warningPending" class="h-[2.25rem] animate-pulse rounded-[var(--radius-md)] bg-[var(--c-surface-sunken)]" aria-hidden="true" />
+    <!-- Use the notice's own line height and padding. In Persian one line
+         can be taller than the minimum before any text wraps. -->
+    <div v-if="warningPending" class="animate-pulse rounded-[var(--radius-md)] bg-[var(--c-surface-sunken)]" aria-hidden="true">
+      <Notice class="invisible" tone="warning">&nbsp;</Notice>
+    </div>
     <RiskNotice v-for="[key, status] in warnings" :key="key" :status="status" summary />
 
     <input ref="importInput" type="file" accept="application/json,.json" class="hidden" @change="onImportFile" />
