@@ -446,7 +446,7 @@ function refreshAfterUpload() {
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div class="min-w-0 space-y-4">
         <FilterBar :chips="chips">
-          <Field v-slot="{ control }" :label="t('screens.imports.fileName')">
+          <Field v-slot="{ control }" :label="t('screens.help.fileName')">
             <Search v-bind="control" v-model="draft" :placeholder="t('dashboard.widget.options.any')" @keydown.enter="apply" @blur="apply" @clear="apply" />
           </Field>
           <Field v-slot="{ control }" :label="t('screens.imports.dataSource')">
