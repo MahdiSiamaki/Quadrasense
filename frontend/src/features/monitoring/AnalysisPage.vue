@@ -11,13 +11,16 @@ import DateText from '@/design-system/DateText.vue'
 import { formatBytes, formatDecimal, formatDuration, formatFull, formatPercent } from '@/lib/format'
 import { recent, refreshes, useArchive, type MetricResult } from './archive'
 import RefreshControls from './RefreshControls.vue'
-import PeriodPicker from './PeriodPicker.vue'
+import PeriodField from '@/design-system/PeriodField.vue'
+import { useArchivePeriod } from './useArchivePeriod'
+import Checkbox from '@/design-system/Checkbox.vue'
 import RecordingState from './RecordingState.vue'
 import LogDownload from './LogDownload.vue'
 import TrendChart from './TrendChart.vue'
 
 const { t } = useI18n()
 const period = ref(recent(60))
+const { selection, presets } = useArchivePeriod(period)
 const interval = ref('15')
 const metric = ref('cpu')
 const fields = computed(() => ({ metric: metric.value }))
@@ -39,7 +42,12 @@ const format = (n: number | null) => n == null ? '—' : ratio.value ? formatPer
   <RefreshControls v-model="interval" :busy="isFetching" :manual-only="!refreshes(period)"
       :at="dataUpdatedAt ? new Date(dataUpdatedAt).toISOString() : undefined" @refresh="refetch()" />
   <Card>
-    <PeriodPicker v-model="period" />
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <Field v-slot="{ control }" :label="t('analysis.window')" class="w-80">
+        <PeriodField v-bind="control" v-model="selection" :presets="presets" times />
+      </Field>
+      <Checkbox v-model="period.currentOnly" :label="t('archive.current')" />
+    </div>
     <div class="mt-3 flex flex-wrap items-end gap-3 border-t pt-3">
       <Field v-slot="{ control }" :label="t('analysis.metric')">
         <Select v-bind="control" v-model="metric" size="sm">

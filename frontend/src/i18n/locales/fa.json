@@ -580,6 +580,9 @@
     "gregorian": "میلادی: \u2068{date}\u2069"
   },
   "dateField": {
+    "lastMinutes": "{n} دقیقهٔ اخیر",
+    "lastHour": "یک ساعت اخیر",
+    "lastHours": "{n} ساعت اخیر",
     "hoursOfDay": "{date}، {start} تا {end}",
     "timedRange": "{from}، {start} تا {to}، {end}",
     "chooseEnd": "روز پایان را انتخاب کنید.",

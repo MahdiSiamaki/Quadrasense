@@ -580,6 +580,9 @@
     "gregorian": "Gregorian: {date}"
   },
   "dateField": {
+    "lastMinutes": "Last {n} minutes",
+    "lastHour": "Last hour",
+    "lastHours": "Last {n} hours",
     "hoursOfDay": "{date}, {start}–{end}",
     "timedRange": "{from} {start} – {to} {end}",
     "chooseEnd": "Choose the last day.",
