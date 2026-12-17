@@ -26,7 +26,7 @@ const article = computed(() => messages.value[props.id])
       <component :is="panel ? 'h3' : 'h2'" class="text-xs font-medium text-[var(--c-text-muted)]">{{ t('helpPanel.related') }}</component>
       <template v-for="other in links[id].related" :key="other">
         <Button v-if="panel" variant="link" @click="$emit('related', other)">{{ messages[other].title }}<Icon name="next" /></Button>
-        <RouterLink v-else :to="'/help/' + other">{{ messages[other].title }}</RouterLink>
+        <RouterLink v-else class="inline-flex min-h-6 items-center" :to="'/help/' + other">{{ messages[other].title }}</RouterLink>
       </template>
     </footer>
   </article>
