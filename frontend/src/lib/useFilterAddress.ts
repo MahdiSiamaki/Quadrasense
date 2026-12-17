@@ -22,8 +22,7 @@ export function param<T extends Value>(
       if (typeof initial === 'boolean') {
         if (value !== 'false' && value !== 'true') { field.value = initial; return }
         value = value === 'true'
-      }
-      if (typeof initial === 'number') {
+      } else if (typeof initial === 'number') {
         if (!/^[1-9]\d{0,8}$/.test(value)) { field.value = initial; return }
         value = Number(value)
       }
@@ -76,15 +75,19 @@ export function useFilterAddress(fields: Record<string, Parameter>, options: Opt
     if (push) void router.push(location)
     else void router.replace(location)
   }
+  function matches(query: LocationQuery) {
+    return route && Object.keys(query).length === Object.keys(route.query).length
+      && Object.keys(query).every(k => query[k] === route.query[k])
+  }
   function write() {
     if (!route || route.path !== path) return
     const query: LocationQuery = { ...address.value }
     for (const key of options.keep ?? []) if (route.query[key] !== undefined) query[key] = route.query[key]
-    if (Object.keys(query).length !== Object.keys(route.query).length || Object.keys(query).some(k => query[k] !== route.query[k])) navigate(query)
+    if (!matches(query)) navigate(query)
   }
   if (route && entries.length) {
     watch(() => route.query, query => {
-      if (route.path !== path) return
+      if (route.path !== path || matches(address.value)) return
       restoring = true
       try {
         for (const [key, field] of entries) field.read(query, key)
