@@ -91,9 +91,9 @@ const bars = computed(() => {
         </table>
       </div>
     </AsyncBoundary>
-    <p class="shrink-0 text-2xs text-[var(--c-text-muted)]">
+    <footer class="-mx-4 flex min-h-10 shrink-0 flex-wrap items-center gap-1 border-t px-4 text-xs text-[var(--c-text-secondary)]">
       {{ t('dashboard.cards.risk.observed') }}
-      <RouterLink v-if="mode === 'view'" to="/risk" class="text-[var(--c-accent)] hover:underline">{{ t('dashboard.cards.risk.overview.open') }}</RouterLink>
-    </p>
+      <RouterLink v-if="mode === 'view'" to="/risk" class="inline-flex min-h-6 items-center text-[var(--c-accent)] hover:underline">{{ t('dashboard.cards.risk.overview.open') }}</RouterLink>
+    </footer>
   </div>
 </template>

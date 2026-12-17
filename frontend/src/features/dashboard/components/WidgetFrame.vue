@@ -79,25 +79,25 @@ onBeforeUnmount(() => {
     class="flex h-full min-w-0 flex-col rounded-[var(--radius-lg)] border bg-[var(--c-surface)] shadow-[var(--shadow-xs)]"
     :class="editing ? 'ring-1 ring-[var(--c-border-strong)]' : ''"
   >
-    <header class="flex items-start gap-2 border-b px-4 py-2.5">
+    <header class="flex min-h-[44px] shrink-0 flex-wrap items-center gap-1.5 border-b px-4 py-1.5">
       <span
         v-if="editing"
         class="dashboard-drag-handle -ms-1.5 mt-0.5 grid size-6 shrink-0 cursor-grab place-items-center rounded-[var(--radius-sm)] text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] active:cursor-grabbing"
-        :title="t('dashboard.card.drag')"
         aria-hidden="true"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
       </span>
 
-      <div class="min-w-0 flex-1">
+      <div class="min-w-[min(9rem,100%)] flex-1">
         <div :class="{ 'flex min-w-0 items-center gap-2': $slots.help }">
-          <h2 :id="titleId" class="min-w-0 text-sm font-semibold text-[var(--c-text)]" :title="title"><bdi class="truncate-name">{{ title }}</bdi></h2>
+          <h2 :id="titleId" class="min-w-0 text-sm font-semibold text-[var(--c-text)]" :title="title"><bdi class="line-clamp-2 [overflow-wrap:anywhere]">{{ title }}</bdi></h2>
           <slot name="help" />
         </div>
         <p v-if="subtitle" class="mt-0.5 text-pretty break-words text-xs text-[var(--c-text-muted)]"><bdi>{{ subtitle }}</bdi></p>
       </div>
 
-      <ul v-if="badges.length || updating" class="flex shrink-0 flex-wrap items-center justify-end gap-1" :aria-label="t('dashboard.card.about')">
+      <span v-if="$slots.window" class="tabular text-xs text-[var(--c-text-secondary)]"><slot name="window" /></span>
+      <ul v-if="badges.length || updating" class="flex min-w-0 flex-wrap items-center justify-end gap-1" :aria-label="t('dashboard.card.about')">
         <li v-if="updating" class="text-2xs text-[var(--c-text-muted)]" aria-live="polite">{{ t('dashboard.card.updating') }}</li>
         <li
           v-for="badge in badges"
@@ -108,7 +108,7 @@ onBeforeUnmount(() => {
             'border-[var(--c-warning)] text-[var(--c-warning-text)]': badge.tone === 'warning',
             'text-[var(--c-text-secondary)]': !badge.tone || badge.tone === 'neutral',
           }"
-          :title="badge.description"
+          :aria-description="badge.description"
         >
           {{ badge.label }}<span class="sr-only">: {{ badge.description }}</span>
         </li>
@@ -128,13 +128,12 @@ onBeforeUnmount(() => {
       <span
         v-if="editing"
         class="dashboard-drag-handle grid size-6 shrink-0 cursor-grab place-items-center rounded-[var(--radius-sm)] text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] active:cursor-grabbing"
-        :title="t('dashboard.card.drag')"
         aria-hidden="true"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
       </span>
       <span class="min-w-0 flex-1 truncate text-2xs text-[var(--c-text-muted)]">
-        <template v-for="badge in badges" :key="badge.label"><span :title="badge.description">{{ badge.label }}</span> </template>
+        <template v-for="badge in badges" :key="badge.label"><span :aria-description="badge.description">{{ badge.label }}</span> </template>
       </span>
       <ActionMenu v-if="menu.length" :label="t('dashboard.card.actions', { title })" :items="menu" class="shrink-0" @select="emit('action', $event)" />
     </div>

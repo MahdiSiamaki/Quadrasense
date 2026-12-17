@@ -958,6 +958,11 @@
       }
     },
     "card": {
+      "overviewTip": "How many each rule lists at its configured threshold, and how strong the evidence is.",
+      "statusTip": "The highest level each rule can reach now, and which faults in the daily files hold it down.",
+      "evidenceQualityTip": "Listed on clean evidence, against listed only through rows that match a known fault in the daily files. An all-time count has no such split.",
+      "simChangeEvidenceTip": "Numbers whose SIM changed, by day. Grey: set aside because the file listed one SIM under several numbers. Shaded days were flagged.",
+      "deviceTypesTip": "What the list is made of: the type of each SIM’s most frequent handset model.",
       "dashboards": "Dashboards",
       "binding": "Bindings, SIMs and handsets",
       "short": "Cards over the same data: ready templates, and the dashboards you make from them.",
