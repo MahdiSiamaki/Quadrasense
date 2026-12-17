@@ -461,7 +461,7 @@ function refreshAfterUpload() {
           </Field>
         </FilterBar>
         <Card :title="t('screens.imports.importHistory')" flush>
-          <FilterResults :count="history.data.value?.total" :pending="history.isPlaceholderData.value" :failed="history.isError.value" :revision="history.dataUpdatedAt.value">
+          <FilterResults :count="history.data.value?.total" :pending="history.isPlaceholderData?.value" :failed="history.isError.value" :revision="history.dataUpdatedAt?.value">
             <AsyncBoundary
               gap="none"
               :is-loading="history.isPending.value"
