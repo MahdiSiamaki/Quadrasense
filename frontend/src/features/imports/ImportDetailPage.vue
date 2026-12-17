@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import StoredText from '@/i18n/StoredText.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -106,12 +107,37 @@ function toggleRule(summaryId: number) {
 
 <template>
   <div class="space-y-5">
-    <RouterLink
-      to="/imports"
-      class="inline-flex items-center gap-1 text-xs font-medium text-[var(--c-text-secondary)] hover:text-[var(--c-text)]"
-    >
-      {{ t('screens.imports.importCenter') }}
-    </RouterLink>
+    <PageHeader :title="summary?.originalFileName ?? '…'" :parent="{ label: t('pages.importCenter'), to: '/imports' }">
+      <template v-if="detail.data.value && summary" #badge>
+        <StatusBadge :status="summary.status" />
+        <span
+          v-if="summary.isEffective"
+          class="rounded-full bg-[var(--c-success-subtle)] px-2 py-0.5 text-2xs font-medium text-[var(--c-success-text)]"
+          :title="t('screens.imports.thisImportIsTheOneCurrentlyIn')"
+        >
+          {{ t('screens.imports.inEffect') }}
+        </span>
+      </template>
+      <template v-if="detail.data.value && summary" #actions>
+        <Button
+          v-if="running && summary.cancellable && !stopping"
+          variant="danger"
+          size="sm"
+          @click="confirmingCancel = true"
+        >
+          {{ t('actions.cancel') }}
+        </Button>
+        <Button v-if="stopping" variant="danger" size="sm" pending>{{ t('screens.imports.stopping') }}</Button>
+        <Button
+          v-if="!running && detail.data.value.isBlobPresent"
+          size="sm"
+          :pending="reprocess.isPending.value"
+          @click="importAgain"
+        >
+          {{ t('screens.imports.importAgain') }}
+        </Button>
+      </template>
+    </PageHeader>
 
     <AsyncBoundary
       :is-loading="detail.isPending.value"
@@ -121,55 +147,13 @@ function toggleRule(summaryId: number) {
       @retry="detail.refetch()"
     >
       <div v-if="detail.data.value && summary" class="space-y-5">
-        <!-- Heading -->
-        <header class="flex flex-wrap items-start justify-between gap-4">
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <h1 class="text-lg font-semibold tracking-tight wrap-anywhere">
-                <bdi>{{ summary.originalFileName }}</bdi>
-              </h1>
-              <StatusBadge :status="summary.status" />
-              <span
-                v-if="summary.isEffective"
-                class="rounded-full bg-[var(--c-success-subtle)] px-2 py-0.5 text-2xs font-medium text-[var(--c-success-text)]"
-                :title="t('screens.imports.thisImportIsTheOneCurrentlyIn')"
-              >
-                {{ t('screens.imports.inEffect') }}
-              </span>
-            </div>
-            <!--
-              "SQM · Oct 3, 2026 · 337.0 MB": a file with no business day leaves the day out, not a dash.
-              wrap-anywhere: a user name has no length limit and must not widen a phone's page.
-            -->
-            <p class="mt-1 text-sm wrap-anywhere text-[var(--c-text-secondary)]">
-              {{ summary.sourceCode }}<template v-if="summary.businessDate"> · <DateText :value="summary.businessDate" /></template>
-              · {{ formatBytes(summary.fileBytes) }}
-              · <I18nT keypath="screens.imports.uploader" scope="global">
-                <template #actor><bdi>{{ summary.createdBy }}</bdi></template>
-              </I18nT>
-            </p>
-          </div>
-
-          <div class="flex shrink-0 gap-2">
-            <Button
-              v-if="running && summary.cancellable && !stopping"
-              variant="danger"
-              size="sm"
-              @click="confirmingCancel = true"
-            >
-              {{ t('actions.cancel') }}
-            </Button>
-            <Button v-if="stopping" variant="danger" size="sm" pending>{{ t('screens.imports.stopping') }}</Button>
-            <Button
-              v-if="!running && detail.data.value.isBlobPresent"
-              size="sm"
-              :pending="reprocess.isPending.value"
-              @click="importAgain"
-            >
-              {{ t('screens.imports.importAgain') }}
-            </Button>
-          </div>
-        </header>
+        <p class="text-sm wrap-anywhere text-[var(--c-text-secondary)]">
+          {{ summary.sourceCode }}<template v-if="summary.businessDate"> · <DateText :value="summary.businessDate" /></template>
+          · {{ formatBytes(summary.fileBytes) }}
+          · <I18nT keypath="screens.imports.uploader" scope="global">
+            <template #actor><bdi>{{ summary.createdBy }}</bdi></template>
+          </I18nT>
+        </p>
 
         <p
           v-if="pastCancelPoint"

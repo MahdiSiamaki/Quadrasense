@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { roleDescription, roleName, serviceText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -192,13 +193,27 @@ const deleteError = computed(() => message(remove.error.value))
 
 <template>
   <div class="flex flex-col gap-5">
-    <nav class="text-xs text-[var(--c-text-muted)]">
-      <RouterLink to="/settings/roles" class="hover:text-[var(--c-text)] hover:underline">
-        {{ t('settings.sections.roles') }}
-      </RouterLink>
-      <span aria-hidden="true"> / </span>
-      <span>{{ role.data.value ? roleName(role.data.value) : '…' }}</span>
-    </nav>
+    <PageHeader :title="role.data.value ? roleName(role.data.value) : '…'" :parent="{ label: t('settings.sections.roles'), to: '/settings/roles' }">
+      <template v-if="role.data.value" #badge>
+        <span
+          v-if="role.data.value.isSystem"
+          class="rounded-full bg-[var(--c-surface-sunken)] px-2 py-0.5 text-xs text-[var(--c-text-muted)]"
+        >
+          {{ t('screens.roles.builtIn') }}
+        </span>
+      </template>
+      <template v-if="role.data.value && manage" #actions>
+        <Button size="sm" @click="editingDetails = true">{{ t('actions.rename') }}</Button>
+        <Button
+          v-if="!role.data.value.isSystem"
+          size="sm"
+          variant="danger"
+          @click="deleting = true"
+        >
+          {{ t('screens.roles.delete') }}
+        </Button>
+      </template>
+    </PageHeader>
 
     <AsyncBoundary
       :is-loading="role.isPending.value"
@@ -208,35 +223,10 @@ const deleteError = computed(() => message(remove.error.value))
       @retry="role.refetch()"
     >
       <template v-if="role.data.value">
-        <header class="flex flex-wrap items-start justify-between gap-4">
-          <div class="min-w-0">
-            <h2 class="flex items-center gap-2 text-lg font-semibold tracking-tight">
-              <bdi>{{ roleName(role.data.value) }}</bdi>
-              <span
-                v-if="role.data.value.isSystem"
-                class="rounded-full bg-[var(--c-surface-sunken)] px-2 py-0.5 text-xs text-[var(--c-text-muted)]"
-              >
-                {{ t('screens.roles.builtIn') }}
-              </span>
-            </h2>
-            <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-              <code dir="ltr" class="text-xs">{{ role.data.value.code }}</code>
-              · {{ roleDescription(role.data.value) || t('screens.roles.noDescription') }}
-            </p>
-          </div>
-
-          <div v-if="manage" class="flex items-center gap-2">
-            <Button size="sm" @click="editingDetails = true">{{ t('actions.rename') }}</Button>
-            <Button
-              v-if="!role.data.value.isSystem"
-              size="sm"
-              variant="danger"
-              @click="deleting = true"
-            >
-              {{ t('screens.roles.delete') }}
-            </Button>
-          </div>
-        </header>
+        <p class="text-sm text-[var(--c-text-secondary)]">
+          <code dir="ltr" class="text-xs">{{ role.data.value.code }}</code>
+          · {{ roleDescription(role.data.value) || t('screens.roles.noDescription') }}
+        </p>
 
         <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <Card

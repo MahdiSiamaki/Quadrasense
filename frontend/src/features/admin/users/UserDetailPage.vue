@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { roleDescription, roleName } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -169,13 +170,77 @@ const resetError = computed(() => message(resetPassword.error.value))
 
 <template>
   <div class="flex flex-col gap-5">
-    <nav class="text-xs text-[var(--c-text-muted)]">
-      <RouterLink to="/settings/users" class="hover:text-[var(--c-text)] hover:underline">
-        {{ t('settings.sections.users') }}
-      </RouterLink>
-      <span aria-hidden="true"> / </span>
-      <span>{{ user.data.value?.displayName ?? '…' }}</span>
-    </nav>
+    <PageHeader :title="user.data.value?.displayName ?? '…'" :parent="{ label: t('settings.sections.users'), to: '/settings/users' }">
+      <template v-if="user.data.value" #badge>
+        <span
+          v-if="!user.data.value.isActive"
+          class="rounded-full px-2 py-0.5 text-xs font-medium"
+          :style="{ backgroundColor: 'var(--c-surface-sunken)', color: 'var(--c-text-muted)' }"
+        >
+          {{ t('screens.users.deactivated') }}
+        </span>
+        <span
+          v-else-if="locked"
+          class="rounded-full px-2 py-0.5 text-xs font-medium"
+          :style="{ backgroundColor: 'var(--c-warning-subtle)', color: 'var(--c-warning-text)' }"
+        >
+          {{ t('screens.users.locked') }}
+        </span>
+      </template>
+      <template v-if="user.data.value && manage" #actions>
+        <Button
+          v-if="locked"
+          size="sm"
+          :pending="unlock.isPending.value"
+          @click="unlock.mutate(user.data.value.id)"
+        >
+          {{ t('screens.users.unlock') }}
+        </Button>
+        <Button size="sm" @click="resetting = true">{{ t('screens.users.resetPassword') }}</Button>
+        <Button
+          v-if="user.data.value.activeSessions > 0"
+          size="sm"
+          :pending="revokeSessions.isPending.value"
+          @click="revokeSessions.mutate(user.data.value.id)"
+        >
+          {{ t('screens.users.signOutEverywhere') }}
+        </Button>
+        <!--
+          Not on yourself, here or in the API: turning it off for yourself takes a code, and
+          this takes none.
+        -->
+        <Button
+          v-if="user.data.value.twoStepEnabledAt && !isSelf"
+          size="sm"
+          @click="resettingTwoStep = true"
+        >
+          {{ t('screens.users.resetTwoStepSignIn') }}
+        </Button>
+
+        <!--
+          Self-deactivation is refused by the API with a 409, and hidden here for the same
+          reason: it signs you out in the same transaction, and if you were the last
+          administrator nobody can undo it.
+        -->
+        <Button
+          v-if="user.data.value.isActive && !isSelf"
+          size="sm"
+          variant="danger"
+          @click="deactivating = true"
+        >
+          {{ t('screens.users.deactivate') }}
+        </Button>
+        <Button
+          v-else-if="!user.data.value.isActive"
+          size="sm"
+          variant="primary"
+          :pending="setActive.isPending.value"
+          @click="reactivate"
+        >
+          {{ t('screens.users.reactivate') }}
+        </Button>
+      </template>
+    </PageHeader>
 
     <AsyncBoundary
       :is-loading="user.isPending.value"
@@ -185,91 +250,16 @@ const resetError = computed(() => message(resetPassword.error.value))
       @retry="user.refetch()"
     >
       <template v-if="user.data.value">
-        <header class="flex flex-wrap items-start justify-between gap-4">
-          <div class="min-w-0">
-            <h2 class="flex flex-wrap items-center gap-2 text-lg font-semibold tracking-tight">
-              <bdi>{{ user.data.value.displayName }}</bdi>
-              <span
-                v-if="!user.data.value.isActive"
-                class="rounded-full px-2 py-0.5 text-xs font-medium"
-                :style="{ backgroundColor: 'var(--c-surface-sunken)', color: 'var(--c-text-muted)' }"
-              >
-                {{ t('screens.users.deactivated') }}
-              </span>
-              <span
-                v-else-if="locked"
-                class="rounded-full px-2 py-0.5 text-xs font-medium"
-                :style="{ backgroundColor: 'var(--c-warning-subtle)', color: 'var(--c-warning-text)' }"
-              >
-                {{ t('screens.users.locked') }}
-              </span>
-            </h2>
-            <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-              <bdi>{{ user.data.value.username }}</bdi>
-              <template v-if="user.data.value.jobTitle"> · <bdi>{{ user.data.value.jobTitle }}</bdi></template>
-              <template v-if="user.data.value.email"> · <bdi>{{ user.data.value.email }}</bdi></template>
-              <span class="text-[var(--c-text-muted)]">
-                <I18nT keypath="screens.users.providerAccount" scope="global">
-                  <template #provider><bdi>{{ user.data.value.provider }}</bdi></template>
-                </I18nT>
-              </span>
-            </p>
-          </div>
-
-          <div v-if="manage" class="flex flex-wrap items-center gap-2">
-            <Button
-              v-if="locked"
-              size="sm"
-              :pending="unlock.isPending.value"
-              @click="unlock.mutate(user.data.value.id)"
-            >
-              {{ t('screens.users.unlock') }}
-            </Button>
-            <Button size="sm" @click="resetting = true">{{ t('screens.users.resetPassword') }}</Button>
-            <Button
-              v-if="user.data.value.activeSessions > 0"
-              size="sm"
-              :pending="revokeSessions.isPending.value"
-              @click="revokeSessions.mutate(user.data.value.id)"
-            >
-              {{ t('screens.users.signOutEverywhere') }}
-            </Button>
-            <!--
-              Not on yourself, here or in the API: turning it off for yourself takes a code, and
-              this takes none.
-            -->
-            <Button
-              v-if="user.data.value.twoStepEnabledAt && !isSelf"
-              size="sm"
-              @click="resettingTwoStep = true"
-            >
-              {{ t('screens.users.resetTwoStepSignIn') }}
-            </Button>
-
-            <!--
-              Self-deactivation is refused by the API with a 409, and hidden here for the same
-              reason: it signs you out in the same transaction, and if you were the last
-              administrator nobody can undo it.
-            -->
-            <Button
-              v-if="user.data.value.isActive && !isSelf"
-              size="sm"
-              variant="danger"
-              @click="deactivating = true"
-            >
-              {{ t('screens.users.deactivate') }}
-            </Button>
-            <Button
-              v-else-if="!user.data.value.isActive"
-              size="sm"
-              variant="primary"
-              :pending="setActive.isPending.value"
-              @click="reactivate"
-            >
-              {{ t('screens.users.reactivate') }}
-            </Button>
-          </div>
-        </header>
+        <p class="text-sm text-[var(--c-text-secondary)]">
+          <bdi>{{ user.data.value.username }}</bdi>
+          <template v-if="user.data.value.jobTitle"> · <bdi>{{ user.data.value.jobTitle }}</bdi></template>
+          <template v-if="user.data.value.email"> · <bdi>{{ user.data.value.email }}</bdi></template>
+          <span class="text-[var(--c-text-muted)]">
+            <I18nT keypath="screens.users.providerAccount" scope="global">
+              <template #provider><bdi>{{ user.data.value.provider }}</bdi></template>
+            </I18nT>
+          </span>
+        </p>
 
         <p
           v-if="activationError"
