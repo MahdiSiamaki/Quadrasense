@@ -517,25 +517,25 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.quality.theFoldAppliesTheseAsTheFeed` | The fold applies these as the feed sent them - an add of a held binding changes nothing, a remove of one not held removes nothing - so they are counted, never treated as errors. | Quality |  |
 | `screens.quality.unusualDays` | {n} of {total} measured days was out of line. A day is flagged when a rate is above {multiplier}× the median of the reference days ({period}). \| {n} of {total} measured days were out of line. A day is flagged when a rate is above {multiplier}× the median of the reference days ({period}). | Quality |  |
 | `screens.risk.allSetAside` | No defect-share limit is set, so that share alone does not move an entity to data quality. | Risk |  |
-| `screens.risk.allTimeFromCurrentStateAtMost` | All time, from current state. At most an anomaly: it accumulates ordinary churn. | Risk |  |
-| `screens.risk.dataWindow` | Window {period}, {days} of {total} days has data. \| Window {period}, {days} of {total} days have data. | Risk |  |
+| `screens.risk.allTimeFromCurrentStateAtMost` | All time, from current state. At most an anomaly: it accumulates ordinary churn. | Risk | moved to the threshold tip (W9) |
+| `screens.risk.dataWindow` | Window {period}, {days} of {total} days has data. \| Window {period}, {days} of {total} days have data. | Risk | moved to the threshold tip (W9) |
 | `screens.risk.daysOfData` | {days} of {total} days has data \| {days} of {total} days have data | Risk |  |
 | `screens.risk.deviceTypesByBasis` | Listed at the configured threshold, by GSMA device type of the {basis}. Choose one to narrow the list to it. | Risk |  |
 | `screens.risk.distributionFloor` | Every stored entity by its count, as of {day}; values under {floor} are not stored. The shaded range is what the list holds. | Risk |  |
 | `screens.risk.flaggedCount` | {n} flagged day in this window \| {n} flagged days in this window | Risk |  |
-| `screens.risk.flaggedWindow` | {n} day in this window is flagged by the feed-quality monitor for {checks} ({period}). \| {n} of this window's days are flagged by the feed-quality monitor for {checks} ({period}). | Risk |  |
+| `screens.risk.flaggedWindow` | {n} day in this window is flagged by the feed-quality monitor for {checks} ({period}). \| {n} of this window's days are flagged by the feed-quality monitor for {checks} ({period}). | Risk | moved to the flagged days tip (W9) |
 | `screens.risk.floorLimit` | Values below {floor} are not stored, so a threshold under {threshold} cannot be listed here. The Explorer can count smaller values from the history. | Risk |  |
 | `screens.risk.linkedSignals` | Risk signals of two different kinds hold among this {kind} and the entities bound to it in the 30 days to {day}. Suspected, not proven. | Risk |  |
 | `screens.risk.listsByIdentifierWhichNeedsThePermission` | Lists {v0} by identifier, which needs the "{v1}" permission. | risk | removed with unauthorized tabs under R11 (W5) |
 | `screens.risk.mostOfItsEvidenceWasSetAside` | Most of its evidence was set aside as feed defects, so it is not assessed as a risk. | Risk |  |
 | `screens.risk.noneAboveFloor` | Every measure is below its storage floor as of {day}: nothing out of line. | Risk |  |
-| `screens.risk.notBehaviourTheseEntitiesCrossTheThreshold` | Not behaviour: these entities cross the threshold only through rows that match known feed defects, or most of their evidence was set aside. | Risk |  |
+| `screens.risk.notBehaviourTheseEntitiesCrossTheThreshold` | Not behaviour: these entities cross the threshold only through rows that match known feed defects, or most of their evidence was set aside. | Risk | stays |
 | `screens.risk.numbersSIMsAndIMEIsWhoseObservedChanges` | Numbers, SIMs and IMEIs whose observed changes are out of line, judged against thresholds cut from the measured data. | Risk | moved to the page name tip (W5) |
 | `screens.risk.numbersWhoseSIMChangedByDayCounted` | Numbers whose SIM changed, by day: counted, and set aside because the feed listed one of their SIMs under several numbers. Shaded days were flagged by the feed-quality monitor. | Risk |  |
 | `screens.risk.numbersWhoseSIMChangedCountedAndSet` | Numbers whose SIM changed: counted, and set aside as feed defects. Shaded days were flagged by the feed-quality monitor. | Risk |  |
 | `screens.risk.observedNotProvenThisDataHasNo` | Observed, not proven. This data has no calls, traffic, location or time of day. “Not removed” means not yet removed by the feed, not that a SIM is in a handset today. | Risk | stays beside the risk figures (W5) |
 | `screens.risk.published` | Published {v0} | risk | stays with the rule version below the figures (W5) |
-| `screens.risk.screenedRows` | Rows matching those defects are set aside, and what remains is shown as an anomaly at most, never a risk signal. | Risk |  |
+| `screens.risk.screenedRows` | Rows matching those defects are set aside, and what remains is shown as an anomaly at most, never a risk signal. | Risk | moved to the flagged days tip (W9) |
 | `screens.risk.shareSetAside` | Above {share}% of an entity's adds set aside as feed defects, it is listed under data quality only. | Risk |  |
 | `screens.risk.thresholdSource` | Thresholds are set in the server's Risk configuration and recorded with their measurements in ADR-014. A value is out of line when it is more than its threshold. | Risk |  |
 | `screens.roles.aRoleIsANamedSetOf` | A role is a named set of permissions. Users receive the union of the roles they hold. | Roles | moved to the page name tip (W5) |
