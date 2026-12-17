@@ -37,6 +37,7 @@ interface Options {
   page?: Ref<number>
   privateFilters?: WatchSource[]
   keep?: string[]
+  scope?: string
   restore?: () => void
 }
 
@@ -47,6 +48,8 @@ export function useFilterAddress(fields: Record<string, Parameter>, options: Opt
   const route = inject(routeLocationKey, null)
   const router = inject(routerKey, null)
   const path = route?.path
+  const scope = options.scope && route?.query[options.scope]
+  const active = () => route?.path === path && (!options.scope || route?.query[options.scope] === scope)
   const entries = Object.entries(fields)
   const page = options.page && param(options.page)
   const filters = computed(() => {
@@ -70,7 +73,7 @@ export function useFilterAddress(fields: Record<string, Parameter>, options: Opt
     }, { flush: 'sync' })
   }
   function navigate(query: LocationQueryRaw, push = false) {
-    if (!route || !router || route.path !== path) return
+    if (!route || !router || !active()) return
     const location = { query, hash: route.hash }
     if (push) void router.push(location)
     else void router.replace(location)
@@ -80,14 +83,14 @@ export function useFilterAddress(fields: Record<string, Parameter>, options: Opt
       && Object.keys(query).every(k => query[k] === route.query[k])
   }
   function write() {
-    if (!route || route.path !== path) return
+    if (!route || !active()) return
     const query: LocationQuery = { ...address.value }
     for (const key of options.keep ?? []) if (route.query[key] !== undefined) query[key] = route.query[key]
     if (!matches(query)) navigate(query)
   }
   if (route && entries.length) {
     watch(() => route.query, query => {
-      if (route.path !== path || matches(address.value)) return
+      if (!active() || matches(address.value)) return
       restoring = true
       try {
         for (const [key, field] of entries) field.read(query, key)

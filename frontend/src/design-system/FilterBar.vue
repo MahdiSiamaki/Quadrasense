@@ -43,7 +43,7 @@ async function clear(chip?: FilterChip) {
       :class="{
         'lg:grid-cols-[minmax(0,2fr)_minmax(12.5rem,1.2fr)_minmax(0,0.7fr)_minmax(0,1.3fr)_auto]': layout === 'logs',
         'lg:grid-cols-[minmax(0,2fr)_minmax(12.5rem,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]': layout === 'audit',
-        'lg:auto-cols-[minmax(0,1fr)]': layout === 'risk',
+        'lg:flex! lg:flex-nowrap lg:items-start': layout === 'risk',
       }"
     >
       <slot />
