@@ -32,6 +32,7 @@ const TOP_DIMENSIONS: Record<string, OptionId> = {
 export const definitions = [
   defineWidget<TopConfig>({
     type: 'device.top',
+    growth: 'list',
     tags: ['top', 'ranking', 'vendor', 'model', 'brand', 'tac', 'manufacturer'],
     aliases: ['top vendors', 'top models', 'top brands', 'top TACs', 'market share'],
     icon: 'bar',
@@ -85,11 +86,12 @@ export const definitions = [
       },
     },
     exports: { csv: true, image: true },
-    height: 'content',
+    ignoreSavedHeight: true,
   }),
 
   defineWidget<DistributionConfig>({
     type: 'device.distribution',
+    growth: 'list',
     tags: ['distribution', 'breakdown', 'device type', 'operating system', 'os', 'split'],
     aliases: ['device types', 'operating systems', 'os share', 'platform'],
     icon: 'table',
@@ -120,11 +122,12 @@ export const definitions = [
       clickToFilter: { label: 'clickToFilterDashboard', section: 'display', visual: true },
     },
     exports: { csv: true, image: true },
-    height: 'content',
+    ignoreSavedHeight: true,
   }),
 
   defineWidget<ClassMixConfig>({
     type: 'device.classMix',
+    growth: 'figures',
     tags: ['class', 'mix', 'iot', 'm2m', 'smartphone', 'feature phone', 'composition'],
     aliases: ['device classes', 'iot share', 'machine share'],
     icon: 'composition',
@@ -137,11 +140,12 @@ export const definitions = [
       display: { label: 'showAs', section: 'display', options: { composition: 'compositionBar', table: 'table' }, visual: true },
     },
     exports: { csv: true, image: true },
-    height: 'content',
+    ignoreSavedHeight: true,
   }),
 
   defineWidget<CapabilitiesConfig>({
     type: 'device.capabilities',
+    growth: 'figures',
     tags: ['capability', 'lte', '5g', 'esim', 'ims', 'readiness', 'network'],
     aliases: ['5G readiness', 'eSIM support', '4G', 'VoLTE'],
     icon: 'capability',
@@ -169,11 +173,12 @@ export const definitions = [
       },
     },
     exports: { csv: true, image: true },
-    height: 'content',
+    ignoreSavedHeight: true,
   }),
 
   defineWidget<NewModelsConfig>({
     type: 'device.newModels',
+    growth: 'list',
     tags: ['new', 'models', 'arrivals', 'first seen', 'launch', 'network age'],
     aliases: ['new devices', 'new handsets', 'recent models', 'first seen'],
     icon: 'device',
@@ -197,6 +202,7 @@ export const definitions = [
 
   defineWidget<ModelArrivalsConfig>({
     type: 'device.modelArrivals',
+    growth: 'chart',
     tags: ['arrivals', 'new models', 'over time', 'trend', 'first seen'],
     aliases: ['models per month', 'new model trend'],
     icon: 'calendar',

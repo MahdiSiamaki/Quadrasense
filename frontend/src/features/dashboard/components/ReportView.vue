@@ -72,7 +72,7 @@ function asOf(text: string): string {
  * that is as tall as its content (a KPI row), which the report draws whole like the dashboard does.
  */
 function height(widget: WidgetInstance) {
-  if (getWidget(widget.type)?.height === 'content') return undefined
+  if (getWidget(widget.type)?.ignoreSavedHeight === true) return undefined
   return `${Math.max(3, widget.layout.h) * 40}px`
 }
 </script>

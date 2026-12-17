@@ -15,6 +15,7 @@ const SHADING_NEEDS_IMPORT_VIEW = 'needsImportViewWithout'
 export const definitions = [
   defineWidget<ChangeDailyConfig>({
     type: 'change.daily',
+    growth: 'chart',
     tags: ['daily', 'change', 'adds', 'removes', 'net', 'flow', 'over time'],
     aliases: ['daily adds', 'daily removes', 'net change', 'activations', 'deactivations'],
     icon: 'trend',
@@ -38,6 +39,7 @@ export const definitions = [
 
   defineWidget<SimHandsetConfig>({
     type: 'change.simHandset',
+    growth: 'chart',
     tags: ['sim change', 'sim swap', 'handset change', 'device change', 'churn', 'daily'],
     aliases: ['SIM swap', 'device swap', 'handset swap', 'churn'],
     icon: 'movement',
@@ -60,6 +62,7 @@ export const definitions = [
 
   defineWidget<VendorMovementConfig>({
     type: 'change.vendorMovement',
+    growth: 'chart',
     tags: ['vendor', 'movement', 'share', 'growth', 'gainers', 'losers', 'market share'],
     aliases: ['vendor growth', 'vendor share', 'brand movement'],
     icon: 'movement',
@@ -91,6 +94,7 @@ export const definitions = [
 
   defineWidget<PeriodComparisonConfig>({
     type: 'change.periodComparison',
+    growth: 'figures',
     tags: ['compare', 'comparison', 'period', 'previous', 'baseline', 'versus', 'week over week', 'month over month'],
     aliases: ['vs previous period', 'period over period', 'delta'],
     icon: 'compare',

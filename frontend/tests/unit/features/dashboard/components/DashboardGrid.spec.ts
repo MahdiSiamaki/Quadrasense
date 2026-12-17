@@ -40,7 +40,7 @@ function item(root: Element, id: string) {
 
 /** A card the way the page draws one: in its frame, content-sized when its type says so. */
 function frame({ widget: w }: { widget: WidgetInstance }) {
-  return [h(WidgetFrame, { title: w.id, fit: getWidget(w.type)?.height === 'content' }, () => h('div', { class: 'content' }))]
+  return [h(WidgetFrame, { title: w.id, fit: getWidget(w.type)?.ignoreSavedHeight === true }, () => h('div', { class: 'content' }))]
 }
 
 /** Lays a card out as a browser would: the item's inner box, the frame body's room, the content's own height. */

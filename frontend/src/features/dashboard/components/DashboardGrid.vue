@@ -14,7 +14,7 @@
  *    ends - never per frame, and never from a change GridStack made on our behalf.
  *  - Drag and resize happen only in edit mode on the 12-column grid. Everywhere else, and for
  *    keyboard and touch users, the card's menu moves and resizes (WCAG 2.2, 2.5.7).
- *  - A type whose definition asks for `height: 'content'` (a KPI row, the freshness strip, a bar
+ *  - A type whose definition asks for content sizing (a KPI row, the freshness strip, a bar
  *    chart) is as tall as what it draws, re-measured whenever that changes - data arriving, text
  *    wrapping at a new width. Its frame wraps the content in an element that keeps the content's own
  *    height (composables/fitContent.ts); every card on a row ends with the tallest (`rowHeights`).
@@ -70,7 +70,7 @@ const byId = computed(() => new Map(props.widgets.map((w) => [w.id, w])))
 
 /** Whether a type is as tall as its content rather than its layout. */
 function fitsContent(type: string | undefined): boolean {
-  return type !== undefined && getWidget(type)?.height === 'content'
+  return type !== undefined && getWidget(type)?.ignoreSavedHeight === true
 }
 
 const RENDER: InjectionKey<(id: string) => VNode[] | null> = Symbol('dashboard-grid-render')
