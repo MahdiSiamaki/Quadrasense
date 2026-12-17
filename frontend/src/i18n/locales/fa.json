@@ -623,6 +623,9 @@
     "hoursMinutesLeft": "حدود {hours} ساعت و {minutes} دقیقه مانده"
   },
   "shell": {
+    "chooseDashboard": "انتخاب داشبورد دیگر",
+    "moreOnDashboard": "تازه‌سازی، تمام‌صفحه و موارد دیگر",
+    "renameAndSettings": "تغییر نام و تنظیمات",
     "deviceCatalogue": "کاتالوگ",
     "riskObservation": "مشاهده‌شده، نه اثبات‌شده: سطح، قدرت شواهد را نشان می‌دهد و هرگز عملی را به کسی نسبت نمی‌دهد.",
     "catalogueVersion": "نسخهٔ GSMA {n}",

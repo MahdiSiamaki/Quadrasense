@@ -104,7 +104,7 @@ function onDrawerClick(event: MouseEvent) {
       <AppSidebar mode="drawer" @close="closeDrawer" />
     </dialog>
 
-    <main id="main" tabindex="-1" class="min-w-0 flex-1 focus:outline-none">
+    <main id="main" tabindex="-1" class="min-w-0 flex-1 focus:outline-none fullscreen:overflow-auto fullscreen:bg-[var(--c-canvas)]">
       <div id="page-header" class="sticky top-0 z-30" />
       <div data-page-content class="mx-auto w-full max-w-[1600px] px-5 pt-[1.25rem] pb-[2rem]">
         <RouterView v-slot="{ Component }">

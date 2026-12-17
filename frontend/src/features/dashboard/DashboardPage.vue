@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { countsBindings } from './composables/countsBindings'
+import { requiredPermissions } from './registry/contract'
+import IconButton from '@/design-system/IconButton.vue'
+import PageHeader from '@/design-system/PageHeader.vue'
 /**
  * The dashboard: a saved dashboard, a template, or - at `/` with nothing chosen - Device Population,
  * the page this used to be (ADR-016 §7). Old links keep their meaning: the URL lens is read the way
@@ -499,11 +503,11 @@ async function loadOthers() {
 const page = ref<HTMLElement | null>(null)
 const fullscreen = ref(false)
 function onFullscreenChange() {
-  fullscreen.value = document.fullscreenElement === page.value
+  fullscreen.value = !!page.value && document.fullscreenElement === page.value.closest('main')
 }
 async function toggleFullscreen() {
   if (document.fullscreenElement) await document.exitFullscreen()
-  else await page.value?.requestFullscreen()
+  else await page.value?.closest('main')?.requestFullscreen()
 }
 
 // ----------------------------------------------------- wizard, share, export
@@ -540,7 +544,10 @@ function onSettings(value: { description: string; refreshMinutes: 0 | 5 | 15 | 3
 // --------------------------------------------------------------- toolbar
 
 const moreItems = computed<ActionMenuItem[]>(() => {
-  const items: ActionMenuItem[] = []
+  const items: ActionMenuItem[] = [
+    { key: 'refresh', label: t('dashboard.page.refresh') },
+    { key: 'fullscreen', label: fullscreen.value ? t('dashboard.page.exitFullScreen') : t('dashboard.page.fullScreen') },
+  ]
   if (canCreate.value) items.push({ key: 'new', label: t('dashboard.menu.new') })
   if (canCreate.value && (access.value?.canDuplicate || template.value)) {
     items.push({ key: 'duplicate', label: template.value ? t('dashboard.menu.ownCopy') : t('dashboard.menu.duplicate') })
@@ -614,7 +621,10 @@ async function downloadConfig() {
 }
 
 function onMore(key: string) {
-  if (key === 'new') nameDialog.value = 'new'
+  if (key === 'refresh') refresh()
+  else if (key === 'fullscreen') void toggleFullscreen()
+  else if (key === 'settings') settings.value = true
+  else if (key === 'new') nameDialog.value = 'new'
   else if (key === 'duplicate') nameDialog.value = template.value ? 'template' : 'duplicate'
   else if (key === 'import') importInput.value?.click()
   else if (key === 'rename') nameDialog.value = 'rename'
@@ -660,102 +670,76 @@ const omittedWords = computed(() =>
 )
 const problems = computed(() => (migrated.value?.problems ?? []).map((problem) => problemWords(problem)))
 
-/** The three identifiers a binding is made of, named alike in every language. */
-const IDENTIFIERS = ['MSISDN', 'IMSI', 'IMEI'] as const
+const editItems = computed<ActionMenuItem[]>(() => [
+  { key: 'rename', label: t('actions.rename') },
+  { key: 'settings', label: t('dashboard.page.settings') },
+])
+const explanation = computed(() => {
+  const relevant = widgets.value.some(widget =>
+    requiredPermissions(widget.type, widget.config).every(permission => can(permission))
+    && countsBindings(widget, defaults.value, urlLens.value))
+  const binding = relevant ? t('dashboard.page.binding', {
+    binding: t('dashboard.page.bindingTerm'), identifiers: isolated('MSISDN + IMSI + IMEI'),
+  }) : ''
+  return [description.value && isolated(description.value), binding].filter(Boolean).join(' ')
+})
 </script>
 
 <template>
-  <div ref="page" class="flex flex-col gap-5" :class="fullscreen ? 'h-full overflow-auto bg-[var(--c-canvas)] p-5' : ''">
+  <div ref="page" class="flex flex-col gap-5">
     <!-- Title, switcher and actions -->
-    <header class="flex flex-wrap items-start justify-between gap-3">
-      <div class="min-w-0 flex-[1_1_20rem]">
-        <div class="flex flex-wrap items-center gap-2">
-          <DashboardSwitcher
-            :list="list.data.value"
-            :others="others"
-            :current-id="dashboardId"
-            :current-template="template?.key ?? null"
-            :label="name || t('nav.dashboard')"
-            :can-manage="can(Permission.DashboardManage)"
-            @open-dashboard="(id) => router.push({ name: 'dashboard-view', params: { id }, query: route.query })"
-            @open-template="(key) => router.push({ name: 'dashboard-template', params: { key }, query: route.query })"
-            @load-others="loadOthers"
-          />
-          <span
-            v-if="ownership && !editing"
-            class="rounded-full border px-2 py-0.5 text-2xs font-medium text-[var(--c-text-secondary)]"
-            :title="ownership.description"
-          >{{ ownership.label }}<span class="sr-only">: {{ ownership.description }}</span></span>
-          <span v-if="editing" class="rounded-full bg-[var(--c-accent-subtle)] px-2 py-0.5 text-2xs font-semibold text-[var(--c-accent)]">{{ t('dashboard.page.editing') }}</span>
-          <button
-            v-if="detail.data.value && !editing"
-            type="button"
-            class="grid size-7 place-items-center rounded-[var(--radius-md)] text-base hover:bg-[var(--c-surface-hover)]"
-            :class="detail.data.value.isFavorite ? 'text-[var(--c-warning-text)]' : 'text-[var(--c-text-muted)]'"
-            :aria-pressed="detail.data.value.isFavorite"
-            :title="detail.data.value.isFavorite ? t('dashboard.page.removeFavourite') : t('dashboard.page.addFavourite')"
-            @click="toggleFavorite"
-          >
-            <span aria-hidden="true">{{ detail.data.value.isFavorite ? '★' : '☆' }}</span>
-            <span class="sr-only">{{ t('dashboard.page.favourite') }}</span>
-          </button>
-        </div>
-        <p v-if="description" class="mt-0.5 text-sm text-[var(--c-text-secondary)]"><bdi>{{ description }}</bdi></p>
-        <!-- One line of markup on purpose: each space between the sentences is written out, none left to the layout. -->
-        <p class="mt-1 text-2xs text-[var(--c-text-muted)]"><I18nT keypath="dashboard.page.binding" scope="global"><template #binding><strong>{{ t('dashboard.page.bindingTerm') }}</strong></template><template #identifiers><bdi dir="ltr" class="whitespace-nowrap"><template v-for="(code, i) in IDENTIFIERS" :key="code">{{ i ? ' + ' : '' }}<code class="font-mono">{{ code }}</code></template></bdi></template></I18nT><template v-if="dataThrough">{{ ' ' }}<I18nT keypath="dashboard.page.dataThrough" scope="global"><template #date><DateText :value="dataThrough" /></template></I18nT></template>{{ ' ' }}<I18nT keypath="dashboard.page.refreshed" scope="global"><template #time><DateText :value="refreshedAt.toISOString()" as="time" /></template></I18nT></p>
-      </div>
-
-      <!-- View mode -->
-      <div v-if="!editing" class="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="ghost" :title="t('dashboard.page.refreshTitle')" @click="refresh">{{ t('dashboard.page.refresh') }}</Button>
-        <Button v-if="canEdit" size="sm" @click="startEditing">{{ t('actions.edit') }}</Button>
-        <Button v-else-if="template && canCreate" size="sm" @click="nameDialog = 'template'">{{ t('dashboard.page.makeCopy') }}</Button>
-        <Button v-if="access?.canShare" size="sm" @click="sharing = true">{{ t('actions.share') }}</Button>
-        <ActionMenu
-          :label="t('dashboard.page.export')"
-          :text="t('dashboard.page.export')"
-          size="md"
-          :items="exportItems"
-          @select="(k) => openExport(k as ExportKind)"
+    <PageHeader fresh :title="name || t('nav.dashboard')" :help="explanation">
+      <template #badge>
+        <DashboardSwitcher v-if="!editing"
+          :list="list.data.value"
+          :others="others"
+          :current-id="dashboardId"
+          :current-template="template?.key ?? null"
+          :label="name || t('nav.dashboard')"
+          :can-manage="can(Permission.DashboardManage)"
+          @open-dashboard="(id) => router.push({ name: 'dashboard-view', params: { id }, query: route.query })"
+          @open-template="(key) => router.push({ name: 'dashboard-template', params: { key }, query: route.query })"
+          @load-others="loadOthers"
         />
-        <Button
-          size="sm"
-          variant="ghost"
-          :title="fullscreen ? t('dashboard.page.exitFullScreenTitle') : t('dashboard.page.fullScreenTitle')"
-          @click="toggleFullscreen"
-        >
-          {{ fullscreen ? t('dashboard.page.exitFullScreen') : t('dashboard.page.fullScreen') }}
-        </Button>
-        <ActionMenu :label="t('dashboard.page.more')" :items="moreItems" @select="onMore" />
-      </div>
-
-      <!-- Edit mode -->
-      <div v-else class="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="primary" @click="openAdd">{{ t('dashboard.page.addWidget') }}</Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          :disabled="!draft.canUndo"
-          :title="draft.undoChange ? t('dashboard.page.undoTitle', { change: changeWords(draft.undoChange) }) : t('dashboard.page.nothingToUndo')"
-          @click="draft.undo()"
-        >
-          {{ t('dashboard.page.undo') }}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          :disabled="!draft.canRedo"
-          :title="draft.redoChange ? t('dashboard.page.redoTitle', { change: changeWords(draft.redoChange) }) : t('dashboard.page.nothingToRedo')"
-          @click="draft.redo()"
-        >
-          {{ t('dashboard.page.redo') }}
-        </Button>
-        <Button size="sm" variant="ghost" @click="nameDialog = 'rename'">{{ t('actions.rename') }}</Button>
-        <Button size="sm" variant="ghost" @click="settings = true">{{ t('dashboard.page.settings') }}</Button>
-        <Button size="sm" variant="ghost" :disabled="update.isPending.value" @click="cancelEditing">{{ t('actions.cancel') }}</Button>
-        <Button size="sm" variant="primary" :pending="update.isPending.value" :disabled="!draft.isDirty" @click="save">{{ t('actions.save') }}</Button>
-      </div>
-    </header>
+        <span
+          v-if="ownership && !editing"
+          class="rounded-full border px-2 py-0.5 text-2xs font-medium text-[var(--c-text-secondary)]"
+          :aria-description="ownership.description"
+        >{{ ownership.label }}</span>
+        <span v-if="editing" class="rounded-full bg-[var(--c-accent-subtle)] px-2 py-0.5 text-2xs font-semibold text-[var(--c-accent)]">{{ t('dashboard.page.editing') }}</span>
+        <IconButton v-if="detail.data.value && !editing" icon="star" :size="28"
+          :class="{ 'text-[var(--c-warning-text)]! [&>svg]:fill-current': detail.data.value.isFavorite }"
+          :aria-pressed="detail.data.value.isFavorite"
+          :label="detail.data.value.isFavorite ? t('dashboard.page.removeFavourite') : t('dashboard.page.addFavourite')"
+          @click="toggleFavorite" />
+      </template>
+      <template v-if="!editing" #actions>
+        <Button v-if="canEdit" @click="startEditing">{{ t('actions.edit') }}</Button>
+        <Button v-else-if="template && canCreate" @click="nameDialog = 'template'">{{ t('dashboard.page.makeCopy') }}</Button>
+        <Button v-if="access?.canShare" @click="sharing = true">{{ t('actions.share') }}</Button>
+        <ActionMenu :label="t('dashboard.page.export')" :text="t('dashboard.page.export')" size="md"
+          :items="exportItems" @select="(k) => openExport(k as ExportKind)" />
+        <ActionMenu :label="t('shell.moreOnDashboard')" size="md" :items="moreItems" @select="onMore">
+          <template #hint-refresh>
+            <I18nT keypath="dashboard.page.refreshed" scope="global">
+              <template #time><DateText :value="refreshedAt.toISOString()" as="time" /></template>
+            </I18nT>
+          </template>
+        </ActionMenu>
+      </template>
+      <template v-else #actions>
+        <Button @click="openAdd">{{ t('dashboard.page.addWidget') }}</Button>
+        <IconButton icon="undo" :label="t('dashboard.page.undo')" :disabled="!draft.canUndo"
+          :aria-description="draft.undoChange ? t('dashboard.page.undoTitle', { change: changeWords(draft.undoChange) }) : t('dashboard.page.nothingToUndo')"
+          @click="draft.undo()" />
+        <IconButton icon="undo" class="-scale-x-100" :label="t('dashboard.page.redo')" :disabled="!draft.canRedo"
+          :aria-description="draft.redoChange ? t('dashboard.page.redoTitle', { change: changeWords(draft.redoChange) }) : t('dashboard.page.nothingToRedo')"
+          @click="draft.redo()" />
+        <ActionMenu :label="t('shell.renameAndSettings')" size="md" :items="editItems" @select="onMore" />
+        <Button variant="ghost" :disabled="update.isPending.value" @click="cancelEditing">{{ t('actions.cancel') }}</Button>
+        <Button variant="primary" :pending="update.isPending.value" :disabled="!draft.isDirty" @click="save">{{ t('actions.save') }}</Button>
+      </template>
+    </PageHeader>
 
     <input ref="importInput" type="file" accept="application/json,.json" class="hidden" @change="onImportFile" />
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '@/design-system/Icon.vue'
 /**
  * A list of actions behind a button - a widget card's menu, the dashboard's More menu.
  *
@@ -146,14 +147,14 @@ defineExpose({ close: () => (open.value = false) })
       ref="trigger"
       type="button"
       class="inline-flex items-center justify-center gap-1 rounded-[var(--radius-md)] border border-transparent font-medium text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)] aria-expanded:bg-[var(--c-surface-hover)]"
-      :class="size === 'sm' ? (text ? 'h-7 px-2 text-xs' : 'size-7') : 'h-8 px-3 text-sm'"
+      :class="size === 'sm' ? (text ? 'h-7 px-2 text-xs' : 'size-7') : text ? 'h-(--control-h) gap-1.5 border-[var(--c-control)] px-3 text-base' : 'size-[2rem]'"
       :aria-expanded="open"
       :aria-controls="panelId"
       :aria-label="text ? undefined : label"
-      :title="text || $slots.content ? undefined : label"
+      :title="text || $slots.content || size === 'md' ? undefined : label"
       @click="open = !open"
     >
-      <template v-if="text">{{ text }}<span aria-hidden="true" class="text-[var(--c-text-muted)]">▾</span></template>
+      <template v-if="text">{{ text }}<Icon name="down" :size="14" /></template>
       <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
       </svg>
@@ -182,7 +183,9 @@ defineExpose({ close: () => (open.value = false) })
           @click="choose(item)"
         >
           <span>{{ item.label }}</span>
-          <span v-if="item.hint" class="text-2xs text-[var(--c-text-muted)]">{{ item.hint }}</span>
+          <span v-if="item.hint || $slots['hint-' + item.key]" class="text-2xs text-[var(--c-text-muted)]">
+            <slot :name="'hint-' + item.key">{{ item.hint }}</slot>
+          </span>
         </button>
       </template>
     </div>

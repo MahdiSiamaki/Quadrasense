@@ -623,6 +623,9 @@
     "hoursMinutesLeft": "about {hours} h {minutes} min left"
   },
   "shell": {
+    "chooseDashboard": "Choose another dashboard",
+    "moreOnDashboard": "Refresh, full screen and more",
+    "renameAndSettings": "Rename and settings",
     "deviceCatalogue": "Catalogue",
     "riskObservation": "Observed, not proven: a level says how strong the evidence is, never that anyone did anything.",
     "catalogueVersion": "GSMA version {n}",
