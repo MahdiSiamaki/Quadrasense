@@ -110,9 +110,9 @@ function apply() {
     :disabled="disabled" aria-haspopup="dialog" :aria-expanded="open" :aria-controls="id" @click="toggle"
   >
     <Icon name="calendar" :size="15" class="text-[var(--c-text-secondary)]" />
-    <span class="min-w-0 flex-1 truncate" :title="!active && period.from ? gregorianTitle(period.from, { to: period.to }) : undefined">
+    <bdi class="truncate-name min-w-0 flex-1" :title="!active && period.from ? gregorianTitle(period.from, { to: period.to }) : undefined">
       {{ active?.label ?? describe(period) }}
-    </span>
+    </bdi>
     <Icon name="down" :size="14" class="text-[var(--c-text-secondary)]" />
   </button>
   <Teleport :to="home">
