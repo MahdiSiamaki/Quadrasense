@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { countsBindings } from '../composables/countsBindings'
 import { provideWarnings } from '../composables/cardWarnings'
 import RiskNotice from '../widgets/risk/RiskNotice.vue'
 import WidgetList from './WidgetList.vue'
@@ -63,6 +64,10 @@ function lensOf(widget: WidgetInstance): DashboardLens {
   return spec ? effectiveLens(spec, props.definition.defaults, props.urlLens, widget.overrides ?? {}) : {}
 }
 
+const showBinding = computed(() => items.value.some(({ widget, data }) =>
+  data?.status === 'ok' && countsBindings(widget, props.definition.defaults, props.urlLens),
+))
+
 const view = computed(() => viewWords({ ...props.definition.defaults, ...props.urlLens }).join(' · '))
 
 /** What a card's data is as of, in the source's own terms: a day is written in the person's calendars, words as they are. */
@@ -97,7 +102,7 @@ const warnings = provideWarnings()
         {{ t('dashboard.report.asOfNote') }}
       </p>
       <p class="text-xs text-[var(--c-text-secondary)]">{{ view }}</p>
-      <p class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.report.binding') }}</p>
+      <p v-if="showBinding" class="text-xs text-[var(--c-text-muted)]">{{ t('dashboard.report.binding') }}</p>
     </header>
     <RiskNotice v-for="[key, status] in warnings" :key="key" :status="status" summary />
 

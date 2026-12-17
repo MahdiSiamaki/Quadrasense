@@ -958,6 +958,9 @@
       }
     },
     "card": {
+      "dashboards": "Dashboards",
+      "binding": "Bindings, SIMs and handsets",
+      "short": "Cards over the same data: ready templates, and the dashboards you make from them.",
       "staleRisk": "Risk figures are as of {date}. The data has changed since. New ones are worked out while the import worker is idle.",
       "allRows": "Show all {n}",
       "firstRows": "Show the first {n}",

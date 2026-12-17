@@ -272,6 +272,20 @@ const routes: RouteRecordRaw[] = [
     children: [
       { path: '', name: 'help', redirect: '/help/importing-files' },
       {
+        path: 'dashboards',
+        name: 'help-dashboards',
+        component: () => import('@/features/help/articles/ArticleContent.vue'),
+        props: { id: 'dashboards' },
+        meta: { titleKey: 'dashboard.card.dashboards' },
+      },
+      {
+        path: 'binding',
+        name: 'help-binding',
+        component: () => import('@/features/help/articles/ArticleContent.vue'),
+        props: { id: 'binding' },
+        meta: { titleKey: 'dashboard.card.binding' },
+      },
+      {
         path: 'logs',
         name: 'help-logs',
         component: () => import('@/features/help/articles/ArticleContent.vue'),

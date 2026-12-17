@@ -690,7 +690,7 @@ const warnings = provideWarnings()
 <template>
   <div ref="page" class="flex flex-col gap-5">
     <!-- Title, switcher and actions -->
-    <PageHeader fresh :title="name || t('nav.dashboard')">
+    <PageHeader fresh article="dashboards" :help="t('dashboard.card.short')" :title="name || t('nav.dashboard')">
       <template v-if="description || showBinding" #help>
         <bdi v-if="description">{{ description }}</bdi>{{ description && showBinding ? ' ' : '' }}
         <I18nT v-if="showBinding" keypath="dashboard.page.binding" scope="global">
