@@ -623,6 +623,7 @@
     "hoursMinutesLeft": "about {hours} h {minutes} min left"
   },
   "shell": {
+    "deviceCatalogue": "Catalogue",
     "riskObservation": "Observed, not proven: a level says how strong the evidence is, never that anyone did anything.",
     "catalogueVersion": "GSMA version {n}",
     "catalogueModels": "The catalogue contains {n} model. | The catalogue contains {n} models.",

@@ -623,6 +623,7 @@
     "hoursMinutesLeft": "حدود {hours} ساعت و {minutes} دقیقه مانده"
   },
   "shell": {
+    "deviceCatalogue": "کاتالوگ",
     "riskObservation": "مشاهده‌شده، نه اثبات‌شده: سطح، قدرت شواهد را نشان می‌دهد و هرگز عملی را به کسی نسبت نمی‌دهد.",
     "catalogueVersion": "نسخهٔ GSMA {n}",
     "catalogueModels": "فهرست شامل {n} مدل است. | فهرست شامل {n} مدل است.",

@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { deviceVisit, pageSize, throughDay, type Preset } from './deviceVisit'
 import { I18nT, useI18n } from 'vue-i18n'
-import { computed, ref, useId, watch } from 'vue'
+import { computed, inject, toRefs, useId, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useDeviceFacets } from '@/api/devices'
 import { modelReadiness, networkAgeText, useModelArrivals, useModelArrivalStatus, useNewModels } from '@/api/modelArrivals'
@@ -28,10 +29,9 @@ const status = useModelArrivalStatus()
 const ready = computed(() => status.data.value?.ready === true)
 const facets = useDeviceFacets()
 
-const grain = ref<'month' | 'week'>('month')
+const { grain, preset, from, to, brand, deviceType, knownOnly, page } = toRefs(inject(deviceVisit)!.models)
 const arrivals = useModelArrivals(grain, ready)
 
-type Preset = '7' | '30' | '90' | 'custom'
 const PRESETS: Array<{ value: Preset; label: string }> = [
   { value: '7', get label() { return t('screens.devices.last7Days') } },
   { value: '30', get label() { return t('screens.devices.last30Days') } },
@@ -39,26 +39,11 @@ const PRESETS: Array<{ value: Preset; label: string }> = [
   { value: 'custom', get label() { return t('screens.devices.custom') } },
 ]
 const formId = useId()
-const preset = ref<Preset>('30')
-const from = ref('')
-const to = ref('')
-const brand = ref('')
-const deviceType = ref('')
-const knownOnly = ref(true)
-const page = ref(1)
-const pageSize = 50
-
-function daysBefore(iso: string, days: number): string {
-  const d = new Date(`${iso}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() - days)
-  return d.toISOString().slice(0, 10)
-}
-
 const through = computed(() => status.data.value?.dataThrough ?? null)
 const range = computed(() => {
   if (!through.value) return { from: undefined, to: undefined }
   if (preset.value === 'custom') return { from: from.value || undefined, to: to.value || undefined }
-  return { from: daysBefore(through.value, Number(preset.value) - 1), to: through.value }
+  return throughDay(through.value, Number(preset.value))
 })
 
 const query = computed(() => ({
@@ -78,22 +63,6 @@ const result = computed(() => list.data.value ?? null)
 
 <template>
   <div class="flex flex-col gap-5">
-    <header class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <RouterLink to="/devices" class="text-xs text-[var(--c-accent)] hover:underline">{{ t('screens.devices.devices') }}</RouterLink>
-        <h1 class="mt-1 text-xl font-semibold tracking-tight">{{ t('pages.newModels') }}</h1>
-        <p class="mt-0.5 max-w-3xl text-sm text-[var(--c-text-secondary)]">
-          {{ t('screens.devices.deviceModelsTheDailyFilesNamedFor') }}
-        </p>
-      </div>
-      <p
-        v-if="through"
-        class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-[var(--c-text-secondary)]"
-      >
-        <span>{{ t('dashboard.cards.freshness.dataThrough') }} <DateText :value="through" /></span>
-      </p>
-    </header>
-
     <AsyncBoundary
       :is-loading="status.isPending.value"
       :is-error="status.isError.value"

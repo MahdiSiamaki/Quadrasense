@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { deviceVisit } from './deviceVisit'
 import { I18nT, useI18n } from 'vue-i18n'
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
 import { RouterLink, useRoute, useRouter, type LocationQuery } from 'vue-router'
 import Card from '@/design-system/Card.vue'
@@ -106,6 +107,9 @@ function toUrl(): Record<string, string> {
   if (page.value > 1) q.page = String(page.value)
   return q
 }
+
+const visit = inject(deviceVisit)!
+watch(toUrl, query => { visit.catalogue = query }, { immediate: true, flush: 'sync' })
 
 // Set while the state is being taken from the URL, so the page-one rule below does not undo a
 // page that came with it. That rule runs synchronously for this reason: a deferred watcher would
@@ -238,14 +242,6 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
 
 <template>
   <div class="flex flex-col gap-5">
-    <header>
-      <h1 class="text-xl font-semibold tracking-tight">{{ t('nav.devices') }}</h1>
-      <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-        {{ t('screens.devices.everyDeviceModelOnTheNetworkBy') }}
-        <RouterLink to="/devices/new-models" class="ms-1 text-[var(--c-accent)] hover:underline">{{ t('screens.devices.newModels') }}</RouterLink>
-      </p>
-    </header>
-
     <Card>
       <form class="flex flex-col gap-3" @submit.prevent="submit">
         <div class="flex flex-wrap items-start gap-3">

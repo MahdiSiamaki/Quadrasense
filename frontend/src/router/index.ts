@@ -81,23 +81,30 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/devices',
-    name: 'devices',
-    component: () => import('@/features/devices/DeviceListPage.vue'),
+    component: () => import('@/features/devices/DevicesLayout.vue'),
     meta: { titleKey: 'nav.devices', permission: Permission.DeviceView },
-  },
-  {
-    path: '/devices/new-models',
-    name: 'new-models',
-    component: () => import('@/features/devices/NewModelsPage.vue'),
-    meta: { titleKey: 'pages.newModels', permission: Permission.DeviceView },
-  },
-  {
-    // Eight digits, matching every TAC in the GSMA export. The constraint is real validation as
-    // well as routing: a malformed code never reaches a query.
-    path: '/devices/:tac(\\d{8})',
-    name: 'device-detail',
-    component: () => import('@/features/devices/DeviceDetailPage.vue'),
-    meta: { titleKey: 'pages.device', permission: Permission.DeviceView },
+    children: [
+      {
+        path: '/devices',
+        name: 'devices',
+        component: () => import('@/features/devices/DeviceListPage.vue'),
+        meta: { titleKey: 'nav.devices', permission: Permission.DeviceView },
+      },
+      {
+        path: '/devices/new-models',
+        name: 'new-models',
+        component: () => import('@/features/devices/NewModelsPage.vue'),
+        meta: { titleKey: 'pages.newModels', permission: Permission.DeviceView },
+      },
+      {
+        // Eight digits, matching every TAC in the GSMA export. The constraint is real validation as
+        // well as routing: a malformed code never reaches a query.
+        path: '/devices/:tac(\\d{8})',
+        name: 'device-detail',
+        component: () => import('@/features/devices/DeviceDetailPage.vue'),
+        meta: { titleKey: 'pages.device', permission: Permission.DeviceView },
+      },
+    ],
   },
   {
     // No identifiers in this route, by design: lookups and queries are POSTed, and drill-down is
