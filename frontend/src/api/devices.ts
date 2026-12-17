@@ -204,9 +204,10 @@ export interface DeviceSearchFilters {
  * back. The term only becomes an identifier when somebody types one, and in that case the
  * server audits it — the caching happens in the browser and reaches no further.
  */
-export function useDeviceSearch(filters: MaybeRefOrGetter<DeviceSearchFilters>) {
+export function useDeviceSearch(filters: MaybeRefOrGetter<DeviceSearchFilters>, enabled: MaybeRefOrGetter<boolean> = true) {
   return useQuery({
     queryKey: ['devices', computed(() => toValue(filters))],
+    enabled: computed(() => toValue(enabled)),
     queryFn: ({ signal }) => {
       const f = toValue(filters)
       return api.post<DeviceListResponse>(

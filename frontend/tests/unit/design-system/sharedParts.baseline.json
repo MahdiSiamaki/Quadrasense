@@ -471,9 +471,7 @@
     "tables": 1
   },
   "/src/features/planning/PlanningPage.vue": {
-    "banners": 5,
-    "labels": 1,
-    "lists": 1,
+    "banners": 4,
     "buttons": 3,
     "tables": 2,
     "titles": 1

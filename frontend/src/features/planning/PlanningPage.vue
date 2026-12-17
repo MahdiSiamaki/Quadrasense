@@ -1,15 +1,22 @@
 <script setup lang="ts">
+import { classifyTerm, useDeviceFacets, useDeviceSearch } from '@/api/devices'
+import { param, useFilterAddress, useFilterText } from '@/lib/useFilterAddress'
+import Notice from '@/design-system/Notice.vue'
+import Search from '@/design-system/Search.vue'
+import Select from '@/design-system/Select.vue'
+import Field from '@/design-system/Field.vue'
+import FilterResults from '@/design-system/FilterResults.vue'
+import FilterBar from '@/design-system/FilterBar.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { serviceText } from '@/i18n/service'
 import { I18nT, useI18n } from 'vue-i18n'
-import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, ref, useId, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useEsim, useIot, usePlanningStatus, useSunset, type PlanningClass, type PlanningFilter, type PlanningModelTrendPoint, type PlanningTrendPoint } from '@/api/planning'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
-import TextField from '@/design-system/TextField.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import { formatDateTimeBoth, formatFull, formatPercent, formatSequenceBoth } from '@/lib/format'
 import CampaignRequestDialog from './CampaignRequestDialog.vue'
@@ -35,7 +42,6 @@ const { t } = useI18n()
  */
 const { can } = useAuth()
 const route = useRoute()
-const router = useRouter()
 
 type Tab = 'sunset' | 'bands' | 'esim' | 'lifecycle' | 'iot' | 'ntn'
 const TABS: { value: Tab; label: string }[] = [
@@ -51,41 +57,76 @@ const tab = computed<Tab>(() => (TABS.some((t) => t.value === route.query['tab']
 const links = computed(() => TABS.map(({ value, label }) => ({
   id: value, label, to: { query: { ...route.query, tab: value } },
 })))
+const vendor = ref('')
+const model = ref('')
+const deviceType = ref('')
+const runKey = ref('')
+useFilterAddress({
+  run: param(runKey, value => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value))),
+  vendor: param(vendor), model: param(model), deviceType: param(deviceType),
+}, { keep: ['tab'] })
+
 const filter = computed<PlanningFilter>(() => ({
-  vendor: (route.query['vendor'] as string) || undefined,
-  model: (route.query['model'] as string) || undefined,
-  deviceType: (route.query['deviceType'] as string) || undefined,
+  vendor: vendor.value || undefined,
+  model: model.value || undefined,
+  deviceType: deviceType.value || undefined,
 }))
+const chips = computed(() => [vendor, model, deviceType].map(field =>
+  field.value && { text: field.value, remove: () => { field.value = '' } }))
+const { draft: vendorText, apply: commitVendor } = useFilterText(vendor, true)
+const { draft: modelText, apply: commitModel } = useFilterText(model, true)
+const { draft: typeText, apply: commitType } = useFilterText(deviceType, true)
+const vendorList = useId()
+const modelList = useId()
+const catalogue = computed(() => can(Permission.DeviceView))
+const facets = catalogue.value ? useDeviceFacets() : null
+const vendors = computed(() => facets?.data.value?.manufacturers.map(item => item.value) ?? [])
+const types = computed(() => facets?.data.value?.deviceTypes ?? [])
 
-function setQuery(patch: Record<string, string | undefined>) {
-  void router.replace({ query: { ...route.query, ...patch } })
-}
-
-// The filter is typed here and applied on purpose: a half-typed vendor is no filter.
-const draft = ref({ vendor: '', model: '', deviceType: '' })
-watch(filter, (f) => (draft.value = { vendor: f.vendor ?? '', model: f.model ?? '', deviceType: f.deviceType ?? '' }), { immediate: true })
-function applyFilter() {
-  setQuery({
-    vendor: draft.value.vendor.trim() || undefined,
-    model: draft.value.model.trim() || undefined,
-    deviceType: draft.value.deviceType.trim() || undefined,
-  })
-}
-function clearFilter() {
-  setQuery({ vendor: undefined, model: undefined, deviceType: undefined })
+// Model suggestions may never cause an audited number lookup. Only submit text
+// that the device catalogue classifies as a model name.
+const lookup = ref('')
+watch(modelText, (value, _, cleanup) => {
+  lookup.value = ''
+  const timer = setTimeout(() => { lookup.value = value.trim() }, 300)
+  cleanup(() => clearTimeout(timer))
+})
+const suggestions = catalogue.value ? useDeviceSearch(
+  () => ({ query: lookup.value, manufacturer: vendor.value || null }),
+  () => catalogue.value && !!lookup.value && /\p{L}/u.test(lookup.value) && classifyTerm(lookup.value).kind === 'Text',
+) : null
+const models = computed(() => {
+  if (!lookup.value || !suggestions || suggestions.isPlaceholderData.value) return []
+  return [...new Set(suggestions.data.value?.items.flatMap(item => item.model ? [item.model] : []) ?? [])]
+})
+function suggest(event: Event, options: string[], field: 'model' | 'vendor') {
+  const { inputType, isComposing } = event as InputEvent
+  if (isComposing || (inputType && inputType !== 'insertReplacementText')) return
+  const value = (event.target as HTMLInputElement).value
+  if (!options.includes(value)) return
+  if (field === 'model') model.value = value
+  else vendor.value = value
 }
 
 const status = usePlanningStatus()
 const data = computed(() => status.data.value ?? null)
 const runs = computed(() => data.value?.runs ?? [])
-const runId = ref<number | null>(null)
+const runId = computed(() => Number(runKey.value) || null)
+watch([runs, runKey], ([available, key]) => {
+  if (key && available.length && !available.some(item => item.runId === Number(key))) runKey.value = ''
+}, { immediate: true })
 // Keep the run the page opened on if a status refresh republishes that delivery.
 watch(runs, (current, [opened]) => {
   if (runId.value === null && opened && current.some((r) => r.asOfSequence === opened.asOfSequence && r.runId > opened.runId)) {
-    runId.value = opened.runId
+    runKey.value = String(opened.runId)
   }
 })
 const run = computed(() => runs.value.find((r) => r.runId === runId.value) ?? runs.value[0] ?? null)
+
+const deliveryId = computed({
+  get: () => run.value?.runId ?? 0,
+  set: (value: number) => { runKey.value = String(value) },
+})
 
 // The API orders runs newest first. Only the displayed run may appear beside its replacement.
 const deliveries = computed(() => {
@@ -106,6 +147,16 @@ const ready = computed(() => !!run.value)
 const sunset = useSunset(() => run.value?.runId ?? null, filter, () => ready.value && tab.value === 'sunset')
 const esim = useEsim(() => run.value?.runId ?? null, filter, () => ready.value && tab.value === 'esim')
 const iot = useIot(() => run.value?.runId ?? null, filter, () => ready.value && tab.value === 'iot')
+
+const primary = computed(() => {
+  const view = tab.value === 'sunset' ? sunset : tab.value === 'esim' ? esim : tab.value === 'iot' ? iot : undefined
+  if (!view) return
+  const result = view.data.value
+  return {
+    count: result && ('devices' in result ? result.devices.numbers : result.totalNumbers),
+    pending: view.isPlaceholderData?.value, revision: view.dataUpdatedAt?.value,
+  }
+})
 
 /** The class the breakdown and the list below the cards show. */
 const chosen = ref<Record<'sunset' | 'esim', string>>({ sunset: 'exposed', esim: 'capable' })
@@ -204,11 +255,7 @@ const requestLabel = computed(() => {
         </p>
 
         <template v-if="run">
-          <p
-            v-if="data.stale"
-            class="rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] px-4 py-3 text-sm text-[var(--c-text)]"
-            role="status"
-          >
+          <Notice v-if="data.stale" tone="warning">
             <I18nT
               v-if="data.staleCode === 'planning.newerDelivery' && data.dataThrough && data.runs[0]?.asOfDate"
               keypath="screens.planning.newerDelivery"
@@ -218,29 +265,45 @@ const requestLabel = computed(() => {
               <template #asOf><DateText :value="data.runs[0].asOfDate" /></template>
             </I18nT>
             <bdi v-else>{{ data.stale }}</bdi>
-          </p>
+          </Notice>
 
-          <div class="flex flex-wrap items-end gap-3">
-            <label class="flex flex-col gap-1 text-xs text-[var(--c-text-secondary)]">
-              {{ t('screens.planning.delivery') }}
-              <select
-                class="h-9 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm text-[var(--c-text)]"
-                :value="run.runId"
-                @change="runId = Number(($event.target as HTMLSelectElement).value)"
-              >
+          <FilterBar :chips="chips">
+            <Field v-slot="{ control }" :label="t('screens.planning.delivery')">
+              <Select v-bind="control" v-model="deliveryId">
                 <option v-for="{ run: r, label } in deliveries" :key="r.runId" :value="r.runId">
                   {{ r.hasNumbers ? label : t('screens.planning.figuresOnlyDelivery', { delivery: label }) }}
                 </option>
-              </select>
-            </label>
-            <TextField v-model="draft.vendor" :label="t('dashboard.lens.filters.vendor')" :placeholder="t('dashboard.widget.options.any')" class="w-40" />
-            <TextField v-model="draft.model" :label="t('risk.columns.model')" :placeholder="t('dashboard.widget.options.any')" class="w-48" />
-            <TextField v-model="draft.deviceType" :label="t('dashboard.lens.filters.deviceType')" :placeholder="t('dashboard.widget.options.any')" class="w-40" />
-            <Button size="sm" @click="applyFilter">{{ t('actions.apply') }}</Button>
-            <Button v-if="filter.vendor || filter.model || filter.deviceType" size="sm" variant="ghost" @click="clearFilter">{{ t('dateField.clear') }}</Button>
-          </div>
+              </Select>
+            </Field>
+            <Field v-slot="{ control }" :label="t('dashboard.lens.filters.vendor')">
+              <Search v-bind="control" v-model="vendorText" :list="catalogue ? vendorList : undefined"
+                :placeholder="t('dashboard.widget.options.any')" @input="suggest($event, vendors, 'vendor')"
+                @keydown.enter="commitVendor" @blur="commitVendor" @clear="commitVendor" />
+              <datalist v-if="catalogue" :id="vendorList">
+                <option v-for="name in vendors" :key="name" :value="name" />
+              </datalist>
+            </Field>
+            <Field v-slot="{ control }" :label="t('risk.columns.model')">
+              <Search v-bind="control" v-model="modelText" :list="catalogue ? modelList : undefined"
+                :placeholder="t('dashboard.widget.options.any')" @input="suggest($event, models, 'model')"
+                @keydown.enter="commitModel" @blur="commitModel" @clear="commitModel" />
+              <datalist v-if="catalogue" :id="modelList">
+                <option v-for="name in models" :key="name" :value="name" />
+              </datalist>
+            </Field>
+            <Field v-slot="{ control }" :label="t('dashboard.lens.filters.deviceType')">
+              <Select v-if="catalogue" v-bind="control" v-model="deviceType">
+                <option value="">{{ t('dashboard.widget.options.any') }}</option>
+                <option v-if="deviceType && !types.some(item => item.value === deviceType)" :value="deviceType">{{ deviceType }}</option>
+                <option v-for="item in types" :key="item.value" :value="item.value">{{ item.value }}</option>
+              </Select>
+              <Search v-else v-bind="control" v-model="typeText" :placeholder="t('dashboard.widget.options.any')"
+                @keydown.enter="commitType" @blur="commitType" @clear="commitType" />
+            </Field>
+          </FilterBar>
+          <FilterResults v-if="primary" :count="primary.count" :pending="primary.pending" :revision="primary.revision" />
 
-          <section class="flex flex-col gap-4">
+          <section class="flex flex-col gap-4" :class="{ 'opacity-60': primary?.pending }">
             <!-- ====================================================== N1 -->
             <template v-if="tab === 'sunset'">
               <p v-if="sunset.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
