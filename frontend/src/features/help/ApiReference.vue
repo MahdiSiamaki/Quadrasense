@@ -181,7 +181,7 @@ async function copy(route: Route) {
           </li>
         </ul>
 
-        <h4 class="mt-4 text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.scopes') }}</h4>
+        <h3 class="mt-4 text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.scopes') }}</h3>
         <dl class="mt-1.5 divide-y rounded-[var(--radius-md)] border">
           <div v-for="[scope, meaning] in scopes" :key="scope" class="grid gap-0.5 px-3 py-1.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4">
             <dt class="font-mono text-xs font-medium text-[var(--c-text)]">{{ scope }}</dt>
@@ -238,7 +238,7 @@ async function copy(route: Route) {
           </p>
 
           <div v-if="route.operation.parameters?.length">
-            <h4 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.parameters') }}</h4>
+            <h3 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.parameters') }}</h3>
             <ul class="mt-1.5 divide-y rounded-[var(--radius-md)] border">
               <li v-for="parameter in route.operation.parameters" :key="parameter.name" class="px-3 py-2">
                 <div class="flex flex-wrap items-baseline gap-x-2">
@@ -256,18 +256,18 @@ async function copy(route: Route) {
           </div>
 
           <div v-if="bodyOf(route.operation)">
-            <h4 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">
+            <h3 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">
               <I18nT keypath="screens.help.requestMedia" scope="global">
                 <template #media><span class="font-mono font-normal normal-case">{{ bodyOf(route.operation)!.mediaType }}</span></template>
               </I18nT>
-            </h4>
+            </h3>
             <div class="mt-1.5">
               <SchemaFields :doc="doc" :schema="bodyOf(route.operation)!.schema" />
             </div>
           </div>
 
           <div>
-            <h4 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.answers') }}</h4>
+            <h3 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.answers') }}</h3>
             <ul class="mt-1.5 flex flex-col gap-2">
               <li v-for="(response, status) in route.operation.responses" :key="status">
                 <p class="text-xs">
@@ -290,7 +290,7 @@ async function copy(route: Route) {
 
           <div>
             <div class="flex items-center justify-between gap-2">
-              <h4 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.aRequestToStartFrom') }}</h4>
+              <h3 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.aRequestToStartFrom') }}</h3>
               <Button size="sm" :aria-label="t('screens.help.copyTheRequestFor', { v0: route.method, v1: route.path })" @click="copy(route)">
                 {{ copied === route.id ? t('screens.help.copied') : t('auth.recoveryCodes.copy') }}
               </Button>
