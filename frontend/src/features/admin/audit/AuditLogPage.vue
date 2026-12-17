@@ -12,7 +12,8 @@ import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
-import LogDates from '@/features/monitoring/LogDates.vue'
+import PeriodField from '@/design-system/PeriodField.vue'
+import { recentDays, type PeriodSelection } from '@/lib/periods'
 import LogDownload from '@/features/monitoring/LogDownload.vue'
 import { dayRange } from '@/features/monitoring/logFilters'
 import { RouterLink, useRoute } from 'vue-router'
@@ -52,6 +53,20 @@ const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(appl
 const page = ref(1)
 const resetDetails = ref(0)
 const actions = useAuditActions()
+const periods = computed(() => [1, 7, 30].map(days =>
+  recentDays(days, days === 1 ? t('logs.today') : t('logs.recent', { n: formatFull(days) }))))
+const chosen = ref('')
+const selected = computed<PeriodSelection>({
+  get: () => ({ preset: chosen.value, from: draft.value.start, to: draft.value.end }),
+  set: ({ preset, from: start, to: end }) => {
+    chosen.value = preset
+    // A period is committed by the picker. Do not send other unfinished edits with it.
+    draft.value = { ...draft.value, start, end }
+    applied.value = { ...applied.value, start, end }
+    page.value = 1
+    resetDetails.value++
+  },
+})
 const filters = computed<AuditFilters>(() => {
   const { start, end, actorUserId, ...text } = applied.value
   return {
@@ -71,6 +86,7 @@ function apply() {
   resetDetails.value++
 }
 function reset() {
+  chosen.value = ''
   draft.value = empty()
   apply()
 }
@@ -154,7 +170,9 @@ const categories: Record<string, string> = {
             <option v-for="code in actions.data.value ?? []" :key="code" :value="code" dir="ltr">{{ code }}</option>
           </Select>
         </Field>
-        <LogDates v-model:start="draft.start" v-model:end="draft.end" class="col-span-2" />
+        <Field v-slot="{ control }" :label="t('analysis.window')" class="col-span-2">
+          <PeriodField v-bind="control" v-model="selected" :presets="periods" />
+        </Field>
         <Field v-slot="{ control }" :label="t('logs.address')">
           <Search v-bind="control" v-model="draft.sourceIp" dir="ltr" />
         </Field>
