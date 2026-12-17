@@ -38,7 +38,7 @@ function more() {
       class="fixed z-50 w-[18rem] overflow-y-auto rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-3 text-base font-normal text-[var(--c-text)] shadow-[var(--shadow-md)] transition-[opacity,scale] duration-(--duration-popover) ease-out starting:opacity-0 motion-safe:starting:scale-[0.97]"
     >
       <p class="font-medium">{{ label }}</p>
-      <p :id="id + '-text'" class="mt-1 text-pretty whitespace-pre-line text-[var(--c-text-secondary)]">{{ text }}</p>
+      <p :id="id + '-text'" class="mt-1 text-pretty whitespace-pre-line text-[var(--c-text-secondary)]"><slot>{{ text }}</slot></p>
       <template v-if="article">
         <a
           v-if="home.matches('dialog')" :href="'/help/' + article" target="_blank" rel="noopener"

@@ -674,21 +674,23 @@ const editItems = computed<ActionMenuItem[]>(() => [
   { key: 'rename', label: t('actions.rename') },
   { key: 'settings', label: t('dashboard.page.settings') },
 ])
-const explanation = computed(() => {
-  const relevant = widgets.value.some(widget =>
-    requiredPermissions(widget.type, widget.config).every(permission => can(permission))
-    && countsBindings(widget, defaults.value, urlLens.value))
-  const binding = relevant ? t('dashboard.page.binding', {
-    binding: t('dashboard.page.bindingTerm'), identifiers: isolated('MSISDN + IMSI + IMEI'),
-  }) : ''
-  return [description.value && isolated(description.value), binding].filter(Boolean).join(' ')
-})
+const identifiers = ['MSISDN', 'IMSI', 'IMEI'].join(' + ')
+const showBinding = computed(() => widgets.value.some(widget =>
+  requiredPermissions(widget.type, widget.config).every(permission => can(permission))
+  && countsBindings(widget, defaults.value, urlLens.value)))
 </script>
 
 <template>
   <div ref="page" class="flex flex-col gap-5">
     <!-- Title, switcher and actions -->
-    <PageHeader fresh :title="name || t('nav.dashboard')" :help="explanation">
+    <PageHeader fresh :title="name || t('nav.dashboard')">
+      <template v-if="description || showBinding" #help>
+        <bdi v-if="description">{{ description }}</bdi>{{ description && showBinding ? ' ' : '' }}
+        <I18nT v-if="showBinding" keypath="dashboard.page.binding" scope="global">
+          <template #binding><strong>{{ t('dashboard.page.bindingTerm') }}</strong></template>
+          <template #identifiers><bdi dir="ltr" class="whitespace-nowrap">{{ identifiers }}</bdi></template>
+        </I18nT>
+      </template>
       <template #badge>
         <DashboardSwitcher v-if="!editing"
           :list="list.data.value"

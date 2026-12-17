@@ -156,6 +156,27 @@ describe('the dashboard page', () => {
     i18n.global.locale.value = 'en'
   })
 
+  it.each(['en', 'fa'] as const)('keeps the binding together in header help and the draft in the rename menu in %s', async language => {
+    i18n.global.locale.value = language
+    const { wrapper } = await open()
+    const help = wrapper.get('[data-page-header] button[aria-haspopup="dialog"]')
+    await help.trigger('click')
+    await flushPromises()
+    const tip = document.getElementById(help.attributes('aria-controls')!)
+    expect(tip?.textContent).toContain('What the night shift watches')
+    const group = tip?.querySelector('bdi[dir="ltr"]')
+    expect(group?.textContent).toBe('MSISDN + IMSI + IMEI')
+    expect(group?.classList.contains('whitespace-nowrap')).toBe(true)
+    await help.trigger('click')
+    await button(wrapper, i18n.global.t('actions.edit')).trigger('click')
+    wrapper.findComponent(DashboardSettingsDialog).vm.$emit('apply', { description: 'Sample revision', refreshMinutes: 0, defaults: {} })
+    await flushPromises()
+    const menu = wrapper.findAllComponents(ActionMenu).find(m => m.props('label') === i18n.global.t('shell.renameAndSettings'))!
+    await menu.get('button').trigger('click')
+    await button(wrapper, i18n.global.t('actions.rename')).trigger('click')
+    expect(wrapper.findComponent(NameDialog).props('initialDescription')).toBe('Sample revision')
+  })
+
   it('saves against the revision the edit started from, even after a refetch moved the cache on', async () => {
     const { wrapper } = await open()
     await button(wrapper, 'Edit').trigger('click')
