@@ -623,6 +623,7 @@
     "hoursMinutesLeft": "about {hours} h {minutes} min left"
   },
   "shell": {
+    "noDataYet": "no data yet",
     "subtitle": "Primary Inventory",
     "groups": {
       "insights": "Insights",
