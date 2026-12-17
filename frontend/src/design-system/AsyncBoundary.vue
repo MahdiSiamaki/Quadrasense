@@ -58,6 +58,7 @@ const GAPS = { none: '', sm: 'gap-2', md: 'gap-3', lg: 'gap-5' } as const
  * bar, for one.
  */
 const card = inject('dashboard-card', false)
+const skeletonRows = inject('dashboard-skeleton-rows', 5)
 const loaded = computed(() => !props.isLoading && !props.isError && !props.isEmpty)
 
 defineEmits<{ retry: [] }>()
@@ -89,8 +90,8 @@ function correlationId(error: unknown): string | null {
     :style="{ minHeight: loaded ? undefined : props.minHeight }"
     :class="['relative flex flex-col', GAPS[props.gap]]"
   >
-    <div v-if="card && isLoading" class="flex h-full animate-pulse flex-col justify-evenly gap-4 py-2" aria-busy="true">
-      <div v-for="i in 5" :key="i" class="h-3 rounded bg-[var(--c-surface-sunken)]" />
+    <div v-if="card && isLoading" data-card-loading class="flex h-full animate-pulse flex-col justify-evenly gap-4 py-2" aria-busy="true">
+      <div v-for="i in skeletonRows" :key="i" class="h-3 rounded bg-[var(--c-surface-sunken)]" />
       <span class="sr-only">{{ t('states.loading') }}</span>
     </div>
     <CardFailure v-else-if="card && isError" @retry="$emit('retry')" />

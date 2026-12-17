@@ -15,6 +15,7 @@ const minimum = ref<number>()
 const expanded = ref(false)
 const first = ref(5)
 provide(BAR_LIMIT, limit)
+provide('dashboard-skeleton-rows', props.overview ? 8 : 5)
 
 const FOOT = 40
 let frameRequest = 0

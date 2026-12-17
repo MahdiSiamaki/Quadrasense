@@ -244,13 +244,16 @@ function refit() {
     const box = item?.querySelector<HTMLElement>('.grid-stack-item-content')
     const body = content.parentElement
     if (!node?.id || !box || !body || !box.clientHeight) continue
+    // A skeleton can be taller than a short card. A temporary scrollbar
+    // must not change its cache key and bring the default height back.
+    const width = box.offsetWidth || box.clientWidth
     const id = String(node.id)
     const widget = byId.value.get(id)
     if (!widget) continue
     const floor = template.value || fitsContent(widget.type) ? 1 : widget.layout.h * SUB_ROWS
     if (content.querySelector('[aria-busy="true"]') || content.closest('[data-pending]')) {
       const usual = (typeSpec(widget.type)?.size.h ?? widget.layout.h) * SUB_ROWS
-      needs.set(id, Math.max(floor, cache.read(id, box.clientWidth, usual)))
+      needs.set(id, Math.max(floor, cache.read(id, width, usual)))
       continue
     }
     const style = getComputedStyle(body)
@@ -265,7 +268,7 @@ function refit() {
       : list ? Number(list.dataset.listMin) : content.getBoundingClientRect().height
     const needed = box.clientHeight - room + natural
     needs.set(id, Math.max(floor, Math.ceil((needed + GAP) / CELL_HEIGHT)))
-    if (!content.querySelector('[role="alert"]')) widths.set(id, box.clientWidth)
+    if (!content.querySelector('[role="alert"]')) widths.set(id, width)
   }
 
   const heights = rowHeights(derived, needs, SUB_ROWS)
@@ -426,6 +429,12 @@ defineExpose({ sync, refit, columns })
 
 .dashboard-grid :deep(.grid-stack-rtl > .grid-stack-item.ui-draggable-dragging) {
   translate: var(--drag-gutter, 0) 0;
+}
+
+/* A loading placeholder has no scrollable information. Keep it inside the
+   space reserved for this card until the content can be measured. */
+.dashboard-grid :deep(.grid-stack-item-content:has([data-card-loading])) {
+  overflow: clip;
 }
 
 /* The library's resize glyph is a dark SVG; in edit mode a token-drawn corner is visible in both themes. */
