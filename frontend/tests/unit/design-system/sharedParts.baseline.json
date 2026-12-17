@@ -286,10 +286,6 @@
   },
   "/src/features/devices/NewModelsPage.vue": {
     "banners": 1,
-    "labels": 3,
-    "fields": 1,
-    "lists": 1,
-    "checkboxes": 1,
     "tables": 1
   },
   "/src/features/explorer/AdvancedExplorer.vue": {

@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { deviceVisit, pageSize, throughDay, type Preset } from './deviceVisit'
+import { parseDay } from '@/lib/jalali'
+import { param, useFilterAddress, useFilterText } from '@/lib/useFilterAddress'
+import Search from '@/design-system/Search.vue'
+import Select from '@/design-system/Select.vue'
+import Checkbox from '@/design-system/Checkbox.vue'
+import FilterResults from '@/design-system/FilterResults.vue'
+import FilterBar from '@/design-system/FilterBar.vue'
+import { deviceVisit, newVisit, pageSize, throughDay, type Preset } from './deviceVisit'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, inject, toRefs, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -13,7 +20,6 @@ import { recentDays, type PeriodSelection } from '@/lib/periods'
 import DateText from '@/design-system/DateText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
-import { control, miniLabel } from '@/features/explorer/ui'
 import { formatFull } from '@/lib/format'
 import ModelArrivalsChart from './ModelArrivalsChart.vue'
 
@@ -31,7 +37,34 @@ const status = useModelArrivalStatus()
 const ready = computed(() => status.data.value?.ready === true)
 const facets = useDeviceFacets()
 
-const { grain, preset, from, to, brand, deviceType, knownOnly, page } = toRefs(inject(deviceVisit)!.models)
+const visit = inject(deviceVisit)!
+visit.models = newVisit().models
+const { grain, preset, from, to, brand, deviceType, knownOnly, page } = toRefs(visit.models)
+const validDay = (v: string) => parseDay(v) === v
+const { address } = useFilterAddress({
+  grain: param(grain, ['week', 'month']),
+  preset: param(preset, ['7', '30', '90', 'custom']),
+  from: param(from, validDay), to: param(to, validDay),
+  brand: param(brand, v => v.length <= 100),
+  deviceType: param(deviceType),
+  knownOnly: param(knownOnly),
+}, {
+  page,
+  restore() {
+    if (from.value && to.value && from.value <= to.value) preset.value = 'custom'
+    else {
+      from.value = to.value = ''
+      if (preset.value === 'custom') preset.value = '30'
+    }
+  },
+})
+watch(address, value => { visit.modelAddress = value }, { immediate: true, flush: 'sync' })
+const { draft, apply } = useFilterText(brand, true)
+const chips = computed(() => [
+  brand.value && { text: brand.value, remove: () => { brand.value = '' } },
+  deviceType.value && { text: deviceType.value, remove: () => { deviceType.value = '' } },
+  knownOnly.value && { text: t('dashboard.widget.labels.knownToGsmaOnly'), remove: () => { knownOnly.value = false } },
+])
 const arrivals = useModelArrivals(grain, ready)
 
 const through = computed(() => status.data.value?.dataThrough ?? null)
@@ -50,8 +83,8 @@ const selected = computed<PeriodSelection>({
   }),
   set: value => {
     preset.value = (value.preset || 'custom') as Preset
-    from.value = value.from
-    to.value = value.to
+    from.value = value.preset ? '' : value.from
+    to.value = value.preset ? '' : value.to
   },
 })
 
@@ -65,7 +98,6 @@ const query = computed(() => ({
 }))
 
 const list = useNewModels(query, ready)
-watch([preset, from, to, brand, deviceType, knownOnly], () => (page.value = 1))
 
 const result = computed(() => list.data.value ?? null)
 </script>
@@ -113,29 +145,25 @@ const result = computed(() => list.data.value ?? null)
           </p>
         </Card>
 
-        <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
-          <Field v-slot="{ control: input }" :label="t('dashboard.cards.newModels.headers.firstSeen')" class="w-64">
-            <PeriodField v-bind="input" v-model="selected" :presets="periods" :max="through ?? undefined" :disabled="!through" />
+        <FilterBar :chips="chips">
+          <Field v-slot="{ control }" :label="t('dashboard.cards.newModels.headers.firstSeen')">
+            <PeriodField v-bind="control" v-model="selected" :presets="periods" :max="through ?? undefined" :disabled="!through" />
           </Field>
-          <label>
-            <span :class="miniLabel">{{ t('risk.columns.brand') }}</span>
-            <input v-model="brand" type="search" :placeholder="t('screens.devices.anyBrand')" :class="[control, 'mt-1 w-40']" maxlength="100" />
-          </label>
-          <!-- Capped at the row: the longest device type would otherwise widen a phone's page. -->
-          <label class="max-w-full min-w-0">
-            <span :class="miniLabel">{{ t('dashboard.lens.filters.deviceType') }}</span>
-            <select v-model="deviceType" :class="[control, 'mt-1 w-full']">
+          <Field v-slot="{ control }" :label="t('risk.columns.brand')">
+            <Search v-bind="control" v-model="draft" maxlength="100" :placeholder="t('dashboard.widget.options.any')" @keydown.enter="apply" @blur="apply" @clear="apply" />
+          </Field>
+          <Field v-slot="{ control }" :label="t('dashboard.lens.filters.deviceType')">
+            <Select v-bind="control" v-model="deviceType">
               <option value="">{{ t('screens.devices.allDeviceTypes') }}</option>
-              <option v-for="t in facets.data.value?.deviceTypes ?? []" :key="t.value" :value="t.value">{{ t.value }}</option>
-            </select>
-          </label>
-          <label class="inline-flex items-center gap-2 text-xs text-[var(--c-text-secondary)]">
-            <input v-model="knownOnly" type="checkbox" />
-            {{ t('dashboard.widget.labels.knownToGsmaOnly') }}
-          </label>
-        </div>
-
-        <Card flush>
+              <option v-for="item in facets.data.value?.deviceTypes ?? []" :key="item.value" :value="item.value">{{ item.value }}</option>
+            </Select>
+          </Field>
+          <template #check>
+            <Checkbox v-model="knownOnly" :label="t('dashboard.widget.labels.knownToGsmaOnly')" />
+          </template>
+        </FilterBar>
+        <FilterResults :count="result?.total" :pending="list.isPlaceholderData.value" :failed="list.isError.value" :revision="list.dataUpdatedAt.value" />
+        <Card flush :class="{ 'opacity-60': list.isPlaceholderData.value }">
           <div class="overflow-x-auto">
             <table class="w-full text-xs" :aria-busy="list.isFetching.value">
               <thead class="bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">

@@ -7,6 +7,7 @@ export const pageSize = 50
 
 export function newVisit() {
   return reactive({
+    modelAddress: {} as Record<string, string>,
     catalogue: {} as Record<string, string>,
     models: {
       grain: 'month' as 'month' | 'week',

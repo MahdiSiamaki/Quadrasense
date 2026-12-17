@@ -37,7 +37,7 @@ const list = useNewModels(defaults, ready)
 const tabs = computed(() => [
   { id: 'devices', label: t('shell.deviceCatalogue'), to: { path: '/devices', query: visit.catalogue } },
   {
-    id: 'new-models', label: t('pages.newModels'), to: '/devices/new-models',
+    id: 'new-models', label: t('pages.newModels'), to: { path: '/devices/new-models', query: visit.modelAddress },
     quiet: status.data.value?.ready === false,
     count: ready.value && !list.isPlaceholderData.value ? list.data.value?.total : undefined,
   },
