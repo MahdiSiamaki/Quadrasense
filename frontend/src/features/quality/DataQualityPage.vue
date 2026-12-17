@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -78,26 +79,19 @@ function share(c: QualitySignal): string {
 
 <template>
   <div class="flex flex-col gap-5">
-    <header class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 class="text-xl font-semibold tracking-tight">{{ t('nav.quality') }}</h1>
-        <p class="mt-0.5 max-w-3xl text-sm text-[var(--c-text-secondary)]">
-          {{ t('screens.quality.factsAboutTheFeedAndItsIdentifiers') }}
-        </p>
-      </div>
-      <p
-        v-if="data?.available"
-        class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-[var(--c-text-secondary)]"
-        :title="t('screens.quality.measuresRunPublished', { v0: data.runId, v1: formatDateTimeBoth(data.publishedAt) })"
-      >
-        <span>
-  <I18nT keypath="screens.quality.referenceDay" scope="global">
-    <template #day><DateText :value="data.asOf" /></template>
-    <template #when><DateText :value="data.publishedAt" as="relative" /></template>
-  </I18nT>
+    <PageHeader :title="t('nav.quality')" :help="t('screens.quality.factsAboutTheFeedAndItsIdentifiers')" fresh />
+    <p
+      v-if="data?.available"
+      class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-[var(--c-text-secondary)]"
+      :title="t('screens.quality.measuresRunPublished', { v0: data.runId, v1: formatDateTimeBoth(data.publishedAt) })"
+    >
+      <span>
+<I18nT keypath="screens.quality.referenceDay" scope="global">
+  <template #day><DateText :value="data.asOf" /></template>
+  <template #when><DateText :value="data.publishedAt" as="relative" /></template>
+</I18nT>
 </span>
-      </p>
-    </header>
+    </p>
 
     <AsyncBoundary
       :is-loading="signals.isPending.value"

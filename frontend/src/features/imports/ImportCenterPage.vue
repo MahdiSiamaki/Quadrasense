@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, reactive, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
@@ -138,39 +139,31 @@ function refreshAfterUpload() {
 
 <template>
   <div class="space-y-5">
-    <header class="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 class="text-xl font-semibold tracking-tight">{{ t('pages.importCenter') }}</h1>
-        <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-          {{ t('screens.imports.dailySubscriberChangesAndGSMATACSnapshots') }}
-        </p>
-      </div>
-
-      <!-- Worker state, stated plainly. A queue that is not draining is the single most
-           useful thing to notice on this page, and it should not need a click. -->
-      <div v-if="health.data.value" class="flex items-center gap-4 text-xs">
-        <span class="flex items-center gap-1.5">
-          <span
-            class="size-1.5 rounded-full"
-            :class="health.data.value.activeWorkers > 0 ? 'animate-pulse' : ''"
-            :style="{
-              backgroundColor:
-                health.data.value.activeWorkers > 0 ? 'var(--c-success)' : 'var(--c-text-muted)',
-            }"
-            aria-hidden="true"
-          />
-          <span class="text-[var(--c-text-secondary)]">
-            {{ t(health.data.value.workerHostedInApi ? 'screens.imports.apiWorkers' : 'screens.imports.workers', { n: formatFull(health.data.value.activeWorkers) }, health.data.value.activeWorkers) }}
-          </span>
-        </span>
+    <PageHeader :title="t('pages.importCenter')" :help="t('screens.imports.dailySubscriberChangesAndGSMATACSnapshots')" />
+    <!-- Worker state, stated plainly. A queue that is not draining is the single most
+         useful thing to notice on this page, and it should not need a click. -->
+    <div v-if="health.data.value" class="flex items-center gap-4 text-xs">
+      <span class="flex items-center gap-1.5">
+        <span
+          class="size-1.5 rounded-full"
+          :class="health.data.value.activeWorkers > 0 ? 'animate-pulse' : ''"
+          :style="{
+            backgroundColor:
+              health.data.value.activeWorkers > 0 ? 'var(--c-success)' : 'var(--c-text-muted)',
+          }"
+          aria-hidden="true"
+        />
         <span class="text-[var(--c-text-secondary)]">
-          {{ t('screens.imports.queueCounts', { queued: formatFull(health.data.value.queued), running: formatFull(health.data.value.running) }) }}
+          {{ t(health.data.value.workerHostedInApi ? 'screens.imports.apiWorkers' : 'screens.imports.workers', { n: formatFull(health.data.value.activeWorkers) }, health.data.value.activeWorkers) }}
         </span>
-        <span v-if="health.data.value.staleLeases > 0" class="font-medium text-[var(--c-danger-text)]">
-          {{ t('screens.imports.leases', { n: formatFull(health.data.value.staleLeases) }, health.data.value.staleLeases) }}
-        </span>
-      </div>
-    </header>
+      </span>
+      <span class="text-[var(--c-text-secondary)]">
+        {{ t('screens.imports.queueCounts', { queued: formatFull(health.data.value.queued), running: formatFull(health.data.value.running) }) }}
+      </span>
+      <span v-if="health.data.value.staleLeases > 0" class="font-medium text-[var(--c-danger-text)]">
+        {{ t('screens.imports.leases', { n: formatFull(health.data.value.staleLeases) }, health.data.value.staleLeases) }}
+      </span>
+    </div>
 
     <!--
       The state that used to be silent.
