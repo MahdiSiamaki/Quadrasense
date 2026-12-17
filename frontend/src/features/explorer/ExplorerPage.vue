@@ -44,7 +44,7 @@ const mode = computed<Mode>({
   },
 })
 
-const advanced = useTemplateRef('advanced')
+const advanced = useTemplateRef<{ savedCount?: number }>('advanced')
 const part = computed(() => {
   const value = route.query['part']
   return value === 'templates' || value === 'saved' ? value : 'build'

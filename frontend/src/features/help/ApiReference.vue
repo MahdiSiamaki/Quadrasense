@@ -142,7 +142,7 @@ async function copy(route: Route) {
     @retry="openapi.refetch()"
   >
     <article v-if="doc" class="flex max-w-4xl flex-col gap-6 text-sm text-[var(--c-text-secondary)]">
-      <div class="flex flex-wrap items-start justify-between gap-3">
+      <header class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
           <p class="mt-1">
             <I18nT keypath="screens.help.publishedVersion" scope="global">
@@ -160,7 +160,7 @@ async function copy(route: Route) {
         >
           {{ t('screens.help.downloadTheOpenAPIDocument') }}
         </a>
-      </div>
+      </header>
 
       <section class="rounded-[var(--radius-md)] border p-4">
         <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.beforeTheFirstCall') }}</h2>
