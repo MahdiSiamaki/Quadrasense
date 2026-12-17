@@ -5,7 +5,8 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
-import SegmentedControl, { tabId, type SegmentOption } from '@/design-system/SegmentedControl.vue'
+import Tabs, { tabId, type Tab } from '@/design-system/Tabs.vue'
+import SegmentedControl, { type SegmentOption } from '@/design-system/SegmentedControl.vue'
 import { iccidNote } from '@/api/iccid'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import ImsiSearchPanel from '@/features/lookup/ImsiSearchPanel.vue'
@@ -152,14 +153,11 @@ const complete = computed(() => {
   return c !== null && !c.prefix && (c.kind !== 'imsi' || c.value.length === 15)
 })
 
-const views = computed<SegmentOption<View>[]>(() => {
-  const unavailable = complete.value ? null : t('screens.explorer.onlyForAComplete15DigitIMSI')
-  return [
-    { value: 'details', get label() { return t('screens.explorer.details') } },
-    { value: 'relationships', get label() { return t('screens.explorer.relationships') }, disabled: unavailable },
-    { value: 'history', get label() { return t('screens.roles.history') }, disabled: unavailable },
-  ]
-})
+const views = computed<Tab<View>[]>(() => [
+  { id: 'details', label: t('screens.explorer.details') },
+  { id: 'relationships', label: t('screens.explorer.relationships'), quiet: !complete.value },
+  { id: 'history', label: t('screens.roles.history'), quiet: !complete.value },
+])
 
 // An identifier handed over by a dashboard's quick lookup: in memory, never the URL or history.
 // Its relationships target lands on Relationships, as it did when that was a page of its own.
@@ -238,21 +236,20 @@ onMounted(() => {
       <ImsiSearchPanel v-if="current.prefix" :key="`prefix:${current.value}`" :term="current.value" @select="follow" />
 
       <template v-else>
-        <SegmentedControl
-          v-model="view"
-          class="w-fit max-w-full"
-          tabs
-          panel-id="simple-explorer-panel"
-          :options="views"
-          :label="t('dashboard.catalogue.show')"
+        <Tabs
+          v-model="view" local panel-id="simple-explorer-panel"
+          :tabs="views" :label="t('dashboard.catalogue.show')"
         />
 
         <div
           id="simple-explorer-panel"
           :key="`${current.kind}:${current.value}`"
           role="tabpanel"
-          :aria-labelledby="tabId('simple-explorer-panel', views.findIndex((v) => v.value === view))"
+          :aria-labelledby="tabId('simple-explorer-panel', views.findIndex((v) => v.id === view))"
         >
+          <p v-if="!complete && view !== 'details'" class="text-base text-[var(--c-text-secondary)]">
+            {{ t('screens.explorer.onlyForAComplete15DigitIMSI') }}
+          </p>
           <div v-if="opened.has('details')" v-show="view === 'details'">
             <SubscriberBindings v-if="current.kind === 'msisdn'" :msisdn="current.value" />
             <ImsiSearchPanel v-else-if="current.kind === 'imsi'" :term="current.value" @select="follow" />
