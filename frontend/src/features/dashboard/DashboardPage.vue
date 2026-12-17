@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { VISIBLE_ROWS } from './composables/wholeRows'
 import { countsBindings } from './composables/countsBindings'
 import { requiredPermissions } from './registry/contract'
 import IconButton from '@/design-system/IconButton.vue'
@@ -174,6 +175,9 @@ const dataThrough = computed(() => daily.data.value?.at(-1)?.date ?? null)
 const refreshToken = ref(0)
 const refreshedAt = ref(new Date())
 
+const visibleRows = new Map<string, number>()
+provide(VISIBLE_ROWS, visibleRows)
+watch(currentKey, () => visibleRows.clear())
 provide(DASHBOARD_CONTEXT, {
   mode,
   setLensFilter: (key, value) => setFilter(key, value),

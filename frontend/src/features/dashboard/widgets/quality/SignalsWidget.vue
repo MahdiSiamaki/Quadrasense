@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { useQualitySignals, type QualitySignal } from '@/api/quality'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
-import BarChart from '@/design-system/BarChart.vue'
+import WidgetBars from '../../components/WidgetBars.vue'
 import DateText from '@/design-system/DateText.vue'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
@@ -79,7 +79,7 @@ const bars = computed(() =>
         <bdi>{{ data.reason }}</bdi>
       </p>
       <div v-else-if="config.display === 'bar'" class="relative">
-        <BarChart :data="bars" :unit="t(`dashboard.cards.signals.unit.${config.unit}`)" height="auto" :selectable="false" />
+        <WidgetBars :data="bars" :unit="t(`dashboard.cards.signals.unit.${config.unit}`)" height="auto" :selectable="false" />
       </div>
       <div v-else class="min-h-0 flex-1 overflow-auto">
         <table class="w-full text-xs">

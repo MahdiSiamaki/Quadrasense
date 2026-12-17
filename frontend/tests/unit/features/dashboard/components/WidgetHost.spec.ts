@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { api } from '@/api/client'
+import { VISIBLE_ROWS, wholeRows } from '@/features/dashboard/composables/wholeRows'
 import WidgetFrame from '@/features/dashboard/components/WidgetFrame.vue'
 import WidgetHost from '@/features/dashboard/components/WidgetHost.vue'
 import { getWidget } from '@/features/dashboard/registry'
@@ -87,6 +88,43 @@ describe('the widget host', () => {
 
     expect(wrapper.findComponent(getWidget('risk.overview')!.component).exists()).toBe(true)
     expect(get).toHaveBeenCalledWith('/api/v1/risk/status', undefined, expect.anything())
+  })
+
+  it('uses whole rows, opens all eight in place and prints the three left out', async () => {
+    expect(wholeRows([18, 38, 64, 86, 108, 151, 185, 204], 150)).toBe(5)
+    expect(wholeRows([18, 38, 64, 86, 108, 151, 185, 204], 151)).toBe(6)
+    granted.add('dashboard.view').add('import.view')
+    const card = widget('ops.blockages', { config: { limit: 8 } })
+    const blockages = Array.from({ length: 8 }, (_, i) =>
+      ({ sourceCode: 'test', businessDate: '2026-01-0' + (i + 1), status: 'FAILED', waiting: 10, jobId: i + 1 }))
+    get.mockResolvedValue(blockages)
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(['imports', 'blockages'], blockages)
+    const visible = new Map<string, number>()
+    const render = (report: boolean) => mount(WidgetHost, {
+      props: {
+        widget: card, defaults: {}, urlLens: {}, mode: report ? 'export' : 'edit',
+        snapshot: report ? {
+          id: card.id, type: card.type, status: 'ok', reason: null, asOf: null, notes: [], effective: {}, data: { blockages },
+        } : null,
+      },
+      global: { provide: { [VISIBLE_ROWS]: visible }, plugins: [[VueQueryPlugin, { queryClient }]] },
+    })
+    const live = render(false)
+    await flushPromises()
+    await vi.waitFor(() => expect(live.text()).toContain('Show all 8'))
+    expect(live.findAll('li[data-extra-row]')).toHaveLength(3)
+    const copy = render(true)
+    await flushPromises()
+    expect(copy.text()).toContain('3 more')
+    expect(copy.findAll('li[data-extra-row]')).toHaveLength(3)
+    await live.get('footer button').trigger('click')
+    expect(live.findAll('li[data-extra-row]')).toHaveLength(0)
+    expect(visible.get(card.id)).toBe(8)
+    await live.get('footer button').trigger('click')
+    expect(visible.get(card.id)).toBe(5)
+    live.unmount()
+    copy.unmount()
   })
 
   it('offers Duplicate in edit mode only while the dashboard has room, and says why not', () => {

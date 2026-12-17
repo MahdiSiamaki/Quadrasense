@@ -12,7 +12,7 @@ import {
   type PlanVerdict,
 } from '@/api/explorer'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
-import BarChart from '@/design-system/BarChart.vue'
+import WidgetBars from '../../components/WidgetBars.vue'
 import Button from '@/design-system/Button.vue'
 import DateText from '@/design-system/DateText.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
@@ -154,7 +154,7 @@ function verdict(code: PlanVerdict): string {
 
     <AsyncBoundary v-if="result || run.isPending.value" :class="bars ? 'shrink-0' : 'min-h-0 flex-1'" :is-loading="run.isPending.value && !result" :is-error="false" min-height="6rem" gap="none">
       <div v-if="bars" class="relative">
-        <BarChart :data="bars.rows" :unit="bars.unit" height="auto" :selectable="false" />
+        <WidgetBars :data="bars.rows" :unit="bars.unit" height="auto" :selectable="false" />
       </div>
       <div v-else-if="result" class="min-h-0 flex-1 overflow-auto rounded-[var(--radius-md)] border">
         <table class="w-full text-xs" :aria-busy="run.isPending.value">

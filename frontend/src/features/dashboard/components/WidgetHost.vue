@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WidgetList from './WidgetList.vue'
 /**
  * One widget on a dashboard: whether it may be drawn at all, the lens it is computed with, what its
  * card says about that, and when its queries may run.
@@ -15,7 +16,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '@/features/auth/useAuth'
-import { getWidget } from '../registry'
+import { getWidget, isList } from '../registry'
 import { requiredPermissions, typeSpec } from '../registry/contract'
 import { cardTitle, listed } from '../registry/words'
 import { effectiveLens, rangeLabel, supportsRange } from '../composables/lens'
@@ -173,7 +174,7 @@ onBeforeUnmount(() => observer?.disconnect())
       :menu="menu"
       :editing="mode === 'edit'"
       :chrome="blocked ? 'card' : (definition?.chrome ?? 'card')"
-      :fit="mode === 'view' || mode === 'edit' || definition?.ignoreSavedHeight === true"
+      :fit="mode === 'export' || mode === 'view' || mode === 'edit' || definition?.ignoreSavedHeight === true"
       :plot="definition?.growth === 'chart' && widget.config.display !== 'table'"
       @action="emit('action', $event)"
     >
@@ -183,14 +184,18 @@ onBeforeUnmount(() => observer?.disconnect())
         <p v-else class="text-xs text-[var(--c-text-muted)]">{{ t('dashboard.card.blockedView') }}</p>
       </div>
       <WidgetErrorBoundary v-else>
-        <component
-          :is="definition!.component"
-          :instance="widget"
-          :lens="lens"
-          :mode="mode"
-          :snapshot="snapshot"
-          :active="seen"
-        />
+        <component :is="isList(widget) ? WidgetList : 'div'"
+          v-bind="isList(widget) ? { widgetId: widget.id, report: mode === 'export', overview: widget.type === 'risk.overview' } : { class: 'h-full' }"
+        >
+          <component
+            :is="definition!.component"
+            :instance="widget"
+            :lens="lens"
+            :mode="mode"
+            :snapshot="snapshot"
+            :active="seen"
+          />
+        </component>
       </WidgetErrorBoundary>
     </WidgetFrame>
   </div>

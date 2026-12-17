@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDistribution } from '@/api/dashboard'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
-import BarChart from '@/design-system/BarChart.vue'
+import WidgetBars from '../../components/WidgetBars.vue'
 import DimensionTable from '@/design-system/DimensionTable.vue'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
@@ -70,7 +70,7 @@ const header = computed(() =>
         />
       </div>
       <div v-else class="relative">
-        <BarChart
+        <WidgetBars
           :data="shown"
           :unit="countUnit(countBy)"
           height="auto"

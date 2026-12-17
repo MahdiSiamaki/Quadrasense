@@ -958,6 +958,9 @@
       }
     },
     "card": {
+      "allRows": "Show all {n}",
+      "firstRows": "Show the first {n}",
+      "moreRows": "{n} more",
       "drag": "Drag to move. Keyboard: use the card's menu.",
       "about": "About this widget",
       "updating": "Updating…",
