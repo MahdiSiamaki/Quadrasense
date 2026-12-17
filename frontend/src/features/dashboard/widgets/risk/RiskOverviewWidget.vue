@@ -29,7 +29,7 @@ const { can } = useAuth()
 function destination(r: RiskRule) {
   const tab = listTab(r.list)
   const permission = { imei: Permission.LookupImei, sim: Permission.LookupImsi, number: Permission.LookupSubscriber }[tab]
-  return props.mode === 'view' && can(permission) ? { name: 'risk', query: { tab, rule: r.rule } } : null
+  return props.mode === 'view' && can(permission) ? { path: '/risk', query: { tab, rule: r.rule } } : null
 }
 type Snapshot = SnapshotData<'risk.overview'>
 
