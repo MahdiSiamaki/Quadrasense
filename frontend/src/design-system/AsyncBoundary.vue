@@ -127,7 +127,8 @@ function correlationId(error: unknown): string | null {
     <!-- Empty -->
     <div
       v-else-if="isEmpty"
-      class="flex h-full flex-col items-center justify-center gap-1 py-8 text-center"
+      class="flex h-full flex-col items-center justify-center gap-1 text-center"
+      :class="card ? 'py-3' : 'py-8'"
     >
       <p class="text-sm text-[var(--c-text-secondary)]"><bdi>{{ emptyMessage ?? t('states.empty') }}</bdi></p>
       <slot name="empty-action" />

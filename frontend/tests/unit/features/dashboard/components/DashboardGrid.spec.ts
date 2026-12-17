@@ -88,6 +88,24 @@ describe('the dashboard grid', () => {
     plot.remove()
   })
 
+  it('allows a short template prompt but keeps the saved height of its copy', async () => {
+    atDesktopWidth()
+    for (const [dashboard, expected] of [['template:security-risk', 170], ['12', 400]] as const) {
+      const wrapper = mount(DashboardGrid, {
+        props: { dashboard, widgets: [widget('w_waiting', 10, 'risk.list')], editable: false },
+        slots: { item: () => [h(WidgetFrame, { title: 'Risk', fit: true }, () => h('div'))] },
+        attachTo: document.body,
+      })
+      await flushPromises()
+      const list = item(wrapper.element, 'w_waiting')
+      lay(list, 380, 310, 80)
+      ;(wrapper.vm as unknown as { refit: () => void }).refit()
+      expect(list.gridstackNode!.h! * list.gridstackNode!.grid!.getCellHeight()).toBe(expected)
+      expect(wrapper.emitted('commit')).toBeUndefined()
+      wrapper.unmount()
+    }
+  })
+
   it("stops a resize at the contract's tallest card, so a drag cannot make a height Save refuses", async () => {
     const wrapper = mount(DashboardGrid, {
       props: { widgets: [widget('w_grid0001', 4)], editable: true },

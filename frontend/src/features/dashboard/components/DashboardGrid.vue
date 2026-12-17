@@ -65,6 +65,9 @@ const SUB_ROWS = 4
 const CELL_HEIGHT = ROW_HEIGHT / SUB_ROWS
 const GAP = 20
 
+// Only a saved dashboard has a user-selected minimum. The template's boxes
+// describe the bands and the layout of a new copy, including pre-Run lists.
+const template = computed(() => props.dashboard?.startsWith('template:') === true)
 const cache = loadingHeights(props.dashboard)
 const root = ref<HTMLElement | null>(null)
 const view = ref<{ getGrid: () => GridStack | null } | null>(null)
@@ -165,7 +168,7 @@ function sync() {
     const usual = (typeSpec(w.type)?.size.h ?? w.layout.h) * SUB_ROWS
     const saved = w.layout.h * SUB_ROWS
     const hint = props.dashboard ? cache.read(w.id, width, usual) : saved
-    drawn.set(w.id, Math.max(fitsContent(w.type) ? 1 : saved, h ?? hint))
+    drawn.set(w.id, Math.max(template.value || fitsContent(w.type) ? 1 : saved, h ?? hint))
   }
   const tops = gridTops(derived, drawn, SUB_ROWS)
 
@@ -181,7 +184,7 @@ function sync() {
       const layout = { x: stored.x, y: tops.get(widget.id)!, w: stored.w, h: drawn.get(widget.id)! }
       const spec = typeSpec(widget.type)
       const minW = columns.value === 12 ? (spec?.size.minW ?? 1) : 1
-      const minH = (spec?.size.minH ?? 1) * SUB_ROWS
+      const minH = template.value ? 1 : (spec?.size.minH ?? 1) * SUB_ROWS
       // The contract's tallest card: a resize stops there instead of making a height Save refuses.
       const maxH = CONTRACT.limits.maxWidgetHeight * SUB_ROWS
       const fits = fitsContent(widget.type)
@@ -244,7 +247,7 @@ function refit() {
     const id = String(node.id)
     const widget = byId.value.get(id)
     if (!widget) continue
-    const floor = fitsContent(widget.type) ? 1 : widget.layout.h * SUB_ROWS
+    const floor = template.value || fitsContent(widget.type) ? 1 : widget.layout.h * SUB_ROWS
     if (content.querySelector('[aria-busy="true"]') || content.closest('[data-pending]')) {
       const usual = (typeSpec(widget.type)?.size.h ?? widget.layout.h) * SUB_ROWS
       needs.set(id, Math.max(floor, cache.read(id, box.clientWidth, usual)))
