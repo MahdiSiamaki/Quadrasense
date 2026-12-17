@@ -623,6 +623,7 @@
     "hoursMinutesLeft": "حدود {hours} ساعت و {minutes} دقیقه مانده"
   },
   "shell": {
+    "logHelp": "همهٔ درخواست‌ها و رویدادهای سرویس که API ثبت کرده است، با وجود راه‌اندازی‌های دوباره.",
     "currentData": "داده تا {date}",
     "oldData": "داده تا {date} · {n} روز پیش",
     "missingDays": "داده تا {date} · {n} روز کم است",

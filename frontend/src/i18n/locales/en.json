@@ -623,6 +623,7 @@
     "hoursMinutesLeft": "about {hours} h {minutes} min left"
   },
   "shell": {
+    "logHelp": "Every request and service event the API recorded, across restarts.",
     "currentData": "Data through {date}",
     "oldData": "Data through {date} · {n} days ago",
     "missingDays": "Data through {date} · {n} day missing | Data through {date} · {n} days missing",

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MonitoringHeader from '@/features/monitoring/MonitoringHeader.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import Field from '@/design-system/Field.vue'
 import Search from '@/design-system/Search.vue'
@@ -118,18 +119,10 @@ const categories: Record<string, string> = {
 
 <template>
   <div class="flex flex-col gap-5">
-    <header class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h2 class="text-lg font-semibold tracking-tight">{{ t('settings.sections.audit') }}</h2>
-        <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-          {{ t('screens.audit.appendOnlySignInsAdministrativeChangesImports') }}
-        </p>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <Button size="sm" :pending="log.isFetching.value" @click="log.refetch()">{{ t('monitor.refresh') }}</Button>
-        <LogDownload :count="totals.total" :filters="filters" :disabled="dirty || log.isFetching.value || log.isError.value" />
-      </div>
-    </header>
+    <MonitoringHeader :help="t('screens.audit.appendOnlySignInsAdministrativeChangesImports')">
+      <Button :pending="log.isFetching.value" @click="log.refetch()">{{ t('monitor.refresh') }}</Button>
+    </MonitoringHeader>
+    <div class="self-end"><LogDownload :count="totals.total" :filters="filters" :disabled="dirty || log.isFetching.value || log.isError.value" /></div>
 
     <AuditIntegrityBanner />
 

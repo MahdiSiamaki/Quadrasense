@@ -15,15 +15,15 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <SnapshotPanel v-slot="{ snapshot: s, last }" :title="t('monitor.health')">
+  <SnapshotPanel v-slot="{ snapshot: s, last }">
     <Card>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <h3>
+          <h2>
             <StatusBadge :tone="health(s) === 'normal' ? 'success' : health(s) === 'critical' ? 'danger' : 'warning'">
               {{ t(`monitor.${health(s)}`) }}
             </StatusBadge>
-          </h3>
+          </h2>
           <span v-if="health(s) !== 'partial' && (!last?.memory || s.volumes.some(v => !v.space) || s.databases.some(db => !db.info))"
             class="text-xs text-[var(--c-text-secondary)]">{{ t('monitor.partial') }}</span>
         </div>

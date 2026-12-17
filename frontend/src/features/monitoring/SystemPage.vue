@@ -77,7 +77,7 @@ function download(s: Snapshot, format: 'md' | 'json') {
 </script>
 
 <template>
-  <SnapshotPanel v-slot="{ snapshot }" :title="t('monitor.system')" manual>
+  <SnapshotPanel v-slot="{ snapshot }" manual>
     <div class="flex flex-wrap items-center gap-3">
       <div class="min-w-0 flex-1">
         <Search v-model="search" :aria-label="t('inventory.search')" :placeholder="t('inventory.search')" />
