@@ -509,7 +509,7 @@ describe('every date that is typed or picked', () => {
   const OWN = /type="date"|type="datetime-local"|'[dD]ate'\s*\?\s*'date'/
 
   it('is a DateInput, or a Persian page would ask for a Gregorian date', () => {
-    const found = Object.entries(sources).filter(([file, source]) => OWN.test(source) && file !== '/src/design-system/DateField.vue')
+    const found = Object.entries(sources).filter(([, source]) => OWN.test(source))
     expect(found.map(([file]) => file)).toEqual([])
   })
 

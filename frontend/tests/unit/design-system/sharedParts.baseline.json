@@ -292,7 +292,7 @@
   },
   "/src/features/devices/NewModelsPage.vue": {
     "banners": 1,
-    "labels": 5,
+    "labels": 3,
     "fields": 1,
     "lists": 1,
     "checkboxes": 1,
@@ -447,13 +447,6 @@
   },
   "/src/features/monitoring/EventsPage.vue": {
     "titles": 1
-  },
-  "/src/features/monitoring/PeriodPicker.vue": {
-    "buttons": 1,
-    "labels": 5,
-    "checkboxes": 1,
-    "fields": 2,
-    "banners": 1
   },
   "/src/features/planning/CampaignListsPage.vue": {
     "tables": 1,

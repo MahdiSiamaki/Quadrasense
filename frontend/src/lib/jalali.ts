@@ -1,5 +1,5 @@
 /**
- * The Jalali calendar, for the field a date is typed or picked in (design-system/DateField.vue).
+ * The Jalali calendar, for the field a date is typed or picked in (design-system/DateInput.vue).
  *
  * Read from Intl, as the dates on the pages are (lib/format.ts), so a date typed and the same date shown can never be
  * a day apart. The published formulas disagree on leap years - 1403 is leap by the official calendar, 1404 by the
