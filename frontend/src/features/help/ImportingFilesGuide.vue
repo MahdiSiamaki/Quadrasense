@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
@@ -26,18 +27,18 @@ const NOT_READ = [
 </script>
 
 <template>
+  <PageHeader :title="t('pages.helpImporting')" />
   <article class="flex max-w-3xl flex-col gap-6 text-sm text-[var(--c-text-secondary)]">
-    <header>
-      <h2 class="text-lg font-semibold tracking-tight text-[var(--c-text)]">{{ t('pages.helpImporting') }}</h2>
+    <div>
       <p class="mt-1">
         <I18nT keypath="screens.help.whereToImport" scope="global">
           <template #center><RouterLink to="/imports" class="font-medium text-[var(--c-accent)] hover:underline">{{ t('pages.importCenter') }}</RouterLink></template>
         </I18nT>
       </p>
-    </header>
+    </div>
 
     <section>
-      <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.whatCanBeSent') }}</h3>
+      <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.whatCanBeSent') }}</h2>
       <p class="mt-1.5">
         <I18nT keypath="screens.help.fileFormats" scope="global">
           <template #zip><strong class="text-[var(--c-text)]">{{ t('screens.help.zip') }}</strong></template>
@@ -71,7 +72,7 @@ const NOT_READ = [
     </section>
 
     <section>
-      <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.howAFileGetsItsDate') }}</h3>
+      <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.howAFileGetsItsDate') }}</h2>
       <p class="mt-1.5">
         {{ t('screens.help.aDailyFileSDayIsIn') }}
       </p>
@@ -123,14 +124,14 @@ const NOT_READ = [
     </section>
 
     <section>
-      <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.aFileThatWaitsForItsDate') }}</h3>
+      <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.aFileThatWaitsForItsDate') }}</h2>
       <p class="mt-1.5">
         {{ t('screens.help.itIsStoredSoNothingHasTo') }}
       </p>
     </section>
 
     <section>
-      <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.theGSMACatalogue') }}</h3>
+      <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.theGSMACatalogue') }}</h2>
       <p class="mt-1.5">
         <I18nT keypath="screens.help.gsmaUpload" scope="global">
           <template #extension><code dir="ltr">.rar</code></template>
@@ -139,7 +140,7 @@ const NOT_READ = [
     </section>
 
     <section>
-      <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.fromTheServer') }}</h3>
+      <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.fromTheServer') }}</h2>
       <p class="mt-1.5">
         {{ t('screens.help.aFileTooLargeToSendOver') }}
       </p>

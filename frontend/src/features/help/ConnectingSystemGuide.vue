@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
@@ -50,15 +51,10 @@ const RULES = [
 
 <template>
   <article class="flex max-w-3xl flex-col gap-6 text-sm text-[var(--c-text-secondary)]">
-    <header>
-      <h2 class="text-lg font-semibold tracking-tight text-[var(--c-text)]">{{ t('pages.helpConnecting') }}</h2>
-      <p class="mt-1">
-        {{ t('screens.help.otherSystemsOfTheSIMAndESIM') }}
-      </p>
-    </header>
+    <PageHeader :title="t('pages.helpConnecting')" :help="t('screens.help.otherSystemsOfTheSIMAndESIM')" />
 
     <section>
-      <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.threeSteps') }}</h3>
+      <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.threeSteps') }}</h2>
       <ol class="mt-2 flex flex-col gap-3">
         <li v-for="(step, index) in STEPS" :key="step.title" class="flex gap-3">
           <span
@@ -76,7 +72,7 @@ const RULES = [
     </section>
 
     <section>
-      <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.whatEveryCallerCanRelyOn') }}</h3>
+      <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.whatEveryCallerCanRelyOn') }}</h2>
       <dl class="mt-2 divide-y rounded-[var(--radius-md)] border">
         <div v-for="rule in RULES" :key="rule.title" class="grid gap-1 px-3 py-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
           <dt class="font-medium text-[var(--c-text)]">{{ rule.title }}</dt>
@@ -86,7 +82,7 @@ const RULES = [
     </section>
 
     <section>
-      <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.whereToGoNext') }}</h3>
+      <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.whereToGoNext') }}</h2>
       <ul class="mt-2 list-disc space-y-1 ps-5">
         <li>
           <I18nT keypath="screens.help.routesInReference" scope="global">

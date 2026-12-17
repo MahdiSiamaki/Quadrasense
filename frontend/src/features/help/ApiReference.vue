@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { serviceText } from '@/i18n/service'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, nextTick, ref, watch } from 'vue'
@@ -130,6 +131,7 @@ async function copy(route: Route) {
 </script>
 
 <template>
+  <PageHeader :title="t('pages.helpApi')" />
   <AsyncBoundary
     :is-loading="openapi.isPending.value"
     :is-error="openapi.isError.value"
@@ -140,9 +142,8 @@ async function copy(route: Route) {
     @retry="openapi.refetch()"
   >
     <article v-if="doc" class="flex max-w-4xl flex-col gap-6 text-sm text-[var(--c-text-secondary)]">
-      <header class="flex flex-wrap items-start justify-between gap-3">
+      <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="text-lg font-semibold tracking-tight text-[var(--c-text)]">{{ t('pages.helpApi') }}</h2>
           <p class="mt-1">
             <I18nT keypath="screens.help.publishedVersion" scope="global">
               <template #title>{{ serviceText(doc.info.title) }}</template>
@@ -159,10 +160,10 @@ async function copy(route: Route) {
         >
           {{ t('screens.help.downloadTheOpenAPIDocument') }}
         </a>
-      </header>
+      </div>
 
       <section class="rounded-[var(--radius-md)] border p-4">
-        <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.beforeTheFirstCall') }}</h3>
+        <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.beforeTheFirstCall') }}</h2>
         <ul class="mt-2 list-disc space-y-1 ps-5">
           <li v-if="flow">
             <I18nT :keypath="flow.description ? 'screens.help.tokenDetails' : 'screens.help.tokenSource'" scope="global">
@@ -190,7 +191,7 @@ async function copy(route: Route) {
       </section>
 
       <nav :aria-label="t('screens.help.routes')" class="rounded-[var(--radius-md)] border p-4">
-        <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.routes') }}</h3>
+        <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.routes') }}</h2>
         <div class="mt-2 grid gap-4 sm:grid-cols-2">
           <div v-for="group in groups" :key="group.tag">
             <p class="text-2xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ serviceText(group.title) }}</p>
@@ -207,7 +208,7 @@ async function copy(route: Route) {
       </nav>
 
       <section v-for="group in groups" :key="group.tag" class="flex flex-col gap-4">
-        <h3 class="border-b pb-1.5 text-base font-semibold text-[var(--c-text)]">{{ serviceText(group.title) }}</h3>
+        <h2 class="border-b pb-1.5 text-base font-semibold text-[var(--c-text)]">{{ serviceText(group.title) }}</h2>
         <p v-if="group.description">{{ serviceText(group.description) }}</p>
 
         <section

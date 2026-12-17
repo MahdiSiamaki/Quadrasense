@@ -3197,7 +3197,7 @@
       "countHandsets": "{handsets} - how many IMEIs.",
       "estimation": "Counts of distinct subscribers or handsets on the dashboards are estimates, accurate to about half a per cent, and labelled {estimated}. Counting tens of millions of distinct values exactly on every page would cost far more than the figure's last digits are worth.",
       "rowsWithoutHandsets": "A row with {noHandset} is kept and left out of every count: an IMEI of {marker}, an IMEI that is not fourteen digits, or fourteen digits no handset could carry - a zero TAC, a shifted IMEI, a reporting body GSMA never assigned. Such rows are shown on {quality}, and in the Explorer when a search names an IMEI or a TAC.",
-      "newestDay": "The top bar says {dateLabel} a date: the newest day imported. Figures describe the network as of that day, not as of today. A day missing from the files is listed on the Import Center.",
+      "newestDay": "On pages with figures, the header shows {dateLabel} followed by the newest day imported. Figures describe the network as of that day, not as of today. A day missing from the files is listed on the Import Center.",
       "theServerPublishedNoRoutes": "The server published no routes.",
       "downloadTheOpenAPIDocument": "Download the OpenAPI document",
       "beforeTheFirstCall": "Before the first call",
