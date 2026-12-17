@@ -84,7 +84,7 @@ async function copy(row: RiskRow) {
       </div>
     </template>
     <template #detail="{ row }">
-      <div class="grid gap-5 text-sm" :class="{ 'grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]': !compact && layout.details.length }">
+      <div class="grid gap-6 ps-8 text-sm" :class="{ 'grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]': !compact && layout.details.length }">
         <div>
           <h3 class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('riskTable.why') }}</h3>
           <ul class="mt-2 flex list-disc flex-col gap-1.5 ps-4">
@@ -98,8 +98,8 @@ async function copy(row: RiskRow) {
         </div>
         <dl class="grid grid-cols-2 content-start gap-x-6">
           <div v-for="c in layout.details" :key="c.name" class="flex min-h-8 items-center justify-between gap-2 border-b">
-            <dt class="text-xs text-[var(--c-text-secondary)]">{{ measureLabel(c) }}</dt>
-            <dd class="tabular text-end">
+            <dt class="max-w-[65%] shrink-0 text-xs text-[var(--c-text-secondary)]">{{ measureLabel(c) }}</dt>
+            <dd class="tabular min-w-0 text-end">
               <IdentifierText v-if="c.name === 'tac' && typeof row.values.tac === 'string'" :value="row.values.tac" />
               <template v-else-if="Array.isArray(row.values[c.name])">
                 <IdentifierText v-for="tag in row.values[c.name] as string[]" :key="tag" :value="tag" class="ms-1" />

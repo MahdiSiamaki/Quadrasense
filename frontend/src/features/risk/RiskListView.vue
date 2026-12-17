@@ -190,7 +190,22 @@ function resetList() {
       <div class="w-40 min-w-0">
         <TextField v-model="typed" :label="t('filterBar.moreThan')" inputmode="numeric" :error="thresholdError"
           :unit="RULE_UNITS[rule.rule] ?? rule.unit" :hint="read(typed) === rule.threshold ? t('filterBar.configured') : undefined"
-          @keydown.enter="apply" @focusout="apply" />
+          @keydown.enter="apply" @focusout="apply">
+          <template #help>
+            <HelpTip :label="t('riskGuides.threshold')" article="threshold" :text="t('riskGuides.threshold')">
+              <I18nT v-if="rule.windowFrom && rule.daysWithData != null && rule.windowDays"
+                keypath="screens.risk.dataWindow" scope="global" :plural="rule.daysWithData">
+                <template #period><DateText :value="rule.windowFrom" :to="rule.windowTo" /></template>
+                <template #days>{{ formatFull(rule.daysWithData) }}</template>
+                <template #total>{{ formatFull(rule.windowDays) }}</template>
+              </I18nT>
+              <template v-else>{{ t('screens.risk.allTimeFromCurrentStateAtMost') }}</template>{{ ' ' }}
+              {{ rule.threshold === null
+                ? t('screens.risk.unconfiguredFloor', { floor: formatFull(rule.floor) })
+                : t('screens.risk.configuredFloor', { threshold: formatFull(rule.threshold), floor: formatFull(rule.floor) }) }}
+            </HelpTip>
+          </template>
+        </TextField>
         <Button v-if="rule.threshold != null && !thresholdError && (read(typed) !== rule.threshold || read(typedTacs) !== rule.tacsThreshold)"
           variant="link" size="sm" @click="reset">{{ t('filterBar.backTo', { n: formatFull(rule.threshold) }) }}</Button>
       </div>
@@ -272,18 +287,6 @@ function resetList() {
             <template #day><DateText :value="rule.windowTo" /></template>
           </I18nT>
           <template v-else>{{ t('dashboard.cards.risk.status.allTime') }}</template>
-          <HelpTip :label="t('riskGuides.threshold')" article="threshold" :text="t('riskGuides.threshold')">
-            <I18nT v-if="rule.windowFrom && rule.daysWithData != null && rule.windowDays"
-              keypath="screens.risk.dataWindow" scope="global" :plural="rule.daysWithData">
-              <template #period><DateText :value="rule.windowFrom" :to="rule.windowTo" /></template>
-              <template #days>{{ formatFull(rule.daysWithData) }}</template>
-              <template #total>{{ formatFull(rule.windowDays) }}</template>
-            </I18nT>
-            <template v-else>{{ t('screens.risk.allTimeFromCurrentStateAtMost') }}</template>{{ ' ' }}
-            {{ rule.threshold === null
-              ? t('screens.risk.unconfiguredFloor', { floor: formatFull(rule.floor) })
-              : t('screens.risk.configuredFloor', { threshold: formatFull(rule.threshold), floor: formatFull(rule.floor) }) }}
-          </HelpTip>
         </span>
         <span v-if="rule.flaggedDays.length && rule.windowDays" class="inline-flex items-center gap-2">
           <StatusBadge tone="warning" :dot="false">{{ t('riskHeading.flag', {
