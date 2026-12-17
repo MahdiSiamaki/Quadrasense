@@ -143,3 +143,9 @@ onBeforeUnmount(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+[data-fit-content]:has([data-list-min]) {
+  height: 100%;
+}
+</style>

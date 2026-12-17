@@ -99,7 +99,7 @@ onBeforeUnmount(() => {
     <div ref="body"><slot /></div>
     <footer
       v-if="limit < total || expanded"
-      class="-mx-4 flex min-h-10 items-center border-t px-4 text-xs text-[var(--c-text-secondary)]"
+      class="-mx-4 mt-auto flex min-h-10 shrink-0 items-center border-t px-4 text-xs text-[var(--c-text-secondary)]"
     >
       <span v-if="report">{{ t('dashboard.card.moreRows', { n: formatFull(total - limit) }) }}</span>
       <Button v-else variant="link" size="sm" class="-ms-2" :aria-expanded="expanded" @click="toggle">
@@ -112,6 +112,16 @@ onBeforeUnmount(() => {
 <style scoped>
 .widget-list {
   container: widget / inline-size;
+}
+
+.widget-list[data-list-min] {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.widget-list > div {
+  flex: none;
 }
 
 .widget-list :deep(table) {
@@ -133,7 +143,14 @@ onBeforeUnmount(() => {
 }
 
 .report-list :deep([data-extra-row]),
-.widget-list :deep([data-extra-row]) {
+.widget-list :deep(li[data-extra-row]) {
   display: none;
+}
+
+/* Keep the column widths used to measure the rows. Removing the last
+   cells from table layout can rewrap the first five and hide the footer. */
+.widget-list :deep(tr[data-extra-row]),
+.widget-list :deep(tbody[data-extra-row]) {
+  visibility: collapse;
 }
 </style>
