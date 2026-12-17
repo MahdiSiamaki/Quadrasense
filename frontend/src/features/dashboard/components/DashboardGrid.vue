@@ -36,7 +36,7 @@ import type { WidgetInstance } from '../types/definition'
 import { getWidget } from '../registry'
 import { CONTRACT, typeSpec } from '../registry/contract'
 import { loadingHeights } from '../composables/loadingHeights'
-import { FIT_CONTENT } from '../composables/fitContent'
+import { FIT_CONTENT, minimumPlotHeight } from '../composables/fitContent'
 import { deriveLayout, gridTops, rowHeights, toStoredRows, type Columns } from '../composables/layout'
 
 type Gesture = 'move' | 'resize'
@@ -257,7 +257,7 @@ function refit() {
     const list = content.querySelector<HTMLElement>('[data-list-min]')
     // Measure the plot's neighbours independently of the space the plot has been given.
     const natural = plot
-      ? room - plot.getBoundingClientRect().height + Math.max(240, plot.scrollHeight > plot.clientHeight ? plot.scrollHeight : 0)
+      ? room - plot.getBoundingClientRect().height + minimumPlotHeight(plot)
           + (details && details.parentElement ? Math.max(0, details.parentElement.scrollHeight - details.parentElement.clientHeight) : 0)
       : list ? Number(list.dataset.listMin) : content.getBoundingClientRect().height
     const needed = box.clientHeight - room + natural

@@ -78,7 +78,7 @@ function signedPoints(value: number | null): string {
       gap="none"
       @retry="movement.refetch()"
     >
-      <div v-if="data" :data-card-plot="config.display === 'chart' ? true : undefined" class="min-h-0 flex-1">
+      <div v-if="data" :data-card-plot="config.display === 'chart' ? 'bars' : undefined" class="min-h-0 flex-1">
         <VendorMovementChart class="flex min-h-full flex-col justify-between"
           v-if="config.display === 'chart'"
           :rows="data.rows"
