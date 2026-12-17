@@ -1,3 +1,4 @@
+import { addDays } from '@/lib/calendars'
 import { reactive, type InjectionKey } from 'vue'
 
 export type Preset = '7' | '30' | '90' | 'custom'
@@ -16,7 +17,5 @@ export function newVisit() {
 
 export function throughDay(through: string | null, days: number) {
   if (!through) return { from: undefined, to: undefined }
-  const first = new Date(through + 'T00:00:00Z')
-  first.setUTCDate(first.getUTCDate() - days + 1)
-  return { from: first.toISOString().slice(0, 10), to: through }
+  return { from: addDays(through, 1 - days), to: through }
 }

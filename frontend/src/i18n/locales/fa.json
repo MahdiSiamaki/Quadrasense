@@ -580,6 +580,7 @@
     "gregorian": "میلادی: \u2068{date}\u2069"
   },
   "dateField": {
+    "ofData": "{n} روز آخر داده‌ها",
     "lastMinutes": "{n} دقیقهٔ اخیر",
     "lastHour": "یک ساعت اخیر",
     "lastHours": "{n} ساعت اخیر",

@@ -580,6 +580,7 @@
     "gregorian": "Gregorian: {date}"
   },
   "dateField": {
+    "ofData": "Last {n} days of data",
     "lastMinutes": "Last {n} minutes",
     "lastHour": "Last hour",
     "lastHours": "Last {n} hours",
