@@ -57,7 +57,6 @@ places follows the roadmap, and does not add to what is about to go.
 |---|---|---|
 | Page frame: each page writes its own `h1` and subtitle under the slim bar | `PageHeader`: one line of 56 px with the name once, and tabs on a second line | W5 |
 | Section menus: the menu's title is a heading, and Help scrolls by itself | The header names the page, and the router keeps scroll positions | W5 |
-| Side-by-side panels, rule 2: a long list beside a chart scrolls inside a cap | It shows whole rows and then "Show all (n)", and cards of one row end together | W8 |
 | SplitView and sticky toolbars: `top-16`, `top-20`, `100dvh-6rem` | The header's measured height, `--header-h` | W5 |
 | Tables that scroll sideways | `DataTable`: fewer columns, and a row that opens. Only tables whose columns come from the data or the person still scroll (R33) | W4, W9 |
 | Controls: `SegmentedControl` as a tab row (`tabs`) | `Tabs`, which are links | W5 |
@@ -116,9 +115,10 @@ beside it showed 20 rows. The rules:
 
 1. **Pair like with like.** Two charts, two tables of the same row count (Operating systems now
    lists 10 rows, as Device types beside it does).
-2. **A variable-length list beside a fixed-height chart scrolls inside a cap** (`max-h-[14rem]
-   overflow-y-auto` on the Vendors list; `max-h-[20rem]` on a risk list's
-   device-type breakdown; `max-h-[28rem]` on relationship lists).
+2. **Dashboard cards in a row end together.** Give the plot at least 240 px and the list
+   room for its heading, five whole rows and its footer. Fill the space with whole rows.
+   **Show all (n)** opens the rest in place. A narrow table can hide secondary columns
+   when the card menu leads to the full page. Keep scrolling on the page.
 3. **When the two do not belong side by side, stack them** (Data quality: sequences above the
    period-length chart, instead of a 127px-blank card beside it).
 4. **As many columns as there can be cards** (Relationships showed three columns for at most two).
