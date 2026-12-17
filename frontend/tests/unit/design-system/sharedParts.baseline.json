@@ -268,10 +268,7 @@
     "labels": 1
   },
   "/src/features/devices/DeviceListPage.vue": {
-    "labels": 1,
-    "fields": 1,
-    "lists": 3,
-    "buttons": 8,
+    "buttons": 7,
     "tables": 1,
     "titles": 1
   },
