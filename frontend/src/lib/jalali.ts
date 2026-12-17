@@ -111,7 +111,7 @@ export function monthWeeks(year: number, month: number): Array<Array<string | nu
 }
 
 /** Text as it was typed or pasted, its digits Latin and the marks that only steer its direction left out. */
-function plain(text: string): string {
+export function plain(text: string): string {
   return text
     .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
     .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))

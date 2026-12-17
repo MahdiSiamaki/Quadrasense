@@ -301,6 +301,28 @@ export function timeTick(iso: string) {
   return { label, title: formatDateTimeBoth(iso) + ' · ' + label }
 }
 
+/** UTC names for a day in a picker. The reader's time zone only applies to moments. */
+export function calendarWords(language: 'en' | 'fa') {
+  const fa = language === 'fa'
+  const day = fa ? jalaliDate : new Intl.DateTimeFormat(LOCALE, {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: UTC,
+  })
+  const spoken = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'full', timeZone: UTC })
+  const month = new Intl.DateTimeFormat(LOCALE, { month: 'long', timeZone: UTC })
+  const weekday = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', timeZone: UTC })
+  const other = new Intl.DateTimeFormat(fa ? 'fa-IR-u-ca-gregory' : 'en-US-u-ca-persian', {
+    day: 'numeric', month: fa ? 'long' : 'short', year: 'numeric', timeZone: UTC,
+  })
+  return {
+    read: (iso: string) => day.format(dayOf(iso)),
+    span: (from: string, to: string) => day.formatRange(dayOf(from), dayOf(to)),
+    alternate: (iso: string) => other.format(dayOf(iso)).replace(/\s*AP$/, ''),
+    spoken: (iso: string) => spoken.format(dayOf(iso)),
+    month: (iso: string) => month.format(dayOf(iso)),
+    weekday: (iso: string) => weekday.format(dayOf(iso)),
+  }
+}
+
 /** The day a business date names, as the instant its UTC day begins. */
 function dayOf(iso: string): Date {
   return new Date(`${iso.slice(0, 10)}T00:00:00Z`)
