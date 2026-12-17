@@ -464,12 +464,12 @@ describe('the calendar of a date field', () => {
     it('is against the window, clear of any box that would cut it off, under the field with its right edge on the field\'s', async () => {
       const { w, place } = await standing(100)
       expect(calendar(w).classes()).toContain('fixed')
-      expect(place()).toEqual({ left: '178px', top: '130px', visibility: '' })
+      expect(place()).toEqual({ left: '178px', top: '132px', visibility: '' })
     })
 
     it('is above the field where there is no room under it', async () => {
       const { place } = await standing(700)
-      expect(place().top).toBe('415px')
+      expect(place().top).toBe('413px')
     })
 
     it('is wholly in the window, over the field if there is room on neither side of it', async () => {
@@ -489,7 +489,7 @@ describe('the calendar of a date field', () => {
       moveTo(60)
       window.dispatchEvent(new Event('scroll'))
       await nextTick()
-      expect(place().top).toBe('90px')
+      expect(place().top).toBe('92px')
       moveTo(-40)
       window.dispatchEvent(new Event('scroll'))
       await nextTick()

@@ -12,7 +12,6 @@ export function usePopover(
     first?: string
     restoreTo?: Ref<HTMLElement | null>
     dismissOffscreen?: boolean
-    gap?: number
     preferBelow?: boolean
   } = {},
 ) {
@@ -33,7 +32,7 @@ export function usePopover(
     }
     const rtl = (panel.value.dir || getComputedStyle(panel.value).direction) === 'rtl'
     const edge = 8
-    const gap = options.gap ?? 6
+    const gap = 6
     const w = panel.value.offsetWidth
     const h = panel.value.offsetHeight
     const start = rtl ? width - box.right : box.left

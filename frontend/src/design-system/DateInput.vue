@@ -35,7 +35,7 @@ const trigger = ref<HTMLButtonElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
 const ownId = useId()
 const { open, home, place, close } = usePopover(root, panel, {
-  first: '[data-day][tabindex="0"]:not([disabled])', restoreTo: trigger, dismissOffscreen: true, gap: 4, preferBelow: true,
+  first: '[data-day][tabindex="0"]:not([disabled])', restoreTo: trigger, dismissOffscreen: true, preferBelow: true,
 })
 
 function written(value: string) {
