@@ -18,7 +18,7 @@ const article = computed(() => messages.value[props.id])
     <h2 v-if="!panel" class="mb-4 text-xl font-semibold">{{ article.title }}</h2>
     <p class="text-base text-pretty">{{ article.short }}</p>
     <section v-for="(text, key) in article.parts" :key="key" class="mt-5">
-      <h3 class="text-base font-semibold">{{ t('helpPanel.' + key) }}</h3>
+      <h3 class="text-base font-semibold">{{ t(`helpPanel.${key}`) }}</h3>
       <p class="mt-1.5 text-base leading-relaxed text-pretty text-[var(--c-text-secondary)]">{{ text }}</p>
     </section>
     <footer v-if="links[id].related.length" class="mt-6 border-t pt-4">
