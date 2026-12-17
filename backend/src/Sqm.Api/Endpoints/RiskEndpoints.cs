@@ -67,7 +67,9 @@ public static class RiskEndpoints
 
         builder.MapPost("/list", ListAsync)
             .WithName("ListRisk")
-            .WithSummary("One page of a rule's list, judged with the rule set in force.");
+            .WithSummary("One page of a rule's list, judged with the rule set in force.")
+            .WithDescription("List pages also include days with adds for SIMs and IMEIs, the seven-day count before screens for SIMs, "
+                + "and the GSMA device type, peak daily SIM count and peak date for IMEIs. These fields are specific to list pages.");
 
         builder.MapPost("/entity", EntityAsync)
             .WithName("GetRiskEntity")
@@ -151,7 +153,7 @@ public static class RiskEndpoints
         }
 
         var page = await reader.ListAsync(list.Run, list.Query, ct).ConfigureAwait(false);
-        var rows = page.Rows.Select(r => Row(r, list)).ToList();
+        var rows = page.Rows.Select(r => Row(r, list, page: true)).ToList();
 
         await audit.WriteAsync(Entry(list.User, http, "risk.list", AuditOutcome.Success, list, new()
         {
@@ -164,7 +166,7 @@ public static class RiskEndpoints
         return Results.Ok(new RiskListResponse(
             list.Query.Rule.ToString(), ViewName(list.Query.View), Kind(RiskRules.Spec(list.Query.Rule).Family),
             list.Query.Threshold.Value, list.Query.Threshold.Tacs, list.Overridden,
-            Columns(RiskEvaluation.ListOf(list.Query.Rule)), rows,
+            PageColumns(RiskEvaluation.ListOf(list.Query.Rule)), rows,
             page.Total, Math.Min(page.Total, MaxReachable), list.Query.Page, list.Query.PageSize,
             !list.Reveal, list.Context.Settings.Version, Iso(list.Run.AsOf)!, page.ElapsedMs));
     }
@@ -455,7 +457,7 @@ public static class RiskEndpoints
         return (new PreparedList(user, context, run, query, overridden, user.Can(Permissions.IdentifierReveal)), null);
     }
 
-    private static RiskListRow Row(RiskEntityMeasures entity, PreparedList list)
+    private static RiskListRow Row(RiskEntityMeasures entity, PreparedList list, bool page = false)
     {
         var assessment = RiskRules.Assess(
             RiskEvaluation.Evidence(entity, list.Run.AsOf, list.Context.State.DaysWithData), list.Settings, list.Context.Flagged);
@@ -466,7 +468,7 @@ public static class RiskEndpoints
             assessment.Level.ToString(),
             assessment.Assessable,
             [.. assessment.Reasons.Select(Reason)],
-            Values(entity));
+            page ? PageValues(entity) : Values(entity));
     }
 
     private static readonly string[] IccidHeading = ["ICCID (derived from IMSI)"];
@@ -481,6 +483,46 @@ public static class RiskEndpoints
 
     private static RiskReasonInfo Reason(RiskReason r) =>
         new(r.Rule.ToString(), r.Level.ToString(), r.Value, r.Threshold, r.Capped, r.Text);
+
+    // Only the interactive list needs these measures. CSV and both identifier
+    // routes use the original columns and values, including their order.
+    private static IReadOnlyList<RiskColumnInfo> PageColumns(RiskList list) => list switch
+    {
+        RiskList.Sims =>
+        [
+            .. Columns(list),
+            new("addDays30", "Days with adds, 30 days", "Number"),
+            new("imeis7Raw", "IMEIs added, 7 days, before screens", "Number"),
+        ],
+        RiskList.Numbers => Columns(list),
+        _ =>
+        [
+            .. Columns(list),
+            new("maxSimsOneDay30", "Most SIMs in one day", "Number"),
+            new("maxDay30", "On", "Date"),
+            new("addDays30", "Days with adds, 30 days", "Number"),
+            new("deviceType", "Device type", "Text"),
+        ],
+    };
+
+    private static Dictionary<string, object?> PageValues(RiskEntityMeasures entity)
+    {
+        var values = Values(entity);
+        if (entity.Family == RiskFamily.Imei)
+        {
+            values["maxSimsOneDay30"] = entity.ImeiWindow?.MaxSimsOneDay30;
+            values["maxDay30"] = Iso(entity.ImeiWindow?.MaxDay30);
+            values["addDays30"] = entity.ImeiWindow?.AddDays30;
+            values["deviceType"] = entity.DeviceType;
+        }
+        else if (entity.Sim is { } sim)
+        {
+            values["addDays30"] = sim.AddDays30;
+            values["imeis7Raw"] = sim.Imeis7Raw;
+        }
+
+        return values;
+    }
 
     /// <summary>A list's columns. Headings name their unit.</summary>
     private static IReadOnlyList<RiskColumnInfo> Columns(RiskList list) => list switch
