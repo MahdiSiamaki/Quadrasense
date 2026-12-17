@@ -580,6 +580,10 @@
     "gregorian": "Gregorian: {date}"
   },
   "dateField": {
+    "pickMonth": "{month}. Choose a month",
+    "pickYear": "{year}. Choose a year",
+    "earlier": "Earlier",
+    "later": "Later",
     "placeholder": "year/month/day",
     "calendar": "Calendar",
     "open": "Open the calendar",
