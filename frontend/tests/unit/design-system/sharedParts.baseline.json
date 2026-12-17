@@ -372,9 +372,7 @@
   },
   "/src/features/imports/ImportCenterPage.vue": {
     "banners": 7,
-    "titles": 1,
-    "fields": 1,
-    "lists": 2
+    "titles": 1
   },
   "/src/features/imports/ImportDetailPage.vue": {
     "badges": 1,

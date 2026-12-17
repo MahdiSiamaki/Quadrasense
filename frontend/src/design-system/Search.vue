@@ -6,12 +6,14 @@ import IconButton from './IconButton.vue'
 
 defineOptions({ inheritAttrs: false })
 defineProps<{ disabled?: boolean }>()
+const emit = defineEmits<{ clear: [] }>()
 const value = defineModel<string>({ required: true })
 const input = ref<HTMLInputElement>()
 const { t } = useI18n()
 
 function clear() {
   value.value = ''
+  emit('clear')
   input.value?.focus()
 }
 
@@ -45,6 +47,7 @@ function escape(event: KeyboardEvent) {
       :label="t('actions.clearSearch')"
       :disabled="disabled"
       class="absolute end-[0.25rem] top-1/2 -translate-y-1/2"
+      @mousedown.prevent
       @click="clear"
     />
   </span>

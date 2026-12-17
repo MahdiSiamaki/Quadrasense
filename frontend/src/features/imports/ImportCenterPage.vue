@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import { param, useFilterAddress, useFilterText } from '@/lib/useFilterAddress'
+import Select from '@/design-system/Select.vue'
+import Search from '@/design-system/Search.vue'
+import Field from '@/design-system/Field.vue'
+import FilterResults from '@/design-system/FilterResults.vue'
+import FilterBar from '@/design-system/FilterBar.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, reactive, ref } from 'vue'
@@ -39,6 +45,36 @@ const source = ref<'' | 'SQM' | 'TAC'>('')
 const statusFilter = ref('')
 const fileName = ref('')
 const page = ref(1)
+
+/** Status groupings an operator actually filters by, not the seventeen raw statuses. */
+const STATUS_PRESETS = [
+  { value: '', get label() { return t('dashboard.form.all') } },
+  { value: 'Completed,PartiallyCompleted', get label() { return t('screens.imports.succeeded') } },
+  { value: 'Failed,Quarantined', get label() { return t('imports.status.Failed') } },
+  // Every non-terminal status. Deduplicating (a daily file) and Enriching (a TAC file) were
+  // missing, so a job in either stage disappeared from "In flight" while it was running.
+  {
+    value:
+      'Uploaded,Queued,Retrying,Validating,Parsing,Normalizing,Deduplicating,Enriching,Importing,Aggregating,Finalizing',
+    get label() { return t('screens.imports.inFlight') },
+  },
+  { value: 'Duplicate', get label() { return t('screens.imports.duplicates') } },
+]
+
+useFilterAddress({
+  fileName: param(fileName),
+  source: param(source, ['SQM', 'TAC']),
+  status: param(statusFilter, STATUS_PRESETS.map(s => s.value)),
+}, { page })
+const { draft, apply } = useFilterText(fileName, true)
+const chips = computed(() => [
+  fileName.value && { text: fileName.value, remove: () => { fileName.value = '' } },
+  source.value && { text: source.value, remove: () => { source.value = '' } },
+  statusFilter.value && {
+    text: STATUS_PRESETS.find(s => s.value === statusFilter.value)!.label,
+    remove: () => { statusFilter.value = '' },
+  },
+])
 
 const query = computed<ImportHistoryQuery>(() => ({
   source: source.value || undefined,
@@ -111,25 +147,6 @@ function queueStored(file: UnqueuedFile, date?: string) {
 
 const queueing = (file: UnqueuedFile) =>
   queueFile.isPending.value && queueFile.variables.value?.file.fileId === file.fileId
-
-/** Status groupings an operator actually filters by, not the seventeen raw statuses. */
-const STATUS_PRESETS = [
-  { value: '', get label() { return t('dashboard.form.all') } },
-  { value: 'Completed,PartiallyCompleted', get label() { return t('screens.imports.succeeded') } },
-  { value: 'Failed,Quarantined', get label() { return t('imports.status.Failed') } },
-  // Every non-terminal status. Deduplicating (a daily file) and Enriching (a TAC file) were
-  // missing, so a job in either stage disappeared from "In flight" while it was running.
-  {
-    value:
-      'Uploaded,Queued,Retrying,Validating,Parsing,Normalizing,Deduplicating,Enriching,Importing,Aggregating,Finalizing',
-    get label() { return t('screens.imports.inFlight') },
-  },
-  { value: 'Duplicate', get label() { return t('screens.imports.duplicates') } },
-]
-
-function resetPaging() {
-  page.value = 1
-}
 
 function refreshAfterUpload() {
   void history.refetch()
@@ -427,66 +444,51 @@ function refreshAfterUpload() {
 
     <!-- minmax(0, 1fr): the history table scrolls inside its card instead of widening the column. -->
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <!-- History -->
-      <Card :title="t('screens.imports.importHistory')" flush>
-        <template #actions>
-          <div class="flex flex-wrap items-center gap-2">
-            <input
-              v-model="fileName"
-              type="search"
-              :placeholder="t('screens.imports.filterByFileName')"
-              class="w-44 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
-              @input="resetPaging"
-            />
-            <select
-              v-model="source"
-              class="rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
-              :aria-label="t('screens.imports.dataSource')"
-              @change="resetPaging"
-            >
+      <div class="min-w-0 space-y-4">
+        <FilterBar :chips="chips">
+          <Field v-slot="{ control }" :label="t('screens.imports.fileName')">
+            <Search v-bind="control" v-model="draft" :placeholder="t('dashboard.widget.options.any')" @keydown.enter="apply" @blur="apply" @clear="apply" />
+          </Field>
+          <Field v-slot="{ control }" :label="t('screens.imports.dataSource')">
+            <Select v-bind="control" v-model="source">
               <option value="">{{ t('screens.devices.allSources') }}</option>
               <option value="SQM">{{ t('screens.imports.sqm') }}</option>
               <option value="TAC">{{ t('risk.columns.tac') }}</option>
-            </select>
-            <select
-              v-model="statusFilter"
-              class="rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
-              :aria-label="t('dashboard.cards.risk.list.column.status')"
-              @change="resetPaging"
+            </Select>
+          </Field>
+          <Field v-slot="{ control }" :label="t('dashboard.cards.risk.list.column.status')">
+            <Select v-bind="control" v-model="statusFilter" :options="STATUS_PRESETS" />
+          </Field>
+        </FilterBar>
+        <Card :title="t('screens.imports.importHistory')" flush>
+          <FilterResults :count="history.data.value?.total" :pending="history.isPlaceholderData.value" :failed="history.isError.value" :revision="history.dataUpdatedAt.value">
+            <AsyncBoundary
+              gap="none"
+              :is-loading="history.isPending.value"
+              :is-error="history.isError.value"
+              :error="history.error.value"
+              :is-empty="history.data.value?.items.length === 0"
+              :empty-message="t('screens.imports.nothingHasBeenImportedYet')"
+              min-height="20rem"
+              @retry="history.refetch()"
             >
-              <option v-for="preset in STATUS_PRESETS" :key="preset.label" :value="preset.value">
-                {{ preset.label }}
-              </option>
-            </select>
-          </div>
-        </template>
-
-        <AsyncBoundary
-          gap="none"
-          :is-loading="history.isPending.value"
-          :is-error="history.isError.value"
-          :error="history.error.value"
-          :is-empty="history.data.value?.items.length === 0"
-          :empty-message="t('screens.imports.nothingHasBeenImportedYet')"
-          min-height="20rem"
-          @retry="history.refetch()"
-        >
-          <ImportHistoryTable
-            :rows="history.data.value?.items ?? []"
-            :typicals="{ SQM: sqmTypicals.data.value, TAC: tacTypicals.data.value }"
-          />
-          <!-- The shared pager: the same range, keys and press as every other list. -->
-          <Pagination
-            v-if="history.data.value"
-            :page="page"
-            :page-size="history.data.value.pageSize"
-            :total="history.data.value.total"
-            :loading="history.isFetching.value"
-            @update:page="page = $event"
-          />
-        </AsyncBoundary>
-
-      </Card>
+              <ImportHistoryTable
+                :rows="history.data.value?.items ?? []"
+                :typicals="{ SQM: sqmTypicals.data.value, TAC: tacTypicals.data.value }"
+              />
+              <!-- The shared pager: the same range, keys and press as every other list. -->
+              <Pagination
+                v-if="history.data.value"
+                :page="page"
+                :page-size="history.data.value.pageSize"
+                :total="history.data.value.total"
+                :loading="history.isFetching.value"
+                @update:page="page = $event"
+              />
+            </AsyncBoundary>
+          </FilterResults>
+        </Card>
+      </div>
 
       <!-- Upload -->
       <div class="space-y-5">
