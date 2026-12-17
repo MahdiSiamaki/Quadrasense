@@ -2,7 +2,7 @@
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
-import DateField from '@/design-system/DateField.vue'
+import DateInput from '@/design-system/DateInput.vue'
 import DateText from '@/design-system/DateText.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
@@ -205,7 +205,7 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
             <label for="f-from" class="block text-2xs text-[var(--c-text-muted)]">
               {{ t('screens.devices.changedFrom') }}
             </label>
-            <DateField
+            <DateInput
               id="f-from"
               v-model="from"
               class="tabular mt-0.5 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
@@ -216,7 +216,7 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
             <label for="f-to" class="block text-2xs text-[var(--c-text-muted)]">
               {{ t('screens.lookup.to') }}
             </label>
-            <DateField
+            <DateInput
               id="f-to"
               v-model="to"
               class="tabular mt-0.5 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"

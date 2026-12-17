@@ -3,7 +3,7 @@ import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
-import DateField from '@/design-system/DateField.vue'
+import DateInput from '@/design-system/DateInput.vue'
 import DateText from '@/design-system/DateText.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import { useImsiHistory } from '@/api/imsi'
@@ -55,13 +55,13 @@ function clearRange() {
     <template #actions>
       <div class="flex flex-wrap items-center gap-2">
         <label for="h-from" class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.users.from') }}</label>
-        <DateField
+        <DateInput
           id="h-from"
           v-model="from"
           class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
         />
         <label for="h-to" class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.lookup.to') }}</label>
-        <DateField
+        <DateInput
           id="h-to"
           v-model="to"
           class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"

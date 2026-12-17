@@ -5,7 +5,7 @@ import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
-import DateField from '@/design-system/DateField.vue'
+import DateInput from '@/design-system/DateInput.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import DateText from '@/design-system/DateText.vue'
 import DeviceImage from './DeviceImage.vue'
@@ -218,14 +218,14 @@ const bandsOpen = ref(false)
               <Card :title="t('screens.devices.dailyMovement')" :subtitle="t('screens.devices.addAndRemoveEventsNotDevices')">
                 <template #actions>
                   <div class="flex flex-wrap items-end gap-2">
-                    <DateField
+                    <DateInput
                       v-model="from"
                       :label="t('screens.users.from')"
                       :min="timeline.data.value?.earliestAvailable ?? undefined"
                       :max="timeline.data.value?.latestAvailable ?? undefined"
                       class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
                     />
-                    <DateField
+                    <DateInput
                       v-model="to"
                       :label="t('screens.devices.to')"
                       :min="timeline.data.value?.earliestAvailable ?? undefined"
