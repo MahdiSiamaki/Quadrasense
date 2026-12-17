@@ -64,7 +64,7 @@ const columns = computed<DataColumn[]>(() => [
     :empty-message="t('screens.imports.noImportsMatchTheseFilters')">
     <template #cell="{ row, column }">
       <div v-if="column.key === 'file'" class="leading-tight">
-        <bdi class="block truncate" :title="row.originalFileName">{{ row.originalFileName }}</bdi>
+        <bdi class="truncate-name" :title="row.originalFileName">{{ row.originalFileName }}</bdi>
         <span v-if="!row.isEffective && row.status === 'Completed'" class="block text-xs leading-tight text-[var(--c-text-secondary)]">
           {{ t('screens.imports.oldRevision') }}
         </span>

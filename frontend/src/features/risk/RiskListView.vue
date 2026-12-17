@@ -279,7 +279,7 @@ function resetList() {
     <section v-if="rule" class="min-w-0 rounded-[var(--radius-lg)] border bg-[var(--c-surface)]">
       <header class="flex flex-wrap items-center gap-3 border-b px-4 py-3">
         <h2 class="tabular text-sm font-semibold">
-          {{ result ? t('riskHeading.' + result.kind, { n: formatFull(result.total) }, result.total) : '…' }}
+          {{ result ? t(`riskHeading.${result.kind}`, { n: formatFull(result.total) }, result.total) : '…' }}
         </h2>
         <span class="inline-flex items-center gap-2 text-xs text-[var(--c-text-secondary)]">
           <I18nT v-if="rule.windowDays && rule.windowTo" keypath="riskHeading.days" scope="global">
@@ -326,7 +326,7 @@ function resetList() {
       </div>
       <p v-else-if="!result" class="p-4 text-sm">{{ t('screens.risk.unconfiguredFloor', { floor: formatFull(rule.floor) }) }}</p>
       <div v-else-if="!result.rows.length" class="flex flex-col items-center gap-2 px-4 py-14 text-center text-sm">
-        <p class="font-medium">{{ t(view === 'risk' ? 'riskHeading.empty' + rule.family : 'dashboard.cards.risk.list.nothing') }}</p>
+        <p class="font-medium">{{ t(view === 'risk' ? `riskHeading.empty${rule.family}` : 'dashboard.cards.risk.list.nothing') }}</p>
         <template v-if="rule.threshold != null">
           <p class="text-[var(--c-text-secondary)]">{{ t('riskHeading.configured', { n: formatFull(rule.threshold) }) }}</p>
           <Button size="sm" @click="resetList">{{ t(hasDeviceType ? 'riskHeading.reset' : 'riskHeading.resetNumber', { n: formatFull(rule.threshold) }) }}</Button>

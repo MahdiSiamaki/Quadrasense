@@ -70,8 +70,8 @@ async function copy(row: RiskRow) {
         <IdentifierText v-else :value="row.key" />
       </template>
       <div v-else-if="column.key === 'device'" class="leading-tight">
-        <bdi class="block truncate">{{ device(row) }}</bdi>
-        <bdi class="block truncate text-xs leading-tight text-[var(--c-text-secondary)]">{{ row.values.deviceType ?? '—' }}</bdi>
+        <bdi class="truncate-name block!">{{ device(row) }}</bdi>
+        <bdi class="truncate-name block! text-xs leading-tight text-[var(--c-text-secondary)]">{{ row.values.deviceType ?? '—' }}</bdi>
       </div>
       <DateText v-else-if="column.key === 'lastChange'" :value="row.values.lastChange as string | null" />
       <span v-else-if="column.key === 'addDays30' && typeof row.values.addDays30 === 'number'">
@@ -92,7 +92,7 @@ async function copy(row: RiskRow) {
           </ul>
           <div v-if="row.drillable && !page.masked" class="mt-3 flex flex-wrap items-center gap-2">
             <Button size="sm" @click="emit('history', row.key)">{{ t('riskTable.history') }}</Button>
-            <Button size="sm" variant="ghost" @click="copy(row)">{{ t('riskTable.copy' + page.kind) }}</Button>
+            <Button size="sm" variant="ghost" @click="copy(row)">{{ t(`riskTable.copy${page.kind}`) }}</Button>
             <span aria-live="polite">{{ copied?.row === row ? t(copied.ok ? 'riskTable.copied' : 'riskTable.failed') : '' }}</span>
           </div>
         </div>
