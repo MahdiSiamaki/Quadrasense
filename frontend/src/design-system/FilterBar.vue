@@ -16,7 +16,7 @@ import IconButton from './IconButton.vue'
 
 const props = defineProps<{
   chips?: readonly (FilterChip | false | '' | null | undefined)[]
-  layout?: 'logs' | 'audit' | 'risk' | 'view'
+  layout?: 'logs' | 'audit' | 'risk' | 'view' | 'images'
   clearAll?: () => void
 }>()
 const { t } = useI18n()
@@ -47,6 +47,7 @@ async function clear(chip?: FilterChip) {
       :class="{
         'lg:grid-cols-[minmax(0,2fr)_minmax(12.5rem,1.2fr)_minmax(0,0.7fr)_minmax(0,1.3fr)_auto]': layout === 'logs',
         'lg:grid-cols-[minmax(0,2fr)_minmax(12.5rem,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]': layout === 'audit',
+        'lg:grid-cols-[repeat(4,minmax(0,1fr))_max-content]': layout === 'images',
         'lg:flex-nowrap lg:items-start': layout === 'risk',
         'lg:grid lg:grid-flow-col lg:auto-cols-fr': layout !== 'risk' && layout !== 'view',
       }"

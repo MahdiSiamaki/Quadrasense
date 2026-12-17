@@ -392,7 +392,7 @@ const emptyMessage = computed(() => {
     <!-- ============================================================== Proposed -->
     <section v-if="tab === 'candidates'" class="space-y-3" :aria-label="t('screens.devices.proposedImages')">
       <div ref="queueTop" tabindex="-1" class="space-y-3 focus:outline-none">
-        <FilterBar :chips="chips">
+        <FilterBar layout="images" :chips="chips">
           <Field v-slot="{ control }" :label="t('screens.devices.reviewStatus')">
             <Select v-bind="control" v-model="filters.status" :options="STATUSES" />
           </Field>
