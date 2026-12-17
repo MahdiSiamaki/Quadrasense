@@ -358,8 +358,7 @@
     "tables": 1
   },
   "/src/features/imports/ImportHistoryTable.vue": {
-    "tables": 1,
-    "titles": 3
+    "titles": 1
   },
   "/src/features/imports/ImportProgressPanel.vue": {
     "badges": 1

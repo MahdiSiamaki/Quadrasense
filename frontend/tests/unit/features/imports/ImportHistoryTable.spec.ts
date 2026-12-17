@@ -82,3 +82,23 @@ describe('the import history', () => {
     expect(cell.text()).toBe('about 18 min left')
   })
 })
+
+it('keeps six headings and opens the full file record with the original import link', async () => {
+  const job = { ...row('Completed', null), attempt: 3, revision: 4, rowsInvalid: 16, rowsInserted: 125_939_507 }
+  const table = mount(ImportHistoryTable, {
+    props: { rows: [job] },
+    global: { stubs: { RouterLink: RouterLinkStub } },
+  })
+  expect(table.findAll('thead th[scope]').map(h => h.text())).toEqual(['File', 'Day', 'Status', 'Imported', 'Took', 'Finished'])
+  expect(table.get('tbody tr').text()).toContain('16 quarantined')
+  const button = table.get('button[aria-expanded]')
+  expect(button.attributes('aria-label')).toContain(job.originalFileName)
+  expect(table.find('dl').exists()).toBe(false)
+  await button.trigger('click')
+  expect(table.findAll('dd').map(el => el.text())).toEqual([
+    '125,939,523', '16', 'SQM', expect.stringMatching(/GB/), '4', '3', expect.stringContaining('2026'),
+  ])
+  expect(table.getComponent(RouterLinkStub).props('to')).toBe('/imports/2')
+  await table.get('tbody tr').trigger('click')
+  expect(table.find('dl').exists()).toBe(false)
+})

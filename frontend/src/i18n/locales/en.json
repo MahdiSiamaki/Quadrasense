@@ -730,6 +730,17 @@
     "limit": "The first {n} can be reached.",
     "observed": "Observed, not proven."
   },
+  "importTable": {
+    "details": "Details of {file}, import {id}",
+    "quarantined": "{n} quarantined",
+    "input": "Rows in the file",
+    "source": "Source",
+    "size": "Size",
+    "revision": "Revision",
+    "attempt": "Attempt",
+    "uploaded": "Uploaded",
+    "open": "Open the import"
+  },
   "shell": {
     "deviceHelp": "Every device model seen on the network, and the models seen for the first time.",
     "chooseDashboard": "Choose another dashboard",

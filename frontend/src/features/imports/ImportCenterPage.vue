@@ -442,7 +442,6 @@ function refreshAfterUpload() {
       </Card>
     </div>
 
-    <!-- minmax(0, 1fr): the history table scrolls inside its card instead of widening the column. -->
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div class="min-w-0 space-y-4">
         <FilterBar :chips="chips">
