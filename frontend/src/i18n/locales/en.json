@@ -639,6 +639,14 @@
     "hoursLeft": "about {hours} h left",
     "hoursMinutesLeft": "about {hours} h {minutes} min left"
   },
+  "filterBar": {
+    "title": "Filters",
+    "more": "More filters",
+    "active": "Filters in use",
+    "remove": "Remove {text}",
+    "results": "Results: {n}",
+    "chip": "{name}: {value}"
+  },
   "shell": {
     "deviceHelp": "Every device model seen on the network, and the models seen for the first time.",
     "chooseDashboard": "Choose another dashboard",

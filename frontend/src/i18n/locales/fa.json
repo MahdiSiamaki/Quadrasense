@@ -639,6 +639,14 @@
     "hoursLeft": "حدود {hours} ساعت مانده",
     "hoursMinutesLeft": "حدود {hours} ساعت و {minutes} دقیقه مانده"
   },
+  "filterBar": {
+    "title": "فیلترها",
+    "more": "فیلترهای بیشتر",
+    "active": "فیلترهای فعال",
+    "remove": "حذف {text}",
+    "results": "تعداد نتایج: {n}",
+    "chip": "{name}: {value}"
+  },
   "shell": {
     "deviceHelp": "همهٔ مدل‌های دیده‌شده در شبکه و مدل‌هایی که برای نخستین بار دیده شده‌اند.",
     "chooseDashboard": "انتخاب داشبورد دیگر",
