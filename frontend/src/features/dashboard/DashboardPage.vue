@@ -807,7 +807,9 @@ const warningPending = computed(() => risk.isPending.value && !warnings.value.si
       <p class="mt-1 text-xs text-[var(--c-text-muted)]"><bdi>{{ problemText(detail.error.value) }}</bdi></p>
       <Button class="mt-3" size="sm" @click="detail.refetch()">{{ t('states.tryAgain') }}</Button>
     </div>
-    <div v-else-if="!definition" class="grid grid-cols-2 gap-3 lg:grid-cols-6" aria-busy="true">
+    <!-- Reserve a dashboard's scroll gutter while the default is being resolved.
+         In RTL the scrollbar arriving with the cards moves the whole document. -->
+    <div v-else-if="!definition" class="grid min-h-dvh grid-cols-2 content-start gap-3 lg:grid-cols-6" aria-busy="true">
       <div v-for="i in 6" :key="i" class="h-[5.5rem] rounded-[var(--radius-lg)] bg-[var(--c-surface-sunken)]" />
     </div>
     <div v-else-if="!widgets.length" class="rounded-[var(--radius-lg)] border border-dashed px-4 py-10 text-center text-sm">
