@@ -584,7 +584,7 @@
     "pickYear": "{year}. Choose a year",
     "earlier": "Earlier",
     "later": "Later",
-    "placeholder": "year/month/day",
+    "placeholder": "YYYY-MM-DD",
     "calendar": "Calendar",
     "open": "Open the calendar",
     "previousMonth": "Previous month",

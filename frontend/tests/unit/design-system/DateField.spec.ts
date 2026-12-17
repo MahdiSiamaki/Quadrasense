@@ -1,26 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import DateField from '@/design-system/DateField.vue'
+import DateInput from '@/design-system/DateInput.vue'
 import { i18n } from '@/i18n'
 
 /*
-  The date field (ADR-033). In English it must stay the browser's own; in Persian it is a Jalali field, and what a page
-  gives it and gets from it must be the same in both.
+  Both calendars have one keyboard and one value contract (ADR-033, W6).
 
   6 October 2026 is 14 Mehr 1405, a Tuesday.
 */
 
 const DAY = '2026-10-06'
 
-type Props = Partial<InstanceType<typeof DateField>['$props']>
+type Props = Partial<InstanceType<typeof DateInput>['$props']>
 
 let mounted: VueWrapper[] = []
 
 /** A field whose page keeps what it is told, as `v-model` does. */
 function field(props: Props = {}, host: HTMLElement = document.body) {
-  const w = mount(DateField, {
+  const w = mount(DateInput, {
     attachTo: host,
+    global: { stubs: { teleport: true } },
     attrs: { class: 'w-40' },
     props: { modelValue: '', ...props, 'onUpdate:modelValue': (value: string) => w.setProps({ modelValue: value }) },
   })
@@ -69,20 +69,38 @@ afterEach(() => {
 })
 
 describe('a date field in English', () => {
-  it('is the browser\'s own, with everything the page said of it', () => {
+  it('uses the shared field, with everything the page said of it', () => {
     const w = field({ modelValue: DAY, id: 'from', label: 'From', min: '2026-02-03', max: '2026-10-08', required: true })
     const input = w.find('input')
-    expect(w.element).toBe(input.element)
+    expect(w.classes()).toContain('w-40')
+    expect(w.get('[aria-haspopup="dialog"]').attributes('aria-expanded')).toBe('false')
     expect(input.attributes()).toMatchObject({
-      type: 'date',
+      type: 'text',
       id: 'from',
       'aria-label': 'From',
       min: '2026-02-03',
       max: '2026-10-08',
-      class: 'w-40',
     })
     expect(input.attributes('required')).toBeDefined()
     expect((input.element as HTMLInputElement).value).toBe(DAY)
+  })
+
+  it('settles an English date on leaving and blocks an impossible or disallowed date', async () => {
+    const w = field({ modelValue: DAY, min: DAY, max: '2026-10-12' })
+    const input = box(w).element as HTMLInputElement
+    await type(w, '2026-10-1')
+    expect(sent(w)).toEqual([])
+    await box(w).trigger('change')
+    expect(input.checkValidity()).toBe(false)
+    expect(input.validationMessage).toBe('The earliest day is Oct 6, 2026')
+    await type(w, '2026-02-29')
+    await box(w).trigger('change')
+    expect(input.checkValidity()).toBe(false)
+    expect(sent(w)).toEqual(['2026-10-01', ''])
+    await type(w, '12 Oct 2026')
+    await box(w).trigger('change')
+    expect(shown(w)).toBe('2026-10-12')
+    expect(input.checkValidity()).toBe(true)
   })
 
   it('tells the page what was picked, and that it was cleared', async () => {
@@ -109,7 +127,7 @@ describe('a date field in Persian', () => {
   it('says how a date is written where there is none, and has nothing to hover', () => {
     const w = field()
     expect(shown(w)).toBe('')
-    expect(box(w).attributes('placeholder')).toBe('سال/ماه/روز')
+    expect(box(w).attributes('placeholder')).toBe('۱۴۰۵/۰۹/۲۲')
     expect(box(w).attributes('title')).toBeUndefined()
   })
 
@@ -178,12 +196,12 @@ describe('a date field in Persian', () => {
 
     await type(w, '۱۴۰۵/۰۷/۱۵')
     await box(w).trigger('change')
-    expect(w.find('[role="alert"]').text()).toBe('آخرین روز مجاز \u2068۱۴۰۵/۰۷/۱۴\u2069 است')
+    expect(w.find('[role="alert"]').text()).toBe('آخرین روز مجاز \u2068۱۴ مهر ۱۴۰۵\u2069 است')
     expect(input.checkValidity()).toBe(false)
 
     await type(w, '۱۴۰۵/۰۶/۳۱')
     await box(w).trigger('change')
-    expect(w.find('[role="alert"]').text()).toBe('اولین روز مجاز \u2068۱۴۰۵/۰۷/۰۱\u2069 است')
+    expect(w.find('[role="alert"]').text()).toBe('اولین روز مجاز \u2068۱ مهر ۱۴۰۵\u2069 است')
 
     await type(w, '۱۴۰۵/۰۷/۰۱')
     await box(w).trigger('change')
@@ -203,12 +221,12 @@ describe('a date field in Persian', () => {
     expect(shown(field({ modelValue: 'yesterday' }))).toBe('')
   })
 
-  it('becomes the browser\'s own when the page turns to English, with the same date', async () => {
+  it('switches to Gregorian when the page turns to English, with the same date', async () => {
     const w = field()
     await type(w, '۱۴۰۵/۰۷/۱۴')
     i18n.global.locale.value = 'en'
     await nextTick()
-    expect(w.find('input').attributes('type')).toBe('date')
+    expect(w.find('input').attributes('type')).toBe('text')
     expect((w.find('input').element as HTMLInputElement).value).toBe(DAY)
   })
 })
@@ -290,18 +308,24 @@ describe('the calendar of a date field', () => {
   it('goes to another month and another year', async () => {
     const w = field({ modelValue: DAY })
     await open(w)
-    const [month, year] = w.findAll('select')
-    expect((month!.element as HTMLSelectElement).value).toBe('7')
-    expect(year!.findAll('option').map((option) => option.text())).toContain('۱۴۰۵')
+    const choose = () => w.findAll('button')[2]!.trigger('click')
+    expect(w.get('table').attributes('aria-label')).toBe('مهر ۱۴۰۵')
 
     await w.find('button[aria-label="ماه قبل"]').trigger('click')
     expect(w.find('[role="grid"]').attributes('aria-label')).toBe('شهریور ۱۴۰۵')
     await w.find('button[aria-label="ماه بعد"]').trigger('click')
     await w.find('button[aria-label="ماه بعد"]').trigger('click')
     expect(w.find('[role="grid"]').attributes('aria-label')).toBe('آبان ۱۴۰۵')
-    await month!.setValue('1')
+    await choose()
+    expect(w.get('[data-month="8"]').attributes('aria-current')).toBe('true')
+    await w.get('[data-month="1"]').trigger('click')
     expect(w.find('[role="grid"]').attributes('aria-label')).toBe('فروردین ۱۴۰۵')
-    await year!.setValue('1404')
+    await choose()
+    await choose()
+    expect(w.get('[data-year="1405"]').text()).toBe('۱۴۰۵')
+    await w.get('button[aria-label="قبل‌تر"]').trigger('click')
+    await w.get('[data-year="1404"]').trigger('click')
+    await w.get('[data-month="1"]').trigger('click')
     expect(w.find('[role="grid"]').attributes('aria-label')).toBe('فروردین ۱۴۰۴')
     expect(w.find('[aria-live="polite"]').text()).toBe('فروردین ۱۴۰۴')
     expect(sent(w)).toEqual([])
@@ -318,16 +342,19 @@ describe('the calendar of a date field', () => {
     expect(w.findAll('button').find((button) => button.text() === 'امروز')!.attributes('disabled')).toBeDefined()
     expect(await press(w, 'ArrowDown')).toBe('2026-10-08')
     expect(await press(w, 'PageUp')).toBe('2026-10-01')
-    expect(w.findAll('select')[1]!.findAll('option').map((option) => option.text())).toEqual(['۱۴۰۵'])
-    const months = w.findAll('select')[0]!.findAll('option').filter((option) => option.attributes('disabled') === undefined)
-    expect(months.map((option) => option.text())).toEqual(['مهر'])
+    await w.findAll('button')[2]!.trigger('click')
+    expect(w.findAll('[data-month]:not([disabled])').map(m => m.text())).toEqual(['مهر'])
+    await w.findAll('button')[2]!.trigger('click')
+    expect(w.findAll('[data-year]:not([disabled])').map(y => y.text())).toEqual(['۱۴۰۵'])
   })
 
   it('offers only the years with a day allowed, though today is in another', async () => {
     // 12 Ordibehesht 1403 to 10 Esfand 1404; today is in 1405.
     const w = field({ modelValue: '2026-02-01', min: '2024-05-01', max: '2026-03-01' })
     await open(w)
-    expect(w.findAll('select')[1]!.findAll('option').map((option) => option.text())).toEqual(['۱۴۰۳', '۱۴۰۴'])
+    await w.findAll('button')[2]!.trigger('click')
+    await w.findAll('button')[2]!.trigger('click')
+    expect(w.findAll('[data-year]:not([disabled])').map(y => y.text())).toEqual(['۱۴۰۳', '۱۴۰۴'])
   })
 
   it('opens on the nearest day allowed', async () => {
@@ -423,8 +450,8 @@ describe('the calendar of a date field', () => {
       moveTo(top)
       await open(w)
       const place = () => {
-        const { left, top: y, visibility } = (calendar(w).element as HTMLElement).style
-        return { left, top: y, visibility }
+        const { insetInlineStart, insetBlockStart: y, visibility } = (calendar(w).element as HTMLElement).style
+        return { left: (1000 - 242 - parseFloat(insetInlineStart)) + 'px', top: y, visibility }
       }
       return { w, moveTo, place }
     }
@@ -481,7 +508,7 @@ describe('every date that is typed or picked', () => {
   const sources = import.meta.glob('/src/**/*.vue', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
   const OWN = /type="date"|type="datetime-local"|'[dD]ate'\s*\?\s*'date'/
 
-  it('is a DateField, or a Persian page would ask for a Gregorian date', () => {
+  it('is a DateInput, or a Persian page would ask for a Gregorian date', () => {
     const found = Object.entries(sources).filter(([file, source]) => OWN.test(source) && file !== '/src/design-system/DateField.vue')
     expect(found.map(([file]) => file)).toEqual([])
   })
@@ -489,6 +516,6 @@ describe('every date that is typed or picked', () => {
   it('recognises what it is looking for', () => {
     expect(OWN.test('<input v-model="from" type="date" />')).toBe(true)
     expect(OWN.test("const inputType = (kind) => (kind === 'date' ? 'date' : 'text')")).toBe(true)
-    expect(OWN.test('<DateField v-model="from" />')).toBe(false)
+    expect(OWN.test('<DateInput v-model="from" />')).toBe(false)
   })
 })
