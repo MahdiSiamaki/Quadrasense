@@ -29,7 +29,7 @@ withDefaults(
       the Explorer panel's Back and close buttons wrap in its 24rem aside.)
     -->
     <header
-      v-if="title || $slots.actions"
+      v-if="title || subtitle || $slots.subtitle || $slots.actions"
       class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b px-4 py-3"
     >
       <div class="min-w-0 flex-[1_1_10rem]">

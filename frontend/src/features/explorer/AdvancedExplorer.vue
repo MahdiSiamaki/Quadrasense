@@ -489,7 +489,6 @@ const eventsNote = computed(() =>
       <!-- Templates -->
       <Card
         v-if="ready && tab === 'templates'"
-        :title="t('dashboard.switcher.templates')"
         :subtitle="t('screens.explorer.commonQuestionsReadyToFillInEach')"
       >
         <TemplatesPanel :fields-by-dataset="fieldsByDataset" :data-through="dataThrough" :can="can" @use="useTemplate" />
@@ -498,7 +497,6 @@ const eventsNote = computed(() =>
       <!-- My Queries -->
       <Card
         v-if="ready && tab === 'saved'"
-        :title="t('screens.explorer.myQueries')"
         :subtitle="t('screens.explorer.savedDefinitionsPrivateToYouEachRuns')"
         flush
       >
