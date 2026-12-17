@@ -17,6 +17,7 @@ const first = ref(5)
 provide(BAR_LIMIT, limit)
 
 const FOOT = 40
+let frameRequest = 0
 let resize: ResizeObserver | undefined
 let changes: MutationObserver | undefined
 
@@ -73,7 +74,12 @@ onMounted(() => {
   measure()
   if (!body.value) return
   if (typeof ResizeObserver !== 'undefined') {
-    resize = new ResizeObserver(measure)
+    resize = new ResizeObserver(() => {
+      if (!frameRequest) frameRequest = requestAnimationFrame(() => {
+        frameRequest = 0
+        measure()
+      })
+    })
     resize.observe(body.value)
     const frame = body.value.closest('[data-fit-content]')?.parentElement
     if (frame) resize.observe(frame)
@@ -82,6 +88,7 @@ onMounted(() => {
   changes.observe(body.value, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-bars'] })
 })
 onBeforeUnmount(() => {
+  if (frameRequest) cancelAnimationFrame(frameRequest)
   resize?.disconnect()
   changes?.disconnect()
 })

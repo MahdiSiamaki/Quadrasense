@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRiskStatus } from '@/api/risk'
 import { provideWarnings } from './composables/cardWarnings'
 import RiskNotice from './widgets/risk/RiskNotice.vue'
 import { VISIBLE_ROWS } from './composables/wholeRows'
@@ -686,6 +687,12 @@ const showBinding = computed(() => widgets.value.some(widget =>
   requiredPermissions(widget.type, widget.config).every(permission => can(permission))
   && countsBindings(widget, defaults.value, urlLens.value)))
 const warnings = provideWarnings()
+// Subscribe to the cards' query without enabling it. This reserves a line only
+// where a shared warning can appear, including before the first response.
+const risk = useRiskStatus(false)
+const warningPending = computed(() => risk.isPending.value && !warnings.value.size &&
+  widgets.value.filter(widget => widget.type.startsWith('risk.') &&
+    requiredPermissions(widget.type, widget.config).every(permission => can(permission))).length > 1)
 </script>
 
 <template>
@@ -750,6 +757,7 @@ const warnings = provideWarnings()
         <Button variant="primary" :pending="update.isPending.value" :disabled="!draft.isDirty" @click="save">{{ t('actions.save') }}</Button>
       </template>
     </PageHeader>
+    <div v-if="warningPending" class="h-[2.25rem] animate-pulse rounded-[var(--radius-md)] bg-[var(--c-surface-sunken)]" aria-hidden="true" />
     <RiskNotice v-for="[key, status] in warnings" :key="key" :status="status" summary />
 
     <input ref="importInput" type="file" accept="application/json,.json" class="hidden" @change="onImportFile" />

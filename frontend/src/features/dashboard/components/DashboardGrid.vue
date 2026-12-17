@@ -85,7 +85,16 @@ provide(RENDER, (id) => {
 /** The content of each content-sized card on the grid, watched for its height. */
 const fitted = new Set<HTMLElement>()
 const stateObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(scheduleRefit)
-const contentObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => scheduleRefit())
+// Changing the grid's height from its own resize callback would trigger
+// another resize in the same delivery. DOM changes still refit in a microtask.
+let frame = 0
+const contentObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+  if (frame) return
+  frame = requestAnimationFrame(() => {
+    frame = 0
+    scheduleRefit()
+  })
+})
 provide(FIT_CONTENT, {
   observe: (content) => {
     fitted.add(content)
@@ -244,10 +253,12 @@ function refit() {
     const style = getComputedStyle(body)
     const room = body.clientHeight - (parseFloat(style.paddingBlockStart) || 0) - (parseFloat(style.paddingBlockEnd) || 0)
     const plot = content.querySelector<HTMLElement>('[data-card-plot]')
+    const details = content.querySelector<HTMLDetailsElement>('details[open]')
     const list = content.querySelector<HTMLElement>('[data-list-min]')
     // Measure the plot's neighbours independently of the space the plot has been given.
     const natural = plot
       ? room - plot.getBoundingClientRect().height + Math.max(240, plot.scrollHeight > plot.clientHeight ? plot.scrollHeight : 0)
+          + (details && details.parentElement ? Math.max(0, details.parentElement.scrollHeight - details.parentElement.clientHeight) : 0)
       : list ? Number(list.dataset.listMin) : content.getBoundingClientRect().height
     const needed = box.clientHeight - room + natural
     needs.set(id, Math.max(floor, Math.ceil((needed + GAP) / CELL_HEIGHT)))
@@ -375,6 +386,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   observer?.disconnect()
   observer = null
+  if (frame) cancelAnimationFrame(frame)
   stateObserver?.disconnect()
   contentObserver?.disconnect()
   fitted.clear()
