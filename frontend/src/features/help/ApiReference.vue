@@ -214,7 +214,7 @@ async function copy(route: Route) {
           v-for="route in group.routes"
           :id="route.id"
           :key="route.id"
-          class="flex scroll-mt-20 flex-col gap-3 rounded-[var(--radius-md)] border p-4"
+          class="flex flex-col gap-3 rounded-[var(--radius-md)] border p-4"
         >
           <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <span class="font-mono text-xs font-semibold" :style="{ color: TONE[route.method] }">{{ route.method }}</span>

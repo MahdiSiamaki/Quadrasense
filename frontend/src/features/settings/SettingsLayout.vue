@@ -36,9 +36,7 @@ function isCurrent(to: string): boolean {
 <template>
   <div class="flex flex-col gap-6 lg:flex-row lg:gap-8">
     <!-- Sticky beside long pages (user and role detail, the matrix), instead of a blank column after the first screen. -->
-    <aside class="shrink-0 lg:sticky lg:top-20 lg:w-56 lg:self-start">
-      <h1 class="mb-3 text-xl font-semibold tracking-tight lg:mb-5">{{ t('settings.title') }}</h1>
-
+    <aside class="shrink-0 lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:w-56 lg:self-start">
       <nav :aria-label="t('settings.title')">
         <!-- Wide: grouped vertical list. -->
         <div class="hidden flex-col gap-5 lg:flex">

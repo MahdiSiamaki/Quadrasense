@@ -259,7 +259,7 @@ function refreshAfterUpload() {
     <div
       v-if="waitingForDate.length"
       id="files-waiting-for-a-date"
-      class="scroll-mt-20 rounded-[var(--radius-md)] border border-[var(--c-warning)] p-4"
+      class="rounded-[var(--radius-md)] border border-[var(--c-warning)] p-4"
       role="alert"
     >
       <p class="text-sm font-semibold">

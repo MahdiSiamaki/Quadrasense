@@ -29,9 +29,7 @@ const isCurrent = (to: string) => route.path === to || route.path.startsWith(`${
 
 <template>
   <div class="flex flex-col gap-6 lg:flex-row lg:gap-8">
-    <aside class="shrink-0 lg:sticky lg:top-20 lg:w-56 lg:self-start">
-      <h1 class="mb-3 text-xl font-semibold tracking-tight lg:mb-5">{{ t('nav.help') }}</h1>
-
+    <aside class="shrink-0 lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:w-56 lg:self-start">
       <nav :aria-label="t('nav.help')">
         <div class="hidden flex-col gap-5 lg:flex">
           <div v-for="group in groups" :key="group.name">
