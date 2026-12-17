@@ -1,22 +1,24 @@
 <script setup lang="ts">
+import { parseDay } from '@/lib/jalali'
+import { param, useFilterAddress, useFilterText } from '@/lib/useFilterAddress'
+import FilterResults from '@/design-system/FilterResults.vue'
+import FilterBar from '@/design-system/FilterBar.vue'
 import MonitoringHeader from '@/features/monitoring/MonitoringHeader.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import Field from '@/design-system/Field.vue'
 import Search from '@/design-system/Search.vue'
 import Select from '@/design-system/Select.vue'
-import Notice from '@/design-system/Notice.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
-import TextField from '@/design-system/TextField.vue'
 import { useI18n } from 'vue-i18n'
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, toRefs, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import PeriodField from '@/design-system/PeriodField.vue'
 import { recentDays, type PeriodSelection } from '@/lib/periods'
 import LogDownload from '@/features/monitoring/LogDownload.vue'
-import { dayRange } from '@/features/monitoring/logFilters'
-import { RouterLink, useRoute } from 'vue-router'
+import { dayRange, validIp } from '@/features/monitoring/logFilters'
+import { RouterLink } from 'vue-router'
 import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
 import Pagination from '@/design-system/Pagination.vue'
@@ -41,15 +43,15 @@ const { t } = useI18n()
  * cannot silently export a previous or wider selection.
  */
 const { can } = useAuth()
-const route = useRoute()
 const empty = () => ({
   search: '', action: '', outcome: '', category: '', actor: '', sourceIp: '', correlationId: '',
   start: '', end: '', actorUserId: undefined as number | undefined,
 })
-const initial = { ...empty(), correlationId: typeof route.query.request === 'string' ? route.query.request : '' }
-const draft = ref({ ...initial })
-const applied = ref({ ...initial })
-const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(applied.value))
+const categories: Record<string, string> = {
+  authentication: 'screens.audit.authentication', user: 'settings.sections.users', role: 'settings.sections.roles',
+  data: 'screens.audit.dataAccess', import: 'nav.imports', system: 'appearance.theme.system',
+}
+const applied = reactive(empty())
 const page = ref(1)
 const resetDetails = ref(0)
 const actions = useAuditActions()
@@ -57,18 +59,80 @@ const periods = computed(() => [1, 7, 30].map(days =>
   recentDays(days, days === 1 ? t('logs.today') : t('logs.recent', { n: formatFull(days) }))))
 const chosen = ref('')
 const selected = computed<PeriodSelection>({
-  get: () => ({ preset: chosen.value, from: draft.value.start, to: draft.value.end }),
-  set: ({ preset, from: start, to: end }) => {
+  get: () => ({ preset: chosen.value, from: applied.start, to: applied.end }),
+  set: ({ preset, from, to }) => {
     chosen.value = preset
-    // A period is committed by the picker. Do not send other unfinished edits with it.
-    draft.value = { ...draft.value, start, end }
-    applied.value = { ...applied.value, start, end }
-    page.value = 1
-    resetDetails.value++
+    applied.start = from
+    applied.end = to
   },
 })
+const keys = toRefs(applied)
+const validDay = (v: string) => parseDay(v) === v
+useFilterAddress({
+  action: param(keys.action),
+  category: param(keys.category, Object.keys(categories)),
+  outcome: param(keys.outcome, ['success', 'failure', 'denied']),
+  request: param(keys.correlationId, undefined, 'correlationId'),
+  from: param(keys.start, validDay),
+  to: param(keys.end, validDay),
+}, {
+  page, privateFilters: [keys.search, keys.actor, keys.actorUserId, keys.sourceIp],
+  restore() {
+    chosen.value = ''
+    if (!applied.start || !applied.end || applied.start > applied.end) applied.start = applied.end = ''
+  },
+})
+const { draft: search } = useFilterText(keys.search)
+const { draft: request, apply: commitRequest } = useFilterText(keys.correlationId, true)
+const { draft: ip, apply: commitIp } = useFilterText(keys.sourceIp, true)
+const { draft: actor, apply: commitActor } = useFilterText(keys.actor, true)
+const actorId = ref('')
+watch(keys.actorUserId, id => { actorId.value = String(id ?? '') }, { flush: 'sync' })
+const wrongIp = computed(() => !!ip.value.trim() && !validIp(ip.value.trim()))
+const wrongId = computed(() => !!actorId.value.trim() && (!/^[1-9]\d*$/.test(actorId.value.trim()) || !Number.isSafeInteger(Number(actorId.value))))
+function applyIp() {
+  if (!wrongIp.value) commitIp()
+}
+function applyActor() {
+  if (actor.value.trim()) {
+    applied.actorUserId = undefined
+    actorId.value = ''
+  }
+  commitActor()
+}
+function applyId() {
+  if (wrongId.value) return
+  if (actorId.value.trim()) actor.value = applied.actor = ''
+  applied.actorUserId = Number(actorId.value) || undefined
+}
+const dirty = computed(() =>
+  search.value.trim() !== applied.search || request.value.trim() !== applied.correlationId ||
+  ip.value.trim() !== applied.sourceIp || actor.value.trim() !== applied.actor ||
+  actorId.value.trim() !== String(applied.actorUserId ?? ''))
+
+const chips = computed(() => {
+  function chip(key: Exclude<keyof typeof applied, 'start' | 'end' | 'actorUserId'>, name: string, value: string, more = true) {
+    return applied[key] && {
+      text: t('filterBar.chip', { name: t(name), value }), more, remove: () => { applied[key] = '' },
+    }
+  }
+  return [
+    chip('search', 'screens.audit.search', applied.search, false),
+    applied.start && { text: t('analysis.window'), remove: () => { selected.value = { preset: '', from: '', to: '' } } },
+    applied.outcome && chip('outcome', 'screens.audit.outcome', t(`logs.${applied.outcome}`), false),
+    applied.category && chip('category', 'logs.category', t(categories[applied.category]!), false),
+    chip('actor', 'logs.actor', applied.actor),
+    applied.actorUserId != null && {
+      text: t('filterBar.chip', { name: t('logs.exact'), value: String(applied.actorUserId) }), more: true,
+      remove: () => { applied.actorUserId = undefined },
+    },
+    chip('action', 'screens.audit.action', applied.action),
+    chip('sourceIp', 'logs.address', applied.sourceIp),
+    chip('correlationId', 'logs.trace', applied.correlationId),
+  ]
+})
 const filters = computed<AuditFilters>(() => {
-  const { start, end, actorUserId, ...text } = applied.value
+  const { start, end, actorUserId, ...text } = applied
   return {
     ...Object.fromEntries(Object.entries(text).map(([k, v]) => [k, v.trim() || undefined])),
     ...dayRange(start, end), actorUserId: actorUserId || undefined, page: page.value, pageSize: 50,
@@ -79,22 +143,10 @@ const totals = computed(() => {
   const { total = 0, failures = 0, denials = 0 } = log.data.value ?? {}
   return { total, success: total - failures - denials, failure: failures, denied: denials }
 })
-function apply() {
-  if (draft.value.end && draft.value.start > draft.value.end) return
-  applied.value = { ...draft.value }
-  page.value = 1
-  resetDetails.value++
-}
-function reset() {
-  chosen.value = ''
-  draft.value = empty()
-  apply()
-}
 function narrow(changes: Partial<ReturnType<typeof empty>>) {
-  draft.value = { ...applied.value, ...changes }
-  apply()
+  Object.assign(applied, changes)
 }
-watch(page, () => { resetDetails.value++ })
+watch(filters, () => { resetDetails.value++ })
 
 const columns = computed(() => [
   { key: 'when', label: t('screens.audit.when'), nowrap: true },
@@ -112,11 +164,6 @@ function rowTone(entry: AuditRecord) {
   return entry.outcome === 'failure' ? 'warning' : entry.outcome === 'denied' ? 'danger' : undefined
 }
 
-function setActorId(value: string) {
-  draft.value.actorUserId = value ? Number(value) : undefined
-  draft.value.actor = ''
-}
-
 /** Pretty-prints the JSON detail, or hands back the raw text if it will not parse. */
 function detailText(record: AuditRecord): string {
   if (!record.detail) return ''
@@ -127,10 +174,6 @@ function detailText(record: AuditRecord): string {
   }
 }
 
-const categories: Record<string, string> = {
-  authentication: 'screens.audit.authentication', user: 'settings.sections.users', role: 'settings.sections.roles',
-  data: 'screens.audit.dataAccess', import: 'nav.imports', system: 'appearance.theme.system',
-}
 </script>
 
 <template>
@@ -138,62 +181,61 @@ const categories: Record<string, string> = {
     <MonitoringHeader :help="t('screens.audit.appendOnlySignInsAdministrativeChangesImports')">
       <Button :pending="log.isFetching.value" @click="log.refetch()">{{ t('monitor.refresh') }}</Button>
     </MonitoringHeader>
-    <div class="self-end"><LogDownload :count="totals.total" :filters="filters" :disabled="dirty || log.isFetching.value || log.isError.value" /></div>
 
     <AuditIntegrityBanner />
 
-    <Card>
-      <form class="grid grid-cols-4 gap-3 text-xs text-[var(--c-text-secondary)]" @submit.prevent="apply">
-        <Field v-slot="{ control }" :label="t('screens.audit.search')" control-id="audit-search" class="col-span-2">
-          <Search v-bind="control" v-model="draft.search" :placeholder="t('screens.audit.searchActorActionOrTarget')" />
-        </Field>
-        <Field v-slot="{ control }" :label="t('logs.actor')" control-id="audit-actor">
-          <Search v-bind="control" v-model="draft.actor" dir="auto" @update:model-value="draft.actorUserId = undefined" />
-        </Field>
-        <TextField :label="t('logs.exact')" type="number" latin :min="1" :model-value="String(draft.actorUserId ?? '')"
-          @update:model-value="setActorId" />
-        <Field v-slot="{ control }" :label="t('screens.audit.outcome')" control-id="audit-outcome">
-          <Select v-bind="control" v-model="draft.outcome">
+    <FilterBar layout="audit" :chips="chips">
+      <Field v-slot="{ control }" :label="t('screens.audit.search')" control-id="audit-search">
+        <Search v-bind="control" v-model="search" :placeholder="t('dashboard.widget.options.any')" />
+      </Field>
+      <Field v-slot="{ control }" :label="t('analysis.window')">
+        <PeriodField v-bind="control" v-model="selected" :presets="periods" />
+      </Field>
+      <Field v-slot="{ control }" :label="t('screens.audit.outcome')" control-id="audit-outcome">
+          <Select v-bind="control" v-model="applied.outcome">
             <option value="">{{ t('screens.audit.everyOutcome') }}</option>
             <option v-for="k in ['success','failure','denied']" :key="k" :value="k">{{ t(`logs.${k}`) }}</option>
           </Select>
         </Field>
-        <Field v-slot="{ control }" :label="t('logs.category')" control-id="audit-category">
-          <Select v-bind="control" v-model="draft.category">
+      <Field v-slot="{ control }" :label="t('logs.category')" control-id="audit-category">
+          <Select v-bind="control" v-model="applied.category">
             <option value="">{{ t('screens.audit.allAreas') }}</option>
             <option v-for="(key, value) in categories" :key="value" :value="value">{{ t(key) }}</option>
           </Select>
         </Field>
-        <Field v-slot="{ control }" :label="t('screens.audit.action')" control-id="audit-action" class="col-span-2">
-          <Select v-bind="control" v-model="draft.action">
+      <template #more>
+        <Field v-slot="{ control }" :label="t('logs.actor')" control-id="audit-actor">
+          <Search v-bind="control" v-model="actor" dir="auto" @keydown.enter="applyActor" @blur="applyActor" @clear="applyActor" />
+        </Field>
+        <Field v-slot="{ control }" :label="t('logs.exact')" :error="wrongId ? t('filterBar.badAccount') : null">
+          <Search v-bind="control" v-model="actorId" inputmode="numeric" dir="ltr" @keydown.enter="applyId" @blur="applyId" @clear="applyId" />
+        </Field>
+        <Field v-slot="{ control }" :label="t('screens.audit.action')" control-id="audit-action">
+          <Select v-bind="control" v-model="applied.action">
             <option value="">{{ t('screens.audit.allActions') }}</option>
             <option v-for="code in actions.data.value ?? []" :key="code" :value="code" dir="ltr">{{ code }}</option>
           </Select>
         </Field>
-        <Field v-slot="{ control }" :label="t('analysis.window')" class="col-span-2">
-          <PeriodField v-bind="control" v-model="selected" :presets="periods" />
+        <Field v-slot="{ control }" :label="t('logs.address')" control-id="audit-ip" :error="wrongIp ? t('filterBar.badIp') : null">
+          <Search v-bind="control" v-model="ip" dir="ltr" @keydown.enter="applyIp" @blur="applyIp" @clear="applyIp" />
         </Field>
-        <Field v-slot="{ control }" :label="t('logs.address')">
-          <Search v-bind="control" v-model="draft.sourceIp" dir="ltr" />
+        <Field v-slot="{ control }" :label="t('logs.trace')" control-id="audit-request">
+          <Search v-bind="control" v-model="request" dir="ltr" @keydown.enter="commitRequest" @blur="commitRequest" @clear="commitRequest" />
         </Field>
-        <Field v-slot="{ control }" :label="t('logs.trace')">
-          <Search v-bind="control" v-model="draft.correlationId" dir="ltr" />
-        </Field>
-        <div class="col-span-full flex items-center justify-end gap-3">
-          <Notice v-if="dirty">{{ t('logs.pending') }}</Notice>
-          <Button variant="ghost" @click="reset">{{ t('logs.clear') }}</Button>
-          <Button type="submit" variant="primary" :disabled="!!draft.end && draft.start > draft.end">{{ t('logs.apply') }}</Button>
-        </div>
-      </form>
-    </Card>
+      </template>
+    </FilterBar>
+    <FilterResults :count="log.data.value?.total" :pending="log.isPlaceholderData.value" :failed="log.isError.value" :revision="log.dataUpdatedAt.value" />
     <Card flush>
-      <dl v-if="log.data.value" class="grid grid-cols-4 divide-x border-b py-3">
-        <div v-for="(value, key) in totals" :key="key" class="flex items-center justify-between gap-2 px-4">
-          <dt class="text-xs text-[var(--c-text-secondary)]">{{ t(`logs.${key}`) }}</dt>
-          <dd class="tabular font-semibold" :style="{ color: tone[key] }">{{ formatFull(value) }}</dd>
-        </div>
-      </dl>
-      <DataTable
+      <div class="flex flex-wrap items-center gap-3 border-b pe-4">
+        <dl v-if="log.data.value" class="grid flex-1 grid-cols-4 divide-x py-3">
+          <div v-for="(value, key) in totals" :key="key" class="flex items-center justify-between gap-2 px-4">
+            <dt class="text-xs text-[var(--c-text-secondary)]">{{ t(`logs.${key}`) }}</dt>
+            <dd class="tabular font-semibold" :style="{ color: tone[key] }">{{ formatFull(value) }}</dd>
+          </div>
+        </dl>
+        <LogDownload class="ms-auto" :count="totals.total" :filters="filters" :disabled="dirty || log.isFetching.value || log.isPlaceholderData.value || log.isError.value" />
+      </div>
+      <DataTable :class="{ 'opacity-60': log.isPlaceholderData.value }"
         :label="t('settings.sections.audit')" :columns="columns" :rows="log.data.value?.items ?? []"
         :row-key="entry => entry.entryId" :detail-label="entry => t('logs.detail') + ' · ' + entry.entryId"
         :row-tone="rowTone" :reset-key="resetDetails" :loading="log.isPending.value"

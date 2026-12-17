@@ -431,6 +431,7 @@ export function useDeleteRole() {
 export function useAuditLog(filters: MaybeRefOrGetter<AuditFilters>) {
   return useQuery({
     queryKey: ['audit', computed(() => toValue(filters))],
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) => api.get<AuditPage>('/api/v1/audit/', { ...toValue(filters) }, signal),
     staleTime: 10_000,
   })

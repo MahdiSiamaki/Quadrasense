@@ -640,6 +640,8 @@
     "hoursMinutesLeft": "about {hours} h {minutes} min left"
   },
   "filterBar": {
+    "badAccount": "Enter a positive account ID.",
+    "badIp": "Enter a valid IPv4 or IPv6 address.",
     "route": "Route",
     "allRoutes": "All routes",
     "slow": "1 second or longer",

@@ -640,6 +640,8 @@
     "hoursMinutesLeft": "حدود {hours} ساعت و {minutes} دقیقه مانده"
   },
   "filterBar": {
+    "badAccount": "شناسهٔ حساب باید عددی مثبت باشد.",
+    "badIp": "نشانی معتبر IPv4 یا IPv6 وارد کنید.",
     "route": "مسیر",
     "allRoutes": "همهٔ مسیرها",
     "slow": "یک ثانیه یا بیشتر",
