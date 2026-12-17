@@ -623,6 +623,7 @@
     "hoursMinutesLeft": "about {hours} h {minutes} min left"
   },
   "shell": {
+    "riskObservation": "Observed, not proven: a level says how strong the evidence is, never that anyone did anything.",
     "catalogueVersion": "GSMA version {n}",
     "catalogueModels": "The catalogue contains {n} model. | The catalogue contains {n} models.",
     "logHelp": "Every request and service event the API recorded, across restarts.",
@@ -3882,7 +3883,7 @@
       "reasons": "Reasons",
       "fewerReasons": "Fewer reasons",
       "more": "{v0} more",
-      "numbersSIMsAndIMEIsWhoseObservedChanges": "Numbers, SIMs and IMEIs whose observed changes are out of line, judged against thresholds cut from the measured data. Observed, not proven: a level states how strong the evidence is, never that anyone did anything.",
+      "numbersSIMsAndIMEIsWhoseObservedChanges": "Numbers, SIMs and IMEIs whose observed changes are out of line, judged against thresholds cut from the measured data.",
       "published": "Published {v0}",
       "asOfUntilRefresh": "Until then, everything here is as of {day}.",
       "openList": "Open list",
