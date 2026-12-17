@@ -623,6 +623,8 @@
     "hoursMinutesLeft": "حدود {hours} ساعت و {minutes} دقیقه مانده"
   },
   "shell": {
+    "catalogueVersion": "نسخهٔ GSMA {n}",
+    "catalogueModels": "فهرست شامل {n} مدل است. | فهرست شامل {n} مدل است.",
     "logHelp": "همهٔ درخواست‌ها و رویدادهای سرویس که API ثبت کرده است، با وجود راه‌اندازی‌های دوباره.",
     "currentData": "داده تا {date}",
     "oldData": "داده تا {date} · {n} روز پیش",

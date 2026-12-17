@@ -623,6 +623,8 @@
     "hoursMinutesLeft": "about {hours} h {minutes} min left"
   },
   "shell": {
+    "catalogueVersion": "GSMA version {n}",
+    "catalogueModels": "The catalogue contains {n} model. | The catalogue contains {n} models.",
     "logHelp": "Every request and service event the API recorded, across restarts.",
     "currentData": "Data through {date}",
     "oldData": "Data through {date} · {n} days ago",

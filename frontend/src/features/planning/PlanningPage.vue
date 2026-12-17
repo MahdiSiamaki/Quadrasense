@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { serviceText } from '@/i18n/service'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -8,7 +9,6 @@ import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
-import SegmentedControl, { tabId } from '@/design-system/SegmentedControl.vue'
 import TextField from '@/design-system/TextField.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import { formatDateTimeBoth, formatFull, formatPercent, formatSequenceBoth } from '@/lib/format'
@@ -48,6 +48,9 @@ const TABS: { value: Tab; label: string }[] = [
 ]
 
 const tab = computed<Tab>(() => (TABS.some((t) => t.value === route.query['tab']) ? (route.query['tab'] as Tab) : 'sunset'))
+const links = computed(() => TABS.map(({ value, label }) => ({
+  id: value, label, to: { query: { ...route.query, tab: value } },
+})))
 const filter = computed<PlanningFilter>(() => ({
   vendor: (route.query['vendor'] as string) || undefined,
   model: (route.query['model'] as string) || undefined,
@@ -168,22 +171,13 @@ const requestLabel = computed(() => {
 
 <template>
   <div class="flex flex-col gap-5">
-    <header class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 class="text-xl font-semibold tracking-tight">{{ t('pages.planning') }}</h1>
-        <p class="mt-0.5 max-w-3xl text-sm text-[var(--c-text-secondary)]">
-          {{ t('screens.planning.whatTheHandsetsOnTheNetworkCan') }}
-        </p>
-      </div>
-      <div v-if="data?.catalogue" class="flex flex-wrap gap-2 text-xs text-[var(--c-text-secondary)]">
-        <span
-          class="tabular inline-flex items-center rounded-full border px-2.5 py-1"
-          :title="t('screens.planning.modelsCarryABandEntryNoRule', { v0: formatFull(data.catalogue.unparsedModels) })"
-        >
-          {{ t('dashboard.titles.gsmaVersion') }} {{ data.catalogue.tacVersionId }} · {{ formatFull(data.catalogue.models) }} {{ t('screens.devices.models') }}
+    <PageHeader fresh :title="t('pages.planning')" :help="t('screens.planning.whatTheHandsetsOnTheNetworkCan')" :tabs="links" :tab="tab">
+      <template v-if="data?.catalogue" #actions>
+        <span class="tabular text-xs whitespace-nowrap text-[var(--c-text-secondary)]">
+          {{ t('shell.catalogueVersion', { n: formatFull(data.catalogue.tacVersionId) }) }}
         </span>
-      </div>
-    </header>
+      </template>
+    </PageHeader>
 
     <AsyncBoundary
       :is-loading="status.isPending.value"
@@ -246,17 +240,7 @@ const requestLabel = computed(() => {
             <Button v-if="filter.vendor || filter.model || filter.deviceType" size="sm" variant="ghost" @click="clearFilter">{{ t('dateField.clear') }}</Button>
           </div>
 
-          <SegmentedControl
-            :model-value="tab"
-            class="w-fit"
-            tabs
-            panel-id="planning-panel"
-            :options="TABS"
-            :label="t('screens.planning.planningView')"
-            @update:model-value="(next) => setQuery({ tab: next })"
-          />
-
-          <section id="planning-panel" role="tabpanel" :aria-labelledby="tabId('planning-panel', TABS.findIndex((t) => t.value === tab))" class="flex flex-col gap-4">
+          <section class="flex flex-col gap-4">
             <!-- ====================================================== N1 -->
             <template v-if="tab === 'sunset'">
               <p v-if="sunset.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
@@ -577,6 +561,10 @@ const requestLabel = computed(() => {
             </ul>
           </details>
         </template>
+        <p v-if="data.catalogue" class="tabular text-xs text-[var(--c-text-secondary)]">
+          {{ t('shell.catalogueModels', { n: formatFull(data.catalogue.models) }, data.catalogue.models) }}
+          {{ t('screens.planning.modelsCarryABandEntryNoRule', { v0: formatFull(data.catalogue.unparsedModels) }) }}
+        </p>
       </template>
     </AsyncBoundary>
   </div>
