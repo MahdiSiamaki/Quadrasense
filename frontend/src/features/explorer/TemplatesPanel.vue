@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { computed, reactive, ref, useId } from 'vue'
 import type { ExplorerField, ExplorerQueryRequest } from '@/api/explorer'
 import Button from '@/design-system/Button.vue'
-import DateField from '@/design-system/DateField.vue'
+import DateInput from '@/design-system/DateInput.vue'
 import { permissionsNeeded } from './model'
 import { TEMPLATES, type ExplorerTemplate, type TemplateCategory } from './templates'
 import { control, miniLabel, mono } from './ui'
@@ -107,7 +107,7 @@ const numeric = (kind: string) => ['msisdn', 'imsi', 'imei', 'prefix', 'count'].
         <div class="flex flex-wrap gap-2">
           <div v-for="p in openTemplate.params" :key="p.key" class="flex min-w-32 flex-1 flex-col gap-0.5 sm:max-w-xs">
             <label :for="`${formId}-${p.key}`" :class="miniLabel">{{ p.label }}</label>
-            <DateField
+            <DateInput
               v-if="p.kind === 'date'"
               :id="`${formId}-${p.key}`"
               :model-value="values[openTemplate.id]![p.key] ?? ''"

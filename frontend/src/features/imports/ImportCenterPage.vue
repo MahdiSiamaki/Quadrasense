@@ -5,7 +5,7 @@ import { computed, reactive, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
-import DateField from '@/design-system/DateField.vue'
+import DateInput from '@/design-system/DateInput.vue'
 import DateText from '@/design-system/DateText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import UploadDropzone from './UploadDropzone.vue'
@@ -303,7 +303,7 @@ function refreshAfterUpload() {
             class="flex items-center gap-2"
             @submit.prevent="typedDate[file.fileId] && queueStored(file, typedDate[file.fileId])"
           >
-            <DateField
+            <DateInput
               :model-value="typedDate[file.fileId] ?? ''"
               required
               :max="latestDate"

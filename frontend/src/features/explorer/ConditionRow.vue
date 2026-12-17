@@ -3,7 +3,7 @@ import { serviceText } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
 import { computed, useId } from 'vue'
 import type { ExplorerField, ExplorerOperator } from '@/api/explorer'
-import DateField from '@/design-system/DateField.vue'
+import DateInput from '@/design-system/DateInput.vue'
 import { arity, blankValues, isList, operatorLabel, type ConditionDraft } from './model'
 import { control, DIGIT_TYPES, iconButton, mono } from './ui'
 
@@ -140,7 +140,7 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${serviceText(field.va
               <option v-for="v in field.values" :key="v" :value="v">{{ v }}</option>
             </select>
 
-            <DateField
+            <DateInput
               v-else-if="field.type === 'Date'"
               :model-value="node.values[i] ?? ''"
               :class="control"
