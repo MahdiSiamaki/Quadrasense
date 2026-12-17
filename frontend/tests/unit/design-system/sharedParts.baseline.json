@@ -147,9 +147,6 @@
     "lists": 1,
     "banners": 1
   },
-  "/src/features/dashboard/components/WidgetErrorBoundary.vue": {
-    "banners": 1
-  },
   "/src/features/dashboard/components/WidgetFrame.vue": {
     "titles": 1
   },
