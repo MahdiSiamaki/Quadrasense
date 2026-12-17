@@ -1,7 +1,7 @@
 /**
  * Laying a report out for a copy that cannot scroll (ADR-016 §11).
  *
- * A dashboard card is a fixed box whose content scrolls inside it. An image or a printout cannot scroll, and
+ * Cards fit their contents on the page. Paper can be narrower and show both calendars, and
  * html-to-image makes it worse: it freezes every box of the page at the size it measured, so a scroll box that
  * fits its content exactly overflows by a fraction of a pixel in the copy and draws a scrollbar, which takes a
  * line of the table and the end of every right-aligned figure with it (2026-11-09: every template's image).

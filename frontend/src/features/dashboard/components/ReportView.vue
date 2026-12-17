@@ -76,11 +76,11 @@ function asOf(text: string): string {
 }
 
 /**
- * Rows of the 40px dashboard grid, drawn at a comfortable report height - or nothing, for a type
- * that is as tall as its content (a KPI row), which the report draws whole like the dashboard does.
+ * Only a plot needs a definite height. Tables and figures must grow to
+ * include every visible row and any wrapping notes at the paper width.
  */
 function height(widget: WidgetInstance) {
-  if (isList(widget) || getWidget(widget.type)?.ignoreSavedHeight === true) return undefined
+  if (isList(widget) || getWidget(widget.type)?.growth !== 'chart') return undefined
   return `${Math.max(3, widget.layout.h) * 40}px`
 }
 const warnings = provideWarnings()
@@ -168,6 +168,12 @@ const warnings = provideWarnings()
   wraps instead. A chart is kept tall enough to read whatever its card's footnotes take, and its card
   grows instead (fitReport).
 */
+.report-view .report-list td,
+.report-view .report-list th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .report-view .truncate,
 .report-view .truncate-name {
   overflow: visible;
