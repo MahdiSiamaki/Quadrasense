@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { ref } from 'vue'
 import { saveFile } from '@/api/client'
@@ -62,13 +63,8 @@ function what(r: CampaignExport) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <header>
-      <h1 class="text-lg font-semibold tracking-tight">{{ t('settings.sections.campaignLists') }}</h1>
-      <p class="mt-0.5 max-w-3xl text-sm text-[var(--c-text-secondary)]">
-        {{ t('screens.planning.listsOfNumbersTakenOutOfThe') }}
-      </p>
-    </header>
+  <div class="flex flex-col gap-5">
+    <PageHeader :title="t('settings.sections.campaignLists')" :help="t('screens.planning.listsOfNumbersTakenOutOfThe')" />
 
     <AsyncBoundary
       :is-loading="list.isPending.value"

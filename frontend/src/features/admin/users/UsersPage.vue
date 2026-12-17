@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { roleName } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -71,20 +72,13 @@ const selectClass =
 
 <template>
   <div class="flex flex-col gap-5">
-    <header class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h2 class="text-lg font-semibold tracking-tight">{{ t('settings.sections.users') }}</h2>
-        <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-          {{ t('screens.users.whoCanSignInAndWhatEach') }}
-        </p>
-      </div>
-
-      <div class="flex items-center gap-2">
+    <PageHeader :title="t('settings.sections.users')" :help="t('screens.users.whoCanSignInAndWhatEach')">
+      <template #actions>
         <Button v-if="can(Permission.UserManage)" variant="primary" @click="creating = true">
           {{ t('screens.users.newUser') }}
         </Button>
-      </div>
-    </header>
+      </template>
+    </PageHeader>
 
     <div
       v-if="fewAdministrators !== null"

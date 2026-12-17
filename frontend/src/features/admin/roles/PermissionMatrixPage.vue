@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { roleName, serviceText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -51,20 +52,7 @@ const orphaned = computed(() =>
 
 <template>
   <div class="flex flex-col gap-5">
-    <nav class="text-xs text-[var(--c-text-muted)]">
-      <RouterLink to="/settings/roles" class="hover:text-[var(--c-text)] hover:underline">
-        {{ t('settings.sections.roles') }}
-      </RouterLink>
-      <span aria-hidden="true"> / </span>
-      <span>{{ t('pages.permissionMatrix') }}</span>
-    </nav>
-
-    <header>
-      <h2 class="text-lg font-semibold tracking-tight">{{ t('pages.permissionMatrix') }}</h2>
-      <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-        {{ t('screens.roles.whatEveryRoleCanDoSideBy') }}
-      </p>
-    </header>
+    <PageHeader :title="t('pages.permissionMatrix')" :parent="{ label: t('settings.sections.roles'), to: '/settings/roles' }" :help="t('screens.roles.whatEveryRoleCanDoSideBy')" />
 
     <AsyncBoundary
       :is-loading="roles.isPending.value || catalogue.isPending.value"

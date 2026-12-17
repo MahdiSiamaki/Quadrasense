@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
@@ -105,12 +106,8 @@ function submit() {
 
 <template>
   <div class="flex flex-col gap-5">
-    <header>
-      <h1 class="text-xl font-semibold tracking-tight">{{ t('userMenu.profile') }}</h1>
-      <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-        {{ user?.username }} · {{ user?.roles.join(', ') || t('userMenu.noRole') }}
-      </p>
-    </header>
+    <PageHeader :title="t('userMenu.profile')" />
+    <p class="text-sm text-[var(--c-text-secondary)]">{{ user?.username }} · {{ user?.roles.join(', ') || t('userMenu.noRole') }}</p>
 
     <AsyncBoundary
       :is-loading="query.isPending.value"

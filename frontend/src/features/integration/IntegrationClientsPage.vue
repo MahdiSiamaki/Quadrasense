@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Card from '@/design-system/Card.vue'
@@ -76,15 +77,11 @@ async function renew() {
 
 <template>
   <div class="flex flex-col gap-5">
-    <header class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h2 class="text-lg font-semibold tracking-tight">{{ t('settings.sections.apiClients') }}</h2>
-        <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-          {{ t('screens.integration.theSystemsThatCallPISIntegration') }}
-        </p>
-      </div>
-      <Button variant="primary" @click="editing = 'new'">{{ t('screens.integration.registerASystem') }}</Button>
-    </header>
+    <PageHeader :title="t('settings.sections.apiClients')" :help="t('screens.integration.theSystemsThatCallPISIntegration')">
+      <template #actions>
+        <Button variant="primary" @click="editing = 'new'">{{ t('screens.integration.registerASystem') }}</Button>
+      </template>
+    </PageHeader>
 
     <Card flush>
       <AsyncBoundary
