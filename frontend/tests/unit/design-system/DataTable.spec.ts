@@ -25,6 +25,8 @@ it('opens several named rows without stealing links or selected text', async () 
   await view.setProps({ rowTone: row => row === 'beta' ? 'danger' : undefined })
   expect(rows[1]!.classes()).toContain('bg-[var(--c-danger-subtle)]')
   expect(buttons[0]!.attributes('aria-label')).toBe('Details for alpha')
+  expect(buttons[0]!.classes()).toContain('size-[1.75rem]')
+  expect(buttons[0]!.get('svg').attributes('width')).toBe('15')
   await view.get('a').trigger('click')
   expect(view.find('strong').exists()).toBe(false)
   const selection = window.getSelection()!

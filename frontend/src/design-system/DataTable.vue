@@ -114,7 +114,7 @@ function sortBy(key: string) {
             >
               <td v-if="detailLabel" class="ps-[0.75rem]">
                 <IconButton
-                  icon="next" :size="24" :icon-size="14" :label="detailLabel(row)"
+                  icon="next" :size="28" :icon-size="15" :label="detailLabel(row)"
                   :aria-expanded="open.has(rowKey(row))"
                   class="transition-[rotate] duration-(--duration-popover)"
                   :class="{ 'rotate-90 rtl:-rotate-90': open.has(rowKey(row)) }"
