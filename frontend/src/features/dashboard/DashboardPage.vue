@@ -805,6 +805,7 @@ const showBinding = computed(() => widgets.value.some(widget =>
     <DashboardGrid
       v-if="definition && widgets.length && !notFound"
       :key="currentKey ?? 'none'"
+      :dashboard="currentKey ?? undefined"
       :widgets="widgets"
       :editable="editing"
       class="-mx-2.5"

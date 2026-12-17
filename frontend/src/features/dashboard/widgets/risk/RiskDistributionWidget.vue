@@ -55,8 +55,8 @@ const floor = computed(() => {
       gap="none"
       @retry="status.isError.value ? status.refetch() : distribution.refetch()"
     >
-      <div v-if="data" class="min-h-0 flex-1 overflow-auto">
-        <RiskDistributionChart :data="data" :values="instance.config.values" :show-threshold="instance.config.showThreshold" height="14rem" />
+      <div v-if="data" class="min-h-0 flex-1">
+        <RiskDistributionChart :data="data" :values="instance.config.values" :show-threshold="instance.config.showThreshold" height="100%" />
       </div>
     </AsyncBoundary>
     <p v-if="data && instance.config.values !== 'clean' && !hasRaw" class="shrink-0 text-2xs text-[var(--c-text-muted)]">

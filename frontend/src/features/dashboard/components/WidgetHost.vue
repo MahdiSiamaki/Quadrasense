@@ -165,7 +165,7 @@ onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <div ref="root" class="h-full" :data-widget-id="widget.id" :data-widget-type="widget.type">
+  <div ref="root" class="h-full" :data-widget-id="widget.id" :data-widget-type="widget.type" :data-pending="!seen && !blocked ? true : undefined">
     <WidgetFrame
       :title="title"
       :subtitle="widget.subtitle"
@@ -173,7 +173,8 @@ onBeforeUnmount(() => observer?.disconnect())
       :menu="menu"
       :editing="mode === 'edit'"
       :chrome="blocked ? 'card' : (definition?.chrome ?? 'card')"
-      :fit="definition?.ignoreSavedHeight === true"
+      :fit="mode === 'view' || mode === 'edit' || definition?.ignoreSavedHeight === true"
+      :plot="definition?.growth === 'chart' && widget.config.display !== 'table'"
       @action="emit('action', $event)"
     >
       <div v-if="blocked" class="flex h-full flex-col justify-center gap-1 text-sm" role="note">

@@ -95,7 +95,7 @@ const flaggedBuckets = computed(() => buckets.value.filter((b) => b.flaggedDays.
       gap="none"
       @retry="changes.refetch()"
     >
-      <div class="relative min-h-0 flex-1 transition-opacity duration-150" :class="updating ? 'opacity-70' : ''">
+      <div data-card-plot class="relative min-h-0 flex-1 transition-opacity duration-150" :class="updating ? 'opacity-70' : ''">
         <PopulationTrendChart
           :buckets="buckets"
           :grain="grain"

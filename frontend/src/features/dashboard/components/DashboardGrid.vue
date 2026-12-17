@@ -35,6 +35,7 @@ import { directionOf } from '@/i18n'
 import type { WidgetInstance } from '../types/definition'
 import { getWidget } from '../registry'
 import { CONTRACT, typeSpec } from '../registry/contract'
+import { loadingHeights } from '../composables/loadingHeights'
 import { FIT_CONTENT } from '../composables/fitContent'
 import { deriveLayout, gridTops, rowHeights, toStoredRows, type Columns } from '../composables/layout'
 
@@ -42,6 +43,7 @@ type Gesture = 'move' | 'resize'
 
 const props = defineProps<{
   widgets: WidgetInstance[]
+  dashboard?: string
   /** Edit mode: drag and resize are on, at 12 columns. */
   editable: boolean
 }>()
@@ -63,6 +65,7 @@ const SUB_ROWS = 4
 const CELL_HEIGHT = ROW_HEIGHT / SUB_ROWS
 const GAP = 20
 
+const cache = loadingHeights(props.dashboard)
 const root = ref<HTMLElement | null>(null)
 const view = ref<{ getGrid: () => GridStack | null } | null>(null)
 const columns = ref<Columns>(12)
@@ -81,15 +84,18 @@ provide(RENDER, (id) => {
 
 /** The content of each content-sized card on the grid, watched for its height. */
 const fitted = new Set<HTMLElement>()
+const stateObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(scheduleRefit)
 const contentObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => scheduleRefit())
 provide(FIT_CONTENT, {
   observe: (content) => {
     fitted.add(content)
     contentObserver?.observe(content)
+    if (content.parentElement) contentObserver?.observe(content.parentElement)
   },
   unobserve: (content) => {
     fitted.delete(content)
     contentObserver?.unobserve(content)
+    if (content.parentElement) contentObserver?.unobserve(content.parentElement)
   },
 })
 
@@ -146,7 +152,11 @@ function sync() {
   const drawn = new Map<string, number>()
   for (const w of derived) {
     const h = existing.get(w.id)?.gridstackNode?.h
-    if (h !== undefined && fitsContent(w.type)) drawn.set(w.id, h)
+    const width = Math.round((root.value?.clientWidth ?? 0) * w.layout.w / columns.value - GAP)
+    const usual = (typeSpec(w.type)?.size.h ?? w.layout.h) * SUB_ROWS
+    const saved = w.layout.h * SUB_ROWS
+    const hint = props.dashboard ? cache.read(w.id, width, usual) : saved
+    drawn.set(w.id, Math.max(fitsContent(w.type) ? 1 : saved, h ?? hint))
   }
   const tops = gridTops(derived, drawn, SUB_ROWS)
 
@@ -159,7 +169,7 @@ function sync() {
     for (const widget of props.widgets) {
       const stored = layouts.get(widget.id)!
       // Rows to sub-rows: the only place a stored layout becomes the grid's unit.
-      const layout = { x: stored.x, y: tops.get(widget.id)!, w: stored.w, h: stored.h * SUB_ROWS }
+      const layout = { x: stored.x, y: tops.get(widget.id)!, w: stored.w, h: drawn.get(widget.id)! }
       const spec = typeSpec(widget.type)
       const minW = columns.value === 12 ? (spec?.size.minW ?? 1) : 1
       const minH = (spec?.size.minH ?? 1) * SUB_ROWS
@@ -211,29 +221,55 @@ function scheduleRefit() {
  */
 function refit() {
   const g = grid()
-  if (!g || fitted.size === 0) return
+  if (!g || applying || fitted.size === 0 || root.value?.querySelector('.ui-draggable-dragging,.ui-resizable-resizing')) return
   const needs = new Map<string, number>()
+  const widths = new Map<string, number>()
+  const derived = deriveLayout(props.widgets, columns.value)
+  for (const widget of derived) needs.set(widget.id, widget.layout.h * SUB_ROWS)
   for (const content of fitted) {
     const item = content.closest<GridItemHTMLElement>('.grid-stack-item')
     const node = item?.gridstackNode
     const box = item?.querySelector<HTMLElement>('.grid-stack-item-content')
     const body = content.parentElement
-    if (!item || !node || node.id === undefined || !box || !body || box.clientHeight === 0) continue
+    if (!node?.id || !box || !body || !box.clientHeight) continue
+    const id = String(node.id)
+    const widget = byId.value.get(id)
+    if (!widget) continue
+    const floor = fitsContent(widget.type) ? 1 : widget.layout.h * SUB_ROWS
+    if (content.querySelector('[aria-busy="true"]') || content.closest('[data-pending]')) {
+      const usual = (typeSpec(widget.type)?.size.h ?? widget.layout.h) * SUB_ROWS
+      needs.set(id, Math.max(floor, cache.read(id, box.clientWidth, usual)))
+      continue
+    }
     const style = getComputedStyle(body)
-    const room = body.clientHeight - (parseFloat(style.paddingTop) || 0) - (parseFloat(style.paddingBottom) || 0)
-    const needed = box.clientHeight - (room - content.getBoundingClientRect().height)
-    needs.set(String(node.id), Math.ceil((needed + GAP) / CELL_HEIGHT))
+    const room = body.clientHeight - (parseFloat(style.paddingBlockStart) || 0) - (parseFloat(style.paddingBlockEnd) || 0)
+    const plot = content.querySelector<HTMLElement>('[data-card-plot]')
+    const list = content.querySelector<HTMLElement>('[data-list-min]')
+    // Measure the plot's neighbours independently of the space the plot has been given.
+    const natural = plot
+      ? room - plot.getBoundingClientRect().height + Math.max(240, plot.scrollHeight > plot.clientHeight ? plot.scrollHeight : 0)
+      : list ? Number(list.dataset.listMin) : content.getBoundingClientRect().height
+    const needed = box.clientHeight - room + natural
+    needs.set(id, Math.max(floor, Math.ceil((needed + GAP) / CELL_HEIGHT)))
+    if (!content.querySelector('[role="alert"]')) widths.set(id, box.clientWidth)
   }
-  if (needs.size === 0) return
 
-  const heights = rowHeights(deriveLayout(props.widgets, columns.value), needs, SUB_ROWS)
+  const heights = rowHeights(derived, needs, SUB_ROWS)
+  if (!props.editable) cache.remember(heights, widths)
+  const tops = gridTops(derived, heights, SUB_ROWS)
   const items = new Map(g.getGridItems().map((el) => [String(el.gridstackNode?.id ?? ''), el] as const))
   applying = true
   g.batchUpdate()
   try {
     for (const [id, h] of heights) {
       const el = items.get(id)
-      if (el?.gridstackNode && el.gridstackNode.h !== h) g.update(el, { h })
+      const node = el?.gridstackNode
+      const y = tops.get(id)!
+      if (!el || !node || (node.h === h && node.y === y)) continue
+      // An expanded list can exceed the server's resize limit. This extra
+      // display space is not a request to change the saved height.
+      const maxH = Math.max(h, CONTRACT.limits.maxWidgetHeight * SUB_ROWS)
+      g.update(el, { y, h, maxH })
     }
   } finally {
     g.batchUpdate(false)
@@ -253,6 +289,13 @@ function startDrag() {
   root.value?.style.setProperty('--drag-gutter', `${gutter}px`)
 }
 
+const initialHeights = new Map<string, number>()
+
+function startResize() {
+  initialHeights.clear()
+  for (const n of grid()?.engine.nodes ?? []) initialHeights.set(String(n.id), n.h ?? 1)
+}
+
 /** After a drag or resize ends: every position, as one commit. */
 function endGesture(gesture: Gesture) {
   // The engine settles pushed neighbours after the stop event; read it on the next task.
@@ -261,6 +304,11 @@ function endGesture(gesture: Gesture) {
     if (!g || applying || columns.value !== 12) return
     const places = g.engine.nodes.map((n) => ({ id: String(n.id), x: n.x ?? 0, y: n.y ?? 0, w: n.w ?? 1, h: n.h ?? 1 }))
     const sized = new Set(props.widgets.filter((w) => fitsContent(w.type)).map((w) => w.id))
+    for (const p of places) {
+      const previous = byId.value.get(p.id)?.layout
+      if (previous && (gesture === 'move' || initialHeights.get(p.id) === p.h)) p.h = previous.h * SUB_ROWS
+    }
+    initialHeights.clear()
     emit('commit', toStoredRows(places, SUB_ROWS, sized), gesture)
   }, 0)
 }
@@ -315,12 +363,19 @@ onMounted(() => {
     sync()
     emit('columns', next)
   })
-  if (root.value) observer.observe(root.value)
+  if (root.value) {
+    observer.observe(root.value)
+    stateObserver?.observe(root.value, {
+      subtree: true, childList: true, characterData: true, attributes: true,
+      attributeFilter: ['aria-busy', 'data-list-min', 'data-pending', 'open'],
+    })
+  }
 })
 
 onBeforeUnmount(() => {
   observer?.disconnect()
   observer = null
+  stateObserver?.disconnect()
   contentObserver?.disconnect()
   fitted.clear()
 })
@@ -336,6 +391,7 @@ defineExpose({ sync, refit, columns })
       :components="components"
       @dragstart="startDrag"
       @dragstop="endGesture('move')"
+      @resizestart="startResize"
       @resizestop="endGesture('resize')"
     />
   </div>

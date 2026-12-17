@@ -41,8 +41,9 @@ const props = withDefaults(
     updating?: boolean
     /** As tall as the content: the grid reads the content's height from the wrapper drawn for it. */
     fit?: boolean
+    plot?: boolean
   }>(),
-  { subtitle: null, badges: () => [], menu: () => [], editing: false, chrome: 'card', updating: false, fit: false },
+  { subtitle: null, badges: () => [], menu: () => [], editing: false, chrome: 'card', updating: false, fit: false, plot: false },
 )
 
 const emit = defineEmits<{ action: [key: string] }>()
@@ -116,8 +117,8 @@ onBeforeUnmount(() => {
       <ActionMenu v-if="menu.length" :label="t('dashboard.card.actions', { title })" :items="menu" class="-me-1.5 shrink-0" @select="emit('action', $event)" />
     </header>
 
-    <div class="min-h-0 flex-1 overflow-auto px-4 py-3">
-      <div v-if="fit" ref="fitContent" data-fit-content><slot /></div>
+    <div class="min-h-0 flex-1 px-4 py-3" :class="{ 'overflow-auto': !fit }">
+      <div v-if="fit" ref="fitContent" data-fit-content :class="{ 'h-full': plot }"><slot /></div>
       <slot v-else />
     </div>
   </section>

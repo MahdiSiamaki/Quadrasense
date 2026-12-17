@@ -1,5 +1,5 @@
 /**
- * How a content-sized card (definition `height: 'content'`) tells the grid what it needs.
+ * How a card tells the grid what it needs.
  *
  * The card's frame wraps the widget in an element that always has the content's own height, even
  * while the card is stretched to the rest of its row, and hands it to the grid that provides this

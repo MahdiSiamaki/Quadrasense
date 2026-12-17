@@ -55,7 +55,7 @@ const whole = computed(() => window.value.from === null && window.value.to === n
       gap="none"
       @retry="status.isError.value ? status.refetch() : daily.refetch()"
     >
-      <div class="relative min-h-0 flex-1">
+      <div data-card-plot class="relative min-h-0 flex-1">
         <RiskDailyChart
           :days="shown"
           :series="instance.config.series"
