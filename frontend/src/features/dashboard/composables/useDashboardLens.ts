@@ -10,7 +10,8 @@
  * or IMEI: a TAC names a device model, not a person.
  */
 import { computed } from 'vue'
-import { useRoute, useRouter, type LocationQuery } from 'vue-router'
+import { useFilterAddress } from '@/lib/useFilterAddress'
+import { useRoute, type LocationQuery } from 'vue-router'
 import type { CountBy, DashboardLens } from '../types/definition'
 import { isValidRange, sanitizeLens } from './lens'
 
@@ -45,7 +46,7 @@ export function lensFromQuery(query: LocationQuery): DashboardLens {
 
 export function useDashboardLens() {
   const route = useRoute()
-  const router = useRouter()
+  const { navigate } = useFilterAddress({})
 
   /** What the URL says, nothing more. Defaults are applied by the page, per widget. */
   const urlLens = computed(() => lensFromQuery(route.query))
@@ -55,14 +56,14 @@ export function useDashboardLens() {
     const query = { ...route.query }
     if (value) query[key] = value
     else delete query[key]
-    void router.push({ query })
+    navigate(query, !!value)
   }
 
   /** Clears the filter chips, not the view: count unit, unknown devices and range are a lens, kept. */
   function clearFilters() {
     const query = { ...route.query }
     for (const key of LENS_FILTER_KEYS) delete query[key]
-    void router.push({ query })
+    navigate(query, true)
   }
 
   /** replace, not push: switching the unit is a lens change, not a navigation step. */
@@ -70,21 +71,21 @@ export function useDashboardLens() {
     const query = { ...route.query }
     if (next === dashboardDefault) delete query['countBy']
     else query['countBy'] = next
-    void router.replace({ query })
+    navigate(query)
   }
 
   function setIncludeUnknown(include: boolean, dashboardDefault = false) {
     const query = { ...route.query }
     if (include === dashboardDefault) delete query['hideUnknown']
     else query['hideUnknown'] = include ? '0' : '1'
-    void router.replace({ query })
+    navigate(query)
   }
 
   function setRange(range: string, dashboardDefault = 'all') {
     const query = { ...route.query }
     if (range === dashboardDefault) delete query['range']
     else query['range'] = range
-    void router.replace({ query })
+    navigate(query)
   }
 
   return { urlLens, setFilter, clearFilters, setCountBy, setIncludeUnknown, setRange }

@@ -73,7 +73,7 @@ export function useFilterAddress(fields: Record<string, Parameter>, options: Opt
     }, { flush: 'sync' })
   }
   function navigate(query: LocationQueryRaw, push = false) {
-    if (!route || !router || !active()) return
+    if (!route || !router || (entries.length && !active())) return
     const location = { query, hash: route.hash }
     if (push) void router.push(location)
     else void router.replace(location)
