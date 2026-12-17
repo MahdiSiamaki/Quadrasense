@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FilterResults from '@/design-system/FilterResults.vue'
 import { serviceText } from '@/i18n/service'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
@@ -49,7 +50,8 @@ function pct(value: number | null) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="flex flex-col gap-4" :class="{ 'opacity-60': lifecycle.isPlaceholderData?.value }">
+    <FilterResults :count="data?.built ? data.changes : undefined" :pending="lifecycle.isPlaceholderData?.value" :revision="lifecycle.dataUpdatedAt?.value" />
     <p v-if="lifecycle.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
     <div v-else-if="data && !data.built" class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-sm" role="status">
       <p class="font-medium">{{ t('screens.planning.notBuiltForThisDeliveryYet') }}</p>
@@ -88,7 +90,7 @@ function pct(value: number | null) {
       <Card :title="t('screens.planning.whereNumbersMovedFromAndTo')" :subtitle="t('screens.planning.theLargestMovesANumberThatChanged')">
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
           <SegmentedControl v-model="by" :options="BY" :label="t('screens.planning.movesBetween')" />
-          <Button v-if="canExport" size="sm" variant="secondary" :pending="exporter.isPending.value"
+          <Button v-if="canExport" size="sm" variant="secondary" :pending="exporter.isPending.value" :disabled="!lifecycle.data.value || lifecycle.isPlaceholderData?.value || lifecycle.isError.value"
                   @click="exportCsv(by === 'vendor' ? 'vendor-moves' : 'model-moves')">{{ t('dashboard.cards.run.export') }}</Button>
         </div>
         <div class="overflow-x-auto">
@@ -122,7 +124,7 @@ function pct(value: number | null) {
           {{ t('screens.planning.theCohortsAreTheWholeNetworkS') }}
         </p>
         <div v-else-if="canExport" class="mb-2 flex justify-end">
-          <Button size="sm" variant="secondary" :pending="exporter.isPending.value" @click="exportCsv('cohorts')">{{ t('dashboard.cards.run.export') }}</Button>
+          <Button size="sm" variant="secondary" :pending="exporter.isPending.value" :disabled="!lifecycle.data.value || lifecycle.isPlaceholderData?.value || lifecycle.isError.value" @click="exportCsv('cohorts')">{{ t('dashboard.cards.run.export') }}</Button>
         </div>
         <div v-else class="overflow-x-auto">
           <table class="w-full text-xs">
@@ -169,7 +171,7 @@ function pct(value: number | null) {
           flush
         >
           <div v-if="canExport && block.rows.length" class="flex justify-end px-4 pt-3">
-            <Button size="sm" variant="secondary" :pending="exporter.isPending.value" @click="exportCsv(block.table)">{{ t('dashboard.cards.run.export') }}</Button>
+            <Button size="sm" variant="secondary" :pending="exporter.isPending.value" :disabled="!lifecycle.data.value || lifecycle.isPlaceholderData?.value || lifecycle.isError.value" @click="exportCsv(block.table)">{{ t('dashboard.cards.run.export') }}</Button>
           </div>
           <table class="w-full text-xs">
             <tbody>
