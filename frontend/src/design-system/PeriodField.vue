@@ -74,7 +74,7 @@ watch(locale, () => close(false))
 watch(() => props.disabled, disabled => { if (disabled) close(false) })
 
 function along(event: KeyboardEvent, step: number) {
-  const buttons = [...(event.currentTarget as HTMLElement).querySelectorAll('button:not([disabled])')]
+  const buttons = [...(event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('button:not([disabled])')]
   const i = buttons.indexOf(event.target as HTMLButtonElement)
   buttons[(i + step + buttons.length) % buttons.length]?.focus()
 }

@@ -25,10 +25,10 @@ import LogDownload from './LogDownload.vue'
 
 const { t } = useI18n()
 const { can } = useAuth()
-const { selection, presets } = useArchivePeriod(period, true)
 const interval = ref('0')
 const empty = () => ({ term: '', level: '', kind: '', method: '', status: '', slow: false, order: 'newest', source: '' })
 const period = ref(recent(1440))
+const { selection, presets } = useArchivePeriod(period, true)
 const f = ref(empty())
 const size = ref(25)
 const page = ref(1)
