@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { type RiskStatus } from '@/api/risk'
+import { standaloneCard, CARD_STATUS } from '../composables/cardWarnings'
 import WidgetList from './WidgetList.vue'
 /**
  * One widget on a dashboard: whether it may be drawn at all, the lens it is computed with, what its
@@ -13,7 +15,7 @@ import WidgetList from './WidgetList.vue'
  * Queries wait until the card scrolls into view (`active`), and stay enabled once it has; exports
  * and previews are active at once.
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, shallowRef, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '@/features/auth/useAuth'
 import { getWidget, isList } from '../registry'
@@ -47,6 +49,10 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{ action: [key: string] }>()
+
+if (props.mode === 'export' || props.mode === 'preview') standaloneCard()
+const status = shallowRef<RiskStatus>()
+provide(CARD_STATUS, status)
 
 const { can } = useAuth()
 const { t, te } = useI18n()

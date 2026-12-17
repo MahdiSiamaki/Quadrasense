@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { provideWarnings } from './composables/cardWarnings'
+import RiskNotice from './widgets/risk/RiskNotice.vue'
 import { VISIBLE_ROWS } from './composables/wholeRows'
 import { countsBindings } from './composables/countsBindings'
 import { requiredPermissions } from './registry/contract'
@@ -682,6 +684,7 @@ const identifiers = ['MSISDN', 'IMSI', 'IMEI'].join(' + ')
 const showBinding = computed(() => widgets.value.some(widget =>
   requiredPermissions(widget.type, widget.config).every(permission => can(permission))
   && countsBindings(widget, defaults.value, urlLens.value)))
+const warnings = provideWarnings()
 </script>
 
 <template>
@@ -746,6 +749,7 @@ const showBinding = computed(() => widgets.value.some(widget =>
         <Button variant="primary" :pending="update.isPending.value" :disabled="!draft.isDirty" @click="save">{{ t('actions.save') }}</Button>
       </template>
     </PageHeader>
+    <RiskNotice v-for="[key, status] in warnings" :key="key" :status="status" summary />
 
     <input ref="importInput" type="file" accept="application/json,.json" class="hidden" @change="onImportFile" />
 

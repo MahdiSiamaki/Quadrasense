@@ -213,9 +213,6 @@
     "tables": 1,
     "buttons": 1
   },
-  "/src/features/dashboard/widgets/risk/RiskNotice.vue": {
-    "banners": 2
-  },
   "/src/features/dashboard/widgets/risk/RiskOverviewWidget.vue": {
     "tables": 1
   },

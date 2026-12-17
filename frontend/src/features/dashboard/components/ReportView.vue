@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { provideWarnings } from '../composables/cardWarnings'
+import RiskNotice from '../widgets/risk/RiskNotice.vue'
 import WidgetList from './WidgetList.vue'
 /**
  * A dashboard as a report: what an image or a printout shows (ADR-016 §11).
@@ -76,6 +78,7 @@ function height(widget: WidgetInstance) {
   if (isList(widget) || getWidget(widget.type)?.ignoreSavedHeight === true) return undefined
   return `${Math.max(3, widget.layout.h) * 40}px`
 }
+const warnings = provideWarnings()
 </script>
 
 <template>
@@ -96,6 +99,7 @@ function height(widget: WidgetInstance) {
       <p class="text-xs text-[var(--c-text-secondary)]">{{ view }}</p>
       <p class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.report.binding') }}</p>
     </header>
+    <RiskNotice v-for="[key, status] in warnings" :key="key" :status="status" summary />
 
     <div class="grid grid-cols-12 gap-4">
       <section

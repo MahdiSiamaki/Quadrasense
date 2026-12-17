@@ -958,6 +958,7 @@
       }
     },
     "card": {
+      "staleRisk": "Risk figures are as of {date}. The data has changed since. New ones are worked out while the import worker is idle.",
       "allRows": "Show all {n}",
       "firstRows": "Show the first {n}",
       "moreRows": "{n} more",
