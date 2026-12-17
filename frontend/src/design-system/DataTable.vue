@@ -96,7 +96,7 @@ function sortBy(key: string) {
             <th
               v-for="column in columns" :key="column.key"
               scope="col" class="h-[2.25rem] font-medium"
-              :class="[column.numeric ? 'text-end' : 'text-start', compact ? 'px-[0.5rem]' : 'px-[1rem]']"
+              :class="[{ 'w-1/4': column.flexible }, column.numeric ? 'text-end' : 'text-start', compact ? 'px-[0.5rem]' : 'px-[1rem]']"
               :aria-sort="sort?.key === column.key ? sort.direction : column.sortable ? 'none' : undefined"
             >
               <button
