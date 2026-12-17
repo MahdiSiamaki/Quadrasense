@@ -6,8 +6,6 @@ import ActionMenu from '@/features/dashboard/components/ActionMenu.vue'
 const { t } = useI18n()
 const slots = useSlots()
 const row = ref<HTMLElement>()
-const panel = ref<HTMLElement>()
-const trigger = ref<HTMLElement>()
 const visible = ref(Infinity)
 const naturalWidth = ref<number>()
 const hasMore = ref(false)
@@ -20,11 +18,13 @@ function children(nodes: VNode[]): VNode[] {
   })
 }
 
+// Split in source order so the visual and keyboard orders agree after resize.
 // Measure the real actions, including any moved into the menu. Keeping the original
 // preferred width lets them come back on resize without shifting the title twice.
 function measure() {
   const box = row.value
-  if (!box || !box.clientWidth || !trigger.value) return
+  const trigger = box?.querySelector<HTMLElement>('[data-header-more]')
+  if (!box || !box.clientWidth || !trigger) return
   const gap = parseFloat(getComputedStyle(box).columnGap) || 0
   const items = [...box.querySelectorAll<HTMLElement>('[data-header-item]')]
     .sort((a, b) => Number(a.dataset.headerItem) - Number(b.dataset.headerItem))
@@ -33,7 +33,7 @@ function measure() {
   naturalWidth.value = Math.ceil(width)
   let count = items.length
   if (width > box.clientWidth + 0.5) {
-    width += trigger.value.offsetWidth + gap
+    width += trigger.offsetWidth + gap
     while (count && width > box.clientWidth + 0.5) width -= widths[--count]! + gap
   }
   visible.value = count
@@ -58,23 +58,27 @@ onBeforeUnmount(() => sizes.disconnect())
     ref="row" data-header-actions class="relative flex min-w-[2rem] shrink items-center justify-end gap-[0.5rem]"
     :style="{ inlineSize: naturalWidth === undefined ? undefined : naturalWidth + 'px' }"
   >
-    <Teleport
-      v-for="(node, index) in children(slots.default?.() ?? [])" :key="node.key ?? index"
-      :to="panel ?? 'body'" :disabled="!panel || index < visible"
-    >
-      <div :data-header-item="index" class="flex w-max shrink-0 items-center" :style="{ order: index }">
+    <!-- Read the slot once per render. Both groups must use the same commands when a page changes mode. -->
+    <template v-for="items in [children(slots.default?.() ?? [])]" :key="0">
+      <div v-for="(node, index) in items.slice(0, visible)" :key="index"
+        :data-header-item="index" class="flex w-max shrink-0 items-center">
         <component :is="node" />
       </div>
-    </Teleport>
-    <div
-      ref="trigger" class="order-last shrink-0" :inert="!hasMore"
-      :class="{ 'invisible absolute end-0': !hasMore }"
-    >
-      <ActionMenu :label="t('shell.moreActions')" :items="[]">
-        <template #content>
-          <div ref="panel" class="flex flex-col items-start gap-1 px-2 py-1" />
-        </template>
-      </ActionMenu>
-    </div>
+      <div
+        data-header-more class="shrink-0" :inert="!hasMore"
+        :class="{ 'invisible absolute end-0': !hasMore }"
+      >
+        <ActionMenu :label="t('shell.moreActions')" :items="[]">
+          <template #content>
+            <div class="flex flex-col items-start gap-1 px-2 py-1">
+              <div v-for="(node, index) in items.slice(visible)" :key="index + visible"
+                :data-header-item="index + visible" class="flex w-max shrink-0 items-center">
+                <component :is="node" />
+              </div>
+            </div>
+          </template>
+        </ActionMenu>
+      </div>
+    </template>
   </div>
 </template>
