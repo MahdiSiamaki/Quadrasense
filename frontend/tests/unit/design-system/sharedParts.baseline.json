@@ -433,9 +433,6 @@
     "badges": 1,
     "titles": 1
   },
-  "/src/features/monitoring/EventsPage.vue": {
-    "titles": 1
-  },
   "/src/features/planning/CampaignListsPage.vue": {
     "tables": 1,
     "banners": 2,

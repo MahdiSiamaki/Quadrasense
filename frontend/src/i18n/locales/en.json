@@ -640,6 +640,16 @@
     "hoursMinutesLeft": "about {hours} h {minutes} min left"
   },
   "filterBar": {
+    "route": "Route",
+    "allRoutes": "All routes",
+    "slow": "1 second or longer",
+    "routeExample": "Route, exception or request ID",
+    "registered": "Route as registered",
+    "events": "{n} events",
+    "errors": "Errors",
+    "slowCount": "Slow",
+    "unavailable": "The archive did not answer. Your filters are kept.",
+    "noEvents": "No events match these filters",
     "export": "Export",
     "matching": "{n} results match",
     "eventsMatch": "{n} events match",

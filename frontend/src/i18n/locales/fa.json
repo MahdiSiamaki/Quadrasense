@@ -640,6 +640,16 @@
     "hoursMinutesLeft": "حدود {hours} ساعت و {minutes} دقیقه مانده"
   },
   "filterBar": {
+    "route": "مسیر",
+    "allRoutes": "همهٔ مسیرها",
+    "slow": "یک ثانیه یا بیشتر",
+    "routeExample": "مسیر، نوع خطا یا شناسهٔ درخواست",
+    "registered": "مسیر ثبت‌شده در سرور",
+    "events": "{n} رویداد",
+    "errors": "خطا",
+    "slowCount": "کند",
+    "unavailable": "آرشیو پاسخ نداد. فیلترهای شما حفظ شده‌اند.",
+    "noEvents": "رویدادی با این فیلترها پیدا نشد",
     "export": "خروجی",
     "matching": "{n} نتیجه مطابقت دارد",
     "eventsMatch": "{n} رویداد مطابقت دارد",

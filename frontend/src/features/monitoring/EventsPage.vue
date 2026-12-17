@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { param, useFilterAddress, useFilterText } from '@/lib/useFilterAddress'
+import Icon from '@/design-system/Icon.vue'
+import FilterResults from '@/design-system/FilterResults.vue'
+import FilterBar from '@/design-system/FilterBar.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import Field from '@/design-system/Field.vue'
 import Search from '@/design-system/Search.vue'
@@ -8,7 +12,7 @@ import IdentifierText from '@/design-system/IdentifierText.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
 import HelpTip from '@/design-system/HelpTip.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRefs, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import Card from '@/design-system/Card.vue'
@@ -26,18 +30,46 @@ import LogDownload from './LogDownload.vue'
 const { t } = useI18n()
 const { can } = useAuth()
 const interval = ref('0')
-const empty = () => ({ term: '', level: '', kind: '', method: '', status: '', slow: false, order: 'newest', source: '' })
+const empty = () => ({ level: '', kind: '', method: '', status: '', slow: false, order: 'newest', source: '' })
 const period = ref(recent(1440))
-const { selection, presets } = useArchivePeriod(period, true)
+const { selection, presets, parameters } = useArchivePeriod(period, true)
 const f = ref(empty())
 const size = ref(25)
 const page = ref(1)
 const pinned = ref<ArchiveRange>()
 const resetDetails = ref(0)
 const term = ref('')
-watch(() => f.value.term, (text, _, onCleanup) => {
-  const timer = setTimeout(() => { term.value = text.trim() }, 300)
-  onCleanup(() => clearTimeout(timer))
+const filters = toRefs(f.value)
+useFilterAddress({
+  ...parameters,
+  term: param(term, value => value.length <= 256),
+  level: param(filters.level, ['info', 'warning', 'error', 'critical']),
+  kind: param(filters.kind, ['http', 'service']),
+  method: param(filters.method, v => /^[A-Z]+$/.test(v)),
+  status: param(filters.status, v => /^[1-5]\d\d$/.test(v)),
+  source: param(filters.source),
+  slow: param(filters.slow),
+  order: param(filters.order, ['newest', 'slowest']),
+  pageSize: param(size, [25, 50, 100, 200]),
+}, { page })
+const { draft } = useFilterText(term)
+
+function routeName(source: string) {
+  return source.replace(/\{([^{}:]+):[^{}]+\}/g, '{$1}')
+}
+const chips = computed(() => {
+  const v = f.value
+  const labelled = (name: string, value: string) => t('filterBar.chip', { name, value })
+  return [
+    term.value && { text: labelled(t('screens.audit.search'), term.value), remove: () => { term.value = '' } },
+    v.level && { text: labelled(t('logs.level'), t(`logs.${v.level}`)), remove: () => { v.level = '' } },
+    v.source && { text: routeName(v.source), remove: () => { v.source = '' } },
+    v.kind && { text: labelled(t('logs.kind'), t(`logs.${v.kind}`)), more: true, remove: () => { v.kind = '' } },
+    v.method && { text: labelled(t('logs.method'), v.method), more: true, remove: () => { v.method = '' } },
+    v.status && { text: labelled(t('logs.status'), v.status), more: true, remove: () => { v.status = '' } },
+    v.slow && { text: t('filterBar.slow'), more: true, remove: () => { v.slow = false } },
+    period.value.currentOnly && { text: t('archive.current'), more: true, remove: () => { period.value.currentOnly = false } },
+  ]
 })
 const fields = computed(() => ({
   term: term.value || undefined, level: f.value.level || undefined, kind: f.value.kind || undefined,
@@ -45,18 +77,17 @@ const fields = computed(() => ({
   source: f.value.source || undefined, slow: f.value.slow, order: f.value.order,
   page: page.value, pageSize: size.value,
 }))
-const { data, isFetching, isError, error, isPending, refetch, dataUpdatedAt } =
+const { data, isPlaceholderData, isFetching, isError, error, isPending, refetch, dataUpdatedAt } =
   useArchive<EventResult>('events/search', period, fields, interval, pinned)
 const results = computed(() => data.value?.result)
 const columns = computed(() => ['time', 'level', 'source', 'status', 'elapsed'].map(key => ({
-  key, label: t(`logs.${key}`), numeric: key === 'elapsed', nowrap: key === 'time',
+  key, label: key === 'source' ? t('filterBar.route') : t(`logs.${key}`), numeric: key === 'elapsed' || key === 'status', nowrap: key === 'time',
 })))
 const summary = computed(() => {
   const counts = results.value?.summary
   return [
-    [t('logs.total'), formatFull(counts?.total ?? 0)],
-    [t('logs.errors'), formatFull(counts?.errors ?? 0)],
-    [t('logs.slowCount'), formatFull(counts?.slowCount ?? 0)],
+    [t('filterBar.errors'), formatFull(counts?.errors ?? 0)],
+    [t('filterBar.slowCount'), formatFull(counts?.slowCount ?? 0)],
     [t('analysis.p95'), formatDuration(counts?.p95 ?? null)],
   ]
 })
@@ -65,7 +96,7 @@ function resetPage() {
   pinned.value = undefined
   resetDetails.value++
 }
-watch([period, size, f, term], resetPage, { deep: true })
+watch([period, size, f, term], () => { pinned.value = undefined; resetDetails.value++ }, { deep: true })
 watch(interval, value => { if (value !== '0') resetPage() })
 function changePage(next: number) {
   // Keep the first page reproducible even when navigating back as new events arrive.
@@ -79,37 +110,41 @@ function refresh() {
   else void refetch()
 }
 function clear() {
-  f.value = empty()
-  term.value = ''
-  period.value = recent(1440)
+  for (const chip of chips.value) if (chip) chip.remove()
+  draft.value = ''
 }
 </script>
 
 <template>
   <RefreshControls logs v-model="interval" :busy="isFetching" :manual-only="!refreshes(period) || page > 1"
       :at="dataUpdatedAt ? new Date(dataUpdatedAt).toISOString() : undefined" @refresh="refresh" />
-  <p class="text-xs text-[var(--c-text-secondary)]">{{ t('archive.scope') }}</p>
-  <Card>
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <Field v-slot="{ control }" :label="t('analysis.window')" class="w-max min-w-80 max-w-full">
-        <PeriodField v-bind="control" v-model="selection" :presets="presets" times />
-      </Field>
-      <Checkbox v-model="period.currentOnly" :label="t('archive.current')" />
-    </div>
-    <div class="mt-4 grid grid-cols-4 border-t pt-4 gap-3 text-xs text-[var(--c-text-secondary)]">
-      <Field v-slot="{ control }" :label="t('screens.audit.search')" class="col-span-2">
-        <Search v-bind="control" v-model="f.term" maxlength="256" :placeholder="t('logs.query')" />
-      </Field>
+  <FilterBar layout="logs" :chips="chips">
+    <Field v-slot="{ control }" :label="t('screens.audit.search')">
+      <Search v-bind="control" v-model="draft" maxlength="256" :placeholder="t('filterBar.routeExample')" />
+    </Field>
+    <Field v-slot="{ control }" :label="t('analysis.window')">
+      <PeriodField v-bind="control" v-model="selection" :presets="presets" times />
+    </Field>
+    <Field v-slot="{ control }" :label="t('logs.level')">
+      <Select v-bind="control" v-model="f.level">
+        <option value="">{{ t('logs.any') }}</option>
+        <option v-for="k in ['info','warning','error','critical']" :key="k" :value="k">{{ t(`logs.${k}`) }}</option>
+      </Select>
+    </Field>
+    <Field v-slot="{ control }" :label="t('filterBar.route')">
+      <Select v-bind="control" v-model="f.source">
+        <option value="">{{ t('filterBar.allRoutes') }}</option>
+        <option v-if="f.source && !results?.sources.some(x => x.source === f.source)" :value="f.source" dir="ltr">{{ routeName(f.source) }}</option>
+        <option v-for="item in results?.sources" :key="item.source" :value="item.source" dir="ltr">
+          {{ routeName(item.source) }} ({{ formatFull(item.count) }})
+        </option>
+      </Select>
+    </Field>
+    <template #more>
       <Field v-slot="{ control }" :label="t('logs.kind')">
         <Select v-bind="control" v-model="f.kind">
           <option value="">{{ t('logs.any') }}</option>
           <option v-for="k in ['http','service']" :key="k" :value="k">{{ t(`logs.${k}`) }}</option>
-        </Select>
-      </Field>
-      <Field v-slot="{ control }" :label="t('logs.level')">
-        <Select v-bind="control" v-model="f.level">
-          <option value="">{{ t('logs.any') }}</option>
-          <option v-for="k in ['info','warning','error','critical']" :key="k" :value="k">{{ t(`logs.${k}`) }}</option>
         </Select>
       </Field>
       <Field v-slot="{ control }" :label="t('logs.method')">
@@ -126,68 +161,65 @@ function clear() {
           <option v-for="k in results?.codes ?? []" :key="k" :value="String(k)">{{ k }}</option>
         </Select>
       </Field>
-      <div class="col-span-2 flex flex-wrap items-end gap-3">
-        <Checkbox v-model="f.slow" :label="t('logs.slow')" />
-        <Select v-model="f.order" :aria-label="t('logs.sort')">
+      <Checkbox v-model="f.slow" :label="t('filterBar.slow')" />
+      <Checkbox v-model="period.currentOnly" :label="t('archive.current')" />
+    </template>
+  </FilterBar>
+  <Notice v-if="data && isError" tone="danger">{{ t('monitor.stale') }}</Notice>
+  <Notice v-if="data?.recording.retrying" tone="warning">{{ t('archive.retrying') }}</Notice>
+  <Notice v-if="data?.recording.dropped" tone="danger">{{ t('archive.dropped', { n: formatFull(data.recording.dropped) }) }}</Notice>
+  <FilterResults :count="results?.summary.total" :pending="isPlaceholderData" :failed="isError" :revision="dataUpdatedAt" />
+  <Card flush :aria-label="t('monitor.events')">
+    <div class="flex min-h-12 flex-wrap items-center gap-x-5 gap-y-2 border-b px-4 py-2 text-sm">
+      <template v-if="results?.items.length">
+        <p class="tabular font-semibold">{{ t('filterBar.events', { n: formatFull(results.summary.total) }) }}</p>
+        <p class="tabular flex flex-wrap items-center gap-x-5 text-[var(--c-text-secondary)]">
+          <span v-for="([label, value], index) in summary" :key="label" class="inline-flex items-center gap-1">
+            {{ label }}
+            <b class="font-medium" :class="index === 0 && results.summary.errors ? 'text-[var(--c-danger-text)]' : 'text-[var(--c-text)]'">{{ value }}</b>
+            <HelpTip v-if="index === 2" article="logs" :label="t('analysis.p95')" :text="t('helpPanel.p95')" />
+          </span>
+        </p>
+      </template>
+      <span v-else-if="isPending" class="text-[var(--c-text-muted)]">{{ t('states.loading') }}</span>
+      <div class="ms-auto flex items-center gap-2">
+        <Select v-model="f.order" class="w-36" :aria-label="t('logs.sort')">
           <option value="newest">{{ t('logs.newest') }}</option>
           <option value="slowest">{{ t('logs.slowest') }}</option>
         </Select>
-        <Select v-model="size" :aria-label="t('archive.size')">
-          <option v-for="n in [25,50,100,200]" :key="n" :value="n">{{ formatFull(n) }}</option>
-        </Select>
-      </div>
-      <div class="col-span-full flex flex-wrap items-center gap-3">
-        <RecordingState v-if="data" :recording="data.recording" :range="period.minutes === -1 ? undefined : data.request.range" />
-        <Button size="sm" variant="ghost" class="ms-auto" @click="clear">{{ t('logs.clear') }}</Button>
-        <LogDownload :count="results?.summary.total ?? 0" :query="data?.request" :disabled="isFetching || isError || term !== f.term.trim()" />
-      </div>
-      <div v-if="f.source || results?.sources.length" class="col-span-full flex flex-wrap items-center gap-2">
-        <span>{{ t('archive.sources') }}</span>
-        <Button v-if="f.source" variant="link" size="sm" class="max-w-full whitespace-normal [overflow-wrap:anywhere]" @click="f.source = ''">
-          {{ t('archive.clearSource') }} · <bdi dir="ltr">{{ f.source }}</bdi> ×
-        </Button>
-        <template v-else>
-          <Button v-for="item in results?.sources" :key="item.source" size="sm"
-            class="max-w-full"
-            @click="f.source = item.source">
-            <bdi dir="ltr" class="min-w-0 truncate-name font-mono" :title="item.source">{{ item.source }}</bdi>
-            <strong>{{ formatFull(item.count) }}</strong>
-            <span v-if="item.errors" class="text-[var(--c-danger-text)]">{{ t('logs.error') }} {{ formatFull(item.errors) }}</span>
-          </Button>
-        </template>
+        <LogDownload :count="results?.summary.total ?? 0" :query="data?.request"
+          :disabled="isFetching || isPlaceholderData || isError || term !== draft.trim()" />
       </div>
     </div>
-  </Card>
-  <Notice v-if="data && isError" tone="danger">{{ t('monitor.stale') }}</Notice>
-  <Card flush>
-    <DataTable
+    <div v-if="isError && !data" class="p-4">
+      <Notice tone="danger">
+        {{ t('filterBar.unavailable') }}
+        <template #action><Button size="sm" @click="refetch()">{{ t('states.tryAgain') }}</Button></template>
+      </Notice>
+    </div>
+    <div v-else-if="results && !results.items.length" class="flex flex-col items-center gap-3 py-16 text-center">
+      <Icon name="search" :size="22" class="text-[var(--c-text-muted)]" />
+      <p class="font-medium">{{ t('filterBar.noEvents') }}</p>
+      <Button size="sm" @click="clear">{{ t('logs.clear') }}</Button>
+    </div>
+    <DataTable v-else :loading-rows="10" :class="{ 'opacity-60': isPlaceholderData }"
       :label="t('monitor.events')" :rows="results?.items ?? []" :row-key="e => e.id"
       :detail-label="e => t('logs.detail') + ' · ' + e.id" :reset-key="resetDetails"
       :columns="columns" :loading="isPending" :failed="isError && !data" :error="error"
       :empty-message="t('archive.noEvents')" @retry="refetch()"
     >
-      <template #heading>
-        <dl v-if="data" class="grid grid-cols-4 divide-x border-b py-3">
-          <div v-for="([label, value], index) in summary" :key="label" class="flex items-center justify-between gap-2 px-4">
-            <dt class="text-xs text-[var(--c-text-secondary)]">
-              {{ label }}
-              <HelpTip v-if="index === 3" article="logs" :label="t('analysis.p95')" :text="t('helpPanel.p95')" />
-            </dt>
-            <dd class="tabular font-semibold">{{ value }}</dd>
-          </div>
-        </dl>
-      </template>
       <template #cell="{ row: e, column }">
         <DateText v-if="column.key === 'time'" :value="e.at" as="datetime" />
         <StatusBadge v-else-if="column.key === 'level'" :tone="e.level === 'info' ? 'neutral' : e.level === 'warning' ? 'warning' : 'danger'">
           {{ t(`logs.${e.level}`) }}
         </StatusBadge>
-        <bdi v-else-if="column.key === 'source'" dir="ltr" class="font-mono text-xs">{{ e.method }} {{ e.source }}</bdi>
+        <bdi v-else-if="column.key === 'source'" dir="ltr" class="font-mono text-xs"><span class="text-[var(--c-text-muted)]">{{ e.method }}</span> {{ routeName(e.source) }}</bdi>
         <IdentifierText v-else-if="column.key === 'status'" :value="String(e.status ?? '—')" />
         <bdi v-else>{{ formatDuration(e.elapsedMs) }}</bdi>
       </template>
       <template #detail="{ row: e }">
         <div class="flex flex-wrap items-center gap-4">
+          <span>{{ t('filterBar.registered') }} <bdi dir="ltr" class="font-mono">{{ e.source }}</bdi></span>
           <DateText :value="e.at" as="time" />
           <span>{{ t(`logs.${e.kind}`) }}</span>
           <span>{{ t('archive.eventId') }} <IdentifierText :value="String(e.id)" /></span>
@@ -201,8 +233,14 @@ function clear() {
         </div>
       </template>
       <template #foot>
-        <Pagination :page="page" :page-size="size" :total="results?.summary.total ?? 0" :loading="isFetching" @update:page="changePage" />
+        <div class="flex flex-wrap items-center border-t">
+          <Pagination class="flex-1 border-t-0!" :page="page" :page-size="size" :total="results?.summary.total ?? 0" :loading="isFetching" @update:page="changePage" />
+          <Select v-model="size" class="me-4 w-28" :aria-label="t('archive.size')">
+            <option v-for="n in [25,50,100,200]" :key="n" :value="n">{{ formatFull(n) }}</option>
+          </Select>
+        </div>
       </template>
     </DataTable>
+    <RecordingState v-if="data" quiet class="border-t px-4 py-2" :recording="data.recording" :range="period.minutes === -1 ? undefined : data.request.range" />
   </Card>
 </template>
