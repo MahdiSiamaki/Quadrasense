@@ -159,6 +159,8 @@ function drill(identifier: string) {
               v-else-if="tab !== 'rules'"
               :key="tab"
               :rules="rulesOf(tab)"
+              :compact="!!current"
+              @history="drill($event); timelineOpen = true"
               :device-types="data.deviceTypes"
               :can-export="can(Permission.DataExport)"
               @drill="drill"

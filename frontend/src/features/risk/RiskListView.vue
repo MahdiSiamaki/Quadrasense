@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import Icon from '@/design-system/Icon.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
+import RiskTable from './RiskTable.vue'
 import { plain } from '@/lib/jalali'
 import { param, useFilterAddress } from '@/lib/useFilterAddress'
 import Select from '@/design-system/Select.vue'
@@ -13,9 +18,7 @@ import {
   CHECK_LABELS,
   RULE_TITLES,
   RULE_UNITS,
-  riskReason,
   riskDeviceBasis,
-  columnLabel,
   useRiskExport,
   useRiskList,
   type RiskListResult,
@@ -24,14 +27,10 @@ import {
 } from '@/api/risk'
 import Button from '@/design-system/Button.vue'
 import DateText from '@/design-system/DateText.vue'
-import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import { formatFull } from '@/lib/format'
-import ColumnHeading from './ColumnHeading.vue'
-import RiskLevelBadge from './RiskLevelBadge.vue'
 import RiskDistributionChart from './RiskDistributionChart.vue'
 import RiskDailyChart from './RiskDailyChart.vue'
-import RiskMeasure from './RiskMeasure.vue'
 import DimensionTable from '@/design-system/DimensionTable.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import { useRiskDaily, useRiskDeviceTypes, useRiskDistribution } from '@/api/risk'
@@ -46,8 +45,8 @@ const { t, locale } = useI18n()
  * The data-quality view lists what crossed only through feed defects, in neutral colours and under
  * a caption that says it is not behaviour.
  */
-const props = defineProps<{ rules: RiskRule[]; canExport: boolean; deviceTypes: string[] }>()
-const emit = defineEmits<{ drill: [identifier: string] }>()
+const props = defineProps<{ rules: RiskRule[]; canExport: boolean; deviceTypes: string[]; compact?: boolean }>()
+const emit = defineEmits<{ drill: [identifier: string]; history: [identifier: string] }>()
 
 const selected = ref(props.rules[0]?.rule ?? '')
 const rule = computed(() => props.rules.find((r) => r.rule === selected.value) ?? props.rules[0])
@@ -67,7 +66,16 @@ const ruleName = computed(() => rule.value?.rule ?? null)
 const distribution = useRiskDistribution(ruleName)
 const typeBreakdown = useRiskDeviceTypes(computed(() => (hasDeviceType.value ? ruleName.value : null)))
 const daily = useRiskDaily(computed(() => rule.value?.list === 'Numbers'))
-const showAnalysis = ref(true)
+const analysisKey = 'sqm.risk.analysis'
+const showAnalysis = ref(false)
+try {
+  showAnalysis.value = localStorage.getItem(analysisKey) === 'true'
+} catch { /* Storage is optional. */ }
+watch(showAnalysis, open => {
+  try {
+    localStorage.setItem(analysisKey, String(open))
+  } catch { /* Keep the choice for this page. */ }
+})
 
 const deviceRows = computed(() => {
   const rows = typeBreakdown.data.value?.rows ?? []
@@ -134,7 +142,7 @@ useFilterAddress({
 
 // One change can replace the rule, reset both thresholds and go to page one.
 // Submit once after those synchronous changes. Each submission is audited.
-watch([selected, view, threshold, tacsThreshold, deviceType, page, pageSize], () => {
+function requestList() {
   if (!rule.value || threshold.value == null || (randomisation.value && tacsThreshold.value == null)) return
   list.mutate({
     rule: rule.value.rule,
@@ -145,7 +153,8 @@ watch([selected, view, threshold, tacsThreshold, deviceType, page, pageSize], ()
     pageSize: pageSize.value,
     deviceTypes: hasDeviceType.value && deviceType.value ? [deviceType.value] : [],
   })
-}, { immediate: true })
+}
+watch([selected, view, threshold, tacsThreshold, deviceType, page, pageSize], requestList, { immediate: true })
 
 async function exportCsv() {
   if (!rule.value) return
@@ -165,17 +174,11 @@ const error = computed(() => {
   return e instanceof ApiError ? (e.problem?.detail ?? e.problem?.title ?? e.message) : t('dashboard.cards.risk.list.loadError')
 })
 
-const expanded = ref<Set<string>>(new Set())
-function toggle(key: string) {
-  const next = new Set(expanded.value)
-  if (next.has(key)) next.delete(key)
-  else next.add(key)
-  expanded.value = next
+function resetList() {
+  reset()
+  deviceType.value = ''
+  page.value = 1
 }
-
-const kindLabel = computed(() =>
-  ({ get msisdn() { return t('dashboard.cards.risk.list.kind.msisdn') }, get imsi() { return t('dashboard.cards.risk.list.kind.imsi') }, get imei() { return t('dashboard.cards.risk.list.kind.imei') } })[result.value?.kind ?? 'imsi'],
-)
 </script>
 
 <template>
@@ -212,38 +215,8 @@ const kindLabel = computed(() =>
     </FilterBar>
     <FilterResults :count="result?.total" :pending="list.isPending.value" :failed="!!error" :revision="list.submittedAt.value" />
 
-    <div v-if="rule" class="flex flex-col gap-1 text-xs text-[var(--c-text-secondary)]">
-      <h2 class="font-medium text-[var(--c-text)]">{{ RULE_TITLES[rule.rule] ?? rule.rule }}</h2>
-      <p>
-        <I18nT v-if="rule.windowFrom && rule.daysWithData !== null && rule.windowDays !== null"
-          keypath="screens.risk.dataWindow" scope="global" :plural="rule.daysWithData">
-          <template #period><DateText :value="rule.windowFrom" :to="rule.windowTo" /></template>
-          <template #days>{{ formatFull(rule.daysWithData) }}</template>
-          <template #total>{{ formatFull(rule.windowDays) }}</template>
-        </I18nT>
-        <template v-else>{{ t('screens.risk.allTimeFromCurrentStateAtMost') }}</template>{{ ' ' }}
-        {{ rule.threshold === null
-          ? t('screens.risk.unconfiguredFloor', { floor: formatFull(rule.floor) })
-          : t('screens.risk.configuredFloor', { threshold: formatFull(rule.threshold), floor: formatFull(rule.floor) }) }}
-      </p>
-      <p
-        v-if="rule.flaggedDays.length > 0"
-        class="rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] px-3 py-2 text-[var(--c-text)]"
-        role="note"
-      >
-        <I18nT keypath="screens.risk.flaggedWindow" scope="global" :plural="rule.flaggedDays.length">
-          <template #n>{{ formatFull(rule.flaggedDays.length) }}</template>
-          <template #checks>{{ rule.cappingChecks.map((c) => CHECK_LABELS[c] ?? c).join(t('auth.noAccess.or')) }}</template>
-          <template #period><DateText :value="rule.flaggedDays[0]" :to="rule.flaggedDays[rule.flaggedDays.length - 1]" /></template>
-        </I18nT>{{ ' ' }}{{ t('screens.risk.screenedRows') }}
-      </p>
-      <p v-if="view === 'dataQuality'" class="font-medium text-[var(--c-text)]">
-        {{ t('screens.risk.notBehaviourTheseEntitiesCrossTheThreshold') }}
-      </p>
-    </div>
-
-    <section :aria-label="t('screens.risk.analysis')" class="flex flex-col gap-2">
-      <div v-if="showAnalysis" class="grid gap-3" :class="hasDeviceType || rule?.list === 'Numbers' ? 'xl:grid-cols-2' : ''">
+    <section v-if="showAnalysis" :aria-label="t('screens.risk.analysis')" class="flex flex-col gap-2">
+      <div class="grid gap-3" :class="hasDeviceType || rule?.list === 'Numbers' ? 'xl:grid-cols-2' : ''">
         <div class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4">
           <h3 class="text-xs font-semibold text-[var(--c-text)]">{{ t('screens.risk.whereTheThresholdSits') }}</h3>
           <p class="mb-2 text-2xs text-[var(--c-text-muted)]">
@@ -288,107 +261,92 @@ const kindLabel = computed(() =>
       </div>
     </section>
 
-    <p v-if="error" class="rounded-[var(--radius-md)] border px-3 py-2 text-sm text-[var(--c-text-secondary)]" role="alert">
-      {{ error }}
-    </p>
-
-    <div v-else class="overflow-hidden rounded-[var(--radius-lg)] border bg-[var(--c-surface)]">
-      <div class="flex items-center justify-between gap-3 border-b px-4 py-2">
-        <Button size="sm" :aria-expanded="showAnalysis" @click="showAnalysis = !showAnalysis">
-          {{ showAnalysis ? t('screens.risk.hideTheAnalysis') : t('screens.risk.showTheAnalysis') }}
-        </Button>
-        <Button v-if="canExport" size="sm" :pending="exporter.isPending.value"
-          :disabled="!result?.total || changed || !!thresholdError || !!tacsError || list.isPending.value" @click="exportCsv">
-          {{ exporter.isPending.value ? t('dashboard.cards.run.exporting') : t('dashboard.cards.run.export') }}
-        </Button>
+    <section v-if="rule" class="min-w-0 rounded-[var(--radius-lg)] border bg-[var(--c-surface)]">
+      <header class="flex flex-wrap items-center gap-3 border-b px-4 py-3">
+        <h2 class="tabular text-sm font-semibold">
+          {{ result ? t('riskHeading.' + result.kind, { n: formatFull(result.total) }, result.total) : '…' }}
+        </h2>
+        <span class="inline-flex items-center gap-2 text-xs text-[var(--c-text-secondary)]">
+          <I18nT v-if="rule.windowDays && rule.windowTo" keypath="riskHeading.days" scope="global">
+            <template #n>{{ formatFull(rule.windowDays) }}</template>
+            <template #day><DateText :value="rule.windowTo" /></template>
+          </I18nT>
+          <template v-else>{{ t('dashboard.cards.risk.status.allTime') }}</template>
+          <HelpTip :label="t('riskGuides.threshold')" article="threshold" :text="t('riskGuides.threshold')">
+            <I18nT v-if="rule.windowFrom && rule.daysWithData != null && rule.windowDays"
+              keypath="screens.risk.dataWindow" scope="global" :plural="rule.daysWithData">
+              <template #period><DateText :value="rule.windowFrom" :to="rule.windowTo" /></template>
+              <template #days>{{ formatFull(rule.daysWithData) }}</template>
+              <template #total>{{ formatFull(rule.windowDays) }}</template>
+            </I18nT>
+            <template v-else>{{ t('screens.risk.allTimeFromCurrentStateAtMost') }}</template>{{ ' ' }}
+            {{ rule.threshold === null
+              ? t('screens.risk.unconfiguredFloor', { floor: formatFull(rule.floor) })
+              : t('screens.risk.configuredFloor', { threshold: formatFull(rule.threshold), floor: formatFull(rule.floor) }) }}
+          </HelpTip>
+        </span>
+        <span v-if="rule.flaggedDays.length && rule.windowDays" class="inline-flex items-center gap-2">
+          <StatusBadge tone="warning" :dot="false">{{ t('riskHeading.flag', {
+            n: formatFull(rule.flaggedDays.length), total: formatFull(rule.windowDays),
+          }) }}</StatusBadge>
+          <HelpTip :label="t('riskHeading.flagged')" article="risk" :text="t('screens.risk.screenedRows')">
+            <I18nT keypath="screens.risk.flaggedWindow" scope="global" :plural="rule.flaggedDays.length">
+              <template #n>{{ formatFull(rule.flaggedDays.length) }}</template>
+              <template #checks>{{ rule.cappingChecks.map(c => CHECK_LABELS[c] ?? c).join(t('auth.noAccess.or')) }}</template>
+              <template #period><DateText :value="rule.flaggedDays[0]" :to="rule.flaggedDays.at(-1)" /></template>
+            </I18nT>{{ ' ' }}{{ t('screens.risk.screenedRows') }}
+          </HelpTip>
+        </span>
+        <div class="ms-auto flex flex-wrap items-center gap-2">
+          <Button variant="ghost" :aria-expanded="showAnalysis" @click="showAnalysis = !showAnalysis">
+            {{ showAnalysis ? t('screens.risk.hideTheAnalysis') : t('screens.risk.showTheAnalysis') }}
+          </Button>
+          <Button v-if="canExport" :pending="exporter.isPending.value"
+            :disabled="!result?.total || changed || !!thresholdError || !!tacsError || list.isPending.value || !!error" @click="exportCsv">
+            <Icon name="download" :size="15" />
+            {{ exporter.isPending.value ? t('dashboard.cards.run.exporting') : t('dashboard.page.export') }}
+          </Button>
+        </div>
+      </header>
+      <p v-if="view === 'dataQuality'" class="border-b px-4 py-2 text-sm">{{ t('screens.risk.notBehaviourTheseEntitiesCrossTheThreshold') }}</p>
+      <div v-if="error" class="p-4">
+        <Notice tone="danger">
+          {{ t('riskHeading.error') }}
+          <span class="block text-xs">{{ error }}</span>
+          <template #action><Button size="sm" @click="requestList">{{ t('states.tryAgain') }}</Button></template>
+        </Notice>
       </div>
-      <div class="overflow-x-auto" :class="{ 'opacity-60': result && list.isPending.value }">
-        <table class="w-full text-xs" :aria-busy="list.isPending.value">
-          <!-- Top-aligned, one line per part: every title on the first row, its window beneath. -->
-          <thead class="bg-[var(--c-surface-sunken)] text-start align-top text-2xs text-[var(--c-text-muted)]">
-            <tr>
-              <th scope="col" class="px-3 py-2 font-medium">{{ view === 'risk' ? t('dashboard.cards.risk.overview.column.level') : t('dashboard.cards.risk.list.column.status') }}</th>
-              <th scope="col" class="px-3 py-2 font-medium"><ColumnHeading :label="kindLabel" /></th>
-              <th
-                v-for="c in result?.columns ?? []"
-                :key="c.name"
-                scope="col"
-                class="px-3 py-2 font-medium"
-                :class="c.type === 'Number' ? 'text-end' : ''"
-              >
-                <ColumnHeading :label="columnLabel(c)" />
-              </th>
-              <th scope="col" class="min-w-[28rem] px-3 py-2 font-medium">{{ t('screens.risk.reasons') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="result && result.rows.length === 0">
-              <td :colspan="(result.columns.length ?? 0) + 3" class="px-3 py-8 text-center text-[var(--c-text-muted)]">
-                {{ t('dashboard.cards.risk.list.nothing') }}
-              </td>
-            </tr>
-            <tr v-for="row in result?.rows ?? []" :key="row.key" class="border-t align-top">
-              <td class="px-3 py-2">
-                <RiskLevelBadge v-if="view === 'risk'" :level="row.level" compact />
-                <span v-else class="text-2xs text-[var(--c-text-secondary)]">
-                  {{ row.assessable ? t('dashboard.cards.risk.list.overBeforeScreens') : t('dashboard.cards.risk.list.mostlySetAside') }}
-                </span>
-              </td>
-              <td class="px-3 py-2">
-                <button
-                  v-if="row.drillable"
-                  type="button"
-                  class="font-mono tabular text-[var(--c-accent)] hover:underline"
-                  @click="emit('drill', row.key)"
-                >
-                  <IdentifierText :value="row.key" />
-                </button>
-                <span v-else class="font-mono tabular" :title="t('dashboard.cards.risk.list.maskedTitle')"><IdentifierText :value="row.key" /></span>
-              </td>
-              <td
-                v-for="c in result?.columns ?? []"
-                :key="c.name"
-                class="px-3 py-2 whitespace-nowrap"
-                :class="c.type === 'Number' ? 'tabular text-end' : c.type === 'Tags' ? 'font-mono' : ''"
-              >
-                <RiskMeasure :value="row.values[c.name]" :type="c.type" />
-              </td>
-              <td class="px-3 py-2 text-[var(--c-text-secondary)]">
-                <p>{{ riskReason(row.reasons[0]) }}</p>
-                <template v-if="row.reasons.length > 1">
-                  <ul v-if="expanded.has(row.key)" class="mt-1 flex flex-col gap-1">
-                    <li v-for="r in row.reasons.slice(1)" :key="r.rule">{{ riskReason(r) }}</li>
-                  </ul>
-                  <button type="button" class="mt-1 text-2xs text-[var(--c-accent)] hover:underline" @click="toggle(row.key)">
-                    {{ expanded.has(row.key) ? t('screens.risk.fewerReasons') : t('screens.risk.more', { v0: formatFull(row.reasons.length - 1) }) }}
-                  </button>
-                </template>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <div v-else-if="list.isPending.value" class="divide-y" aria-busy="true">
+        <div v-for="i in 8" :key="i" class="flex h-[3rem] items-center px-4">
+          <span class="h-3 w-full rounded-full bg-[var(--c-surface-sunken)] motion-safe:animate-pulse" />
+        </div>
       </div>
-      <div v-if="result" class="flex items-center gap-3 border-t">
-        <Pagination class="flex-1 border-t-0!" :page="result.page" :page-size="result.pageSize"
-          :total="result.reachable" :loading="list.isPending.value" @update:page="page = $event" />
-        <Select v-model="pageSize" class="me-4 w-28" :aria-label="t('dashboard.widget.options.rows')">
-          <option v-for="size in [50, 100, 500]" :key="size" :value="size">{{ formatFull(size) }}</option>
-        </Select>
+      <p v-else-if="!result" class="p-4 text-sm">{{ t('screens.risk.unconfiguredFloor', { floor: formatFull(rule.floor) }) }}</p>
+      <div v-else-if="!result.rows.length" class="flex flex-col items-center gap-2 px-4 py-14 text-center text-sm">
+        <p class="font-medium">{{ t(view === 'risk' ? 'riskHeading.empty' + rule.family : 'dashboard.cards.risk.list.nothing') }}</p>
+        <template v-if="rule.threshold != null">
+          <p class="text-[var(--c-text-secondary)]">{{ t('riskHeading.configured', { n: formatFull(rule.threshold) }) }}</p>
+          <Button size="sm" @click="resetList">{{ t(hasDeviceType ? 'riskHeading.reset' : 'riskHeading.resetNumber', { n: formatFull(rule.threshold) }) }}</Button>
+        </template>
       </div>
-      <p v-if="result" class="border-t px-4 py-2 text-2xs text-[var(--c-text-muted)]">
-        {{ result.total > result.reachable
-          ? t('screens.risk.listedLimit', { total: formatFull(result.total), reachable: formatFull(result.reachable) })
-          : t('screens.risk.listedAll', { total: formatFull(result.total) }) }}
-        {{ t(result.tacsThreshold === null
-          ? result.overridden ? 'screens.risk.viewThreshold' : 'screens.risk.listThreshold'
-          : result.overridden ? 'screens.risk.viewThresholdTacs' : 'screens.risk.listThresholdTacs',
-          { threshold: formatFull(result.threshold), tacs: result.tacsThreshold === null ? '' : formatFull(result.tacsThreshold) }) }}{{ ' ' }}
-        <I18nT keypath="screens.risk.versionAsOf" scope="global">
-          <template #version><bdi dir="ltr">{{ result.ruleSetVersion }}</bdi></template>
-          <template #day><DateText :value="result.asOf" /></template>
-        </I18nT>
-        <template v-if="result.masked">{{ ' ' }}{{ t('dashboard.cards.risk.list.masked') }}</template>
-      </p>
-    </div>
+      <template v-else>
+        <RiskTable :page="result" :compact="compact" :label="RULE_TITLES[rule.rule] ?? rule.rule"
+          @drill="emit('drill', $event)" @history="emit('history', $event)" />
+        <footer class="flex flex-wrap items-center gap-3 border-t">
+          <Pagination class="flex-1 border-t-0!" :page="result.page" :page-size="result.pageSize"
+            :total="result.reachable" :loading="list.isPending.value" @update:page="page = $event" />
+          <span v-if="result.total > result.reachable" class="text-xs">{{ t('riskHeading.limit', { n: formatFull(result.reachable) }) }}</span>
+          <div class="me-4">
+            <Select v-model="pageSize" :aria-label="t('riskHeading.per')">
+              <option v-for="size in [50, 100, 500]" :key="size" :value="size">{{ t('riskHeading.rows', { n: formatFull(size) }) }}</option>
+            </Select>
+          </div>
+        </footer>
+        <p class="border-t px-4 py-2 text-xs text-[var(--c-text-secondary)]">
+          {{ t('riskHeading.observed') }} {{ t('dashboard.widget.labels.rules') }} <bdi dir="ltr">{{ result.ruleSetVersion }}</bdi>
+          <template v-if="result.masked">{{ ' ' }}{{ t('dashboard.cards.risk.list.masked') }}</template>
+        </p>
+      </template>
+    </section>
   </div>
 </template>

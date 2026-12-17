@@ -711,6 +711,25 @@
     "levels": "Evidence levels",
     "threshold": "Thresholds and the stored floor"
   },
+  "riskHeading": {
+    "imei": "{n} handset | {n} handsets",
+    "imsi": "{n} SIM | {n} SIMs",
+    "msisdn": "{n} number | {n} numbers",
+    "days": "{n} days to {day}",
+    "flag": "{n} of {total} days flagged: Anomaly at most",
+    "flagged": "Flagged days",
+    "emptyImei": "No handset passes this threshold",
+    "emptySim": "No SIM passes this threshold",
+    "emptyNumber": "No number passes this threshold",
+    "configured": "The configured value is more than {n}.",
+    "reset": "Back to {n}, all types",
+    "resetNumber": "Back to {n}",
+    "error": "The list could not be loaded. The figures above are not affected.",
+    "rows": "{n} rows",
+    "per": "Rows to a page",
+    "limit": "The first {n} can be reached.",
+    "observed": "Observed, not proven."
+  },
   "shell": {
     "deviceHelp": "Every device model seen on the network, and the models seen for the first time.",
     "chooseDashboard": "Choose another dashboard",

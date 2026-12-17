@@ -12,7 +12,7 @@ import RiskMeasure from './RiskMeasure.vue'
 import { riskColumns } from './riskColumns'
 
 const props = defineProps<{ page: RiskListResult; compact?: boolean; label: string }>()
-const emit = defineEmits<{ drill: [identifier: string] }>()
+const emit = defineEmits<{ drill: [identifier: string]; history: [identifier: string] }>()
 const { t } = useI18n()
 
 const layout = computed(() => riskColumns(props.page, !!props.compact))
@@ -91,7 +91,7 @@ async function copy(row: RiskRow) {
             <li v-for="reason in row.reasons" :key="reason.rule">{{ riskReason(reason) }}</li>
           </ul>
           <div v-if="row.drillable && !page.masked" class="mt-3 flex flex-wrap items-center gap-2">
-            <Button size="sm" @click="emit('drill', row.key)">{{ t('riskTable.history') }}</Button>
+            <Button size="sm" @click="emit('history', row.key)">{{ t('riskTable.history') }}</Button>
             <Button size="sm" variant="ghost" @click="copy(row)">{{ t('riskTable.copy' + page.kind) }}</Button>
             <span aria-live="polite">{{ copied?.row === row ? t(copied.ok ? 'riskTable.copied' : 'riskTable.failed') : '' }}</span>
           </div>
