@@ -6,7 +6,7 @@ import { api } from '@/api/client'
 import KpiCard from '@/design-system/KpiCard.vue'
 import ConfigForm from '@/features/dashboard/components/ConfigForm.vue'
 import DashboardSwitcher from '@/features/dashboard/components/DashboardSwitcher.vue'
-import LensBar from '@/features/dashboard/components/LensBar.vue'
+import ViewBar from '@/features/dashboard/components/ViewBar.vue'
 import WidgetFrame from '@/features/dashboard/components/WidgetFrame.vue'
 import { getWidget } from '@/features/dashboard/registry'
 import { CONTRACT, defaultConfig } from '@/features/dashboard/registry/contract'
@@ -132,7 +132,7 @@ describe('the configure form', () => {
 
 describe('the lens bar', () => {
   it('says what the unknown-devices button will do, without a pressed state that contradicts it', () => {
-    const wrapper = mount(LensBar, {
+    const wrapper = mount(ViewBar, {
       props: { widgets: [instance('device.top')], view: { includeUnknownDevice: false }, defaults: {} },
     })
     const toggle = wrapper.findAll('button').find((b) => b.text().includes('unknown devices'))!

@@ -640,6 +640,8 @@
     "hoursMinutesLeft": "about {hours} h {minutes} min left"
   },
   "filterBar": {
+    "unknown": "Unknown devices",
+    "view": "View",
     "moreThan": "More than",
     "show": "Show",
     "configured": "The configured value",

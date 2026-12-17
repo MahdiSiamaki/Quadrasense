@@ -133,13 +133,6 @@
     "checkboxes": 2,
     "banners": 2
   },
-  "/src/features/dashboard/components/LensBar.vue": {
-    "labels": 1,
-    "lists": 1,
-    "badges": 1,
-    "titles": 2,
-    "buttons": 1
-  },
   "/src/features/dashboard/components/NameDialog.vue": {
     "labels": 1,
     "fields": 1,

@@ -40,7 +40,7 @@ import DateText from '@/design-system/DateText.vue'
 import { formatFull, isolated } from '@/lib/format'
 import DashboardGrid from './components/DashboardGrid.vue'
 import WidgetHost from './components/WidgetHost.vue'
-import LensBar from './components/LensBar.vue'
+import ViewBar from './components/ViewBar.vue'
 import DashboardSwitcher from './components/DashboardSwitcher.vue'
 import ActionMenu, { type ActionMenuItem } from './components/ActionMenu.vue'
 import NameDialog from './components/NameDialog.vue'
@@ -763,7 +763,7 @@ const showBinding = computed(() => widgets.value.some(widget =>
     <p v-if="omitted.length" class="text-xs text-[var(--c-text-muted)]">{{ omittedWords }}</p>
     <p v-if="problems.length" class="text-xs text-[var(--c-warning-text)]">{{ problems.join(' ') }}</p>
 
-    <LensBar
+    <ViewBar
       v-if="definition"
       :widgets="widgets"
       :view="view"

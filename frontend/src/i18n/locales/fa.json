@@ -640,6 +640,8 @@
     "hoursMinutesLeft": "حدود {hours} ساعت و {minutes} دقیقه مانده"
   },
   "filterBar": {
+    "unknown": "دستگاه‌های ناشناس",
+    "view": "نما",
     "moreThan": "بیش از",
     "show": "نمایش",
     "configured": "مقدار تنظیم‌شده",
