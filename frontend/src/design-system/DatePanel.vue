@@ -158,15 +158,20 @@ const option = 'tabular h-9 rounded-[var(--radius-md)] text-sm enabled:hover:bg-
           </button>
           <span v-else class="size-8" />
         </div>
-        <table class="w-full table-fixed text-center" role="grid" :aria-label="pane.title" @keydown="navigate">
+        <table class="w-full table-fixed border-separate border-spacing-y-0.5 text-center" role="grid" :aria-label="pane.title" @keydown="navigate">
           <thead>
             <tr>
-              <th v-for="d in cal.weekdays" :key="d.name" :abbr="d.name" scope="col" class="h-7 text-xs font-normal text-[var(--c-text-muted)]">{{ d.letter }}</th>
+              <th v-for="d in cal.weekdays" :key="d.name" :abbr="d.name" scope="col" class="h-7 p-0 text-xs font-normal text-[var(--c-text-muted)]">{{ d.letter }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="(week, row) in pane.weeks" :key="row">
-              <td v-for="(day, col) in week" :key="col" class="p-0" :class="{ 'bg-[var(--c-accent-subtle)]': day && between(day) }"
+              <td v-for="(day, col) in week" :key="col" class="h-8 p-0"
+                :class="{
+                  'bg-[var(--c-accent-subtle)]': day && selection[0] !== selection[1] && (between(day) || endpoint(day)),
+                  'rounded-s-[var(--radius-md)]': day && day === selection[0],
+                  'rounded-e-[var(--radius-md)]': day && day === selection[1],
+                }"
                 :aria-selected="day ? endpoint(day) || between(day) : undefined">
                 <button v-if="day" type="button" :data-day="day" :tabindex="day === cursor ? 0 : -1"
                   :aria-label="cal.say(day)" :aria-current="day === now ? 'date' : undefined"
@@ -175,7 +180,8 @@ const option = 'tabular h-9 rounded-[var(--radius-md)] text-sm enabled:hover:bg-
                   :class="endpoint(day) ? 'bg-[var(--c-accent)] font-semibold text-[var(--c-accent-text)]' : 'enabled:hover:bg-[var(--c-surface-hover)]'"
                   @mouseenter="preview = clamp(day)" @click="pick(day)">
                   {{ cal.number(cal.parts(day).day) }}
-                  <span v-if="day === now" class="absolute inset-x-0 bottom-1 mx-auto h-0.5 w-3 rounded-full bg-current" />
+                  <span v-if="day === now" class="absolute inset-x-0 bottom-1 mx-auto h-0.5 w-3 rounded-full"
+                    :class="endpoint(day) ? 'bg-[var(--c-accent-text)]' : 'bg-[var(--c-accent)]'" />
                 </button>
               </td>
             </tr>

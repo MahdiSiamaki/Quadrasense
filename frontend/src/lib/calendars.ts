@@ -105,7 +105,7 @@ export function monthGrid(calendar: Calendar, first: string) {
   const { year, month } = calendar.parts(first)
   const days = calendar.length(year, month)
   const offset = calendar.weekday(first)
-  return Array.from({ length: Math.ceil((offset + days) / 7) }, (_, row) =>
+  return Array.from({ length: 6 }, (_, row) =>
     Array.from({ length: 7 }, (_, col) => {
       const index = row * 7 + col - offset
       return index < 0 || index >= days ? null : jalali.addDays(first, index)
@@ -117,6 +117,10 @@ export function writeClock(calendar: Calendar, time: string) {
 }
 
 export function readClock(text: string) {
-  const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(jalali.plain(text))
-  return match ? two(Number(match[1])) + ':' + match[2] : null
+  const value = jalali.plain(text)
+  const match = /^(\d{1,2})[:.\s]?(\d{2})$/.exec(value)
+  if (!match && !/^\d{1,2}$/.test(value)) return null
+  const hour = Number(match ? match[1] : value)
+  const minute = Number(match?.[2] ?? 0)
+  return hour < 24 && minute < 60 ? two(hour) + ':' + two(minute) : null
 }
