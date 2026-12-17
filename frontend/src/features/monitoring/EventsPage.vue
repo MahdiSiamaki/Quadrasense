@@ -146,7 +146,7 @@ function clear() {
           <Button v-for="item in results?.sources" :key="item.source" size="sm"
             class="max-w-full"
             @click="f.source = item.source">
-            <bdi dir="ltr" class="min-w-0 truncate font-mono" :title="item.source">{{ item.source }}</bdi>
+            <bdi dir="ltr" class="min-w-0 truncate-name font-mono" :title="item.source">{{ item.source }}</bdi>
             <strong>{{ formatFull(item.count) }}</strong>
             <span v-if="item.errors" class="text-[var(--c-danger-text)]">{{ t('logs.error') }} {{ formatFull(item.errors) }}</span>
           </Button>

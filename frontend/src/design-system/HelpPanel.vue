@@ -24,7 +24,7 @@ watch(reading, async () => {
   >
     <header class="flex h-[3.5rem] shrink-0 items-center gap-2 border-b ps-5 pe-3">
       <Icon name="book" class="text-[var(--c-text-muted)]" />
-      <h2 class="min-w-0 flex-1 truncate text-base font-semibold">{{ messages[reading.id].title }}</h2>
+      <h2 class="min-w-0 flex-1 text-base font-semibold"><bdi class="truncate-name">{{ messages[reading.id].title }}</bdi></h2>
       <RouterLink
         :to="'/help/' + reading.id" :aria-label="t('helpPanel.center')"
         class="grid size-[2rem] place-items-center rounded-[var(--radius-md)] text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)]"

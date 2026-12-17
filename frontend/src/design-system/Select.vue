@@ -11,7 +11,7 @@ const value = defineModel<T>({ required: true })
     <select
       v-bind="$attrs"
       v-model="value"
-      class="control w-full cursor-pointer appearance-none truncate pe-[2rem]"
+      class="control w-full cursor-pointer appearance-none truncate-name pe-[2rem]"
       :data-size="size"
     >
       <slot>
