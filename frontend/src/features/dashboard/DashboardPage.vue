@@ -183,6 +183,7 @@ provide(VISIBLE_ROWS, visibleRows)
 watch(currentKey, () => visibleRows.clear())
 provide(DASHBOARD_CONTEXT, {
   mode,
+  setRange: onRange,
   setLensFilter: (key, value) => setFilter(key, value),
   dataThrough,
   refreshToken,

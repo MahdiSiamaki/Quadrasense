@@ -204,6 +204,7 @@ export interface DashboardContext {
   mode: Ref<WidgetMode>
   /** Drill-down from a chart: sets a URL lens filter, undoable with Back. */
   setLensFilter: (key: 'vendor' | 'deviceType' | 'operatingSystem' | 'tac', value: string | undefined) => void
+  setRange?: (range: string) => void
   /** The latest day in the change log, for relative ranges and footers; null until known. */
   dataThrough: Ref<string | null>
   /** Bumped by the toolbar's Refresh; aggregate widgets refetch on change, audited ones do not. */

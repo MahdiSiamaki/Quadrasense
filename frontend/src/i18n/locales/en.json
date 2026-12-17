@@ -958,6 +958,9 @@
       }
     },
     "card": {
+      "noSim": "No SIM changes in this range",
+      "lastSim": "The last one was on {date}.",
+      "show180": "Show the last 180 days",
       "openFull": "Open full table",
       "overviewTip": "How many each rule lists at its configured threshold, and how strong the evidence is.",
       "statusTip": "The highest level each rule can reach now, and which faults in the daily files hold it down.",
