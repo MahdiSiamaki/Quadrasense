@@ -105,7 +105,7 @@ public sealed class RiskEndpointTests : IClassFixture<WebApplicationFactory<Prog
     private Task<RiskListPage> List(RiskListQuery query)
     {
         _lists.Add(query);
-        return Task.FromResult(new RiskListPage([Measures()], 1, 3, 120));
+        return Task.FromResult(new RiskListPage([query.Rule == RiskRule.SharedImeiSims30 ? Handset() : Measures()], 1, 3, 120));
     }
 
     private async Task<(HttpStatusCode Status, JsonElement Body, string Raw)> SendAsync(HttpMethod method, string path, object? body = null)
@@ -362,6 +362,52 @@ public sealed class RiskEndpointTests : IClassFixture<WebApplicationFactory<Prog
         Assert.Equal(HttpStatusCode.BadRequest, status);
         Assert.True(body.GetProperty("errors").TryGetProperty("deviceTypes", out _));
         Assert.Empty(_lists);
+    }
+
+    private static RiskEntityMeasures Handset() => new(
+        RiskFamily.Imei, "35000001000003", ImeiWindow: new RiskImeiWindowMeasures(40, 45, 3, 39, 50, 5, 17, 8, AsOf),
+        DeviceType: "Modem");
+
+    [Fact]
+    public async Task Only_a_list_page_adds_days_with_adds_peaks_and_the_device_type()
+    {
+        _imeiThreshold = 20;
+        var (status, page, _) = await ListAsync(new { rule = "SharedImeiSims30" });
+        Assert.Equal(HttpStatusCode.OK, status);
+        var values = page.GetProperty("rows")[0].GetProperty("values");
+        Assert.Equal(17, values.GetProperty("addDays30").GetInt32());
+        Assert.Equal(8, values.GetProperty("maxSimsOneDay30").GetInt32());
+        Assert.Equal("2026-09-26", values.GetProperty("maxDay30").GetString());
+        Assert.Equal("Modem", values.GetProperty("deviceType").GetString());
+        CheckColumns(page, values);
+
+        var (_, sims, _) = await ListAsync(new { rule = "HighDeviceCount30" });
+        var sim = sims.GetProperty("rows")[0].GetProperty("values");
+        Assert.Equal(20, sim.GetProperty("addDays30").GetInt32());
+        Assert.Equal(14, sim.GetProperty("imeis7Raw").GetInt32());
+        CheckColumns(sims, sim);
+
+        static void CheckColumns(JsonElement page, JsonElement values) =>
+            Assert.Equal(values.EnumerateObject().Select(p => p.Name),
+                page.GetProperty("columns").EnumerateArray().Select(c => c.GetProperty("name").GetString()));
+    }
+
+    [Fact]
+    public async Task Exports_keep_the_original_headings_in_order()
+    {
+        _held = [.. _held, Permissions.DataExport];
+        _imeiThreshold = 20;
+        var (ok, _, csv) = await SendAsync(HttpMethod.Post, "/api/v1/risk/export", new { rule = "SharedImeiSims30" });
+        Assert.Equal(HttpStatusCode.OK, ok);
+        Assert.Equal(
+            """imei,Level,Assessable,TAC,Brand,Model,"SIMs added, 30 days","SIMs added, 30 days, before screens","Numbers added, 30 days","SIMs added, 7 days",Adds set aside as feed defects,SIMs ever,Numbers ever,SIMs not yet removed by the feed,SIMs known only from the initial dump,Reasons,As of,Rules""",
+            csv.Split('\r')[0].TrimStart('\uFEFF'));
+
+        var (simStatus, _, sims) = await SendAsync(HttpMethod.Post, "/api/v1/risk/export", new { rule = "HighDeviceCount30" });
+        Assert.Equal(HttpStatusCode.OK, simStatus);
+        Assert.Equal(
+            """imsi,ICCID (derived from IMSI),Level,Assessable,"IMEIs added, 30 days","IMEIs added, 30 days, before screens","IMEIs added, 7 days","IMEIs added, 20 days","TACs, 20 days","Adds, 30 days",Adds set aside as feed defects,Most IMEIs in one day,On,"Top TACs, 20 days",Reasons,As of,Rules""",
+            sims.Split('\r')[0].TrimStart('\uFEFF'));
     }
 
     [Fact]
