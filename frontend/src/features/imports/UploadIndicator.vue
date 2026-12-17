@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { formatPercent, formatTimeLeft } from '@/lib/format'
+import { formatFull, formatPercent, formatTimeLeft } from '@/lib/format'
 import { useUploadQueue } from './uploadQueue'
 
 /**
@@ -24,11 +24,11 @@ const left = computed(() => (totals.value ? formatTimeLeft(totals.value.msLeft) 
   <RouterLink
     v-if="shown && totals"
     to="/imports"
-    class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
-    :title="t('shell.uploadingTitle', totals.files)"
+    class="tabular inline-flex h-[1.75rem] shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs whitespace-nowrap text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
+    :aria-description="t('shell.uploadingTitle', { n: formatFull(totals.files) }, totals.files)"
     aria-live="polite"
   >
     <span class="size-1.5 animate-pulse rounded-full bg-[var(--c-accent)]" aria-hidden="true" />
-    {{ t('shell.uploading', { n: totals.files, percent: formatPercent(Math.floor(totals.percent), 0) }, totals.files) }}<template v-if="left"> · {{ left }}</template>
+    {{ t('shell.uploading', { n: formatFull(totals.files), percent: formatPercent(Math.floor(totals.percent), 0) }, totals.files) }}<template v-if="left"> · {{ left }}</template>
   </RouterLink>
 </template>

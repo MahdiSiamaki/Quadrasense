@@ -623,6 +623,9 @@
     "hoursMinutesLeft": "about {hours} h {minutes} min left"
   },
   "shell": {
+    "currentData": "Data through {date}",
+    "oldData": "Data through {date} · {n} days ago",
+    "missingDays": "Data through {date} · {n} day missing | Data through {date} · {n} days missing",
     "moreActions": "More actions",
     "noDataYet": "no data yet",
     "subtitle": "Primary Inventory",

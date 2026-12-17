@@ -623,6 +623,9 @@
     "hoursMinutesLeft": "حدود {hours} ساعت و {minutes} دقیقه مانده"
   },
   "shell": {
+    "currentData": "داده تا {date}",
+    "oldData": "داده تا {date} · {n} روز پیش",
+    "missingDays": "داده تا {date} · {n} روز کم است",
     "moreActions": "کارهای بیشتر",
     "noDataYet": "هنوز داده‌ای ندارد",
     "subtitle": "موجودی مرجع",
