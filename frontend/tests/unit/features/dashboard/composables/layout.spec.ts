@@ -183,3 +183,30 @@ describe('content-sized cards on a row', () => {
     expect(rowHeights([w('kpis', 0, 4, 12, 3)], new Map([['kpis', 13]]), 4).get('kpis')).toBe(13)
   })
 })
+
+describe('dashboard rows between unbroken cuts', () => {
+  it('lets two lists stack beside a chart and stretches only the last up to the full-width figures', () => {
+    const saved = [
+      w('first', 6, 0, 6, 3, 'device.top'), w('chart', 0, 0, 6, 9),
+      w('last', 6, 3, 6, 4, 'risk.list'), w('total', 0, 9, 12, 3, 'metric.kpiSummary'),
+    ]
+    const measured = new Map([['first', 13], ['chart', 43], ['last', 18], ['total', 11]])
+    const heights = rowHeights(saved, measured, 4)
+    expect(Object.fromEntries(heights)).toEqual({ first: 13, chart: 43, last: 30, total: 11 })
+    expect(Object.fromEntries(gridTops(saved, heights, 4))).toEqual({ first: 0, chart: 0, last: 13, total: 43 })
+    measured.set('last', 38)
+    const grown = rowHeights(saved, measured, 4)
+    expect(grown.get('chart')).toBe(51)
+    expect(gridTops(saved, grown, 4).get('total')).toBe(51)
+  })
+
+  it('opens and serialises every saved type without fitting the display back into the definition', () => {
+    const saved = Object.entries(CONTRACT.types).map(([type, { size }], i) => w('w_' + i, 0, 40 * i, size.w, size.h, type))
+    const json = JSON.stringify(saved)
+    const desktop = deriveLayout(saved, 12)
+    const fitted = rowHeights(desktop, new Map(saved.map((card, index) => [card.id, 10 + index])), 4)
+    gridTops(desktop, fitted, 4)
+    expect(JSON.stringify(desktop)).toBe(json)
+    expect(JSON.stringify(saved)).toBe(json)
+  })
+})

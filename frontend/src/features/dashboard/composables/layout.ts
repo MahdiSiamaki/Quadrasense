@@ -226,20 +226,31 @@ export function gridTops(widgets: readonly WidgetInstance[], heights: ReadonlyMa
 }
 
 /**
- * The height, in sub-rows, of each content-sized card: what its content needs, but never less than
- * the rest of its row - every card on a row ends together, as the dashboard page's rows did. Rows
- * are the cards' rows in `widgets` (one breakpoint's layout); a fixed card's height counts for its
- * row, and only content-sized cards change.
+ * Cut a row only where a horizontal line crosses no saved card. Work in reading order
+ * within the band, allowing several shorter cards to stack beside a tall one. The
+ * last card in each column gets the spare height. Needs include the saved minimum
+ * where applicable. Cards without a measurement still reserve their stored height.
  */
 export function rowHeights(widgets: readonly WidgetInstance[], needs: ReadonlyMap<string, number>, sub: number): Map<string, number> {
-  const rows = new Map<number, WidgetInstance[]>()
-  for (const widget of widgets) rows.set(widget.layout.y, [...(rows.get(widget.layout.y) ?? []), widget])
+  const bands: WidgetInstance[][] = []
+  let edge = 0
+  for (const widget of readingOrder(widgets)) {
+    if (!bands.length || widget.layout.y >= edge) bands.push([])
+    bands[bands.length - 1]!.push(widget)
+    edge = Math.max(edge, widget.layout.y + widget.layout.h)
+  }
+
   const heights = new Map<string, number>()
-  for (const row of rows.values()) {
-    const sized = row.filter((w) => needs.has(w.id))
-    if (!sized.length) continue
-    const target = Math.max(...sized.map((w) => needs.get(w.id)!), ...row.filter((w) => !needs.has(w.id)).map((w) => w.layout.h * sub))
-    for (const widget of sized) heights.set(widget.id, target)
+  for (const band of bands) {
+    const tops = gridTops(band, needs, sub)
+    const bottom = Math.max(...band.map(w => tops.get(w.id)! + (needs.get(w.id) ?? w.layout.h * sub)))
+    for (const { id, layout } of band) {
+      if (!needs.has(id)) continue
+      const next = band.filter(({ layout: b }) =>
+        b.y > layout.y && b.x < layout.x + layout.w && layout.x < b.x + b.w)
+      const end = Math.min(bottom, ...next.map(w => tops.get(w.id)!))
+      heights.set(id, end - tops.get(id)!)
+    }
   }
   return heights
 }
