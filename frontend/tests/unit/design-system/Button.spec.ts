@@ -16,3 +16,10 @@ it('keeps form actions on the field height at comfortable density', () => {
   expect(small.attributes('disabled')).toBeDefined()
   expect(small.attributes('aria-busy')).toBe('true')
 })
+
+it('allows long account names to grow without widening a table', () => {
+  const view = mount(Button, { props: { variant: 'link', size: 'sm', wrap: true }, slots: { default: 'sample'.repeat(16) } })
+  expect(view.classes()).toContain('min-h-(--control-h-sm)')
+  expect(view.classes()).toContain('[overflow-wrap:anywhere]')
+  expect(view.classes()).not.toContain('whitespace-nowrap')
+})

@@ -26,6 +26,8 @@ const props = withDefaults(
     pending?: boolean
     /** Renders the pending state without disabling, for optimistic flows. */
     block?: boolean
+    /** Keep a long name readable inside a narrow cell. */
+    wrap?: boolean
   }>(),
   { variant: 'secondary', size: 'md', type: 'button', disabled: false, pending: false, block: false },
 )
@@ -33,16 +35,16 @@ const props = withDefaults(
 const classes = computed(() => {
   const base =
     'relative inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] ' +
-    'font-medium whitespace-nowrap transition-[color,background-color,border-color,scale] ' +
+    'font-medium transition-[color,background-color,border-color,scale] ' +
     'duration-(--duration-press) ease-out motion-safe:enabled:active:scale-[0.97] disabled:cursor-not-allowed ' +
     'disabled:opacity-50'
 
   const size =
     props.size === 'sm'
-      ? 'h-(--control-h-sm) px-2 text-xs'
+      ? props.wrap ? 'min-h-(--control-h-sm) px-2 text-xs' : 'h-(--control-h-sm) px-2 text-xs'
       : props.size === 'lg'
         ? 'px-4 py-2 text-sm'
-        : 'h-(--control-h) px-3 text-base'
+        : props.wrap ? 'min-h-(--control-h) px-3 text-base' : 'h-(--control-h) px-3 text-base'
 
   // Every variant has a 1px border - transparent where none is drawn - so a primary button and a
   // secondary one beside it in a dialog footer are the same height, not 1px inset top and bottom.
@@ -62,7 +64,8 @@ const classes = computed(() => {
       'enabled:hover:bg-[var(--c-surface-hover)] enabled:hover:text-[var(--c-text)]',
   }
 
-  return [base, size, variants[props.variant], props.block ? 'w-full' : ''].join(' ')
+  const wrapping = props.wrap ? 'whitespace-normal [overflow-wrap:anywhere]' : 'whitespace-nowrap'
+  return [base, size, wrapping, variants[props.variant], props.block ? 'w-full' : ''].join(' ')
 })
 </script>
 

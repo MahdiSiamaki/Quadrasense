@@ -192,7 +192,7 @@ const categories: Record<string, string> = {
         <template #cell="{ row: entry, column }">
           <DateText v-if="column.key === 'when'" :value="entry.occurredAt" as="datetime" />
           <template v-else-if="column.key === 'who'">
-            <Button v-if="entry.actorUserId" variant="link" size="sm" :disabled="dirty"
+            <Button v-if="entry.actorUserId" wrap variant="link" size="sm" :disabled="dirty"
               :aria-label="t('logs.userOnly') + ' · ' + entry.actorName"
               @click.stop="narrow({ actorUserId: entry.actorUserId, actor: '' })">
               <bdi>{{ entry.actorName }}</bdi>
@@ -210,7 +210,7 @@ const categories: Record<string, string> = {
             <template v-if="entry.targetName || entry.targetId">
               <bdi v-if="entry.targetName">{{ entry.targetName }}</bdi>
               <IdentifierText v-else :value="entry.targetId ?? ''" />
-              <span v-if="entry.targetType" class="text-[var(--c-text-muted)]">({{ entry.targetType }})</span>
+              <span v-if="entry.targetType" class="text-[var(--c-text-secondary)]">({{ entry.targetType }})</span>
             </template>
             <span v-else class="text-[var(--c-text-muted)]">—</span>
           </template>
