@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import FilterResults from '@/design-system/FilterResults.vue'
@@ -59,7 +60,7 @@ const blocks = computed(() => {
 <template>
   <div class="flex flex-col gap-4" :class="{ 'opacity-60': bands.isPlaceholderData?.value }">
     <FilterResults :count="data?.totalNumbers" :pending="bands.isPlaceholderData?.value" :revision="bands.dataUpdatedAt?.value" />
-    <p v-if="bands.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
+    <Notice v-if="bands.isError.value" tone="danger">{{ t('dashboard.cards.risk.overview.notAvailable') }}</Notice>
     <template v-else-if="data">
       <div v-for="n in data.noData" :key="n.topic" class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-xs">
         <p class="font-medium">{{ t('screens.planning.missingTopic', { topic: serviceText(n.topic) }) }}</p>

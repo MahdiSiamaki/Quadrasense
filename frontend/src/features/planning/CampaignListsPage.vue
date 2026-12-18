@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import Field from '@/design-system/Field.vue'
 import FieldInput from '@/design-system/FieldInput.vue'
@@ -158,9 +159,9 @@ function what(r: CampaignExport) {
             </DataTable>
           </div>
         </Card>
-        <p v-if="download.isError.value" class="text-xs text-[var(--c-danger-text)]" role="alert">
+        <Notice v-if="download.isError.value" tone="danger">
           {{ (download.error.value as Error | null)?.message }}
-        </p>
+        </Notice>
       </template>
     </AsyncBoundary>
 
@@ -176,9 +177,9 @@ function what(r: CampaignExport) {
       <Field :label="t('screens.planning.aNoteForTheRecordOptional')" v-slot="{ control }">
         <FieldInput v-bind="control" dir="auto" v-model="note" :rows="2" maxlength="1000" />
       </Field>
-      <p v-if="decide.isError.value" class="mt-2 text-xs text-[var(--c-danger-text)]" role="alert">
+      <Notice v-if="decide.isError.value" tone="danger" class="mt-2">
         {{ (decide.error.value as Error | null)?.message }}
-      </p>
+      </Notice>
       <template #actions>
         <Button variant="ghost" :disabled="decide.isPending.value" @click="deciding = null">{{ t('actions.cancel') }}</Button>
         <Button type="submit" :variant="deciding?.approve ? 'primary' : 'danger'" :pending="decide.isPending.value">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import Field from '@/design-system/Field.vue'
 import FieldInput from '@/design-system/FieldInput.vue'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -113,9 +114,9 @@ async function submit() {
         {{ t('screens.planning.nobodyApprovesTheirOwn') }}
       </p>
 
-      <p v-if="ask.isError.value" class="text-xs text-[var(--c-danger-text)]" role="alert">
+      <Notice v-if="ask.isError.value" tone="danger">
         {{ (ask.error.value as Error | null)?.message ?? t('screens.planning.notAccepted') }}
-      </p>
+      </Notice>
     </div>
 
     <div v-else class="flex flex-col gap-2 text-sm" role="status">

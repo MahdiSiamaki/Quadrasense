@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import { serviceText } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
@@ -65,7 +66,7 @@ const unknownKey = (key: string) => key.startsWith('(unknown')
       </Button>
     </div>
 
-    <p v-if="breakdown.isError.value" class="text-xs text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
+    <Notice v-if="breakdown.isError.value" tone="danger">{{ t('dashboard.cards.risk.overview.notAvailable') }}</Notice>
     <p v-else-if="!breakdown.data.value" class="py-6 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
     <p v-else-if="rows.length === 0" class="py-6 text-center text-2xs text-[var(--c-text-muted)]">{{ t('screens.planning.nothingInThisClass') }}</p>
 

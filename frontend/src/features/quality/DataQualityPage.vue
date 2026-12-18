@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -101,13 +102,9 @@ function share(c: QualitySignal): string {
       min-height="10rem"
       @retry="signals.refetch()"
     >
-      <p
-        v-if="data && !data.available"
-        class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-sm text-[var(--c-text-secondary)]"
-        role="status"
-      >
+      <Notice v-if="data && !data.available">
         {{ data.reason }}
-      </p>
+      </Notice>
 
       <template v-else-if="data">
         <div class="grid gap-3 sm:grid-cols-3">

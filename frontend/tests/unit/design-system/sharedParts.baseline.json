@@ -221,35 +221,24 @@
     "banners": 1,
     "titles": 1
   },
-  "/src/features/planning/CampaignListsPage.vue": {
-    "banners": 2
-  },
   "/src/features/planning/CampaignRequestDialog.vue": {
-    "banners": 2
+    "banners": 1
   },
   "/src/features/planning/PlanningBandsView.vue": {
-    "banners": 1,
     "buttons": 3,
     "titles": 2
   },
   "/src/features/planning/PlanningBreakdown.vue": {
-    "banners": 1,
     "titles": 2
   },
   "/src/features/planning/PlanningLifecycleView.vue": {
-    "banners": 2,
     "titles": 2
   },
   "/src/features/planning/PlanningNtnView.vue": {
-    "banners": 1,
     "buttons": 1,
     "titles": 1
   },
-  "/src/features/planning/PlanningNumbers.vue": {
-    "banners": 1
-  },
   "/src/features/planning/PlanningPage.vue": {
-    "banners": 4,
     "buttons": 3,
     "titles": 1
   },
@@ -263,7 +252,6 @@
   },
   "/src/features/quality/DataQualityPage.vue": {
     "titles": 2,
-    "banners": 1,
     "badges": 1
   },
   "/src/features/risk/ColumnHeading.vue": {
@@ -271,9 +259,6 @@
   },
   "/src/features/risk/RiskLevelBadge.vue": {
     "badges": 1
-  },
-  "/src/features/risk/RiskPage.vue": {
-    "banners": 2
   },
   "/src/features/settings/AppearanceSettings.vue": {
     "labels": 3,

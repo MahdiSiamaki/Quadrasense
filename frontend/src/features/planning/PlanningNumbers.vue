@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import { useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
@@ -49,9 +50,9 @@ watch(() => [props.view, props.planningClass, props.reason, props.run, props.fil
 
 <template>
   <div class="flex flex-col gap-2">
-    <p v-if="load.isError.value" class="text-xs text-[var(--c-danger-text)]" role="alert">
+    <Notice v-if="load.isError.value" tone="danger">
       {{ (load.error.value as Error | null)?.message ?? t('dashboard.cards.risk.overview.notAvailable') }}
-    </p>
+    </Notice>
 
     <template v-else-if="result">
       <p class="text-2xs text-[var(--c-text-muted)]">

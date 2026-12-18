@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import FilterResults from '@/design-system/FilterResults.vue'
 import { serviceText } from '@/i18n/service'
@@ -53,11 +54,11 @@ function pct(value: number | null) {
 <template>
   <div class="flex flex-col gap-4" :class="{ 'opacity-60': lifecycle.isPlaceholderData?.value }">
     <FilterResults :count="data?.built ? data.changes : undefined" :pending="lifecycle.isPlaceholderData?.value" :revision="lifecycle.dataUpdatedAt?.value" />
-    <p v-if="lifecycle.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
-    <div v-else-if="data && !data.built" class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-sm" role="status">
+    <Notice v-if="lifecycle.isError.value" tone="danger">{{ t('dashboard.cards.risk.overview.notAvailable') }}</Notice>
+    <Notice v-else-if="data && !data.built">
       <p class="font-medium">{{ t('screens.planning.notBuiltForThisDeliveryYet') }}</p>
       <p v-for="n in data.noData" :key="n.topic" class="mt-1 text-xs text-[var(--c-text-secondary)]">{{ serviceText(n.reason) }}</p>
-    </div>
+    </Notice>
     <template v-else-if="data">
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div v-for="k in data.kinds" :key="k.kind" class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4">

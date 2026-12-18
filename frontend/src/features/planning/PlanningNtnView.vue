@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import FilterResults from '@/design-system/FilterResults.vue'
 import { serviceText } from '@/i18n/service'
@@ -59,7 +60,7 @@ function modelPoints(points: PlanningModelTrendPoint[]) {
 <template>
   <div class="flex flex-col gap-4" :class="{ 'opacity-60': ntn.isPlaceholderData?.value }">
     <FilterResults :count="data?.totalNumbers" :pending="ntn.isPlaceholderData?.value" :revision="ntn.dataUpdatedAt?.value" />
-    <p v-if="ntn.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
+    <Notice v-if="ntn.isError.value" tone="danger">{{ t('dashboard.cards.risk.overview.notAvailable') }}</Notice>
     <template v-else-if="data">
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <button

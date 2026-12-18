@@ -239,11 +239,7 @@ const requestLabel = computed(() => {
       @retry="status.refetch()"
     >
       <template v-if="data">
-        <p
-          v-if="!data.deployed || !run"
-          class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-sm text-[var(--c-text-secondary)]"
-          role="status"
-        >
+        <Notice v-if="!data.deployed || !run">
           <template v-if="!data.deployed">{{ t('screens.planning.thePlanningTablesAreNotInstalledYet') }}</template>
           <template v-else-if="data.running">
             <I18nT keypath="screens.planning.firstRun" scope="global">
@@ -253,7 +249,7 @@ const requestLabel = computed(() => {
             </I18nT>
           </template>
           <template v-else>{{ t('screens.planning.noPlanningRunIsPublishedYetThe') }}</template>
-        </p>
+        </Notice>
 
         <template v-if="run">
           <Notice v-if="data.stale" tone="warning">
@@ -307,7 +303,7 @@ const requestLabel = computed(() => {
           <section class="flex flex-col gap-4" :class="{ 'opacity-60': primary?.pending }">
             <!-- ====================================================== N1 -->
             <template v-if="tab === 'sunset'">
-              <p v-if="sunset.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
+              <Notice v-if="sunset.isError.value" tone="danger">{{ t('dashboard.cards.risk.overview.notAvailable') }}</Notice>
               <template v-else-if="sunset.data.value">
                 <p v-if="sunset.data.value.filtered" class="text-xs text-[var(--c-text-secondary)]">
                   {{ t('screens.planning.narrowedToNumbersHoldingSuchAHandset') }}
@@ -427,7 +423,7 @@ const requestLabel = computed(() => {
 
             <!-- ====================================================== N3 -->
             <template v-else-if="tab === 'esim'">
-              <p v-if="esim.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
+              <Notice v-if="esim.isError.value" tone="danger">{{ t('dashboard.cards.risk.overview.notAvailable') }}</Notice>
               <template v-else-if="esim.data.value">
                 <div class="grid gap-3 sm:grid-cols-3">
                   <button
@@ -531,7 +527,7 @@ const requestLabel = computed(() => {
 
             <!-- ====================================================== N5 -->
             <template v-else>
-              <p v-if="iot.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
+              <Notice v-if="iot.isError.value" tone="danger">{{ t('dashboard.cards.risk.overview.notAvailable') }}</Notice>
               <template v-else-if="iot.data.value">
                 <div class="grid gap-3 sm:grid-cols-2">
                   <Card :title="serviceText(iot.data.value.devices.label)" :subtitle="t('screens.planning.modulesModemsDonglesRoutersIoTDevicesAnd')">

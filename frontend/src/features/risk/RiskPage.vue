@@ -96,23 +96,15 @@ function drill(identifier: string) {
       @retry="status.refetch()"
     >
       <template v-if="data">
-        <p
-          v-if="data.notReady"
-          class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-sm text-[var(--c-text-secondary)]"
-          role="status"
-        >
+        <Notice v-if="data.notReady">
           {{ riskReadiness(data) }}
-        </p>
-        <p
-          v-if="data.run && (data.run.stale || data.run.asOf !== data.dataThrough)"
-          class="rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] px-4 py-3 text-sm text-[var(--c-text)]"
-          role="status"
-        >
+        </Notice>
+        <Notice v-if="data.run && (data.run.stale || data.run.asOf !== data.dataThrough)" tone="warning">
           <template v-if="data.run.stale">{{ riskWarning(data.run) }}{{ ' ' }}</template>
           <I18nT keypath="screens.risk.asOfUntilRefresh" scope="global">
             <template #day><DateText :value="data.run.asOf" /></template>
           </I18nT>
-        </p>
+        </Notice>
 
         <SplitView v-if="data.ready || tab === 'overview' || tab === 'rules'" :aside="!!current">
           <div class="min-w-0">
