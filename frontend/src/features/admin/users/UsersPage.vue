@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HelpTip from '@/design-system/HelpTip.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import { param, useFilterAddress, useFilterText } from '@/lib/useFilterAddress'
 import Select from '@/design-system/Select.vue'
@@ -201,13 +203,7 @@ const fewAdministrators = computed(() => {
                   it can sign in and do nothing.
                 -->
                 <div v-if="user.roles.length" class="flex flex-wrap gap-1">
-                  <span
-                    v-for="role in user.roles"
-                    :key="role.id"
-                    class="rounded-full bg-[var(--c-surface-sunken)] px-1.5 py-0.5 text-2xs text-[var(--c-text-secondary)]"
-              >
-                    <bdi>{{ roleName(role) }}</bdi>
-                  </span>
+                  <StatusBadge v-for="role in user.roles" :key="role.id" compact :dot="false"><bdi>{{ roleName(role) }}</bdi></StatusBadge>
                 </div>
                 <span v-else class="text-2xs text-[var(--c-warning-text)]">
                   {{ t('auth.noAccess.noRole') }}
@@ -232,16 +228,9 @@ const fewAdministrators = computed(() => {
                   />
                   {{ user.isActive ? t('screens.users.active2') : t('screens.users.deactivated') }}
                 </span>
-                <span
-                  v-if="user.isLocked"
-                  class="ms-1.5 rounded-full px-1.5 py-0.5 text-2xs font-medium"
-                  :style="{
-                    backgroundColor: 'var(--c-warning-subtle)',
-                    color: 'var(--c-warning-text)',
-                  }"
-                  :title="t('screens.users.temporarilyLockedByFailedSignInAttempts')"
-              >
-                  {{ t('screens.users.locked2') }}
+                <span v-if="user.isLocked" class="inline-flex items-center gap-1">
+                  <StatusBadge compact tone="warning">{{ t('screens.users.locked2') }}</StatusBadge>
+                  <HelpTip :label="t('screens.users.locked2')" :text="t('screens.users.temporarilyLockedByFailedSignInAttempts')" />
                 </span>
               </td>
 

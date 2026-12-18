@@ -1,16 +1,9 @@
 {
   "/src/features/admin/roles/PermissionMatrixPage.vue": {
-    "tables": 1,
-    "badges": 1,
-    "titles": 1
+    "tables": 1
   },
   "/src/features/admin/roles/RoleDetailPage.vue": {
-    "badges": 2,
     "banners": 2
-  },
-  "/src/features/admin/roles/RolesPage.vue": {
-    "badges": 2,
-    "titles": 1
   },
   "/src/features/admin/security/SecurityPage.vue": {
     "banners": 3
@@ -22,19 +15,14 @@
     "banners": 2
   },
   "/src/features/admin/users/UserDetailPage.vue": {
-    "badges": 2,
     "banners": 2
   },
   "/src/features/admin/users/UserPermissionsPanel.vue": {
-    "badges": 1,
-    "titles": 1,
     "buttons": 1,
     "banners": 1
   },
   "/src/features/admin/users/UsersPage.vue": {
-    "banners": 1,
-    "badges": 2,
-    "titles": 1
+    "banners": 1
   },
   "/src/features/auth/AuthShell.vue": {
     "buttons": 1
@@ -341,12 +329,10 @@
   },
   "/src/features/profile/ProfilePage.vue": {
     "banners": 1,
-    "badges": 1,
     "titles": 1
   },
   "/src/features/profile/SessionList.vue": {
-    "badges": 2,
-    "titles": 2,
+    "titles": 1,
     "buttons": 1
   },
   "/src/features/quality/DataQualityPage.vue": {

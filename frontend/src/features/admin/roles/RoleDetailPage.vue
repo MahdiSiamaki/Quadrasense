@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { roleDescription, roleName, serviceText } from '@/i18n/service'
@@ -196,12 +197,7 @@ const deleteError = computed(() => message(remove.error.value))
   <div class="flex flex-col gap-5">
     <PageHeader :title="role.data.value ? roleName(role.data.value) : '…'" :parent="{ label: t('settings.sections.roles'), to: '/settings/roles' }">
       <template v-if="role.data.value" #badge>
-        <span
-          v-if="role.data.value.isSystem"
-          class="rounded-full bg-[var(--c-surface-sunken)] px-2 py-0.5 text-xs text-[var(--c-text-muted)]"
-        >
-          {{ t('screens.roles.builtIn') }}
-        </span>
+        <StatusBadge v-if="role.data.value.isSystem" compact :dot="false">{{ t('screens.roles.builtIn') }}</StatusBadge>
       </template>
       <template v-if="role.data.value && manage" #actions>
         <Button size="sm" @click="editingDetails = true">{{ t('actions.rename') }}</Button>
@@ -307,16 +303,7 @@ const deleteError = computed(() => message(remove.error.value))
                         <code dir="ltr" class="text-2xs text-[var(--c-text-muted)]">
                           {{ permission.code }}
                         </code>
-                        <span
-                          v-if="permission.isDangerous"
-                          class="rounded-full px-1.5 py-0.5 text-2xs font-medium"
-                          :style="{
-                            backgroundColor: 'var(--c-warning-subtle)',
-                            color: 'var(--c-warning-text)',
-                          }"
-                        >
-                          {{ t('screens.roles.sensitive2') }}
-                        </span>
+                        <StatusBadge v-if="permission.isDangerous" compact tone="warning">{{ t('screens.roles.sensitive2') }}</StatusBadge>
                       </span>
                       <span class="mt-0.5 block text-xs text-[var(--c-text-muted)]">
                         {{ serviceText(permission.description) }}

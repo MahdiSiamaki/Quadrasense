@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HelpTip from '@/design-system/HelpTip.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
@@ -106,22 +108,10 @@ function describe(agent: string | null): string {
               aria-hidden="true"
             />
             <bdi class="truncate-name">{{ describe(session.userAgent) }}</bdi>
-            <span
-              v-if="session.isCurrent"
-              class="shrink-0 rounded-full px-1.5 py-0.5 text-2xs font-medium"
-              :style="{
-                backgroundColor: 'var(--c-accent-subtle)',
-                color: 'var(--c-accent)',
-              }"
-            >
-              {{ t('screens.profile.thisBrowser') }}
-            </span>
-            <span
-              v-if="session.remembered && isLive(session)"
-              class="shrink-0 rounded-full border px-1.5 py-0.5 text-2xs text-[var(--c-text-muted)]"
-              :title="t('screens.profile.staysSignedInUntil', { v0: formatDateTimeBoth(session.absoluteExpiresAt) })"
-            >
-              {{ t('screens.profile.remembered') }}
+            <StatusBadge v-if="session.isCurrent" compact tone="accent">{{ t('screens.profile.thisBrowser') }}</StatusBadge>
+            <span v-if="session.remembered && isLive(session)" class="inline-flex items-center gap-1">
+              <StatusBadge compact :dot="false">{{ t('screens.profile.remembered') }}</StatusBadge>
+              <HelpTip :label="t('screens.profile.remembered')" :text="t('screens.profile.staysSignedInUntil', { v0: formatDateTimeBoth(session.absoluteExpiresAt) })" />
             </span>
           </p>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { roleDescription, roleName } from '@/i18n/service'
@@ -173,20 +174,8 @@ const resetError = computed(() => message(resetPassword.error.value))
   <div class="flex flex-col gap-5">
     <PageHeader :title="user.data.value?.displayName ?? '…'" :parent="{ label: t('settings.sections.users'), to: '/settings/users' }">
       <template v-if="user.data.value" #badge>
-        <span
-          v-if="!user.data.value.isActive"
-          class="rounded-full px-2 py-0.5 text-xs font-medium"
-          :style="{ backgroundColor: 'var(--c-surface-sunken)', color: 'var(--c-text-muted)' }"
-        >
-          {{ t('screens.users.deactivated') }}
-        </span>
-        <span
-          v-else-if="locked"
-          class="rounded-full px-2 py-0.5 text-xs font-medium"
-          :style="{ backgroundColor: 'var(--c-warning-subtle)', color: 'var(--c-warning-text)' }"
-        >
-          {{ t('screens.users.locked') }}
-        </span>
+        <StatusBadge v-if="!user.data.value.isActive" compact :dot="false">{{ t('screens.users.deactivated') }}</StatusBadge>
+        <StatusBadge v-else-if="locked" compact tone="warning">{{ t('screens.users.locked') }}</StatusBadge>
       </template>
       <template v-if="user.data.value && manage" #actions>
         <Button

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HelpTip from '@/design-system/HelpTip.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { roleDescription, roleName, serviceText } from '@/i18n/service'
@@ -134,12 +136,9 @@ async function submit() {
             >
               <bdi>{{ roleName(role) }}</bdi>
             </h2>
-            <span
-              v-if="role.isSystem"
-              class="shrink-0 rounded-full bg-[var(--c-surface-sunken)] px-1.5 py-0.5 text-2xs text-[var(--c-text-muted)]"
-              :title="t('screens.roles.builtInCannotBeDeletedOrRenamed')"
-            >
-              {{ t('screens.roles.builtIn') }}
+            <span v-if="role.isSystem" class="inline-flex items-center gap-1">
+              <StatusBadge compact :dot="false">{{ t('screens.roles.builtIn') }}</StatusBadge>
+              <HelpTip :label="t('screens.roles.builtIn')" :text="t('screens.roles.builtInCannotBeDeletedOrRenamed')" />
             </span>
           </div>
 
@@ -239,16 +238,7 @@ async function submit() {
                   <span class="min-w-0">
                     <span class="flex items-center gap-1.5 text-sm">
                       {{ serviceText(permission.displayName) }}
-                      <span
-                        v-if="permission.isDangerous"
-                        class="rounded-full px-1.5 text-2xs font-medium"
-                        :style="{
-                          backgroundColor: 'var(--c-warning-subtle)',
-                          color: 'var(--c-warning-text)',
-                        }"
-                      >
-                        {{ t('screens.roles.sensitive2') }}
-                      </span>
+                      <StatusBadge v-if="permission.isDangerous" compact tone="warning">{{ t('screens.roles.sensitive2') }}</StatusBadge>
                     </span>
                     <span class="block text-2xs text-[var(--c-text-muted)]">
                       {{ serviceText(permission.description) }}

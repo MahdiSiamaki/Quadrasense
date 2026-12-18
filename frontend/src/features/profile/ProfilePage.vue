@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -207,7 +208,7 @@ function submit() {
                     <template v-else>{{ t('dashboard.form.notSet') }}</template>
                   </p>
                 </div>
-                <span v-if="contact.verified" class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium" :style="{ backgroundColor: 'var(--c-success-subtle)', color: 'var(--c-success-text)' }">{{ t('screens.devices.verified') }}</span>
+                <StatusBadge v-if="contact.verified" compact tone="success">{{ t('screens.devices.verified') }}</StatusBadge>
                 <Button
                   v-else
                   size="sm"

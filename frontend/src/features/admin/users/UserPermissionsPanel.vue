@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HelpTip from '@/design-system/HelpTip.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import { roleName, serviceText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -169,16 +171,9 @@ async function submit() {
               <code dir="ltr" class="text-2xs text-[var(--c-text-muted)]">
                 {{ permission.code }}
               </code>
-              <span
-                v-if="permission.isDangerous"
-                class="rounded-full px-1.5 py-0.5 text-2xs font-medium"
-                :style="{
-                  backgroundColor: 'var(--c-warning-subtle)',
-                  color: 'var(--c-warning-text)',
-                }"
-                :title="t('screens.users.sensitiveGrantsAccessToRawIdentifiersIrreversible')"
-              >
-                {{ t('screens.roles.sensitive2') }}
+              <span v-if="permission.isDangerous" class="inline-flex items-center gap-1">
+                <StatusBadge compact tone="warning">{{ t('screens.roles.sensitive2') }}</StatusBadge>
+                <HelpTip :label="t('screens.roles.sensitive2')" :text="t('screens.users.sensitiveGrantsAccessToRawIdentifiersIrreversible')" />
               </span>
             </p>
 
