@@ -166,10 +166,10 @@ describe('in English', () => {
     expect(formatDateBoth('2026-02-28')).toBe('Feb 28, 2026')
     expect(formatDateTimeBoth(oneInTheMorning)).toBe(formatDateTime(oneInTheMorning))
     expect(formatSequenceBoth(40, '2026-02-28')).toBe('Feb 28')
-    expect(plainDay('2026-02-28')).toBe('2026-02-28')
-    expect(plainRange('2026-02-03', '2026-02-09')).toBe('2026-02-03 to 2026-02-09')
-    expect(axisDay('2026-02-28')).toBe('2026-02-28')
-    expect(axisDay('2026-02-28', true)).toBe('2026-02-28')
+    expect(plainDay('2026-02-28')).toBe('Feb 28, 2026')
+    expect(plainRange('2026-02-03', '2026-02-09')).toBe('Feb 3, 2026 – Feb 9, 2026')
+    expect(axisDay('2026-02-28')).toBe('Feb 28, 2026')
+    expect(axisDay('2026-02-28', true)).toBe('Feb 28, 2026')
   })
 
   it('marks the Gregorian months under a scale of days, the year said in January', () => {

@@ -159,8 +159,8 @@ const diverging = computed(() => measure.value.diverging)
         :style="{
           color: diverging
             ? bar.positive
-              ? 'var(--viz-3)'
-              : 'var(--viz-6)'
+              ? 'var(--c-success-text)'
+              : 'var(--c-danger-text)'
             : 'var(--c-text-secondary)',
         }"
       >

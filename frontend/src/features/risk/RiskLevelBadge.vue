@@ -28,8 +28,8 @@ const label = computed(() => (props.capped ? t('risk.heldByDefects', { level: LE
 
 <template>
   <span
-    class="inline-flex items-center gap-1.5 rounded-full whitespace-nowrap"
-    :class="[tone.weight, compact ? 'px-1.5 py-0.5 text-2xs' : 'px-2 py-0.5 text-xs']"
+    class="inline-flex max-w-full items-center gap-1.5 rounded-full"
+    :class="[tone.weight, capped ? 'whitespace-normal' : 'whitespace-nowrap', compact ? 'px-1.5 py-0.5 text-2xs' : 'px-2 py-0.5 text-xs']"
     :style="{ color: tone.fg, backgroundColor: tone.bg }"
   >
     <span class="size-1.5 shrink-0 rounded-full" :style="{ backgroundColor: tone.dot }" aria-hidden="true" />
