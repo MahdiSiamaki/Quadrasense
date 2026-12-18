@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import { serviceText } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
@@ -69,36 +70,32 @@ const unknownKey = (key: string) => key.startsWith('(unknown')
     <p v-else-if="rows.length === 0" class="py-6 text-center text-2xs text-[var(--c-text-muted)]">{{ t('screens.planning.nothingInThisClass') }}</p>
 
     <div v-else class="overflow-x-auto" :class="{ 'opacity-60': breakdown.isPlaceholderData?.value }">
-      <table class="w-full text-xs">
-        <thead class="bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
-          <tr>
-            <th scope="col" class="px-3 py-2 font-medium">{{ BY.find((b) => b.value === by)?.label }}</th>
-            <th scope="col" class="px-3 py-2 text-end font-medium" :title="t('screens.planning.aNumberHoldingTwoOfTheseIs')">
-              {{ t('screens.planning.numbersHoldingIt') }}
-            </th>
-            <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('charts.activeBindings') }}</th>
-            <th scope="col" class="px-3 py-2 text-end font-medium" :title="t('screens.planning.distinctIMEIsEstimated')">{{ t('dashboard.lens.units.handsets') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="r in rows" :key="r.key" class="border-t">
-            <td class="px-3 py-1.5">
-              <RouterLink
-                v-if="canOpenDevice && r.tac && (by === 'tac' || by === 'model')"
-                :to="`/devices/${r.tac}`"
-                class="text-[var(--c-accent)] hover:underline"
-              >
-                {{ r.label }}
-              </RouterLink>
-              <span v-else :class="unknownKey(r.key) ? 'text-[var(--c-text-muted)]' : ''">{{ unknownKey(r.key) ? serviceText(r.label) : r.label }}</span>
-              <span v-if="by === 'tac'" class="tabular ms-2 text-2xs text-[var(--c-text-muted)]">{{ r.key || '—' }}</span>
-            </td>
-            <td class="tabular px-3 py-1.5 text-end">{{ formatFull(r.numbers) }}</td>
-            <td class="tabular px-3 py-1.5 text-end">{{ formatFull(r.bindings) }}</td>
-            <td class="tabular px-3 py-1.5 text-end">{{ formatFull(r.handsets) }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <DataTable :label="t('nav.planning')" :rows="rows" :row-key="r => r.key" compact>
+        <template #headers>
+          <th scope="col" class="font-medium">{{ BY.find((b) => b.value === by)?.label }}</th>
+          <th scope="col" class="text-end font-medium" :title="t('screens.planning.aNumberHoldingTwoOfTheseIs')">
+            {{ t('screens.planning.numbersHoldingIt') }}
+          </th>
+          <th scope="col" class="text-end font-medium">{{ t('charts.activeBindings') }}</th>
+          <th scope="col" class="text-end font-medium" :title="t('screens.planning.distinctIMEIsEstimated')">{{ t('dashboard.lens.units.handsets') }}</th>
+        </template>
+        <template #cells="{ row: r }">
+          <td>
+            <RouterLink
+              v-if="canOpenDevice && r.tac && (by === 'tac' || by === 'model')"
+              :to="`/devices/${r.tac}`"
+              class="text-[var(--c-accent)] hover:underline"
+          >
+              {{ r.label }}
+            </RouterLink>
+            <span v-else :class="unknownKey(r.key) ? 'text-[var(--c-text-muted)]' : ''">{{ unknownKey(r.key) ? serviceText(r.label) : r.label }}</span>
+            <span v-if="by === 'tac'" class="tabular ms-2 text-2xs text-[var(--c-text-muted)]">{{ r.key || '—' }}</span>
+          </td>
+          <td class="tabular text-end">{{ formatFull(r.numbers) }}</td>
+          <td class="tabular text-end">{{ formatFull(r.bindings) }}</td>
+          <td class="tabular text-end">{{ formatFull(r.handsets) }}</td>
+        </template>
+      </DataTable>
       <p v-if="(breakdown.data.value?.total ?? 0) > rows.length" class="border-t px-3 py-2 text-2xs text-[var(--c-text-muted)]">
         {{ t('screens.planning.largestGroups', { shown: formatFull(rows.length), total: formatFull(breakdown.data.value!.total) }) }}
       </p>

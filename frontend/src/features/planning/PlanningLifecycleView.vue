@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import FilterResults from '@/design-system/FilterResults.vue'
 import { serviceText } from '@/i18n/service'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -94,25 +95,28 @@ function pct(value: number | null) {
                   @click="exportCsv(by === 'vendor' ? 'vendor-moves' : 'model-moves')">{{ t('dashboard.cards.run.export') }}</Button>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-xs">
-            <thead class="bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
-              <tr>
-                <th scope="col" class="px-3 py-2 font-medium">{{ t('screens.users.from') }}</th>
-                <th scope="col" class="px-3 py-2 font-medium">{{ t('screens.devices.to') }}</th>
-                <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('screens.planning.changes') }}</th>
-                <th scope="col" class="px-3 py-2 text-end font-medium" :title="t('screens.planning.toAModelWithALaterGSMA')">{{ t('screens.planning.ofWhichUpgrades') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="m in moves" :key="`${m.from}→${m.to}`" class="border-t">
-                <td class="px-3 py-1.5">{{ m.from }}</td>
-                <td class="px-3 py-1.5">{{ m.to }}</td>
-                <td class="tabular px-3 py-1.5 text-end">{{ formatFull(m.changes) }}</td>
-                <td class="tabular px-3 py-1.5 text-end">{{ formatFull(m.upgrades) }}</td>
-              </tr>
-              <tr v-if="!moves.length"><td colspan="4" class="px-3 py-3 text-[var(--c-text-muted)]">{{ t('screens.planning.noChangeInTheWindow') }}</td></tr>
-            </tbody>
-          </table>
+          <DataTable
+            :label="t('screens.planning.whereNumbersMovedFromAndTo')"
+            :rows="moves"
+            :row-key="m => `${m.from}→${m.to}`"
+            compact
+          >
+            <template #headers>
+              <th scope="col" class="font-medium">{{ t('screens.users.from') }}</th>
+              <th scope="col" class="font-medium">{{ t('screens.devices.to') }}</th>
+              <th scope="col" class="text-end font-medium">{{ t('screens.planning.changes') }}</th>
+              <th scope="col" class="text-end font-medium" :title="t('screens.planning.toAModelWithALaterGSMA')">{{ t('screens.planning.ofWhichUpgrades') }}</th>
+            </template>
+            <template #cells="{ row: m }">
+              <td>{{ m.from }}</td>
+              <td>{{ m.to }}</td>
+              <td class="tabular text-end">{{ formatFull(m.changes) }}</td>
+              <td class="tabular text-end">{{ formatFull(m.upgrades) }}</td>
+            </template>
+            <template #summary v-if="!moves.length">
+              <td colspan="4" class="text-[var(--c-text-muted)]">{{ t('screens.planning.noChangeInTheWindow') }}</td>
+            </template>
+          </DataTable>
         </div>
       </Card>
 
@@ -127,31 +131,34 @@ function pct(value: number | null) {
           <Button size="sm" variant="secondary" :pending="exporter.isPending.value" :disabled="!lifecycle.data.value || lifecycle.isPlaceholderData?.value || lifecycle.isError.value" @click="exportCsv('cohorts')">{{ t('dashboard.cards.run.export') }}</Button>
         </div>
         <div v-else class="overflow-x-auto">
-          <table class="w-full text-xs">
-            <thead class="bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
-              <tr>
-                <th scope="col" class="px-3 py-2 font-medium">{{ t('screens.planning.arrived') }}</th>
-                <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('screens.planning.handsetsOnNumbers') }}</th>
-                <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('screens.planning.changedWithin30Days') }}</th>
-                <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('screens.planning.label90Days') }}</th>
-                <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('screens.planning.label180Days') }}</th>
-                <th scope="col" class="px-3 py-2 text-end font-medium" :title="t('screens.planning.otherChangesCensored')">{{ t('screens.planning.upgradedWithin90Days') }}</th>
-                <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('screens.planning.medianDaysToAChange') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="c in data.cohorts" :key="c.cohort" class="border-t">
-                <td class="tabular px-3 py-1.5">{{ c.cohort }}</td>
-                <td class="tabular px-3 py-1.5 text-end">{{ formatFull(c.spells) }}</td>
-                <td class="tabular px-3 py-1.5 text-end">{{ pct(c.changedBy30) }}</td>
-                <td class="tabular px-3 py-1.5 text-end">{{ pct(c.changedBy90) }}</td>
-                <td class="tabular px-3 py-1.5 text-end">{{ pct(c.changedBy180) }}</td>
-                <td class="tabular px-3 py-1.5 text-end">{{ pct(c.upgradedBy90) }}</td>
-                <td class="tabular px-3 py-1.5 text-end">{{ c.medianDays ?? '—' }}</td>
-              </tr>
-              <tr v-if="!data.cohorts.length"><td colspan="7" class="px-3 py-3 text-[var(--c-text-muted)]">{{ t('screens.planning.noCohortYet') }}</td></tr>
-            </tbody>
-          </table>
+          <DataTable
+            :label="t('screens.planning.timeToAChangeByTheMonth')"
+            :rows="data.cohorts"
+            :row-key="c => c.cohort"
+            compact
+          >
+            <template #headers>
+              <th scope="col" class="font-medium">{{ t('screens.planning.arrived') }}</th>
+              <th scope="col" class="text-end font-medium">{{ t('screens.planning.handsetsOnNumbers') }}</th>
+              <th scope="col" class="text-end font-medium">{{ t('screens.planning.changedWithin30Days') }}</th>
+              <th scope="col" class="text-end font-medium">{{ t('screens.planning.label90Days') }}</th>
+              <th scope="col" class="text-end font-medium">{{ t('screens.planning.label180Days') }}</th>
+              <th scope="col" class="text-end font-medium" :title="t('screens.planning.otherChangesCensored')">{{ t('screens.planning.upgradedWithin90Days') }}</th>
+              <th scope="col" class="text-end font-medium">{{ t('screens.planning.medianDaysToAChange') }}</th>
+            </template>
+            <template #cells="{ row: c }">
+              <td class="tabular">{{ c.cohort }}</td>
+              <td class="tabular text-end">{{ formatFull(c.spells) }}</td>
+              <td class="tabular text-end">{{ pct(c.changedBy30) }}</td>
+              <td class="tabular text-end">{{ pct(c.changedBy90) }}</td>
+              <td class="tabular text-end">{{ pct(c.changedBy180) }}</td>
+              <td class="tabular text-end">{{ pct(c.upgradedBy90) }}</td>
+              <td class="tabular text-end">{{ c.medianDays ?? '—' }}</td>
+            </template>
+            <template #summary v-if="!data.cohorts.length">
+              <td colspan="7" class="text-[var(--c-text-muted)]">{{ t('screens.planning.noCohortYet') }}</td>
+            </template>
+          </DataTable>
           <p class="mt-2 text-2xs text-[var(--c-text-muted)]">
             {{ t('screens.planning.meansNotYetObservableNobodyInThat') }}
             <template v-if="data.dump">{{ t('screens.planning.dumpSpells', { n: formatFull(data.dump.spells), changed: formatFull(data.dump.changed) }, data.dump.spells) }}</template>
@@ -173,16 +180,16 @@ function pct(value: number | null) {
           <div v-if="canExport && block.rows.length" class="flex justify-end px-4 pt-3">
             <Button size="sm" variant="secondary" :pending="exporter.isPending.value" :disabled="!lifecycle.data.value || lifecycle.isPlaceholderData?.value || lifecycle.isError.value" @click="exportCsv(block.table)">{{ t('dashboard.cards.run.export') }}</Button>
           </div>
-          <table class="w-full text-xs">
-            <tbody>
-              <tr v-for="r in block.rows" :key="r.key" class="border-t first:border-t-0">
-                <td class="px-4 py-1.5">{{ serviceText(r.label) }}</td>
-                <td class="tabular px-4 py-1.5 text-end">{{ formatFull(r.handsets) }}</td>
-                <td class="tabular px-4 py-1.5 text-end text-[var(--c-text-muted)]">{{ formatPercent(r.sharePercent) }}</td>
-              </tr>
-              <tr v-if="!block.rows.length"><td class="px-4 py-3 text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.overview.notAvailable') }}</td></tr>
-            </tbody>
-          </table>
+          <DataTable :label="block.title" :rows="block.rows" :row-key="r => r.key" compact>
+            <template #cells="{ row: r }">
+              <td>{{ serviceText(r.label) }}</td>
+              <td class="tabular text-end">{{ formatFull(r.handsets) }}</td>
+              <td class="tabular text-end text-[var(--c-text-muted)]">{{ formatPercent(r.sharePercent) }}</td>
+            </template>
+            <template #summary v-if="!block.rows.length">
+              <td class="text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.overview.notAvailable') }}</td>
+            </template>
+          </DataTable>
         </Card>
       </div>
     </template>

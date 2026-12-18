@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import FilterResults from '@/design-system/FilterResults.vue'
 import { serviceText } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
@@ -100,15 +101,15 @@ function modelPoints(points: PlanningModelTrendPoint[]) {
           :title="block.title"
           flush
         >
-          <table class="w-full text-xs">
-            <tbody>
-              <tr v-for="r in block.rows" :key="r.key" class="border-t first:border-t-0">
-                <td class="px-4 py-1.5">{{ serviceText(r.label) }}</td>
-                <td class="tabular px-4 py-1.5 text-end" :title="t('screens.planning.numbersHoldingSuchAModelEstimated')">{{ formatFull(r.numbers) }}</td>
-              </tr>
-              <tr v-if="!block.rows.length"><td class="px-4 py-3 text-[var(--c-text-muted)]">{{ t('screens.planning.noNTNModelOnTheNetwork') }}</td></tr>
-            </tbody>
-          </table>
+          <DataTable :label="block.title" :rows="block.rows" :row-key="r => r.key" compact>
+            <template #cells="{ row: r }">
+              <td>{{ serviceText(r.label) }}</td>
+              <td class="tabular text-end" :title="t('screens.planning.numbersHoldingSuchAModelEstimated')">{{ formatFull(r.numbers) }}</td>
+            </template>
+            <template #summary v-if="!block.rows.length">
+              <td class="text-[var(--c-text-muted)]">{{ t('screens.planning.noNTNModelOnTheNetwork') }}</td>
+            </template>
+          </DataTable>
         </Card>
       </div>
 
