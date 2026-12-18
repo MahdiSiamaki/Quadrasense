@@ -445,17 +445,13 @@ const emptyMessage = computed(() => {
         v-if="reviewable.length > 0"
         class="sticky top-[var(--header-h)] z-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-lg)] border bg-[var(--c-surface)] px-3 py-2 shadow-[var(--shadow-sm)]"
       >
-        <label class="inline-flex items-center gap-2 text-xs font-medium">
-          <input
-            type="checkbox"
-            class="size-4 accent-[var(--c-accent)]"
-            :checked="allSelected"
-            :indeterminate="someSelected"
-            :disabled="locked"
-            @change="toggleAll"
-          />
-          {{ t('screens.devices.selectAllOnThisPage') }}
-        </label>
+        <Checkbox
+          :model-value="allSelected"
+          :indeterminate="someSelected"
+          :disabled="locked"
+          @change="toggleAll"
+          :label="t('screens.devices.selectAllOnThisPage')"
+        />
 
         <p class="tabular text-xs text-[var(--c-text-secondary)]" aria-live="polite">
           {{ t('screens.devices.selection', { n: formatFull(selectedItems.length) }) }}

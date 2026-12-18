@@ -60,9 +60,6 @@
   },
   "/src/features/auth/LoginPage.vue": {
     "pageNames": 1,
-    "labels": 1,
-    "titles": 1,
-    "checkboxes": 1,
     "buttons": 1
   },
   "/src/features/auth/NoAccessPage.vue": {
@@ -80,10 +77,6 @@
     "pageNames": 1,
     "buttons": 2
   },
-  "/src/features/auth/TwoStepSetup.vue": {
-    "labels": 1,
-    "checkboxes": 1
-  },
   "/src/features/auth/UserMenu.vue": {
     "buttons": 2,
     "titles": 1,
@@ -100,8 +93,7 @@
     "banners": 1
   },
   "/src/features/dashboard/components/ConfigForm.vue": {
-    "labels": 7,
-    "checkboxes": 1,
+    "labels": 6,
     "fields": 1,
     "banners": 1
   },
@@ -119,8 +111,6 @@
     "banners": 1
   },
   "/src/features/dashboard/components/ExportDialog.vue": {
-    "labels": 2,
-    "checkboxes": 2,
     "banners": 2
   },
   "/src/features/dashboard/components/NameDialog.vue": {
@@ -223,8 +213,6 @@
     "titles": 1
   },
   "/src/features/devices/DeviceIdentifiersPanel.vue": {
-    "labels": 1,
-    "checkboxes": 1,
     "tables": 1,
     "titles": 1
   },
@@ -233,8 +221,6 @@
     "titles": 1
   },
   "/src/features/devices/DeviceImageReviewPage.vue": {
-    "labels": 1,
-    "checkboxes": 1,
     "banners": 3,
     "titles": 1
   },
@@ -251,11 +237,10 @@
     "titles": 1
   },
   "/src/features/devices/ImageCandidateCard.vue": {
-    "labels": 2,
-    "checkboxes": 1,
     "badges": 2,
     "banners": 1,
     "buttons": 1,
+    "labels": 1,
     "titles": 1,
     "fields": 1
   },
@@ -268,16 +253,11 @@
     "banners": 3
   },
   "/src/features/explorer/ConditionRow.vue": {
-    "labels": 1,
-    "titles": 1,
-    "checkboxes": 1,
     "fields": 2,
     "buttons": 1,
     "banners": 1
   },
   "/src/features/explorer/ConditionTree.vue": {
-    "labels": 1,
-    "checkboxes": 1,
     "buttons": 1,
     "banners": 1
   },
@@ -306,10 +286,9 @@
   },
   "/src/features/explorer/ShapeEditor.vue": {
     "buttons": 4,
-    "titles": 3,
-    "labels": 2,
-    "checkboxes": 1,
-    "fields": 1
+    "titles": 2,
+    "fields": 1,
+    "labels": 1
   },
   "/src/features/explorer/SimpleExplorer.vue": {
     "labels": 1,
@@ -384,8 +363,7 @@
   },
   "/src/features/lookup/ImsiSearchPanel.vue": {
     "banners": 1,
-    "labels": 5,
-    "checkboxes": 1,
+    "labels": 4,
     "tables": 1,
     "buttons": 1,
     "titles": 1

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HelpTip from '@/design-system/HelpTip.vue'
+import Checkbox from '@/design-system/Checkbox.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -194,19 +196,15 @@ function recover() {
 
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <!-- Not offered while the sign-in policy turns it off (ADR-030). -->
-          <label
-            v-if="rememberDays > 0"
-            class="flex cursor-pointer items-center gap-2 text-xs text-[var(--c-text-secondary)]"
-            :title="t('auth.signIn.rememberTitle', { n: formatFull(rememberDays) }, rememberDays)"
-          >
-            <input
+          <span v-if="rememberDays > 0" class="inline-flex items-center gap-1">
+            <Checkbox
+              class="text-[var(--c-text-secondary)]"
               v-model="remember"
-              type="checkbox"
-              class="size-3.5 accent-[var(--c-accent)]"
               :disabled="login.isPending.value"
+              :label="t('auth.signIn.remember', { n: formatFull(rememberDays) }, rememberDays)"
             />
-            {{ t('auth.signIn.remember', { n: formatFull(rememberDays) }, rememberDays) }}
-          </label>
+            <HelpTip :label="t('auth.signIn.remember', { n: formatFull(rememberDays) }, rememberDays)" :text="t('auth.signIn.rememberTitle', { n: formatFull(rememberDays) }, rememberDays)" />
+          </span>
 
           <button
             v-if="canRecover"

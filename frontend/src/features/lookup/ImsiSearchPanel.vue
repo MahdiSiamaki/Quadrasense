@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Checkbox from '@/design-system/Checkbox.vue'
 import Select from '@/design-system/Select.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -165,10 +166,7 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
 
         <!-- Filters appear once a search has been run, and stay if it fails. -->
         <div v-if="searched" class="flex flex-wrap items-end gap-3 border-t pt-3">
-          <label class="flex items-center gap-2 text-xs">
-            <input v-model="activeOnly" type="checkbox" />
-            {{ t('screens.lookup.activeBindingsOnly') }}
-          </label>
+          <Checkbox v-model="activeOnly" :label="t('screens.lookup.activeBindingsOnly')" />
 
           <div>
             <label for="f-type" class="block text-2xs text-[var(--c-text-muted)]">

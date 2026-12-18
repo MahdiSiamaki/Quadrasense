@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Checkbox from '@/design-system/Checkbox.vue'
 import StoredText from '@/i18n/StoredText.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, useId } from 'vue'
@@ -175,16 +176,14 @@ function onToggle(event: Event) {
   >
     <!-- Who, and how much of the network it is. -->
     <div class="flex items-start gap-2.5">
-      <label v-if="reviewable" class="-m-1 shrink-0 cursor-pointer p-1">
-        <input
-          type="checkbox"
-          class="size-4 cursor-pointer align-middle accent-[var(--c-accent)] disabled:cursor-not-allowed"
-          :checked="selected"
-          :disabled="locked || pending !== null || imageFailed"
-          :aria-label="t('screens.devices.select', { v0: title })"
-          @change="onToggle"
-        />
-      </label>
+      <Checkbox
+        v-if="reviewable"
+        class="shrink-0 px-1"
+        :model-value="selected"
+        :disabled="locked || pending !== null || imageFailed"
+        :aria-label="t('screens.devices.select', { v0: title })"
+        @change="onToggle"
+      />
 
       <div class="min-w-0 flex-1">
         <h3 :id="`${id}-title`" class="text-sm font-semibold break-words">{{ title }}</h3>

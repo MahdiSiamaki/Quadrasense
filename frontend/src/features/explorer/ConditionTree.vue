@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Checkbox from '@/design-system/Checkbox.vue'
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import type { ExplorerField } from '@/api/explorer'
@@ -69,10 +70,10 @@ function removeChild(index: number) {
         :label="isRoot ? t('screens.explorer.rowsMustMatch') : t('screens.explorer.thisGroupMustMatch')"
       />
 
-      <label class="inline-flex items-center gap-1 text-2xs font-medium text-[var(--c-text-muted)]">
-        <input v-model="node.not" type="checkbox" />
-        {{ t(isRoot ? 'screens.explorer.negateSet' : 'screens.explorer.negateGroup') }}
-      </label>
+      <Checkbox
+        v-model="node.not"
+        :label="t(isRoot ? 'screens.explorer.negateSet' : 'screens.explorer.negateGroup')"
+      />
 
       <span v-if="node.children.length === 0" class="text-2xs text-[var(--c-text-muted)]">
         {{ isRoot ? t('screens.explorer.noConditionsEveryRow') : t('screens.explorer.emptyGroup') }}

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HelpTip from '@/design-system/HelpTip.vue'
+import Checkbox from '@/design-system/Checkbox.vue'
 import Select from '@/design-system/Select.vue'
 import { serviceText } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
@@ -197,18 +199,15 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
             </option>
           </Select>
 
-          <label
-            v-if="draft.dataset === 'Bindings'"
-            class="inline-flex items-center gap-1 text-2xs text-[var(--c-text-secondary)]"
-            :title="t('screens.explorer.countOnlyBindingsTheFeedHasNot')"
-          >
-            <input
-              type="checkbox"
-              :checked="m.activeOnly"
+          <span v-if="draft.dataset === 'Bindings'" class="inline-flex items-center gap-1">
+            <Checkbox
+              class="text-[var(--c-text-secondary)]"
+              :model-value="m.activeOnly"
               @change="change(m, { activeOnly: ($event.target as HTMLInputElement).checked })"
+              :label="t('screens.devices.activeOnly')"
             />
-            {{ t('screens.devices.activeOnly') }}
-          </label>
+            <HelpTip :label="t('screens.devices.activeOnly')" :text="t('screens.explorer.countOnlyBindingsTheFeedHasNot')" />
+          </span>
 
           <span class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.explorer.as') }}</span>
           <input v-model="m.name" :class="mono" class="w-36" :aria-label="t('screens.explorer.measureName')" spellcheck="false" />

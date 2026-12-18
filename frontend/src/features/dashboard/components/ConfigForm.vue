@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Checkbox from '@/design-system/Checkbox.vue'
 import Select from '@/design-system/Select.vue'
 /**
  * Every widget's settings, drawn from two sources: the contract says what a field is - its kind,
@@ -228,15 +229,13 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
             <fieldset class="flex flex-col gap-1">
               <legend class="text-xs font-medium text-[var(--c-text-secondary)]">{{ widgetWords.label(row.presentation.label) }}</legend>
               <div class="flex flex-wrap gap-x-4 gap-y-1">
-                <label v-for="o in options(row)" :key="o.value" class="inline-flex items-center gap-1.5 text-sm">
-                  <input
-                    type="checkbox"
-                    class="size-4 accent-[var(--c-accent)]"
-                    :checked="Array.isArray(config[row.name]) && (config[row.name] as string[]).includes(o.value)"
-                    @change="toggleListValue(row, o.value, ($event.target as HTMLInputElement).checked)"
-                  />
-                  {{ o.label }}
-                </label>
+                <Checkbox
+                  v-for="o in options(row)"
+                  :key="o.value"
+                  :model-value="Array.isArray(config[row.name]) && (config[row.name] as string[]).includes(o.value)"
+                  @change="toggleListValue(row, o.value, ($event.target as HTMLInputElement).checked)"
+                  :label="o.label"
+                />
               </div>
             </fieldset>
           </template>

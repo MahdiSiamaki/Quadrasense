@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HelpTip from '@/design-system/HelpTip.vue'
+import Checkbox from '@/design-system/Checkbox.vue'
 import Select from '@/design-system/Select.vue'
 import { serviceText } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
@@ -72,13 +74,10 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${serviceText(field.va
     :class="problems?.length ? 'bg-[var(--c-danger-subtle)] px-2' : ''"
   >
     <div class="flex flex-wrap items-center gap-1.5">
-      <label
-        class="inline-flex items-center gap-1 text-2xs font-medium text-[var(--c-text-muted)]"
-        :title="t('screens.explorer.negatesThisCondition')"
-      >
-        <input v-model="node.not" type="checkbox" />
-        {{ t('screens.explorer.not') }}
-      </label>
+      <span class="inline-flex items-center gap-1">
+        <Checkbox v-model="node.not" :label="t('screens.explorer.not')" />
+        <HelpTip :label="t('screens.explorer.not')" :text="t('screens.explorer.negatesThisCondition')" />
+      </span>
 
       <Select
         :id="`${id}-field`"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Checkbox from '@/design-system/Checkbox.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
@@ -92,12 +93,11 @@ const problem = computed(() => {
   <Card :title="t('dashboard.widget.options.identifiers')" :subtitle="t('screens.devices.everyIMEISIMAndNumberBoundTo')">
     <template #actions>
       <div v-if="opened" class="flex flex-wrap items-end gap-2">
-        <label
-          class="flex items-center gap-1.5 text-xs text-[var(--c-text-secondary)]"
-        >
-          <input v-model="activeOnly" type="checkbox" />
-          {{ t('screens.devices.activeOnly') }}
-        </label>
+        <Checkbox
+          class="text-[var(--c-text-secondary)]"
+          v-model="activeOnly"
+          :label="t('screens.devices.activeOnly')"
+        />
         <DateInput
           v-model="from"
           :label="t('screens.devices.changedFrom')"
