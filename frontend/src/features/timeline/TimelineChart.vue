@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@/design-system/Button.vue'
 import { useI18n } from 'vue-i18n'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { TimelineEvent, TimelinePeriod } from '@/api/timeline'
@@ -188,15 +189,16 @@ function describe(row: ChartRow): string {
     <ul dir="ltr" class="flex flex-col">
       <li v-for="row in rows" :key="row.id" class="flex items-center border-b border-[var(--c-border)]/60 py-1">
         <div class="w-52 shrink-0 truncate pe-2">
-          <button
+          <Button
             v-if="row.drill"
-            type="button"
-            class="tabular font-mono hover:text-[var(--c-accent)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
             :aria-label="t('screens.timeline.open', { v0: row.label })"
             @click="emit('drill', row.drill)"
+            class="tabular font-mono px-0"
+            variant="link"
+            size="sm"
           >
             {{ row.label }}
-          </button>
+          </Button>
           <span v-else class="tabular font-mono">{{ row.label }}</span>
           <span v-if="row.sublabel" class="block truncate text-2xs text-[var(--c-text-muted)]">{{ row.sublabel }}</span>
         </div>

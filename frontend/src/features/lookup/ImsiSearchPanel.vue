@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@/design-system/Button.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import Field from '@/design-system/Field.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
@@ -299,14 +300,15 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
             </template>
             <template #cells="{ row: match }">
               <td class="tabular font-mono text-xs">
-                <button
+                <Button
                   v-if="!masked"
-                  type="button"
-                  class="hover:text-[var(--c-accent)] hover:underline"
                   @click="openHistory(match)"
-              >
+                  class="tabular font-mono px-0"
+                  variant="link"
+                  size="sm"
+                >
                   <IdentifierText :value="match.imsi" />
-                </button>
+                </Button>
                 <IdentifierText v-else :value="match.imsi" />
                 <DerivedIccid :imsi="match.imsi" />
               </td>

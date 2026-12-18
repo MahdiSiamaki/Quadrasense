@@ -132,15 +132,12 @@
     "banners": 1
   },
   "/src/features/explorer/ConditionRow.vue": {
-    "buttons": 1,
     "banners": 1
   },
   "/src/features/explorer/ConditionTree.vue": {
-    "buttons": 1,
     "banners": 1
   },
   "/src/features/explorer/EntityPanel.vue": {
-    "buttons": 1,
     "titles": 3
   },
   "/src/features/explorer/PlanSummary.vue": {
@@ -149,12 +146,10 @@
   },
   "/src/features/explorer/ResultGrid.vue": {
     "banners": 1,
-    "tables": 1,
-    "buttons": 2,
-    "titles": 2
+    "tables": 1
   },
   "/src/features/explorer/ShapeEditor.vue": {
-    "buttons": 4,
+    "buttons": 2,
     "titles": 2
   },
   "/src/features/explorer/SimpleExplorer.vue": {
@@ -202,12 +197,8 @@
   "/src/features/lookup/DerivedIccid.vue": {
     "titles": 1
   },
-  "/src/features/lookup/ImsiHistoryPanel.vue": {
-    "buttons": 1
-  },
   "/src/features/lookup/ImsiSearchPanel.vue": {
     "banners": 1,
-    "buttons": 1,
     "titles": 1
   },
   "/src/features/lookup/ImsiSummaryCard.vue": {
@@ -272,11 +263,9 @@
     "buttons": 1
   },
   "/src/features/timeline/TimelineChart.vue": {
-    "buttons": 1,
     "titles": 2
   },
   "/src/features/timeline/TimelineView.vue": {
-    "buttons": 1,
     "titles": 1,
     "tables": 1
   }

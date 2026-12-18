@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@/design-system/IconButton.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
@@ -7,7 +8,6 @@ import Button from '@/design-system/Button.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import ConditionRow from './ConditionRow.vue'
 import { emptyGroup, newCondition, type GroupDraft } from './model'
-import { iconButton } from './ui'
 
 const { t } = useI18n()
 
@@ -79,16 +79,13 @@ function removeChild(index: number) {
         {{ isRoot ? t('screens.explorer.noConditionsEveryRow') : t('screens.explorer.emptyGroup') }}
       </span>
 
-      <button
+      <IconButton
+        icon="close"
+        :label="t('screens.explorer.removeGroup')"
         v-if="!isRoot"
-        type="button"
-        :class="iconButton"
-        class="ms-auto"
-        :aria-label="t('screens.explorer.removeGroup')"
         @click="$emit('remove')"
-      >
-        <span aria-hidden="true" class="text-lg leading-none">&times;</span>
-      </button>
+        class="ms-auto"
+      />
     </div>
 
     <p v-for="(message, i) in problems.get(node.id) ?? []" :key="i" class="text-2xs text-[var(--c-danger-text)]" role="alert">

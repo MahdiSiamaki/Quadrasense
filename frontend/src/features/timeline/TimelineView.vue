@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@/design-system/IconButton.vue'
 import Notice from '@/design-system/Notice.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -148,15 +149,12 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
           :options="views.map((v) => ({ value: v.id, label: v.label }))"
           :label="t('dashboard.catalogue.show')"
         />
-        <button
+        <IconButton
+          icon="close"
+          :label="t('screens.timeline.closeTimeline')"
           v-if="closable"
-          type="button"
-          class="grid size-7 place-items-center rounded-[var(--radius-md)] text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
-          :aria-label="t('screens.timeline.closeTimeline')"
           @click="emit('close')"
-        >
-          <span aria-hidden="true" class="text-lg leading-none">&times;</span>
-        </button>
+        />
       </div>
     </template>
 

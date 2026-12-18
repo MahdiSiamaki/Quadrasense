@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@/design-system/Button.vue'
 import Field from '@/design-system/Field.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
@@ -69,14 +70,9 @@ function clearRange() {
             class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
           />
         </Field>
-        <button
-          v-if="from || to"
-          type="button"
-          class="rounded-[var(--radius-md)] px-1.5 py-1 text-2xs text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
-          @click="clearRange"
-        >
+        <Button v-if="from || to" @click="clearRange" variant="ghost" wrap>
           {{ t('screens.devices.clear') }}
-        </button>
+        </Button>
       </div>
     </template>
 

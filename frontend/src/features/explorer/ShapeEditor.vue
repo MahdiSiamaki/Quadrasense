@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@/design-system/IconButton.vue'
 import Field from '@/design-system/Field.vue'
 import FieldInput from '@/design-system/FieldInput.vue'
 import HelpTip from '@/design-system/HelpTip.vue'
@@ -12,7 +13,7 @@ import Button from '@/design-system/Button.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import ConditionTree from './ConditionTree.vue'
 import { MEASURE_OPERATORS, nextId, suggestMeasureName, type MeasureDraft, type QueryDraft } from './model'
-import { iconButton, miniLabel, mono } from './ui'
+import { miniLabel, mono } from './ui'
 
 const { t } = useI18n()
 
@@ -220,14 +221,11 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
             class="max-w-36"
           />
 
-          <button
-            type="button"
-            :class="iconButton"
-            :aria-label="t('screens.explorer.removeMeasure')"
+          <IconButton
+            icon="close"
+            :label="t('screens.explorer.removeMeasure')"
             @click="draft.measures.splice(draft.measures.indexOf(m), 1)"
-          >
-            <span aria-hidden="true" class="text-lg leading-none">&times;</span>
-          </button>
+          />
         </div>
         <Button size="sm" variant="ghost" class="w-fit" :disabled="draft.measures.length >= 10" @click="addMeasure">
           {{ t('screens.explorer.addMeasure') }}
@@ -260,9 +258,7 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
             <option :value="false">{{ t('screens.explorer.ascending') }}</option>
             <option :value="true">{{ t('screens.explorer.descending') }}</option>
           </Select>
-          <button type="button" :class="iconButton" :aria-label="t('screens.explorer.removeOrdering')" @click="draft.sort.splice(i, 1)">
-            <span aria-hidden="true" class="text-lg leading-none">&times;</span>
-          </button>
+          <IconButton icon="close" :label="t('screens.explorer.removeOrdering')" @click="draft.sort.splice(i, 1)" />
         </div>
         <Button
           size="sm"

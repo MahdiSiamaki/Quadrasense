@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@/design-system/IconButton.vue'
 import { useI18n } from 'vue-i18n'
 import { computed, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -130,15 +131,7 @@ function history() {
     <template #actions>
       <div class="flex items-center gap-1">
         <Button v-if="depth > 1" size="sm" variant="ghost" @click="emit('back')">{{ t('screens.explorer.back') }}</Button>
-        <button
-          v-if="closable"
-          type="button"
-          class="grid size-7 place-items-center rounded-[var(--radius-md)] text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
-          :aria-label="t('screens.explorer.closeSummary')"
-          @click="emit('close')"
-        >
-          <span aria-hidden="true" class="text-lg leading-none">&times;</span>
-        </button>
+        <IconButton icon="close" :label="t('screens.explorer.closeSummary')" v-if="closable" @click="emit('close')" />
       </div>
     </template>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@/design-system/IconButton.vue'
 import FieldInput from '@/design-system/FieldInput.vue'
 import HelpTip from '@/design-system/HelpTip.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
@@ -9,7 +10,7 @@ import { computed, useId } from 'vue'
 import type { ExplorerField, ExplorerOperator } from '@/api/explorer'
 import DateInput from '@/design-system/DateInput.vue'
 import { arity, blankValues, isList, operatorLabel, type ConditionDraft } from './model'
-import { DIGIT_TYPES, iconButton, mono } from './ui'
+import { DIGIT_TYPES, mono } from './ui'
 
 const { t } = useI18n()
 
@@ -162,9 +163,12 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${serviceText(field.va
         </template>
       </template>
 
-      <button type="button" :class="iconButton" class="ms-auto" :aria-label="t('screens.explorer.removeCondition')" @click="$emit('remove')">
-        <span aria-hidden="true" class="text-lg leading-none">&times;</span>
-      </button>
+      <IconButton
+        icon="close"
+        :label="t('screens.explorer.removeCondition')"
+        @click="$emit('remove')"
+        class="ms-auto"
+      />
     </div>
 
     <p v-if="field?.description" class="text-2xs text-pretty text-[var(--c-text-muted)]">
