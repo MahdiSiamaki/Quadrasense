@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { CHECK_LABELS, RULE_TITLES, useRiskOverview } from '@/api/risk'
@@ -79,36 +80,32 @@ function heldBy(r: (typeof rows.value)[number]) {
       @retry="status.isError.value ? status.refetch() : overview.refetch()"
     >
       <div class="min-h-0 flex-1">
-        <table class="w-full text-xs">
-          <thead class="bg-[var(--c-surface-sunken)] text-start text-xs text-[var(--c-text-muted)]">
-            <tr>
-              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.rule') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.clean') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.defects') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.share') }}</th>
-              <th scope="col" class="wide-cell px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.flagged') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="r in rows" :key="r.rule" class="border-t align-top">
-              <td class="px-2 py-1.5">
-                {{ RULE_TITLES[r.rule] ?? r.rule }}
-                <span class="narrow-cell hidden text-xs text-[var(--c-text-secondary)]">{{ heldBy(r) }}</span>
-              </td>
-              <td class="tabular px-2 py-1.5 text-end">{{ r.listed === null ? '—' : formatFull(r.listed) }}</td>
-              <td class="tabular px-2 py-1.5 text-end">
-                <span v-if="!r.hasView" class="text-[var(--c-text-muted)]" :title="t('dashboard.cards.risk.evidenceQuality.naTitle')">{{
-                  t('dashboard.cards.risk.evidenceQuality.na')
-                }}</span>
-                <template v-else>{{ r.dataQuality === null ? '—' : formatFull(r.dataQuality) }}</template>
-              </td>
-              <td class="tabular px-2 py-1.5 text-end">
-                {{ r.hasView && r.defectShare !== null ? formatPercent(r.defectShare) : '—' }}
-              </td>
-              <td class="wide-cell px-2 py-1.5 text-xs text-[var(--c-text-secondary)]">{{ heldBy(r) }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable :label="t('dashboard.titles.evidenceQuality')" :rows="rows" :row-key="r => r.rule" compact>
+          <template #headers>
+            <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.rule') }}</th>
+            <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.clean') }}</th>
+            <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.defects') }}</th>
+            <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.share') }}</th>
+            <th scope="col" class="wide-cell font-medium">{{ t('dashboard.cards.risk.evidenceQuality.column.flagged') }}</th>
+          </template>
+          <template #cells="{ row: r }">
+            <td>
+              {{ RULE_TITLES[r.rule] ?? r.rule }}
+              <span class="narrow-cell hidden text-xs text-[var(--c-text-secondary)]">{{ heldBy(r) }}</span>
+            </td>
+            <td class="tabular text-end">{{ r.listed === null ? '—' : formatFull(r.listed) }}</td>
+            <td class="tabular text-end">
+              <span v-if="!r.hasView" class="text-[var(--c-text-muted)]" :title="t('dashboard.cards.risk.evidenceQuality.naTitle')">{{
+                t('dashboard.cards.risk.evidenceQuality.na')
+              }}</span>
+              <template v-else>{{ r.dataQuality === null ? '—' : formatFull(r.dataQuality) }}</template>
+            </td>
+            <td class="tabular text-end">
+              {{ r.hasView && r.defectShare !== null ? formatPercent(r.defectShare) : '—' }}
+            </td>
+            <td class="wide-cell text-xs text-[var(--c-text-secondary)]">{{ heldBy(r) }}</td>
+          </template>
+        </DataTable>
       </div>
     </AsyncBoundary>
     <p class="shrink-0 text-xs text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.evidenceQuality.footer') }}</p>

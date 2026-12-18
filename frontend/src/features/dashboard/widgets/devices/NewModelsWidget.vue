@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
@@ -87,39 +88,35 @@ const caption = computed(() => {
       </p>
       <template v-else-if="result">
         <div class="min-h-0 flex-1">
-          <table class="w-full text-xs">
-            <thead class="bg-[var(--c-surface-sunken)] text-start text-xs text-[var(--c-text-muted)]">
-              <tr>
-                <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.newModels.headers.model') }}</th>
-                <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.newModels.headers.firstSeen') }}</th>
-                <th scope="col" class="wide-cell px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.newModels.headers.networkAge') }}</th>
-                <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.newModels.headers.handsets') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="result.rows.length === 0">
-                <td colspan="4" class="px-2 py-6 text-center text-[var(--c-text-muted)]">{{ t('dashboard.cards.newModels.none') }}</td>
-              </tr>
-              <tr v-for="m in result.rows" :key="m.tac" class="border-t">
-                <td class="min-w-0 px-2 py-1.5">
-                  <RouterLink
-                    v-if="mode === 'view'"
-                    :to="`/devices/${m.tac}`"
-                    class="font-medium [overflow-wrap:anywhere] text-[var(--c-accent)] hover:underline"
-                  >
-                    {{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}
-                  </RouterLink>
-                  <span v-else class="font-medium [overflow-wrap:anywhere]">{{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}</span>
-                  <span class="block text-xs text-[var(--c-text-muted)]">
-                    <template v-if="m.brand">{{ m.brand }} · </template><span class="tabular font-mono">{{ m.tac }}</span>
-                  </span>
-                </td>
-                <td class="tabular px-2 py-1.5 whitespace-nowrap"><DateText :value="m.firstSeen" /></td>
-                <td class="wide-cell tabular px-2 py-1.5 text-end whitespace-nowrap">{{ networkAgeText(m.networkAgeDays, false) }}</td>
-                <td class="tabular px-2 py-1.5 text-end">{{ m.handsets === null ? '—' : formatFull(m.handsets) }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <DataTable :label="t('dashboard.titles.newModels')" :rows="result.rows" :row-key="m => m.tac" compact>
+            <template #headers>
+              <th scope="col" class="font-medium">{{ t('dashboard.cards.newModels.headers.model') }}</th>
+              <th scope="col" class="font-medium">{{ t('dashboard.cards.newModels.headers.firstSeen') }}</th>
+              <th scope="col" class="wide-cell text-end font-medium">{{ t('dashboard.cards.newModels.headers.networkAge') }}</th>
+              <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.newModels.headers.handsets') }}</th>
+            </template>
+            <template #cells="{ row: m }">
+              <td class="min-w-0">
+                <RouterLink
+                  v-if="mode === 'view'"
+                  :to="`/devices/${m.tac}`"
+                  class="font-medium [overflow-wrap:anywhere] text-[var(--c-accent)] hover:underline"
+              >
+                  {{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}
+                </RouterLink>
+                <span v-else class="font-medium [overflow-wrap:anywhere]">{{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}</span>
+                <span class="block text-xs text-[var(--c-text-muted)]">
+                  <template v-if="m.brand">{{ m.brand }} · </template><span class="tabular font-mono">{{ m.tac }}</span>
+                </span>
+              </td>
+              <td class="tabular whitespace-nowrap"><DateText :value="m.firstSeen" /></td>
+              <td class="wide-cell tabular text-end whitespace-nowrap">{{ networkAgeText(m.networkAgeDays, false) }}</td>
+              <td class="tabular text-end">{{ m.handsets === null ? '—' : formatFull(m.handsets) }}</td>
+            </template>
+            <template #summary v-if="result.rows.length === 0">
+              <td colspan="4" class="text-center text-[var(--c-text-muted)]">{{ t('dashboard.cards.newModels.none') }}</td>
+            </template>
+          </DataTable>
         </div>
         <!-- Vue drops a line break between two components, so the space before the link is written out. -->
         <p class="shrink-0 text-xs text-[var(--c-text-muted)]">

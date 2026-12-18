@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import { computed, inject } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { useVendorMovement, type VendorRanking } from '@/api/dashboard'
@@ -86,49 +87,53 @@ function signedPoints(value: number | null): string {
           :normalised="normalised"
           :network-change-percent="data.networkChangePercent"
         />
-        <table v-else class="w-full text-xs">
-          <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
-            <tr v-if="config.rank === 'movement'">
-              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.vendorMovement.column.vendor') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.vendorMovement.column.adds') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.vendorMovement.column.removes') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">
+        <DataTable
+          v-else
+          :label="t('dashboard.titles.vendorMovement')"
+          :rows="data.rows"
+          :row-key="r => r.vendor"
+          compact
+        >
+          <template #headers>
+            <template v-if="config.rank === 'movement'">
+              <th scope="col" class="font-medium">{{ t('dashboard.cards.vendorMovement.column.vendor') }}</th>
+              <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.vendorMovement.column.adds') }}</th>
+              <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.vendorMovement.column.removes') }}</th>
+              <th scope="col" class="text-end font-medium">
                 {{ t(normalised ? 'dashboard.cards.vendorMovement.column.netShare' : 'dashboard.cards.vendorMovement.column.netEvents') }}
               </th>
-            </tr>
-            <tr v-else-if="config.rank === 'share'">
-              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.vendorMovement.column.vendor') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.vendorMovement.column.activeBindings') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.vendorMovement.column.share') }}</th>
-            </tr>
-            <tr v-else>
-              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.vendorMovement.column.vendor') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.vendorMovement.column.change') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.vendorMovement.column.vsNetwork') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="r in data.rows" :key="r.vendor" class="border-t">
-              <!-- A vendor is stored as GSMA names it, and keeps its own direction. -->
-              <td class="px-2 py-1.5 [overflow-wrap:anywhere]"><bdi>{{ r.vendor }}</bdi></td>
-              <template v-if="config.rank === 'movement'">
-                <td class="tabular px-2 py-1.5 text-end">{{ formatFull(r.added) }}</td>
-                <td class="tabular px-2 py-1.5 text-end">{{ formatFull(r.removed) }}</td>
-                <td class="tabular px-2 py-1.5 text-end">
-                  {{ normalised ? signedPercent(r.netPercentOfPopulation) : formatSigned(r.net) }}
-                </td>
-              </template>
-              <template v-else-if="config.rank === 'share'">
-                <td class="tabular px-2 py-1.5 text-end">{{ formatFull(r.population) }}</td>
-                <td class="tabular px-2 py-1.5 text-end">{{ formatPercentPlain(r.sharePercent, 2) }}</td>
-              </template>
-              <template v-else>
-                <td class="tabular px-2 py-1.5 text-end">{{ signedPercent(r.populationChangePercent) }}</td>
-                <td class="tabular px-2 py-1.5 text-end">{{ signedPoints(r.vsNetworkPoints) }}</td>
-              </template>
-            </tr>
-          </tbody>
-        </table>
+            </template>
+            <template v-else-if="config.rank === 'share'">
+              <th scope="col" class="font-medium">{{ t('dashboard.cards.vendorMovement.column.vendor') }}</th>
+              <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.vendorMovement.column.activeBindings') }}</th>
+              <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.vendorMovement.column.share') }}</th>
+            </template>
+            <template v-else>
+              <th scope="col" class="font-medium">{{ t('dashboard.cards.vendorMovement.column.vendor') }}</th>
+              <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.vendorMovement.column.change') }}</th>
+              <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.vendorMovement.column.vsNetwork') }}</th>
+            </template>
+          </template>
+          <template #cells="{ row: r }">
+            <!-- A vendor is stored as GSMA names it, and keeps its own direction. -->
+            <td class="[overflow-wrap:anywhere]"><bdi>{{ r.vendor }}</bdi></td>
+            <template v-if="config.rank === 'movement'">
+              <td class="tabular text-end">{{ formatFull(r.added) }}</td>
+              <td class="tabular text-end">{{ formatFull(r.removed) }}</td>
+              <td class="tabular text-end">
+                {{ normalised ? signedPercent(r.netPercentOfPopulation) : formatSigned(r.net) }}
+              </td>
+            </template>
+            <template v-else-if="config.rank === 'share'">
+              <td class="tabular text-end">{{ formatFull(r.population) }}</td>
+              <td class="tabular text-end">{{ formatPercentPlain(r.sharePercent, 2) }}</td>
+            </template>
+            <template v-else>
+              <td class="tabular text-end">{{ signedPercent(r.populationChangePercent) }}</td>
+              <td class="tabular text-end">{{ signedPoints(r.vsNetworkPoints) }}</td>
+            </template>
+          </template>
+        </DataTable>
       </div>
     </AsyncBoundary>
 

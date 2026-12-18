@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { useKpiSummary } from '@/api/dashboard'
@@ -74,25 +75,21 @@ const rows = computed(() => {
         </div>
       </dl>
       <div v-else class="min-h-0 flex-1 overflow-auto">
-        <table class="w-full text-xs">
-          <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
-            <tr>
-              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.enrichment.column.category') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.enrichment.column.bindings') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.enrichment.column.share') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="r in rows" :key="r.key" class="border-t align-top">
-              <th scope="row" class="px-2 py-1.5 text-start font-normal">
-                <span class="font-medium">{{ r.label }}</span>
-                <span class="block text-2xs text-[var(--c-text-muted)]">{{ r.note }}</span>
-              </th>
-              <td class="tabular px-2 py-1.5 text-end">{{ formatFull(r.value) }}</td>
-              <td class="tabular px-2 py-1.5 text-end">{{ total ? formatPercent((100 * r.value) / total, 2) : '—' }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable :label="t('dashboard.titles.enrichmentBreakdown')" :rows="rows" :row-key="r => r.key" compact>
+          <template #headers>
+            <th scope="col" class="font-medium">{{ t('dashboard.cards.enrichment.column.category') }}</th>
+            <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.enrichment.column.bindings') }}</th>
+            <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.enrichment.column.share') }}</th>
+          </template>
+          <template #cells="{ row: r }">
+            <th scope="row" class="text-start font-normal">
+              <span class="font-medium">{{ r.label }}</span>
+              <span class="block text-2xs text-[var(--c-text-muted)]">{{ r.note }}</span>
+            </th>
+            <td class="tabular text-end">{{ formatFull(r.value) }}</td>
+            <td class="tabular text-end">{{ total ? formatPercent((100 * r.value) / total, 2) : '—' }}</td>
+          </template>
+        </DataTable>
       </div>
     </AsyncBoundary>
     <p v-if="k" class="shrink-0 border-t pt-2 text-xs text-[var(--c-text-muted)]">

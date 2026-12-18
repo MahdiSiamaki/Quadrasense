@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import { computed, inject } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { CHECK_LABELS, useFeedQuality } from '@/api/quality'
@@ -77,25 +78,27 @@ const footerKey = computed(() => {
         />
       </div>
       <div v-else class="relative min-h-0 flex-1 overflow-auto">
-        <table class="w-full text-xs">
-          <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
-            <tr>
-              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.feedTrend.day') }}</th>
-              <th v-for="c in config.checks" :key="c" scope="col" class="px-2 py-1.5 text-end font-medium">{{ CHECK_LABELS[c] }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="d in [...shown].reverse()" :key="d.date" class="border-t" :class="d.flagged ? 'bg-[var(--c-warning-subtle)]' : ''">
-              <td class="tabular px-2 py-1.5 whitespace-nowrap">
-                <DateText :value="d.date" /><span v-if="d.flagged" class="sr-only">{{ ' ' + t('dashboard.cards.feedTrend.flagged') }}</span>
-              </td>
-              <td v-for="c in config.checks" :key="c" class="tabular px-2 py-1.5 text-end">
-                <template v-if="config.measure === 'rate'">{{ checkRate(d, c) === null ? '—' : formatPercent(checkRate(d, c)! * 100, 2) }}</template>
-                <template v-else>{{ formatFull(checkCount(d, c)) }}</template>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable
+          :label="t('dashboard.titles.feedQuality')"
+          :rows="[...shown].reverse()"
+          :row-key="d => d.date"
+          compact
+          :row-tone="d => d.flagged ? 'warning' : undefined"
+        >
+          <template #headers>
+            <th scope="col" class="font-medium">{{ t('dashboard.cards.feedTrend.day') }}</th>
+            <th v-for="c in config.checks" :key="c" scope="col" class="text-end font-medium">{{ CHECK_LABELS[c] }}</th>
+          </template>
+          <template #cells="{ row: d }">
+            <td class="tabular whitespace-nowrap">
+              <DateText :value="d.date" /><span v-if="d.flagged" class="sr-only">{{ ' ' + t('dashboard.cards.feedTrend.flagged') }}</span>
+            </td>
+            <td v-for="c in config.checks" :key="c" class="tabular text-end">
+              <template v-if="config.measure === 'rate'">{{ checkRate(d, c) === null ? '—' : formatPercent(checkRate(d, c)! * 100, 2) }}</template>
+              <template v-else>{{ formatFull(checkCount(d, c)) }}</template>
+            </td>
+          </template>
+        </DataTable>
       </div>
     </AsyncBoundary>
     <p v-if="shown.length" class="shrink-0 text-2xs text-[var(--c-text-muted)]">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import { computed, ref, watch } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { ApiError, saveFile } from '@/api/client'
@@ -169,51 +170,54 @@ const thresholdKey = computed(() => {
 
       <div v-if="result" class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-md)] border">
         <div class="min-h-0 flex-1">
-          <table class="w-full text-xs" :aria-busy="list.isPending.value">
-            <thead class="bg-[var(--c-surface-sunken)] text-start text-xs text-[var(--c-text-muted)]">
-              <tr>
-                <th scope="col" class="px-2 py-1.5 font-medium">
-                  {{ t(result.view === 'risk' ? 'dashboard.cards.risk.list.column.level' : 'dashboard.cards.risk.list.column.status') }}
-                </th>
-                <th scope="col" class="px-2 py-1.5 font-medium">{{ kindLabel }}</th>
-                <th v-for="c in columns" :key="c.name" scope="col" class="wide-cell px-2 py-1.5 font-medium" :class="c.type === 'Number' ? 'text-end' : ''">
-                  {{ columnLabel(c) }}
-                </th>
-                <th scope="col" class="min-w-[16rem] px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.list.column.reason') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="result.rows.length === 0">
-                <td :colspan="columns.length + 3" class="px-2 py-6 text-center text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.list.nothing') }}</td>
-              </tr>
-              <tr v-for="row in result.rows" :key="row.key" class="border-t align-top">
-                <td class="px-2 py-1.5">
-                  <RiskLevelBadge v-if="result.view === 'risk'" :level="row.level" compact />
-                  <span v-else class="text-xs text-[var(--c-text-secondary)]">{{
-                    t(row.assessable ? 'dashboard.cards.risk.list.overBeforeScreens' : 'dashboard.cards.risk.list.mostlySetAside')
-                  }}</span>
-                </td>
-                <td class="px-2 py-1.5">
-                  <button
-                    v-if="row.drillable && mode === 'view'"
-                    type="button"
-                    class="font-mono tabular text-[var(--c-accent)] hover:underline"
-                    @click="opened = row.key"
-                  >
-                    <IdentifierText :value="row.key" />
-                  </button>
-                  <span v-else class="font-mono tabular" :title="row.drillable ? undefined : t('dashboard.cards.risk.list.maskedTitle')"><IdentifierText :value="row.key" /></span>
-                </td>
-                <td v-for="c in columns" :key="c.name" class="wide-cell px-2 py-1.5 whitespace-nowrap" :class="c.type === 'Number' ? 'tabular text-end' : ''">
-                  <RiskMeasure :value="row.values[c.name]" :type="c.type" />
-                </td>
-                <td class="px-2 py-1.5 text-[var(--c-text-secondary)]">
-                  <!-- A reason is the API's own sentence, English until the API's words are translated (doc 22, step 5). -->
-                  <p class="line-clamp-2" :title="row.reasons.map(riskReason).join('\n')">{{ riskReason(row.reasons[0]) }}</p>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <DataTable
+            :busy="list.isPending.value"
+            :label="t('nav.risk')"
+            :rows="result.rows"
+            :row-key="row => row.key"
+            compact
+            two-lines
+          >
+            <template #headers>
+              <th scope="col" class="font-medium">
+                {{ t(result.view === 'risk' ? 'dashboard.cards.risk.list.column.level' : 'dashboard.cards.risk.list.column.status') }}
+              </th>
+              <th scope="col" class="font-medium">{{ kindLabel }}</th>
+              <th v-for="c in columns" :key="c.name" scope="col" class="wide-cell font-medium" :class="c.type === 'Number' ? 'text-end' : ''">
+                {{ columnLabel(c) }}
+              </th>
+              <th scope="col" class="min-w-[16rem] font-medium">{{ t('dashboard.cards.risk.list.column.reason') }}</th>
+            </template>
+            <template #cells="{ row }">
+              <td>
+                <RiskLevelBadge v-if="result.view === 'risk'" :level="row.level" compact />
+                <span v-else class="text-xs text-[var(--c-text-secondary)]">{{
+                  t(row.assessable ? 'dashboard.cards.risk.list.overBeforeScreens' : 'dashboard.cards.risk.list.mostlySetAside')
+                }}</span>
+              </td>
+              <td>
+                <button
+                  v-if="row.drillable && mode === 'view'"
+                  type="button"
+                  class="font-mono tabular text-[var(--c-accent)] hover:underline"
+                  @click="opened = row.key"
+              >
+                  <IdentifierText :value="row.key" />
+                </button>
+                <span v-else class="font-mono tabular" :title="row.drillable ? undefined : t('dashboard.cards.risk.list.maskedTitle')"><IdentifierText :value="row.key" /></span>
+              </td>
+              <td v-for="c in columns" :key="c.name" class="wide-cell whitespace-nowrap" :class="c.type === 'Number' ? 'tabular text-end' : ''">
+                <RiskMeasure :value="row.values[c.name]" :type="c.type" />
+              </td>
+              <td class="text-[var(--c-text-secondary)]">
+                <!-- A reason is the API's own sentence, English until the API's words are translated (doc 22, step 5). -->
+                <p class="line-clamp-2" :title="row.reasons.map(riskReason).join('\n')">{{ riskReason(row.reasons[0]) }}</p>
+              </td>
+            </template>
+            <template #summary v-if="result.rows.length === 0">
+              <td :colspan="columns.length + 3" class="text-center text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.list.nothing') }}</td>
+            </template>
+          </DataTable>
         </div>
         <Pagination
           :page="result.page"
