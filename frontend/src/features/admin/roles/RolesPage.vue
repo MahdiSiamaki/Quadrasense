@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Checkbox from '@/design-system/Checkbox.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { roleDescription, roleName, serviceText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
@@ -222,22 +223,19 @@ async function submit() {
                 {{ serviceText(category) }}
               </h4>
               <div class="flex flex-col gap-1">
-                <label
+                <Checkbox
                   v-for="permission in permissions ?? []"
                   :key="permission.code"
-                  class="flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-md)] border px-2.5 py-1.5 hover:bg-[var(--c-surface-hover)]"
                   :style="
                     selected.includes(permission.code)
                       ? { borderColor: 'var(--c-accent)', backgroundColor: 'var(--c-accent-subtle)' }
                       : undefined
                   "
+                  card
+                  class="rounded-[var(--radius-md)] border px-2.5 py-1.5 hover:bg-[var(--c-surface-hover)]"
+                  :model-value="selected.includes(permission.code)"
+                  @change="toggle(permission.code)"
                 >
-                  <input
-                    type="checkbox"
-                    class="mt-0.5"
-                    :checked="selected.includes(permission.code)"
-                    @change="toggle(permission.code)"
-                  />
                   <span class="min-w-0">
                     <span class="flex items-center gap-1.5 text-sm">
                       {{ serviceText(permission.displayName) }}
@@ -256,7 +254,7 @@ async function submit() {
                       {{ serviceText(permission.description) }}
                     </span>
                   </span>
-                </label>
+                </Checkbox>
               </div>
             </div>
           </div>

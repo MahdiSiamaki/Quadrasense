@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Checkbox from '@/design-system/Checkbox.vue'
 import { serviceText } from '@/i18n/service'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -191,27 +192,24 @@ async function submit() {
         </p>
 
         <div class="mt-2 flex flex-col gap-1.5">
-          <label
+          <Checkbox
             v-for="scope in scopes"
             :key="scope.scope"
-            class="flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-md)] border px-2.5 py-2 hover:bg-[var(--c-surface-hover)]"
             :style="
               chosen.includes(scope.scope)
                 ? { borderColor: 'var(--c-accent)', backgroundColor: 'var(--c-accent-subtle)' }
                 : undefined
             "
+            card
+            class="rounded-[var(--radius-md)] border px-2.5 py-2 hover:bg-[var(--c-surface-hover)]"
+            :model-value="chosen.includes(scope.scope)"
+            @change="toggleScope(scope.scope)"
           >
-            <input
-              type="checkbox"
-              class="mt-0.5"
-              :checked="chosen.includes(scope.scope)"
-              @change="toggleScope(scope.scope)"
-            />
             <span class="min-w-0">
               <span class="block font-mono text-xs font-medium">{{ scope.scope }}</span>
               <span class="block text-xs text-[var(--c-text-muted)]">{{ serviceText(scope.description) }}</span>
             </span>
-          </label>
+          </Checkbox>
         </div>
 
         <p v-if="chosen.length === 0" class="mt-2 text-xs text-[var(--c-warning-text)]">

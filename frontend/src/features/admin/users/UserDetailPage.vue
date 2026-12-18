@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Checkbox from '@/design-system/Checkbox.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { roleDescription, roleName } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
@@ -430,30 +431,27 @@ const resetError = computed(() => message(resetPassword.error.value))
       @close="editingRoles = false"
     >
       <div class="flex flex-col gap-1.5">
-        <label
+        <Checkbox
           v-for="(role, index) in roles.data.value ?? []"
           :key="role.code"
-          class="flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-md)] border px-2.5 py-2 hover:bg-[var(--c-surface-hover)]"
           :style="
             draftRoles.includes(role.code)
               ? { borderColor: 'var(--c-accent)', backgroundColor: 'var(--c-accent-subtle)' }
               : undefined
           "
+          card
+          class="rounded-[var(--radius-md)] border px-2.5 py-2 hover:bg-[var(--c-surface-hover)]"
+          :autofocus="index === 0 || undefined"
+          :model-value="draftRoles.includes(role.code)"
+          @change="toggleRole(role.code)"
         >
-          <input
-            type="checkbox"
-            class="mt-0.5"
-            :autofocus="index === 0 || undefined"
-            :checked="draftRoles.includes(role.code)"
-            @change="toggleRole(role.code)"
-          />
           <span class="min-w-0">
             <span class="block text-sm font-medium"><bdi>{{ roleName(role) }}</bdi></span>
             <span class="block text-xs text-[var(--c-text-muted)]">
               <bdi>{{ roleDescription(role) }}</bdi>
             </span>
           </span>
-        </label>
+        </Checkbox>
       </div>
 
       <p

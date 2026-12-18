@@ -6,15 +6,11 @@
   },
   "/src/features/admin/roles/RoleDetailPage.vue": {
     "badges": 2,
-    "banners": 2,
-    "labels": 1,
-    "checkboxes": 1
+    "banners": 2
   },
   "/src/features/admin/roles/RolesPage.vue": {
     "badges": 2,
-    "titles": 1,
-    "labels": 1,
-    "checkboxes": 1
+    "titles": 1
   },
   "/src/features/admin/security/SecurityPage.vue": {
     "banners": 3,
@@ -27,15 +23,11 @@
     "banners": 2
   },
   "/src/features/admin/users/CreateUserDialog.vue": {
-    "banners": 2,
-    "labels": 1,
-    "checkboxes": 1
+    "banners": 2
   },
   "/src/features/admin/users/UserDetailPage.vue": {
     "badges": 2,
-    "banners": 2,
-    "labels": 1,
-    "checkboxes": 1
+    "banners": 2
   },
   "/src/features/admin/users/UserPermissionsPanel.vue": {
     "badges": 1,
@@ -370,8 +362,7 @@
   },
   "/src/features/integration/IntegrationClientDialog.vue": {
     "banners": 4,
-    "labels": 2,
-    "checkboxes": 1,
+    "labels": 1,
     "fields": 1
   },
   "/src/features/integration/IntegrationClientsPage.vue": {

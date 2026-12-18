@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Checkbox from '@/design-system/Checkbox.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { roleDescription, roleName, serviceText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
@@ -292,17 +293,14 @@ const deleteError = computed(() => message(remove.error.value))
 
               <ul class="divide-y">
                 <li v-for="permission in permissions" :key="permission.code">
-                  <label
-                    class="flex items-start gap-3 px-4 py-2.5"
+                  <Checkbox
                     :class="manage ? 'cursor-pointer hover:bg-[var(--c-surface-hover)]' : ''"
+                    card
+                    class="px-4 py-2.5"
+                    :model-value="draft.includes(permission.code)"
+                    :disabled="!manage"
+                    @change="toggle(permission.code)"
                   >
-                    <input
-                      type="checkbox"
-                      class="mt-1"
-                      :checked="draft.includes(permission.code)"
-                      :disabled="!manage"
-                      @change="toggle(permission.code)"
-                    />
                     <span class="min-w-0 flex-1">
                       <span class="flex flex-wrap items-center gap-1.5 text-sm">
                         <span class="font-medium">{{ serviceText(permission.displayName) }}</span>
@@ -324,7 +322,7 @@ const deleteError = computed(() => message(remove.error.value))
                         {{ serviceText(permission.description) }}
                       </span>
                     </span>
-                  </label>
+                  </Checkbox>
                 </li>
               </ul>
             </div>
