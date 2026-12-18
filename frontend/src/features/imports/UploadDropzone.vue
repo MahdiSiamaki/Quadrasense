@@ -259,13 +259,9 @@ const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status
     </ul>
 
     <div v-if="items.length && !active" class="flex justify-end">
-      <button
-        type="button"
-        class="text-xs font-medium text-[var(--c-text-secondary)] hover:text-[var(--c-text)] hover:underline"
-        @click="clearFinished(sourceCode)"
-      >
+      <Button @click="clearFinished(sourceCode)" variant="link" size="sm" wrap>
         {{ t('screens.imports.clearList') }}
-      </button>
+      </Button>
     </div>
   </div>
 </template>

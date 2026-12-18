@@ -118,15 +118,16 @@ const tone: Record<string, 'success' | 'warning' | 'neutral' | 'danger' | 'accen
           </div>
 
           <div class="flex shrink-0 items-center gap-2">
-            <button
+            <Button
               v-if="version.status === 'Ready' || version.status === 'Superseded'"
-              type="button"
-              class="rounded-[var(--radius-md)] border px-3 py-1.5 text-xs font-medium hover:bg-[var(--c-surface-hover)] disabled:opacity-50"
               :disabled="activate.isPending.value"
               @click="confirming = version.id"
+              variant="secondary"
+              size="sm"
+              wrap
             >
               {{ version.status === 'Superseded' ? t('screens.imports.rollBackToThis') : t('screens.imports.activate') }}
-            </button>
+            </Button>
           </div>
         </div>
 

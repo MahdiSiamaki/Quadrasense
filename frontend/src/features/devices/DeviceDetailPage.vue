@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@/design-system/Button.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
@@ -232,14 +233,9 @@ const bandsOpen = ref(false)
                       :max="timeline.data.value?.latestAvailable ?? undefined"
                       class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
                     />
-                    <button
-                      v-if="from || to"
-                      type="button"
-                      class="rounded-[var(--radius-md)] px-1.5 py-1 text-2xs text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)]"
-                      @click="from = ''; to = ''"
-                    >
+                    <Button v-if="from || to" @click="from = ''; to = ''" variant="ghost" wrap>
                       {{ t('screens.devices.clear') }}
-                    </button>
+                    </Button>
                   </div>
                 </template>
 
@@ -397,13 +393,9 @@ const bandsOpen = ref(false)
                 </dl>
 
                 <div v-if="detail.bands" class="mt-3 border-t pt-2">
-                  <button
-                    type="button"
-                    class="text-xs text-[var(--c-accent)] hover:underline"
-                    @click="bandsOpen = !bandsOpen"
-                  >
+                  <Button @click="bandsOpen = !bandsOpen" variant="link" size="sm" wrap>
                     {{ t(bandsOpen ? 'screens.devices.hideBands' : 'screens.devices.showBands') }}
-                  </button>
+                  </Button>
                   <!-- Behind a disclosure because this field runs to several hundred characters. -->
                   <p
                     v-if="bandsOpen"

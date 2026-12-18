@@ -229,14 +229,15 @@ function toggleRule(summaryId: number) {
           <div class="min-w-0 space-y-5">
             <Card :title="t('screens.imports.theFileAsDelivered')" :subtitle="t('screens.imports.theFirstRowsExactlyAsTheyArrived')">
               <template #actions>
-                <button
-                  type="button"
-                  class="text-xs font-medium text-[var(--c-accent)] hover:underline"
+                <Button
                   :aria-expanded="showPreview"
                   @click="showPreview = !showPreview"
+                  variant="link"
+                  size="sm"
+                  wrap
                 >
                   {{ showPreview ? t('dashboard.form.hideUnknown') : t('screens.imports.showFirstRows') }}
-                </button>
+                </Button>
               </template>
               <FilePreview :job-id="jobId" :open="showPreview" />
               <p v-if="!showPreview" class="text-xs text-[var(--c-text-muted)]">
@@ -299,7 +300,7 @@ function toggleRule(summaryId: number) {
                     <!-- An error is not an absence: "no examples" would misreport a failed request. -->
                     <p v-else-if="samples.isError.value" class="text-xs text-[var(--c-danger-text)]">
                       {{ t('screens.imports.theExamplesCouldNotBeLoaded') }}
-                      <button type="button" class="underline" @click="samples.refetch()">{{ t('states.tryAgain') }}</button>
+                      <Button @click="samples.refetch()" variant="link" size="sm" wrap>{{ t('states.tryAgain') }}</Button>
                     </p>
                     <DataTable
                       v-else-if="samples.data.value?.length"

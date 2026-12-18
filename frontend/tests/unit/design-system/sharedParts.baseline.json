@@ -103,7 +103,6 @@
     "titles": 1
   },
   "/src/features/devices/DeviceDetailPage.vue": {
-    "buttons": 2,
     "titles": 1
   },
   "/src/features/devices/DeviceIdentifiersPanel.vue": {
@@ -117,7 +116,6 @@
     "fields": 1
   },
   "/src/features/devices/DeviceListPage.vue": {
-    "buttons": 7,
     "titles": 1
   },
   "/src/features/devices/DeviceTimelineChart.vue": {
@@ -125,7 +123,6 @@
   },
   "/src/features/devices/ImageCandidateCard.vue": {
     "banners": 1,
-    "buttons": 1,
     "titles": 1
   },
   "/src/features/explorer/AdvancedExplorer.vue": {
@@ -172,7 +169,7 @@
     "titles": 1
   },
   "/src/features/imports/ImportDetailPage.vue": {
-    "buttons": 3
+    "buttons": 1
   },
   "/src/features/imports/ImportHistoryTable.vue": {
     "titles": 1
@@ -180,11 +177,8 @@
   "/src/features/imports/ImportProgressPanel.vue": {
     "badges": 1
   },
-  "/src/features/imports/TacVersionPanel.vue": {
-    "buttons": 1
-  },
   "/src/features/imports/UploadDropzone.vue": {
-    "buttons": 2,
+    "buttons": 1,
     "fields": 1,
     "titles": 1
   },
@@ -216,7 +210,6 @@
     "banners": 1
   },
   "/src/features/planning/PlanningBandsView.vue": {
-    "buttons": 3,
     "titles": 2
   },
   "/src/features/planning/PlanningBreakdown.vue": {
@@ -230,7 +223,7 @@
     "titles": 1
   },
   "/src/features/planning/PlanningPage.vue": {
-    "buttons": 3,
+    "buttons": 2,
     "titles": 1
   },
   "/src/features/profile/ProfilePage.vue": {

@@ -339,14 +339,15 @@ const requestLabel = computed(() => {
                     >
                       <template #cells="{ row: r }">
                         <td>
-                          <button
-                            type="button"
-                            class="text-start hover:underline"
+                          <Button
                             :class="reason === r.class ? 'font-medium text-[var(--c-accent)]' : ''"
                             @click="chosen.sunset = 'not-assessable'; reason = r.class"
-                        >
+                            variant="link"
+                            size="sm"
+                            wrap
+                          >
                             {{ serviceText(r.label) }}
-                          </button>
+                          </Button>
                         </td>
                         <td class="tabular text-end">{{ formatFull(r.numbers) }}</td>
                         <td class="tabular text-end text-[var(--c-text-muted)]">{{ formatPercent(r.sharePercent) }}</td>

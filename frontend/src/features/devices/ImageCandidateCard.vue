@@ -311,16 +311,17 @@ function onToggle(event: Event) {
           <span class="text-[var(--c-text-secondary)]"><StoredText source="image" :text="warning.detail" /></span>
         </li>
       </ul>
-      <button
+      <Button
         v-if="hiddenWarnings > 0"
-        type="button"
-        class="mt-1 rounded-[var(--radius-sm)] text-2xs font-medium text-[var(--c-accent)] hover:underline"
         :aria-expanded="showAllWarnings"
         :aria-controls="`${id}-warnings`"
         @click="showAllWarnings = !showAllWarnings"
+        variant="link"
+        size="sm"
+        wrap
       >
         {{ showAllWarnings ? t('screens.devices.showFewer') : t('screens.devices.more', { v0: formatFull(hiddenWarnings) }) }}
-      </button>
+      </Button>
     </template>
     <p v-else class="mt-3 text-2xs text-[var(--c-text-muted)]">{{ t('screens.devices.noWarnings') }}</p>
 

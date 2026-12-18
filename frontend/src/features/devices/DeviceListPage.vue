@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@/design-system/Button.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import { param, useFilterAddress } from '@/lib/useFilterAddress'
 import FilterResults from '@/design-system/FilterResults.vue'
@@ -182,7 +183,6 @@ const columnClass = `${sortableClass} text-end`
 
 // The sort is a button inside the header, not a click on the header cell: a cell cannot take
 // focus, so sorting was mouse-only and screen readers were never told the column was actionable.
-const sortButtonClass = 'cursor-pointer select-none font-medium hover:text-[var(--c-text)]'
 
 function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
   if (sort.value !== column) return 'none'
@@ -261,14 +261,9 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
             <p class="text-sm text-[var(--c-text-secondary)]">
               {{ t('screens.devices.noDeviceModelsMatch') }}
             </p>
-            <button
-              v-if="hasFilters"
-              type="button"
-              class="mt-2 text-xs text-[var(--c-accent)] hover:underline"
-              @click="clearAll"
-            >
+            <Button v-if="hasFilters" @click="clearAll" variant="link" size="sm" wrap class="mt-2">
               {{ t('screens.devices.clearTheFilters') }}
-            </button>
+            </Button>
           </div>
 
           <div v-else class="overflow-x-auto">
@@ -276,35 +271,35 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
               <template #headers>
                 <th scope="col" class="text-start font-medium">{{ t('pages.device') }}</th>
                 <th scope="col" :class="[sortableClass, 'text-start']" :aria-sort="ariaSort('tac')">
-                  <button type="button" :class="sortButtonClass" @click="sortBy('tac')">
+                  <Button @click="sortBy('tac')" class="px-0" variant="ghost" size="sm">
                     {{ t('risk.columns.tac') }}{{ sortMark('tac') }}
-                  </button>
+                  </Button>
                 </th>
                 <th scope="col" class="text-start font-medium">{{ t('screens.devices.type') }}</th>
                 <th scope="col" :class="columnClass" :aria-sort="ariaSort('bindings')">
-                  <button type="button" :class="sortButtonClass" @click="sortBy('bindings')">
+                  <Button @click="sortBy('bindings')" class="px-0" variant="ghost" size="sm">
                     {{ t('dashboard.lens.units.bindings') }}{{ sortMark('bindings') }}
-                  </button>
+                  </Button>
                 </th>
                 <th scope="col" :class="columnClass" :aria-sort="ariaSort('handsets')">
-                  <button type="button" :class="sortButtonClass" @click="sortBy('handsets')">
+                  <Button @click="sortBy('handsets')" class="px-0" variant="ghost" size="sm">
                     {{ t('dashboard.lens.units.handsets') }}{{ sortMark('handsets') }}
-                  </button>
+                  </Button>
                 </th>
                 <th scope="col" :class="columnClass" :aria-sort="ariaSort('sims')">
-                  <button type="button" :class="sortButtonClass" @click="sortBy('sims')">
+                  <Button @click="sortBy('sims')" class="px-0" variant="ghost" size="sm">
                     {{ t('dashboard.cards.risk.deviceTypes.unit.sims') }}{{ sortMark('sims') }}
-                  </button>
+                  </Button>
                 </th>
                 <th scope="col" :class="columnClass" :aria-sort="ariaSort('subscribers')">
-                  <button type="button" :class="sortButtonClass" @click="sortBy('subscribers')">
+                  <Button @click="sortBy('subscribers')" class="px-0" variant="ghost" size="sm">
                     {{ t('dashboard.widget.options.numbers') }}{{ sortMark('subscribers') }}
-                  </button>
+                  </Button>
                 </th>
                 <th scope="col" :class="columnClass" :aria-sort="ariaSort('lastSeen')">
-                  <button type="button" :class="sortButtonClass" @click="sortBy('lastSeen')">
+                  <Button @click="sortBy('lastSeen')" class="px-0" variant="ghost" size="sm">
                     {{ t('screens.devices.lastSeen') }}{{ sortMark('lastSeen') }}
-                  </button>
+                  </Button>
                 </th>
               </template>
               <template #cells="{ row: d }">

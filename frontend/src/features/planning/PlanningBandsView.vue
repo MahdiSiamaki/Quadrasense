@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@/design-system/Button.vue'
 import Notice from '@/design-system/Notice.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import DataTable from '@/design-system/DataTable.vue'
@@ -80,14 +81,15 @@ const blocks = computed(() => {
           <DataTable :label="block.title" :rows="block.rows" :row-key="c => c.class" compact>
             <template #cells="{ row: c }">
               <td>
-                <button
-                  type="button"
-                  class="text-start hover:underline"
+                <Button
                   :class="chosen === c.class ? 'font-medium text-[var(--c-accent)]' : ''"
                   @click="chosen = c.class"
-              >
+                  variant="link"
+                  size="sm"
+                  wrap
+                >
                   {{ serviceText(c.label) }}
-                </button>
+                </Button>
               </td>
               <td class="tabular text-end">{{ formatFull(c.numbers) }}</td>
               <td class="tabular text-end text-[var(--c-text-muted)]">{{ formatPercent(c.sharePercent) }}</td>
@@ -100,9 +102,15 @@ const blocks = computed(() => {
       </div>
       <p class="text-2xs text-[var(--c-text-muted)]">
         {{ t('screens.planning.aModelIs5GOnlyWhenIts') }}
-        <button type="button" class="hover:underline" :class="chosen === 'ambiguous' ? 'font-medium text-[var(--c-accent)]' : ''" @click="chosen = 'ambiguous'">
+        <Button
+          :class="chosen === 'ambiguous' ? 'font-medium text-[var(--c-accent)]' : ''"
+          @click="chosen = 'ambiguous'"
+          variant="link"
+          size="sm"
+          wrap
+        >
           {{ t('screens.planning.ambiguousBand', { n: formatFull(data.ambiguous.numbers) }, data.ambiguous.numbers) }}
-        </button>
+        </Button>
         {{ t('screens.planning.keptVerbatim') }}
       </p>
 
@@ -118,14 +126,15 @@ const blocks = computed(() => {
               </template>
               <template #cells="{ row: b }">
                 <td>
-                  <button
-                    type="button"
-                    class="text-start hover:underline"
+                  <Button
                     :class="chosen === `${b.technology}-${b.band}` ? 'font-medium text-[var(--c-accent)]' : ''"
                     @click="chosen = `${b.technology}-${b.band}`"
-                >
+                    variant="link"
+                    size="sm"
+                    wrap
+                  >
                     {{ bandName(b) }}
-                  </button>
+                  </Button>
                   <StatusBadge v-if="b.operator" compact :dot="false">{{ t('screens.planning.operator') }}</StatusBadge>
                 </td>
                 <td class="tabular text-end">{{ formatFull(b.numbers) }}</td>
