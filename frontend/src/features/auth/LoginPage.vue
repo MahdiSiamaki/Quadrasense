@@ -206,14 +206,9 @@ function recover() {
             <HelpTip :label="t('auth.signIn.remember', { n: formatFull(rememberDays) }, rememberDays)" :text="t('auth.signIn.rememberTitle', { n: formatFull(rememberDays) }, rememberDays)" />
           </span>
 
-          <button
-            v-if="canRecover"
-            type="button"
-            class="rounded-[var(--radius-sm)] text-xs font-medium text-[var(--c-accent)] hover:underline"
-            @click="recover"
-          >
+          <Button v-if="canRecover" @click="recover" variant="link" size="sm" wrap>
             {{ t('auth.signIn.forgot') }}
-          </button>
+          </Button>
         </div>
 
         <CaptchaField

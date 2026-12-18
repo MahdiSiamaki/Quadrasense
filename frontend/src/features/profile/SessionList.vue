@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@/design-system/Button.vue'
 import HelpTip from '@/design-system/HelpTip.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -132,15 +133,16 @@ function describe(agent: string | null): string {
           </p>
         </div>
 
-        <button
+        <Button
           v-if="!readonly && isLive(session) && !session.isCurrent"
-          type="button"
-          class="shrink-0 rounded-[var(--radius-md)] border px-2 py-1 text-2xs font-medium text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)] disabled:opacity-40"
           :disabled="revoking"
           @click="$emit('revoke', session.id)"
+          variant="danger"
+          size="sm"
+          wrap
         >
           {{ t('userMenu.signOut') }}
-        </button>
+        </Button>
       </li>
     </ul>
   </AsyncBoundary>

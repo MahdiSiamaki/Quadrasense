@@ -140,19 +140,11 @@ function switchKind() {
   </form>
 
   <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
-    <button
-      type="button"
-      class="rounded-[var(--radius-sm)] font-medium text-[var(--c-accent)] hover:underline"
-      @click="switchKind"
-    >
+    <Button @click="switchKind" variant="link" size="sm" wrap>
       {{ usingRecoveryCode ? t('auth.secondStep.useApp') : t('auth.secondStep.useRecovery') }}
-    </button>
-    <button
-      type="button"
-      class="rounded-[var(--radius-sm)] text-[var(--c-text-muted)] hover:underline"
-      @click="emit('restart', null)"
-    >
+    </Button>
+    <Button @click="emit('restart', null)" variant="ghost" size="sm" wrap>
       {{ t('auth.secondStep.startOver') }}
-    </button>
+    </Button>
   </div>
 </template>

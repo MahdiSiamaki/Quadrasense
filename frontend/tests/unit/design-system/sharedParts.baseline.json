@@ -11,9 +11,6 @@
   "/src/features/admin/users/UserPermissionsPanel.vue": {
     "buttons": 1
   },
-  "/src/features/auth/AuthShell.vue": {
-    "buttons": 1
-  },
   "/src/features/auth/CaptchaField.vue": {
     "labels": 1,
     "fields": 1,
@@ -29,23 +26,20 @@
     "pageNames": 1
   },
   "/src/features/auth/LoginPage.vue": {
-    "pageNames": 1,
-    "buttons": 1
+    "pageNames": 1
   },
   "/src/features/auth/NoAccessPage.vue": {
     "pageNames": 1
   },
   "/src/features/auth/RecoverPage.vue": {
     "pageNames": 4,
-    "banners": 2,
-    "buttons": 1
+    "banners": 2
   },
   "/src/features/auth/RecoveryCodesList.vue": {
     "banners": 1
   },
   "/src/features/auth/SecondStepForm.vue": {
-    "pageNames": 1,
-    "buttons": 2
+    "pageNames": 1
   },
   "/src/features/auth/UserMenu.vue": {
     "buttons": 2,
@@ -64,7 +58,7 @@
     "banners": 1
   },
   "/src/features/dashboard/components/DashboardSwitcher.vue": {
-    "buttons": 7,
+    "buttons": 6,
     "titles": 2
   },
   "/src/features/dashboard/components/ReportView.vue": {
@@ -77,8 +71,7 @@
     "fields": 1
   },
   "/src/features/dashboard/widgets/operations/FreshnessWidget.vue": {
-    "titles": 1,
-    "buttons": 1
+    "titles": 1
   },
   "/src/features/dashboard/widgets/operations/ImportStatusWidget.vue": {
     "titles": 1
@@ -96,8 +89,7 @@
     "titles": 1
   },
   "/src/features/dashboard/widgets/risk/RiskListWidget.vue": {
-    "titles": 3,
-    "buttons": 1
+    "titles": 3
   },
   "/src/features/dashboard/widgets/tools/ModelNetworkAgeWidget.vue": {
     "titles": 1
@@ -231,8 +223,7 @@
     "titles": 1
   },
   "/src/features/profile/SessionList.vue": {
-    "titles": 1,
-    "buttons": 1
+    "titles": 1
   },
   "/src/features/quality/DataQualityPage.vue": {
     "titles": 2,

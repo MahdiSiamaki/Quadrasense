@@ -197,14 +197,15 @@ const thresholdKey = computed(() => {
                 }}</span>
               </td>
               <td>
-                <button
+                <Button
                   v-if="row.drillable && mode === 'view'"
-                  type="button"
-                  class="font-mono tabular text-[var(--c-accent)] hover:underline"
                   @click="opened = row.key"
-              >
+                  class="tabular font-mono px-0"
+                  variant="link"
+                  size="sm"
+                >
                   <IdentifierText :value="row.key" />
-                </button>
+                </Button>
                 <span v-else class="font-mono tabular" :title="row.drillable ? undefined : t('dashboard.cards.risk.list.maskedTitle')"><IdentifierText :value="row.key" /></span>
               </td>
               <td v-for="c in columns" :key="c.name" class="wide-cell whitespace-nowrap" :class="c.type === 'Number' ? 'tabular text-end' : ''">

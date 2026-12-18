@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@/design-system/Button.vue'
 import { computed, ref } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
@@ -124,9 +125,9 @@ const link = computed(() => props.mode === 'view')
           >
             <template #runs><DayRuns :days="missing" :limit="showAllRuns ? undefined : RUNS_SHOWN" /></template>
             <template #more>
-              <button type="button" class="font-medium text-[var(--c-accent)] hover:underline" @click="showAllRuns = true">
+              <Button @click="showAllRuns = true" variant="link" size="sm" wrap>
                 {{ t('dashboard.cards.freshness.morePeriods', { n: formatFull(hiddenRuns) }, hiddenRuns) }}
-              </button>
+              </Button>
             </template>
           </I18nT>
           <template v-else>{{ t('dashboard.cards.freshness.allPresent') }}</template>

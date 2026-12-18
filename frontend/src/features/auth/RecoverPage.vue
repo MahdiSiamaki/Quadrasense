@@ -383,14 +383,9 @@ async function submit() {
       </form>
 
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
-        <button
-          type="button"
-          class="rounded-[var(--radius-sm)] font-medium text-[var(--c-accent)] hover:underline disabled:cursor-not-allowed disabled:text-[var(--c-text-muted)] disabled:no-underline"
-          :disabled="wait > 0 || start.isPending.value"
-          @click="send"
-        >
+        <Button :disabled="wait > 0 || start.isPending.value" @click="send" variant="link" size="sm" wrap>
           {{ wait > 0 ? t('auth.recover.sendAgainIn', { n: formatFull(wait) }) : t('auth.recover.sendAgain') }}
-        </button>
+        </Button>
         <RouterLink :to="{ name: 'login' }" class="text-[var(--c-text-muted)] hover:underline">
           {{ t('auth.backToSignIn') }}
         </RouterLink>

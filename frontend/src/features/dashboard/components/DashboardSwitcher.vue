@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@/design-system/Button.vue'
 import Field from '@/design-system/Field.vue'
 import Search from '@/design-system/Search.vue'
 import Icon from '@/design-system/Icon.vue'
@@ -215,7 +216,7 @@ function level(d: DashboardSummary) {
 
         <p v-if="nothing" class="px-3 py-4 text-center text-xs text-[var(--c-text-muted)]">
           {{ t('dashboard.switcher.nothing', { query }) }}
-          <button type="button" class="font-medium text-[var(--c-accent)] underline-offset-2 hover:underline" @click="query = ''">{{ t('actions.clearSearch') }}</button>
+          <Button @click="query = ''" variant="link" size="sm" wrap>{{ t('actions.clearSearch') }}</Button>
         </p>
       </div>
     </div>
