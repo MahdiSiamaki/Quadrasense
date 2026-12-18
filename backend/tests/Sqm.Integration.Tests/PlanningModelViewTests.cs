@@ -54,7 +54,7 @@ public sealed class PlanningModelViewTests : IAsyncLifetime
                 await QueryAsync($"CREATE TABLE {_database}.{table} AS sqm.{table}");
             }
 
-            foreach (var migration in new[] { "029_tac_radio.sql", "030_planning_snapshot.sql", "031_planning_lifecycle.sql", "032_planning_figures_and_model_index.sql" })
+            foreach (var migration in new[] { "029_tac_radio.sql", "030_planning_snapshot.sql", "031_planning_lifecycle.sql", "032_planning_figures_and_model_index.sql", "037_planning_counting_method.sql" })
             {
                 foreach (var statement in SqlScript.Split(MigrationText(migration).Replace("sqm.", _database + ".", StringComparison.Ordinal)))
                 {
@@ -153,6 +153,25 @@ public sealed class PlanningModelViewTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Changing_a_runs_state_preserves_the_method_it_was_planned_with()
+    {
+        Assert.SkipWhen(_unavailable is not null, _unavailable ?? "");
+        var ct = TestContext.Current.CancellationToken;
+        // A later method distinguishes copying the value from recomputing the historical default.
+        await QueryAsync($"""
+            INSERT INTO {_database}.planning_run (run_id, as_of_seq, as_of_date, state, updated_at, method)
+            VALUES (1800000000000, 8, '2026-10-31', 'running', '2026-11-02 00:00:00', 3)
+            """);
+        var store = Store();
+        var run = await store.LatestPlanningRunAsync("running", ct);
+        Assert.NotNull(run);
+        await store.EndPlanningRunAsync(run, "abandoned", "test", ct);
+        Assert.Equal("abandoned\t3", await QueryAsync($"""
+            SELECT state, method FROM {_database}.planning_run FINAL WHERE run_id = {run.RunId}
+            """));
+    }
+
+    [Fact]
     public async Task Trends_use_the_last_published_run_of_each_delivery()
     {
         Assert.SkipWhen(_unavailable is not null, _unavailable ?? "");
@@ -196,6 +215,39 @@ public sealed class PlanningModelViewTests : IAsyncLifetime
             (7, "not-capable", 6L, 8L), (7, "capable", 3L, 5L), (7, "not-stated", 2L, 3L),
             (8, "not-capable", 7L, 10L), (8, "capable", 4L, 6L), (8, "not-stated", 3L, 4L),
         ], esim.Trend.Select(p => (p.AsOfSequence, p.Class, p.Numbers, p.Bindings)));
+    }
+
+    [Fact]
+    public async Task Trends_keep_the_last_published_run_per_delivery_and_method()
+    {
+        Assert.SkipWhen(_unavailable is not null, _unavailable ?? "");
+        var ct = TestContext.Current.CancellationToken;
+        // The fixture's run 1 is superseded by 2, but run 3 begins a separate line on that same day.
+        await QueryAsync($"""
+            INSERT INTO {_database}.planning_run (run_id, as_of_seq, as_of_date, state, updated_at, method) VALUES
+                (2, 7, '2026-10-01', 'published', '2026-10-02 00:00:00', 1),
+                (3, 7, '2026-10-01', 'published', '2026-10-03 00:00:00', 2),
+                (4, 8, '2026-10-31', 'published', '2026-11-01 00:00:00', 2)
+            """);
+        await QueryAsync($"""
+            INSERT INTO {_database}.planning_summary (run_id, as_of_seq, as_of_date, measure, class, reason, numbers, bindings) VALUES
+                (1, 7, '2026-10-01', 'esim', 1, 0, 3, 4),
+                (2, 7, '2026-10-01', 'esim', 1, 0, 4, 5),
+                (3, 7, '2026-10-01', 'esim', 1, 0, 6, 8),
+                (4, 8, '2026-10-31', 'esim', 1, 0, 7, 9),
+                (2, 7, '2026-10-01', 'sunset', 1, 0, 5, 6),
+                (3, 7, '2026-10-01', 'sunset', 1, 0, 6, 7),
+                (4, 8, '2026-10-31', 'sunset', 1, 0, 9, 10)
+            """);
+
+        var reader = Reader();
+        Assert.Equal([2, 2, 1, 1], (await reader.GetStatusAsync(ct)).Runs.Select(r => r.Method));
+        var esim = (await reader.GetEsimAsync(null, PlanningFilter.None, ct))!;
+        var sunset = (await reader.GetSunsetAsync(null, PlanningFilter.None, ct))!;
+        Assert.Equal([(7, 1, 4L, 5L), (7, 2, 6L, 8L), (8, 2, 7L, 9L)],
+            esim.Trend.Select(p => (p.AsOfSequence, p.Method, p.Numbers, p.Bindings)));
+        Assert.Equal([(7, 1, 5L, 6L), (7, 2, 6L, 7L), (8, 2, 9L, 10L)],
+            sunset.Trend.Select(p => (p.AsOfSequence, p.Method, p.Numbers, p.Bindings)));
     }
 
     [Fact]

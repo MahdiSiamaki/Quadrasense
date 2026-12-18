@@ -1192,7 +1192,7 @@ public sealed class ClickHousePlanningReader : IPlanningReader
             .ToHashSet();
 
         var result = await _query.ExecuteAsync("""
-            SELECT run_id, as_of_seq, toString(as_of_date), toString(updated_at)
+            SELECT run_id, as_of_seq, toString(as_of_date), toString(updated_at), method
             FROM planning_run FINAL
             WHERE state = 'published'
             ORDER BY run_id DESC
@@ -1202,7 +1202,8 @@ public sealed class ClickHousePlanningReader : IPlanningReader
             ClickHouseJsonResult.UInt64(r, 0), ClickHouseJsonResult.Int32(r, 1), DateText(ClickHouseJsonResult.Text(r, 2)),
             DateTimeOffset.Parse(ClickHouseJsonResult.Text(r, 3)!, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)
                 .UtcDateTime.ToString("O", CultureInfo.InvariantCulture),
-            held.Contains(ClickHouseJsonResult.UInt64(r, 0)), indexed.Contains(ClickHouseJsonResult.UInt64(r, 0))))];
+            held.Contains(ClickHouseJsonResult.UInt64(r, 0)), indexed.Contains(ClickHouseJsonResult.UInt64(r, 0)),
+            ClickHouseJsonResult.Int32(r, 4)))];
     }
 
     private async Task<PlanningRunInfo?> RunAsync(ulong? runId, CancellationToken ct)
@@ -1317,24 +1318,28 @@ public sealed class ClickHousePlanningReader : IPlanningReader
             : "sum(s.numbers), sum(s.bindings)";
 
         var result = await _query.ExecuteAsync($$"""
-            SELECT s.as_of_seq, toString(s.as_of_date), s.class, {{aside}}
+            SELECT s.as_of_seq, toString(s.as_of_date), s.class, {{aside}}, r.method
             FROM planning_summary AS s FINAL
+            INNER JOIN (
+                SELECT max(run_id) AS newest, method
+                FROM planning_run FINAL WHERE state = 'published'
+                GROUP BY as_of_seq, method
+            ) AS r ON r.newest = s.run_id
             LEFT JOIN (
                 SELECT run_id, sum(numbers) AS numbers, sum(bindings) AS bindings
                 FROM planning_summary FINAL WHERE measure = 'sunset' AND NOT {{SummaryHoldsAHandset}}
                 GROUP BY run_id
             ) AS x ON x.run_id = s.run_id
             WHERE s.measure = {measure:String} AND NOT (s.class = 4 AND s.reason IN (1, 2))
-              AND s.run_id IN (SELECT max(run_id) FROM planning_run FINAL WHERE state = 'published' GROUP BY as_of_seq)
-            GROUP BY s.run_id, s.as_of_seq, s.as_of_date, s.class
-            ORDER BY s.as_of_date, s.as_of_seq, s.class
+            GROUP BY s.run_id, s.as_of_seq, s.as_of_date, s.class, r.method
+            ORDER BY s.as_of_date, s.as_of_seq, r.method, s.class
             """, parameters, ct, Budget).ConfigureAwait(false);
 
         var keys = classes.ToDictionary(c => c.Code, c => c.Key);
         return [.. result.Rows.Select(r => new PlanningTrendPoint(
             ClickHouseJsonResult.Int32(r, 0), DateText(ClickHouseJsonResult.Text(r, 1)),
             keys.GetValueOrDefault(ClickHouseJsonResult.Int32(r, 2), "other"),
-            ClickHouseJsonResult.Int64(r, 3), ClickHouseJsonResult.Int64(r, 4)))];
+            ClickHouseJsonResult.Int64(r, 3), ClickHouseJsonResult.Int64(r, 4), ClickHouseJsonResult.Int32(r, 5)))];
     }
 
     /// <summary>

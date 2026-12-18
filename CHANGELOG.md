@@ -37,6 +37,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Fixed
 
+- Network planning's eSIM and 2G/3G sunset trends no longer show a rise that only the counting made: each counting
+  method is a line of its own, marked where it changed, and the legend has its own room ([#128])
 - Network planning counts each delivery once: the trend added up every run of one, so 31 October read as 260 million
   numbers instead of 65. Its Delivery list names a delivery once, and the publishing time is right in every time zone
   ([#124])
@@ -250,6 +252,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#128]: https://github.com/MahdiSiamaki/Quadrasense/pull/128
 [#127]: https://github.com/MahdiSiamaki/Quadrasense/pull/127
 [#126]: https://github.com/MahdiSiamaki/Quadrasense/pull/126
 [#125]: https://github.com/MahdiSiamaki/Quadrasense/pull/125

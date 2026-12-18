@@ -20,6 +20,8 @@ export interface PlanningRun {
   hasNumbers: boolean
   /** It holds every number's models: a list of any class can be narrowed by vendor, model or type. */
   hasModelIndex: boolean
+  /** The rule used to assign numbers to classes, independent of the catalogue version. */
+  method: number
 }
 
 export interface PlanningStatus {
@@ -51,6 +53,7 @@ export interface PlanningBreakdownRow {
 }
 
 export interface PlanningTrendPoint {
+  method: number
   asOfSequence: number
   asOfDate: string | null
   class: string

@@ -175,6 +175,13 @@ took the list to its end with the page still, and the second moved the page.
 
 ## Charts (ECharts 6)
 
+- **A change in counting breaks the line.** The planning trends draw a separate line per class and method, with
+  one colour and one legend entry per class. Older points are rings and the latest are dots. A missing class on
+  a counted delivery is zero. A delivery the method never counted leaves a gap. Each dashed mark is independent
+  of the class lines so it survives a click in the legend.
+- **The legend has its own room.** Planning uses `legendLines` in `lib/chart-legend.ts` to fit names in reading
+  order at the selected typeface and size. It reverses each Persian row separately. The plot starts below the
+  last row and the label of any change in counting. Measure again when the chart's width or appearance changes.
 - Every chart sets `animation: false`.
 - **No `grid.containLabel`.** Under ECharts 6, without the legacy plugin, it keeps only axis
   *labels* inside the canvas; axis *names* were laid out at a fixed gap and drawn over rotated
