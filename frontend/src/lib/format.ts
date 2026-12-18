@@ -417,23 +417,29 @@ export function formatSequenceBoth(sequence: number, dataDate: string | null): s
   return withGregorian(formatSequence(sequence, dataDate), gregorianOf(dataDate))
 }
 
-/** A business date where English writes it as the data does, "2026-02-28", and Persian in both calendars. */
+/** The catalogue uses English month abbreviations irrespective of the page language. */
+export function allocationDay(value: string | null): string | null {
+  const match = /^(\d{2})-([A-Za-z]{3})-(\d{4})$/.exec(value ?? '')
+  if (!match) return null
+  const month = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ').indexOf(match[2]!.toUpperCase()) + 1
+  if (!month) return null
+  const iso = `${match[3]}-${String(month).padStart(2, '0')}-${match[1]}`
+  const day = dayOf(iso)
+  return Number.isFinite(day.getTime()) && day.toISOString().startsWith(iso) ? iso : null
+}
+
+/** A date in plain text, including both calendars in a Persian tooltip. */
 export function plainDay(iso: string): string {
-  return persian() ? formatDateBoth(iso) : iso
+  return formatDateBoth(iso)
 }
 
-/** A window where English writes it as the data does, "2026-02-03 to 2026-02-09", and Persian in both calendars. */
 export function plainRange(from: string, to: string): string {
-  return persian() ? withGregorian(formatDateRange(from, to), gregorianOf(from, { to })) : `${from} to ${to}`
+  return withGregorian(formatDateRange(from, to), gregorianOf(from, { to }))
 }
 
-/**
- * A business date on a chart's axis, where width is scarce: the date as the data has it, "2026-02-28", and
- * "۱۴۰۴/۱۲/۰۹" in Persian, which is as wide. In an export, which nobody can hover, a Persian axis carries the
- * Gregorian date on a second line.
- */
+/** A Persian axis uses a compact day and adds the Gregorian day on a second line in reports. */
 export function axisDay(iso: string, inReport = false): string {
-  if (!persian()) return iso
+  if (!persian()) return formatDate(iso)
   const jalali = jalaliDay.format(dayOf(iso))
   return inReport ? `${jalali}\n${iso.slice(0, 10)}` : jalali
 }

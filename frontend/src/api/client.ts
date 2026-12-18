@@ -1,4 +1,4 @@
-import { i18n } from '@/i18n'
+import { i18n, withoutDisplayMarks } from '@/i18n'
 import { validationText } from '@/i18n/service'
 /**
  * Typed API client.
@@ -278,7 +278,7 @@ export function saveFile(file: DownloadedFile, fallbackName: string): void {
   const url = URL.createObjectURL(file.blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = file.filename ?? fallbackName
+  link.download = withoutDisplayMarks(file.filename ?? fallbackName)
   document.body.appendChild(link)
   link.click()
   link.remove()

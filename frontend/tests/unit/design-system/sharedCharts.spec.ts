@@ -133,9 +133,9 @@ describe('the daily change', () => {
     expect(option.legend).toMatchObject({ top: 0, right: 0 })
     expect(option.legend.data).toBeUndefined()
     expect(tooltip(option, 0)).toBe(
-      '<strong>2026-02-27</strong><br/>added 5<br/>removed 2<br/>net <strong>+3</strong><br/>active 100',
+      '<strong>Feb 27, 2026</strong><br/>added 5<br/>removed 2<br/>net <strong>+3</strong><br/>active 100',
     )
-    expect(tooltip(option, 1)).toBe('<strong>2026-02-28</strong><br/>not delivered - no data')
+    expect(tooltip(option, 1)).toBe('<strong>Feb 28, 2026</strong><br/>not delivered - no data')
   })
 
   it('and in Persian, the legend at the left and read from the right, the axis of time unturned', () => {
@@ -166,8 +166,8 @@ describe('SIM and handset changes', () => {
     const option = churn()
     expect(option.series.map((s: any) => s.name)).toEqual(['Handset changes', 'SIM changes'])
     expect(option.legend).toMatchObject({ top: 0, right: 0 })
-    expect(tooltip(option, 0)).toBe('<strong>2026-02-27</strong><br/>SIM changes 5<br/>Handset changes 50')
-    expect(tooltip(option, 1)).toBe('<strong>2026-02-28</strong><br/>not delivered - no data')
+    expect(tooltip(option, 0)).toBe('<strong>Feb 27, 2026</strong><br/>SIM changes 5<br/>Handset changes 50')
+    expect(tooltip(option, 1)).toBe('<strong>Feb 28, 2026</strong><br/>not delivered - no data')
   })
 
   it('and in Persian', () => {

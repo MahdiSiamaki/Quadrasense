@@ -259,8 +259,9 @@ see ADR-011's amendment.
   keeps its own keyboard: the account menu's theme and language are segmented controls.
 - **Dialogs.** A form dialog's primary button is `type="submit"` and the dialog listens for
   `submit`, so Enter submits; a destructive confirmation does not listen, so it needs its button.
-  Focus starts on the first field (`autofocus`, which the browser's dialog focusing steps
-  honour), never on the close button, which is 32×32.
+  `Modal` starts focus on the first enabled field, including a text area or the selected radio option.
+  With no field, put the safe action first in the footer. Cancel uses the `ghost` variant. A read-only
+  dialog with neither starts on its heading. Omit the body slot if the description says enough.
 - **A password field can be revealed** (`TextField`'s `revealable`): a real button in the tab order
   that says what it will do, back to hidden as soon as the field is cleared.
 - **A field for Latin letters says so** (`TextField`'s `latin`: a username, a key), so that on a Persian page it is
@@ -324,6 +325,11 @@ field and the words from its own messages (ADR-033, Decision 9).
 
 ## Colour for words
 
+On a composition bar, `barLabelColor` in `lib/chart-colors.ts` chooses the higher contrast of black and
+white against the resolved segment colour. Recalculate on `useChartRevision` because both theme and palette
+can change a fill. Gains and losses use the success and danger text tokens. Quiet words on a tinted audit
+row use `--c-text-secondary`.
+
 Status colours are light enough for a dot, a bar or a border, not for a word at 11-12px: warning
 text measured 2.42:1 on its own subtle ground, success 3.57:1, danger 4.40:1, under WCAG AA's
 4.5:1. So each has a text token at a reading weight, the same hue:
@@ -343,6 +349,11 @@ linear sRGB → WCAG luminance, against every ground the text is placed on. Neve
 `opacity` to de-emphasise it - it takes the row's status text below AA; quieten its name instead.
 
 ## Figures and words
+
+- **A date on an English axis or tooltip follows the page** (`Dec 9, 2026`). Use `axisDay` on a scale
+  and `plainDay` or `plainRange` in plain text. The Persian axis keeps its compact Jalali form and the
+  tooltip gives both calendars. A valid GSMA allocation day goes through `allocationDay` and `DateText`.
+  Leave unrecognised catalogue text as supplied.
 
 - **Every number goes through `lib/format.ts`**, fixed `en-US`. Never `toLocaleString()`: it uses
   the browser's locale, and a fa-IR browser printed Persian digits in the pager. On a Persian page the same

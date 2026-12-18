@@ -520,6 +520,8 @@ public sealed class ImportQueueTests(ImportQueueFixture fixture) : IClassFixture
             var originalJob = await fixture.Repository.EnqueueAsync(
                 TestSource, originalFile.FileId, date, "tester", ct: ct);
 
+            Assert.False((await fixture.Repository.GetJobAsync(originalJob, ct))!.HasEffectiveDay);
+
             await fixture.Repository.CompleteAsync(
                 originalJob, ImportJobStatus.Completed, new ImportCounters(RowsInserted: 100),
                 makeEffective: true, businessDate: date, workerId: null, ct);
@@ -547,6 +549,12 @@ public sealed class ImportQueueTests(ImportQueueFixture fixture) : IClassFixture
             // being able to see, and the detail page links the two.
             var detail = await fixture.Repository.GetJobAsync(correctedJob, ct);
             Assert.Equal(originalJob, detail!.SupersedesJobId);
+            Assert.True(detail.HasEffectiveDay);
+
+            // Importing the original file again would remove the corrected day's figures.
+            var original = await fixture.Repository.GetJobAsync(originalJob, ct);
+            Assert.False(original!.Summary.IsEffective);
+            Assert.True(original.HasEffectiveDay);
         }
         finally
         {
