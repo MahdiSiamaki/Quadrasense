@@ -216,7 +216,7 @@ async function renew() {
     >
       <p v-if="renewProblem" class="text-xs text-[var(--c-danger-text)]" role="alert">{{ renewProblem }}</p>
       <template #actions>
-        <Button :disabled="rotate.isPending.value" @click="renewing = null">{{ t('actions.cancel') }}</Button>
+        <Button variant="ghost" :disabled="rotate.isPending.value" @click="renewing = null">{{ t('actions.cancel') }}</Button>
         <Button type="submit" variant="danger" :pending="rotate.isPending.value">{{ t('screens.integration.issueANewSecret') }}</Button>
       </template>
     </Modal>

@@ -413,7 +413,7 @@ const resetError = computed(() => message(resetPassword.error.value))
       @close="resettingTwoStep = false"
     >
       <template #actions>
-        <Button :disabled="resetTwoStep.isPending.value" @click="resettingTwoStep = false">
+        <Button variant="ghost" :disabled="resetTwoStep.isPending.value" @click="resettingTwoStep = false">
           {{ t('actions.cancel') }}
         </Button>
         <Button variant="danger" :pending="resetTwoStep.isPending.value" @click="confirmResetTwoStep">
@@ -470,7 +470,7 @@ const resetError = computed(() => message(resetPassword.error.value))
       </p>
 
       <template #actions>
-        <Button :disabled="setRoles.isPending.value" @click="editingRoles = false">{{ t('actions.cancel') }}</Button>
+        <Button variant="ghost" :disabled="setRoles.isPending.value" @click="editingRoles = false">{{ t('actions.cancel') }}</Button>
         <Button variant="primary" :pending="setRoles.isPending.value" @click="saveRoles">
           {{ t('screens.users.saveRoles') }}
         </Button>
@@ -498,7 +498,7 @@ const resetError = computed(() => message(resetPassword.error.value))
       />
 
       <template #actions>
-        <Button :disabled="resetPassword.isPending.value" @click="resetting = false">{{ t('actions.cancel') }}</Button>
+        <Button variant="ghost" :disabled="resetPassword.isPending.value" @click="resetting = false">{{ t('actions.cancel') }}</Button>
         <Button
           type="submit"
           variant="primary"
@@ -529,7 +529,7 @@ const resetError = computed(() => message(resetPassword.error.value))
       />
 
       <template #actions>
-        <Button :disabled="setActive.isPending.value" @click="deactivating = false">{{ t('actions.cancel') }}</Button>
+        <Button variant="ghost" :disabled="setActive.isPending.value" @click="deactivating = false">{{ t('actions.cancel') }}</Button>
         <Button variant="danger" :pending="setActive.isPending.value" @click="submitDeactivate">
           {{ t('screens.users.deactivate') }}
         </Button>
