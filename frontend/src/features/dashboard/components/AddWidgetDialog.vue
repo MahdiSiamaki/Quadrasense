@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '@/design-system/Select.vue'
 /**
  * Add widget, and Configure: one dialog, two steps (ADR-016 §6).
  *
@@ -389,15 +390,15 @@ const noMatch = computed(() =>
             class="w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 text-sm"
             @keydown.enter.prevent
           />
-          <select
-            class="h-8 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm md:hidden"
-            :value="group"
+          <Select
+            :model-value="group"
             :aria-label="t('dashboard.catalogue.group')"
             @change="group = ($event.target as HTMLSelectElement).value as WidgetGroupId | 'all'"
+            outer-class="md:hidden"
           >
             <option value="all">{{ t('dashboard.catalogue.option', { group: t('dashboard.catalogue.all'), n: formatFull(searched.length) }) }}</option>
             <option v-for="g in groups" :key="g.id" :value="g.id">{{ t('dashboard.catalogue.option', { group: g.name, n: formatFull(g.count) }) }}</option>
-          </select>
+          </Select>
           <p class="text-2xs text-[var(--c-text-muted)]" aria-live="polite">
             {{ shownCount }}
           </p>

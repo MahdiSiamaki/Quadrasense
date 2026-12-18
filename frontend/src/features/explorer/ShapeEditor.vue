@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '@/design-system/Select.vue'
 import { serviceText } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
@@ -177,26 +178,24 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
       <fieldset class="flex flex-col gap-1.5">
         <legend :class="miniLabel" class="mb-1">{{ t('screens.explorer.measures') }}</legend>
         <div v-for="m in draft.measures" :key="m.id" class="flex flex-wrap items-center gap-1.5">
-          <select
-            :value="m.aggregate"
-            :class="control"
+          <Select
+            :model-value="m.aggregate"
             :aria-label="t('dashboard.widget.labels.measure')"
             @change="change(m, { aggregate: ($event.target as HTMLSelectElement).value as ExplorerAggregate })"
           >
             <option v-for="a in AGGREGATES" :key="a.value" :value="a.value">{{ a.label }}</option>
-          </select>
+          </Select>
 
-          <select
+          <Select
             v-if="m.aggregate !== 'Count'"
-            :value="m.field ?? ''"
-            :class="control"
+            :model-value="m.field ?? ''"
             :aria-label="t('screens.explorer.ofField')"
             @change="change(m, { field: ($event.target as HTMLSelectElement).value })"
           >
             <option v-for="f in m.aggregate === 'CountDistinct' ? fields : dates" :key="f.name" :value="f.name">
               {{ serviceText(f.label) }}
             </option>
-          </select>
+          </Select>
 
           <label
             v-if="draft.dataset === 'Bindings'"
@@ -247,13 +246,13 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
       <fieldset class="flex flex-col gap-1.5">
         <legend :class="miniLabel" class="mb-1">{{ t('dashboard.widget.labels.order') }}</legend>
         <div v-for="(s, i) in draft.sort" :key="i" class="flex items-center gap-1.5">
-          <select v-model="s.field" :class="control" :aria-label="t('screens.explorer.orderBy')">
+          <Select v-model="s.field" :aria-label="t('screens.explorer.orderBy')">
             <option v-for="o in sortable" :key="o.name" :value="o.name">{{ o.label }}</option>
-          </select>
-          <select v-model="s.descending" :class="control" :aria-label="t('screens.explorer.direction')">
+          </Select>
+          <Select v-model="s.descending" :aria-label="t('screens.explorer.direction')">
             <option :value="false">{{ t('screens.explorer.ascending') }}</option>
             <option :value="true">{{ t('screens.explorer.descending') }}</option>
-          </select>
+          </Select>
           <button type="button" :class="iconButton" :aria-label="t('screens.explorer.removeOrdering')" @click="draft.sort.splice(i, 1)">
             <span aria-hidden="true" class="text-lg leading-none">&times;</span>
           </button>
@@ -271,9 +270,9 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
 
       <label v-if="!groupsOnly" class="flex flex-col gap-1">
         <span :class="miniLabel">{{ t('dashboard.widget.labels.rowsPerPage') }}</span>
-        <select v-model.number="draft.pageSize" :class="control">
+        <Select v-model.number="draft.pageSize">
           <option v-for="n in PAGE_SIZES" :key="n" :value="n">{{ n }}</option>
-        </select>
+        </Select>
       </label>
     </div>
   </div>

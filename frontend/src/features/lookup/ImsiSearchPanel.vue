@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '@/design-system/Select.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
@@ -173,32 +174,24 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
             <label for="f-type" class="block text-2xs text-[var(--c-text-muted)]">
               {{ t('dashboard.lens.filters.deviceType') }}
             </label>
-            <select
-              id="f-type"
-              v-model="deviceType"
-              class="mt-0.5 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
-            >
+            <Select id="f-type" v-model="deviceType">
               <option value="">{{ t('dashboard.widget.options.any') }}</option>
               <option v-for="d in deviceTypes.data.value ?? []" :key="d.key" :value="d.key">
                 {{ d.key }}
               </option>
-            </select>
+            </Select>
           </div>
 
           <div>
             <label for="f-vendor" class="block text-2xs text-[var(--c-text-muted)]">
               {{ t('dashboard.cards.top.headers.manufacturer') }}
             </label>
-            <select
-              id="f-vendor"
-              v-model="manufacturer"
-              class="mt-0.5 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
-            >
+            <Select id="f-vendor" v-model="manufacturer">
               <option value="">{{ t('dashboard.widget.options.any') }}</option>
               <option v-for="v in vendors.data.value ?? []" :key="v.key" :value="v.key">
                 {{ v.key }}
               </option>
-            </select>
+            </Select>
           </div>
 
           <div>

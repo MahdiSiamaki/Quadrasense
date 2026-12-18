@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '@/design-system/Select.vue'
 import { serviceText } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
 import { computed, useId } from 'vue'
@@ -79,29 +80,27 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${serviceText(field.va
         {{ t('screens.explorer.not') }}
       </label>
 
-      <select
+      <Select
         :id="`${id}-field`"
-        :value="node.field"
-        :class="control"
-        class="min-w-36"
+        :model-value="node.field"
         :aria-label="t('screens.explorer.field')"
         @change="setField(($event.target as HTMLSelectElement).value)"
+        outer-class="min-w-36"
       >
         <option value="" disabled>{{ t('screens.explorer.chooseAField') }}</option>
         <option v-for="f in fields" :key="f.name" :value="f.name" :disabled="!allowed(f)">
           {{ allowed(f) ? serviceText(f.label) : t('screens.explorer.fieldPermission', { field: serviceText(f.label), permission: f.permission }) }}
         </option>
-      </select>
+      </Select>
 
-      <select
+      <Select
         v-if="field"
-        :value="node.operator"
-        :class="control"
+        :model-value="node.operator"
         :aria-label="t('screens.explorer.comparison')"
         @change="setOperator(($event.target as HTMLSelectElement).value as ExplorerOperator)"
       >
         <option v-for="op in operators" :key="op" :value="op">{{ operatorLabel(op, field.type) }}</option>
-      </select>
+      </Select>
 
       <template v-if="field && bounds.max > 0">
         <!-- A list: typed or pasted, one per line or comma-separated. -->
@@ -120,25 +119,23 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${serviceText(field.va
           <template v-for="(_, i) in bounds.min" :key="i">
             <span v-if="i > 0" class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.devices.and') }}</span>
 
-            <select
+            <Select
               v-if="field.type === 'Boolean'"
               v-model="node.values[i]"
-              :class="control"
               :aria-label="t('screens.explorer.value', { v0: serviceText(field.label) })"
             >
               <option value="true">{{ field.name === 'active' ? t('charts.tooltip.active') : t('screens.explorer.yes') }}</option>
               <option value="false">{{ field.name === 'active' ? t('screens.explorer.ended') : t('screens.explorer.no') }}</option>
-            </select>
+            </Select>
 
-            <select
+            <Select
               v-else-if="field.type === 'Label' && field.values"
               v-model="node.values[i]"
-              :class="control"
               :aria-label="t('screens.explorer.value', { v0: serviceText(field.label) })"
             >
               <option value="" disabled>{{ t('screens.explorer.choose') }}</option>
               <option v-for="v in field.values" :key="v" :value="v">{{ v }}</option>
-            </select>
+            </Select>
 
             <DateInput
               v-else-if="field.type === 'Date'"

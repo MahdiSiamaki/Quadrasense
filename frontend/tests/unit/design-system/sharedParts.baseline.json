@@ -105,11 +105,9 @@
     "buttons": 3,
     "labels": 1,
     "fields": 1,
-    "lists": 1,
     "banners": 1
   },
   "/src/features/dashboard/components/ConfigForm.vue": {
-    "lists": 5,
     "labels": 7,
     "checkboxes": 1,
     "fields": 1,
@@ -144,7 +142,6 @@
   "/src/features/dashboard/components/ShareDialog.vue": {
     "labels": 2,
     "fields": 1,
-    "lists": 1,
     "banners": 1
   },
   "/src/features/dashboard/components/WidgetFrame.vue": {
@@ -282,7 +279,6 @@
     "labels": 1,
     "titles": 1,
     "checkboxes": 1,
-    "lists": 4,
     "fields": 2,
     "buttons": 1,
     "banners": 1
@@ -319,7 +315,6 @@
   "/src/features/explorer/ShapeEditor.vue": {
     "buttons": 4,
     "titles": 3,
-    "lists": 5,
     "labels": 2,
     "checkboxes": 1,
     "fields": 1
@@ -400,7 +395,6 @@
     "banners": 1,
     "labels": 5,
     "checkboxes": 1,
-    "lists": 2,
     "tables": 1,
     "buttons": 1,
     "titles": 1

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '@/design-system/Select.vue'
 /**
  * Every widget's settings, drawn from two sources: the contract says what a field is - its kind,
  * bounds and allowed values, the same ones the server enforces - and the widget's definition says
@@ -212,15 +213,14 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
               :label="widgetWords.label(row.presentation.label)"
               @update:model-value="set(row.name, $event)"
             />
-            <select
+            <Select
               v-else
               :aria-labelledby="`${formId}-${row.name}`"
-              class="h-8 max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
-              :value="config[row.name]"
+              :model-value="config[row.name] as string"
               @change="set(row.name, ($event.target as HTMLSelectElement).value)"
             >
               <option v-for="o in options(row)" :key="o.value" :value="o.value">{{ o.label }}</option>
-            </select>
+            </Select>
           </template>
 
           <!-- enumList: checkboxes -->
@@ -300,14 +300,13 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
           <!-- range -->
           <template v-else-if="row.field.kind === 'range'">
             <label :for="`${formId}-${row.name}`" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ widgetWords.label(row.presentation.label) }}</label>
-            <select
+            <Select
               :id="`${formId}-${row.name}`"
-              class="h-8 max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
-              :value="config[row.name]"
+              :model-value="config[row.name] as string"
               @change="set(row.name, ($event.target as HTMLSelectElement).value)"
             >
               <option v-for="r in CONTRACT.lens.ranges" :key="r" :value="r">{{ rangeLabel(r) }}</option>
-            </select>
+            </Select>
           </template>
 
           <p v-if="row.presentation.help" class="text-2xs text-[var(--c-text-muted)]">{{ widgetWords.help(row.presentation.help) }}</p>
@@ -334,39 +333,36 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
 
           <label v-if="countBy" class="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span>{{ t('dashboard.form.countBy') }}</span>
-            <select
-              class="h-8 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
-              :value="overrides.countBy ?? ''"
+            <Select
+              :model-value="overrides.countBy ?? ''"
               @change="onOverrideSelect('countBy', ($event.target as HTMLSelectElement).value)"
             >
               <option value="">{{ t('dashboard.form.dashboardsValue', { value: t(`dashboard.form.units.${dashboardView.countBy ?? DEFAULT_COUNT_BY}`) }) }}</option>
               <option v-for="m in spec.measures" :key="m" :value="m">{{ t(`dashboard.form.units.${m}`) }}</option>
-            </select>
+            </Select>
           </label>
 
           <label v-if="range" class="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span>{{ t('dashboard.lens.range') }}</span>
-            <select
-              class="h-8 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
-              :value="overrides.range ?? ''"
+            <Select
+              :model-value="overrides.range ?? ''"
               @change="onOverrideSelect('range', ($event.target as HTMLSelectElement).value)"
             >
               <option value="">{{ t('dashboard.form.dashboardsValue', { value: rangeLabel(dashboardView.range) }) }}</option>
               <option v-for="r in CONTRACT.lens.ranges" :key="r" :value="r">{{ rangeLabel(r) }}</option>
-            </select>
+            </Select>
           </label>
 
           <label v-if="unknown" class="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span>{{ t('dashboard.form.unknownDevices') }}</span>
-            <select
-              class="h-8 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
-              :value="overrides.includeUnknownDevice === undefined ? '' : overrides.includeUnknownDevice ? 'show' : 'hide'"
+            <Select
+              :model-value="overrides.includeUnknownDevice === undefined ? '' : overrides.includeUnknownDevice ? 'show' : 'hide'"
               @change="onOverrideSelect('includeUnknownDevice', ($event.target as HTMLSelectElement).value)"
             >
               <option value="">{{ t('dashboard.form.dashboards') }}</option>
               <option value="show">{{ t('dashboard.form.showUnknown') }}</option>
               <option value="hide">{{ t('dashboard.form.hideUnknown') }}</option>
-            </select>
+            </Select>
           </label>
 
           <TextField

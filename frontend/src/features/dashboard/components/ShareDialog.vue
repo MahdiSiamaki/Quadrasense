@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '@/design-system/Select.vue'
 /**
  * Who a dashboard is shared with (ADR-016 §9). Shown only to whoever may share it - its owner with
  * dashboard.share, or dashboard.manage - and every change is checked again by the server.
@@ -179,15 +180,15 @@ const levels = computed(() => [
               </span>
             </span>
             <label class="sr-only" :for="`grant-level-${g.id}`">{{ t('dashboard.sharing.levelFor', { name: g.subjectName }) }}</label>
-            <select
+            <Select
               :id="`grant-level-${g.id}`"
-              class="h-7 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-xs"
-              :value="g.level"
+              :model-value="g.level"
               :disabled="busy"
               @change="changeLevel(g.id, ($event.target as HTMLSelectElement).value as 'viewer' | 'editor')"
+              size="sm"
             >
               <option v-for="l in levels" :key="l.value" :value="l.value">{{ l.label }}</option>
-            </select>
+            </Select>
             <Button size="sm" variant="ghost" :disabled="busy" @click="revoke(g.id)">{{ t('actions.remove') }}</Button>
           </li>
         </ul>
