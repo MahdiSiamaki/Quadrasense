@@ -34,7 +34,12 @@ public static class ModelArrivalQueries
         ArgumentNullException.ThrowIfNull(state);
 
         var notReady = NotReady(state);
-        return new ModelArrivalStatus(notReady is null, notReady, Iso(state.DataThrough), Iso(NetworkAge.DataStart)!);
+        return new ModelArrivalStatus(notReady is null, notReady, Iso(state.DataThrough), Iso(NetworkAge.DataStart)!)
+        {
+            NotReadyCode = !state.Deployed ? "models.notDeployed" : !state.Complete ? "models.writing" : null,
+            DaysWritten = state.Deployed && !state.Complete ? state.DaysWritten : null,
+            DaysInLog = state.Deployed && !state.Complete ? state.DaysInLog : null,
+        };
     }
 
     /// <summary>The window a new-models list covers: to the given end or the data-through day, from 30 days before it.</summary>

@@ -1,8 +1,16 @@
-import { formatDateBoth, formatFull } from '@/lib/format'
+import { formatDateBoth, formatFull, isolated } from '@/lib/format'
 import { useMutation, useQuery } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
 import { i18n } from '@/i18n'
+import { serviceText } from '@/i18n/service'
+
+/** GSMA's type stays verbatim. The rule that selected it belongs to the application. */
+export function riskDeviceBasis(basis = 'handset') {
+  if (basis === 'handset') return i18n.global.t('dashboard.cards.risk.deviceTypes.basis.handset')
+  if (basis === 'most frequent TAC in 20 days') return i18n.global.t('dashboard.cards.risk.deviceTypes.basis.frequentTac')
+  return basis
+}
 
 /*
   Risk signals. Mirrors Sqm.Contracts.Risk.
@@ -44,14 +52,45 @@ export interface RiskRule {
 export interface RiskStatus {
   ready: boolean
   notReady: string | null
+  notReadyCode?: string | null
+  settingsProblems?: string[] | null
   calibrated: boolean
   ruleSetVersion: string
   maxDefectShare: number | null
   dataThrough: string | null
-  run: { asOf: string; publishedAt: string; stale: string | null } | null
+  run: { asOf: string; publishedAt: string; stale: string | null; staleCode?: string | null } | null
   rules: RiskRule[]
   /** GSMA device types IMEI and SIM lists can be narrowed to. */
   deviceTypes: string[]
+}
+
+function riskSettingProblem(text: string) {
+  const match = /^Risk:Thresholds:(\w+) is (-?\d+), below the storage floor (-?\d+): values between them are not stored\.$/.exec(text)
+  if (match) return i18n.global.t('phrases.riskFloorProblem', {
+    setting: isolated('Risk:Thresholds:' + match[1]), value: formatFull(Number(match[2])), floor: formatFull(Number(match[3])),
+  })
+  return serviceText(text)
+}
+
+export function riskReadiness(status: RiskStatus) {
+  if (!status.notReady || i18n.global.locale.value === 'en') return status.notReady
+  switch (status.notReadyCode) {
+    case 'risk.notDeployed': return i18n.global.t('service.riskNotDeployed')
+    case 'risk.notComputed': return i18n.global.t('service.riskNotComputed')
+    case 'risk.notCalibrated': return i18n.global.t('service.riskNotCalibrated')
+    case 'risk.invalidSettings':
+      if (status.settingsProblems?.length) return i18n.global.t('phrases.riskSettingsProblems', {
+        problems: status.settingsProblems.map(riskSettingProblem).join(' '),
+      })
+  }
+  return serviceText(status.notReady)
+}
+
+/** The same published run is shown on the page and on each risk card. */
+export function riskWarning(run: NonNullable<RiskStatus['run']>) {
+  if (run.stale && run.staleCode === 'risk.measuresChanged' && i18n.global.locale.value === 'fa')
+    return i18n.global.t('service.riskMeasuresChanged')
+  return serviceText(run.stale)
 }
 
 export interface RiskOverviewRule {

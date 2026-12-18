@@ -16,6 +16,12 @@ public sealed record RiskContext(
     RiskOptions Options, RiskSettings Settings, RiskReadState State, IReadOnlyList<FlaggedDay> Flagged,
     bool Calibrated, string? NotReady)
 {
+    /// <summary>Identifies the explanation chosen when this context was read.</summary>
+    public string? NotReadyCode { get; init; }
+
+    /// <summary>Diagnostics behind an invalid configuration, if present.</summary>
+    public IReadOnlyList<string>? SettingsProblems { get; init; }
+
     /// <summary>Flagged days relevant to a rule, inside its window.</summary>
     public IReadOnlyList<DateOnly> FlaggedIn(RiskRuleSpec spec)
     {
@@ -103,16 +109,22 @@ public static class RiskQueries
             flagged = RiskEvaluation.Flagged(report);
         }
 
-        string? notReady =
-            problems.Count > 0 ? "The Risk settings are invalid: " + string.Join(" ", problems)
-            : !state.Deployed ? NotDeployed
-            : state.Run is null ? "Risk measures have not been computed yet. The import worker computes them while it is idle; "
-                                  + "Sqm.Ingestion --refresh-risk computes them now."
-            : !calibrated ? "Risk thresholds are not calibrated yet. Each is cut from the measured distribution at the number "
-                            + "of entities analysts can review (ADR-014); until then nothing is judged."
-            : null;
+        (string? Code, string? Message) reason = problems.Count > 0
+            ? ("risk.invalidSettings", "The Risk settings are invalid: " + string.Join(" ", problems))
+            : !state.Deployed ? ("risk.notDeployed", NotDeployed)
+            : state.Run is null ? ("risk.notComputed",
+                "Risk measures have not been computed yet. The import worker computes them while it is idle; "
+                + "Sqm.Ingestion --refresh-risk computes them now.")
+            : !calibrated ? ("risk.notCalibrated",
+                "Risk thresholds are not calibrated yet. Each is cut from the measured distribution at the number "
+                + "of entities analysts can review (ADR-014); until then nothing is judged.")
+            : (null, null);
 
-        return new RiskContext(options, options.Settings(), state, flagged, calibrated, notReady);
+        return new RiskContext(options, options.Settings(), state, flagged, calibrated, reason.Message)
+        {
+            NotReadyCode = reason.Code,
+            SettingsProblems = problems.Count > 0 ? problems : null,
+        };
     }
 
     /// <summary>The rules, their thresholds and windows, the published measures and whether they are current.</summary>
@@ -133,7 +145,11 @@ public static class RiskQueries
             Iso(context.State.DataThrough),
             context.State.Run is { } run ? new RiskRunInfo(Iso(run.AsOf)!, run.PublishedAt, context.State.Stale) : null,
             [.. RiskRules.Catalogue.Select(spec => RuleInfo(spec, context))],
-            context.State.Deployed ? await reader.DeviceTypesAsync(ct).ConfigureAwait(false) : []);
+            context.State.Deployed ? await reader.DeviceTypesAsync(ct).ConfigureAwait(false) : [])
+        {
+            NotReadyCode = context.NotReadyCode,
+            SettingsProblems = context.SettingsProblems,
+        };
     }
 
     /// <summary>Per rule, how many entities are listed and at which level. Names nobody.</summary>

@@ -81,8 +81,8 @@ function timeLeft(row: ImportJobSummary): string | null {
             </RouterLink>
             <span class="text-2xs text-[var(--c-text-muted)]">
               <bdi>{{ row.sourceCode }}</bdi> · {{ formatBytes(row.fileBytes) }}
-              <template v-if="row.revision > 1"> {{ t('screens.imports.revision') }} {{ row.revision }}</template>
-              <template v-if="!row.isEffective && row.status === 'Completed'"> {{ t('screens.imports.superseded') }}</template>
+              <template v-if="row.revision > 1"> · {{ t('screens.imports.revisionNumber', { revision: formatFull(row.revision) }) }}</template>
+              <template v-if="!row.isEffective && row.status === 'Completed'"> · {{ t('screens.imports.oldRevision') }}</template>
             </span>
           </td>
 
@@ -94,7 +94,7 @@ function timeLeft(row: ImportJobSummary): string | null {
               v-if="row.attempt > 1"
               class="ms-1 text-2xs text-[var(--c-text-muted)]"
             >
-              {{ t('screens.imports.attempt2') }} {{ formatFull(row.attempt) }}
+              {{ t('screens.imports.attemptNumber', { attempt: formatFull(row.attempt) }) }}
             </span>
           </td>
 

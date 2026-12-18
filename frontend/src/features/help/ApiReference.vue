@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { serviceText } from '@/i18n/service'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/api/client'
@@ -83,11 +83,11 @@ const scopes = computed(() =>
 )
 
 /** What a route asks of the caller's token, in words. */
-function needs(route: Route): { text: string; scopes: string[] } {
-  const required = scopesOf(route.operation)
-  if (required === null) return { text: t('screens.help.noTokenThisIsWhereAToken'), scopes: [] }
-  if (required.length === 0) return { text: t('screens.help.anyRegisteredSystemSToken'), scopes: [] }
-  return { text: required.length === 1 ? t('screens.help.aTokenWithTheScope') : t('screens.help.aTokenWithTheScopes'), scopes: required }
+function needs(route: Route) {
+  const scopes = scopesOf(route.operation)
+  if (scopes === null) return { key: 'screens.help.noTokenThisIsWhereAToken', scopes: [] }
+  if (!scopes.length) return { key: 'screens.help.anyRegisteredSystemSToken', scopes }
+  return { key: 'screens.help.scopeRequirement', scopes }
 }
 
 /** A response's media type and schema; a problem document is named as one. */
@@ -144,7 +144,10 @@ async function copy(route: Route) {
         <div class="min-w-0">
           <h2 class="text-lg font-semibold tracking-tight text-[var(--c-text)]">{{ t('pages.helpApi') }}</h2>
           <p class="mt-1">
-            {{ serviceText(doc.info.title) }}{{ t('screens.help.version') }} {{ doc.info.version }} {{ t('screens.help.readFromTheDocumentTheServerPublishes') }}
+            <I18nT keypath="screens.help.publishedVersion" scope="global">
+              <template #title>{{ serviceText(doc.info.title) }}</template>
+              <template #version><bdi dir="ltr">{{ doc.info.version }}</bdi></template>
+            </I18nT>
           </p>
           <!-- The document's own words, ending as it ends them: put inside a sentence of ours, its full stop doubled. -->
           <p v-if="doc.info.description" class="mt-2">{{ serviceText(doc.info.description) }}</p>
@@ -162,11 +165,18 @@ async function copy(route: Route) {
         <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.beforeTheFirstCall') }}</h3>
         <ul class="mt-2 list-disc space-y-1 ps-5">
           <li v-if="flow">
-            {{ t('screens.help.aTokenComesFrom') }} <code dir="ltr" class="text-[var(--c-text)]">POST {{ flow.tokenUrl }}</code><template v-if="flow.description"> - {{ serviceText(flow.description) }}</template>
+            <I18nT :keypath="flow.description ? 'screens.help.tokenDetails' : 'screens.help.tokenSource'" scope="global">
+              <template #route><code dir="ltr" class="text-[var(--c-text)]">POST {{ flow.tokenUrl }}</code></template>
+              <template #description>{{ serviceText(flow.description) }}</template>
+            </I18nT>
           </li>
           <li>
-            {{ t('screens.help.theRequestsBelowUse') }} <code dir="ltr">$PI</code> {{ t('screens.help.forTheServerSAddress') }} <code dir="ltr">$TOKEN</code> {{ t('screens.help.forATokenAnd') }}
-            <code dir="ltr">$CLIENT_ID</code> {{ t('screens.devices.and') }} <code dir="ltr">$CLIENT_SECRET</code> {{ t('screens.help.forTheSystemSOwnAnythingIn') }}
+            <I18nT keypath="screens.help.variables" scope="global">
+              <template #server><code dir="ltr">$PI</code></template>
+              <template #token><code dir="ltr">$TOKEN</code></template>
+              <template #client><code dir="ltr">$CLIENT_ID</code></template>
+              <template #secret><code dir="ltr">$CLIENT_SECRET</code></template>
+            </I18nT>
           </li>
         </ul>
 
@@ -214,12 +224,16 @@ async function copy(route: Route) {
           <p v-if="route.operation.description">{{ serviceText(route.operation.description) }}</p>
 
           <p class="text-xs">
-            <span class="text-[var(--c-text-muted)]">{{ t('screens.help.needs') }}</span> {{ needs(route).text }}
-            <code
-              v-for="scope in needs(route).scopes"
-              :key="scope"
-              class="ms-1 rounded-full bg-[var(--c-surface-sunken)] px-1.5 py-0.5 font-mono text-2xs text-[var(--c-text)]"
-            >{{ scope }}</code>
+            <span class="text-[var(--c-text-muted)]">{{ t('screens.help.needs') }}</span>
+            <I18nT :keypath="needs(route).key" :plural="needs(route).scopes.length" scope="global">
+              <template #scopes>
+                <code
+                  v-for="scope in needs(route).scopes"
+                  :key="scope"
+                  class="ms-1 rounded-full bg-[var(--c-surface-sunken)] px-1.5 py-0.5 font-mono text-2xs text-[var(--c-text)]"
+                >{{ scope }}</code>
+              </template>
+            </I18nT>
           </p>
 
           <div v-if="route.operation.parameters?.length">
@@ -228,7 +242,11 @@ async function copy(route: Route) {
               <li v-for="parameter in route.operation.parameters" :key="parameter.name" class="px-3 py-2">
                 <div class="flex flex-wrap items-baseline gap-x-2">
                   <code dir="ltr" class="font-mono text-xs font-semibold text-[var(--c-text)]">{{ parameter.name }}</code>
-                  <span class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.help.inThe') }} {{ parameter.in }}</span>
+                  <span class="text-2xs text-[var(--c-text-muted)]">
+  <I18nT keypath="screens.help.parameterLocation" scope="global">
+    <template #location><bdi dir="ltr">{{ parameter.in }}</bdi></template>
+  </I18nT>
+</span>
                   <span v-if="parameter.required" class="text-2xs font-medium text-[var(--c-warning-text)]">{{ t('screens.help.required') }}</span>
                 </div>
                 <p v-if="parameter.description" class="mt-0.5 text-xs">{{ serviceText(parameter.description) }}</p>
@@ -238,7 +256,9 @@ async function copy(route: Route) {
 
           <div v-if="bodyOf(route.operation)">
             <h4 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">
-              {{ t('screens.help.requestBody') }} <span class="font-mono font-normal normal-case">{{ bodyOf(route.operation)!.mediaType }}</span>
+              <I18nT keypath="screens.help.requestMedia" scope="global">
+                <template #media><span class="font-mono font-normal normal-case">{{ bodyOf(route.operation)!.mediaType }}</span></template>
+              </I18nT>
             </h4>
             <div class="mt-1.5">
               <SchemaFields :doc="doc" :schema="bodyOf(route.operation)!.schema" />
@@ -251,7 +271,9 @@ async function copy(route: Route) {
               <li v-for="(response, status) in route.operation.responses" :key="status">
                 <p class="text-xs">
                   <span class="font-mono font-semibold text-[var(--c-text)]">{{ status }}</span>
-                  {{ serviceText(response.description) }}<template v-if="answer(response).problem">{{ ' ' }}{{ t('screens.help.aProblemDocumentWithTheReason') }}</template><template v-else-if="answer(response).name"> - {{ answer(response).name }}</template>
+                  {{ answer(response).problem
+                    ? t('screens.help.problemDescription', { description: serviceText(response.description) })
+                    : serviceText(response.description) }}<template v-if="!answer(response).problem && answer(response).name"> - {{ answer(response).name }}</template>
                 </p>
                 <details v-if="!answer(response).problem && answer(response).schema" class="mt-1">
                   <summary class="cursor-pointer text-2xs font-medium text-[var(--c-accent)] select-none hover:underline">

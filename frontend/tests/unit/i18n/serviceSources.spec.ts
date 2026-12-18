@@ -3,6 +3,8 @@ import { STATUS_CODES } from 'node:http'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import en from '@/i18n/locales/en.json'
+import { skippedReason } from '@/features/imports/uploadQueue'
+import { storedSentence } from '@/i18n/stored'
 import { setLanguage } from '@/i18n'
 import { planNote, serviceText, validationText } from '@/i18n/service'
 
@@ -75,6 +77,130 @@ const generated = [
 ] satisfies (keyof typeof en.service)[]
 
 describe('English that Persian pages translate by exact match', () => {
+  it('keeps the import timeline and quarantine explanations tied to their producers', () => {
+    const source = [
+      ...sources('../backend/src/Sqm.Ingestion/Processing', '.cs'),
+      ...sources('../backend/src/Sqm.Infrastructure/DataImport', '.cs'),
+    ].join('\n').replace(/"\s*\+\s*\$?"/g, '')
+      .replace(/"\s*\+\s*\(total > UnusualDiffThreshold\s*\? \$"/g, '')
+      // The timeline omits the imported-with-warnings suffix, including on past events.
+      .replace(/(?:; |, )\{warned:N0\} imported with warnings\./g, '.')
+      .replace(/"Feed quality: " \+ finding\.Explanation/g, '"Feed quality: {detail}"')
+    const normalise = (s: string) => s.replace(/\{[^{}\r\n]+\}/g, '{}')
+    const templates = normalise(source)
+    const messages = Object.values(en.stored.import)
+    const stale = messages.filter(message => !templates.includes(normalise(message)))
+    expect(stale).toEqual([])
+    const written = [...normalise(source).matchAll(/(?:EnterStage(?:UnlessCancelled)?Async\(\s*ImportJobStatus\.\w+|NoteAsync\(\s*"(?:info|warning|error)"|SqmRules\.\w+\s*=>)\s*,?\s*\$?"([^"\n]+)"/g)]
+    const known = new Set(messages.map(normalise))
+    expect(written.length).toBeGreaterThan(15)
+    expect(written.map(m => normalise(m[1]!)).filter(line => !known.has(line))).toEqual([])
+    for (const [key, format] of Object.entries(en.stored.import)) {
+      const sample = format.replace('{day}', '2026-03-20').replace('{status}', 'COMPLETED')
+        .replace(/\{n\w+\}/g, '45').replace(/\{\w+\}/g, 'sample')
+      expect(storedSentence('import', sample)?.key, sample).toBe('stored.import.' + key)
+    }
+  })
+
+  it('recognises warning and score details from both image producers and live replacement warnings', () => {
+    const script = (name: string) => readFileSync('../tools/' + name + '.py', 'utf8')
+    const pkg = script('import_device_image_package')
+    const source = script('source_device_images')
+    // Join adjacent Python literals and give every substitution a synthetic numeric value.
+    const examples = (program: string) => [...program.replace(/"\s*\r?\n\s*f?"/g, '').matchAll(/(?:f)?"([^"\n]+)"/g)]
+      .map(m => m[1]!.replace(/\{[^}]+%\}/g, '12%').replace(/\{[^}]+\}/g, '12'))
+    const actual = [
+      ...examples(pkg), ...examples(source),
+      ...[...readFileSync('../backend/src/Sqm.Infrastructure/Catalog/PostgresDeviceImageCandidateStore.cs', 'utf8')
+        .matchAll(/"detail":"([^"]+)"/g)].map(m => m[1]!),
+    ]
+    for (const [key, format] of Object.entries(en.stored.image)) {
+      const sample = format.replace(/\{\w+\}/g, '12')
+      // One Python concatenation has an alternative for unrecorded methods.
+      if (key === 'method' || key === 'unknownMethod') {
+        expect(pkg).toContain('"package matched by " + (", ".join(planned.match_methods) or "an unrecorded method")')
+      } else {
+        expect(actual, key).toContain(sample)
+      }
+      expect(storedSentence('image', sample)?.key, sample).toBe('stored.image.' + key)
+    }
+    const warnings = [...pkg.matchAll(/out\.append\(warning\(\s*"[^"]+",[^,\n]+,\s*f?"([^"]*)"/g)]
+    expect(warnings).toHaveLength(11)
+  })
+
+  it('recognises every stored audit chain problem including a truncated tail', () => {
+    const source = readFileSync('../backend/src/Sqm.Infrastructure/Audit/PostgresAuditChainStore.cs', 'utf8')
+    const messages = [...source.matchAll(/\(brokenAt, problem\) = [^;]*?\$"([^"]+)"/g)]
+    const normalized = (s: string) => s.replace(/\{[^}]+\}/g, 'sample')
+    expect(messages.map(m => normalized(m[1]!)).sort()).toEqual(Object.values(en.stored.chain).map(normalized).sort())
+    for (const m of messages) expect(storedSentence('chain', normalized(m[1]!))).not.toBeNull()
+  })
+
+  it('knows the formats and reasons the unpacker can leave out of an archive', () => {
+    const source = (name: string) => readFileSync('../backend/src/Sqm.Infrastructure/DataImport/' + name + '.cs', 'utf8')
+    const reasons = [...source('ImportArrivals').matchAll(/new SkippedEntry\(\s*entry.Path, [^;]*?"(archive\.\w+)"/g)]
+    const formats = [...source('FileSignature').matchAll(/what = "([^"]+)"/g)]
+    expect(reasons).toHaveLength(4)
+    expect(formats.length).toBeGreaterThan(0)
+    setLanguage('fa')
+    try {
+      const file = { name: 'sample.csv', reason: 'Unrecognised' }
+      for (const [, reasonCode] of reasons) expect(skippedReason({ ...file, reasonCode })).toMatch(/[آ-ی]/)
+      for (const [, format] of formats) {
+        const entry = { ...file, reasonCode: 'archive.nested', format }
+        expect(skippedReason(entry)).toMatch(/[آ-ی]/)
+        setLanguage('en')
+        expect(skippedReason(entry)).toBe('It is ' + format + ': a packing inside a packing is not unpacked.')
+        setLanguage('fa')
+      }
+      expect(skippedReason({ ...file, reasonCode: 'unknown' })).toBe(file.reason)
+    } finally {
+      setLanguage('en')
+    }
+  })
+
+  it('recognises every SQL notice, including both expiry verbs, without translating new incident text', () => {
+    const source = readFileSync('../backend/src/Sqm.Infrastructure/Operations/PostgresSecurityNoticeStore.cs', 'utf8')
+    const messages = [...source.matchAll(/\bformat\('((?:''|[^'])+)'/g)].map(m => m[1]!.replaceAll("''", "'"))
+    const originals = Object.values(en.stored.notice).map(message =>
+      message.replace(/\{\w+\}/g, '%s').replace(/\) expires?d? %s/, ') %s %s'),
+    )
+    expect([...new Set(originals)].sort()).toEqual(messages.sort())
+    for (const [key, format] of Object.entries(en.stored.notice)) {
+      const sample = format.replace('{time}', '2026-03-20 09:11').replace(/\{n\w+\}/g, '45').replace(/\{\w+\}/g, 'sample')
+      expect(storedSentence('notice', sample)?.key).toBe('stored.notice.' + key)
+      expect(storedSentence('notice', 'Unknown: ' + sample)).toBeNull()
+    }
+  })
+
+  it('can explain every seeded permission in the role dialog, including names with apostrophes', () => {
+    // Match quoted SQL values before statement terminators. A description can contain a semicolon.
+    const insert = /INSERT INTO auth\.permission\s*\([^)]*\)\s*VALUES(?:'(?:''|[^'])*'|[^';])*/gi
+    const permissionRow = /\(\s*'((?:''|[^'])+)'\s*,\s*'((?:''|[^'])+)'\s*,\s*'((?:''|[^'])+)'\s*,\s*'((?:''|[^'])+)'\s*,\s*(?:true|false)\s*,\s*\d+\s*\)/gi
+    const codes = new Set<string>()
+    const missing: string[] = []
+    setLanguage('fa')
+    try {
+      for (const sql of sources('../db/operational/migrations', '.sql')) {
+        for (const [statement] of sql.replace(/--.*$/gm, '').matchAll(insert)) {
+          const rows = [...statement.matchAll(permissionRow)]
+          expect(rows.length).toBeGreaterThan(0)
+          for (const [, code, ...labels] of rows) {
+            codes.add(code!)
+            for (const label of labels) {
+              const text = normal(label.replaceAll("''", "'"))
+              if (!/[آ-ی]/.test(serviceText(text))) missing.push(code + ' ' + text)
+            }
+          }
+        }
+      }
+      expect(codes.size).toBeGreaterThanOrEqual(33)
+      expect(missing).toEqual([])
+    } finally {
+      setLanguage('en')
+    }
+  })
+
   it('translates the actual interpolated password, plan and network messages', () => {
     // Take the words from the producer. Supply only the variable numbers, dates and choices.
     const read = (file: string) => readFileSync('../backend/src/' + file + '.cs', 'utf8').replace(/"\s*\+\s*"/g, '')
@@ -126,7 +252,7 @@ describe('English that Persian pages translate by exact match', () => {
       if (key === 'forbidden') return text !== STATUS_CODES[403]
       if (key === 'internal') return text !== STATUS_CODES[500]
       if (key.startsWith('reference') && key !== 'referenceData') return !document.has(text)
-      if (key.startsWith('permission')) return !seeds.has(text)
+      if (key.startsWith('permission') || key.startsWith('role')) return !seeds.has(text)
       if (key.startsWith('scope')) return !api.has(text) || !document.has(text)
       return !api.has(text) && !seeds.has(text) && !document.has(text)
     })

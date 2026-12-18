@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
 const { t } = useI18n()
@@ -19,12 +19,26 @@ const { t } = useI18n()
     <section>
       <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.theUnitABinding') }}</h3>
       <p class="mt-1.5">
-        <strong class="text-[var(--c-text)]">{{ t('screens.help.aBinding') }}</strong> {{ t('screens.help.isANumberASIMAndA') }}
+        <I18nT keypath="screens.help.bindingDefinition" scope="global">
+          <template #binding><strong class="text-[var(--c-text)]">{{ t('screens.help.aBinding') }}</strong></template>
+        </I18nT>
       </p>
       <ul class="mt-2 list-disc space-y-1 ps-5">
-        <li><strong class="text-[var(--c-text)]">{{ t('dashboard.lens.units.bindings') }}</strong> {{ t('screens.help.howManyNumberSIMAndHandsetCombinations') }}</li>
-        <li><strong class="text-[var(--c-text)]">{{ t('dashboard.lens.units.subscribers') }}</strong> {{ t('screens.help.howManyNumbers') }}</li>
-        <li><strong class="text-[var(--c-text)]">{{ t('dashboard.lens.units.handsets') }}</strong> {{ t('screens.help.howManyIMEIs') }}</li>
+        <li>
+  <I18nT keypath="screens.help.countBindings" scope="global">
+    <template #bindings><strong class="text-[var(--c-text)]">{{ t('dashboard.lens.units.bindings') }}</strong></template>
+  </I18nT>
+</li>
+        <li>
+  <I18nT keypath="screens.help.countNumbers" scope="global">
+    <template #numbers><strong class="text-[var(--c-text)]">{{ t('dashboard.lens.units.subscribers') }}</strong></template>
+  </I18nT>
+</li>
+        <li>
+  <I18nT keypath="screens.help.countHandsets" scope="global">
+    <template #handsets><strong class="text-[var(--c-text)]">{{ t('dashboard.lens.units.handsets') }}</strong></template>
+  </I18nT>
+</li>
       </ul>
       <p class="mt-2">
         {{ t('screens.help.aNumberWhoseSIMMovedToA') }}
@@ -34,15 +48,20 @@ const { t } = useI18n()
     <section>
       <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.estimatedFigures') }}</h3>
       <p class="mt-1.5">
-        {{ t('screens.help.countsOfDistinctSubscribersOrHandsetsOn') }} <em>{{ t('screens.help.estimated') }}</em>{{ t('screens.help.countingTensOfMillionsOfDistinctValues') }}
+        <I18nT keypath="screens.help.estimation" scope="global">
+          <template #estimated><em>{{ t('screens.help.estimated') }}</em></template>
+        </I18nT>
       </p>
     </section>
 
     <section>
       <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.whatNoCountIncludes') }}</h3>
       <p class="mt-1.5">
-        {{ t('screens.help.aRowWith') }} <strong class="text-[var(--c-text)]">{{ t('screens.help.noHandset') }}</strong> {{ t('screens.help.isKeptAndLeftOutOfEvery') }} <code dir="ltr">000000</code>{{ t('screens.help.anIMEIThatIsNotFourteenDigits') }}
-        <RouterLink to="/quality" class="font-medium text-[var(--c-accent)] hover:underline">{{ t('nav.quality') }}</RouterLink>{{ t('screens.help.andInTheExplorerWhenASearch') }}
+        <I18nT keypath="screens.help.rowsWithoutHandsets" scope="global">
+          <template #noHandset><strong class="text-[var(--c-text)]">{{ t('screens.help.noHandset') }}</strong></template>
+          <template #marker><code dir="ltr">000000</code></template>
+          <template #quality><RouterLink to="/quality" class="font-medium text-[var(--c-accent)] hover:underline">{{ t('nav.quality') }}</RouterLink></template>
+        </I18nT>
       </p>
       <p class="mt-2">
         {{ t('screens.help.aTACThatIsOnlyMissingFrom') }}
@@ -59,7 +78,9 @@ const { t } = useI18n()
     <section>
       <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.howCurrentItIs') }}</h3>
       <p class="mt-1.5">
-        {{ t('screens.help.theTopBarSays') }} <em>{{ t('screens.help.dataThrough') }}</em> {{ t('screens.help.aDateTheNewestDayImportedFigures') }}
+        <I18nT keypath="screens.help.newestDay" scope="global">
+          <template #dateLabel><em>{{ t('screens.help.dataThrough') }}</em></template>
+        </I18nT>
       </p>
     </section>
   </article>

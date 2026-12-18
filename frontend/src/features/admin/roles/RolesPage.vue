@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { serviceText } from '@/i18n/service'
+import { roleDescription, roleName, serviceText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -137,7 +137,7 @@ async function submit() {
             <h2
               class="text-sm font-semibold group-hover:text-[var(--c-accent)]"
             >
-              <bdi>{{ role.displayName }}</bdi>
+              <bdi>{{ roleName(role) }}</bdi>
             </h2>
             <span
               v-if="role.isSystem"
@@ -153,7 +153,7 @@ async function submit() {
           </code>
 
           <p class="mt-2 flex-1 text-xs text-[var(--c-text-secondary)]">
-            {{ role.description || t('screens.roles.noDescription') }}
+            {{ roleDescription(role) || t('screens.roles.noDescription') }}
           </p>
 
           <dl class="tabular mt-3 flex gap-5 border-t pt-2.5 text-xs">
@@ -217,7 +217,7 @@ async function submit() {
 
         <fieldset>
           <legend class="text-xs font-medium text-[var(--c-text-secondary)]">
-            {{ t('screens.roles.permissions2') }}{{ formatFull(selected.length) }} {{ t('screens.roles.selected') }}
+            {{ t('screens.roles.permissionCount', { n: formatFull(selected.length) }) }}
           </legend>
 
           <div class="mt-2 flex flex-col gap-3">

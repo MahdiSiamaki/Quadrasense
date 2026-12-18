@@ -25,10 +25,9 @@ const props = withDefaults(
     maxDepth: number
     problems: Map<string, string[]>
     allowed: (field: ExplorerField) => boolean
-    /** Words for the add button: "condition", or "measure condition" in Having. */
-    noun?: string
+    measure?: boolean
   }>(),
-  { depth: 0, noun: 'condition' },
+  { depth: 0 },
 )
 
 defineEmits<{ remove: [] }>()
@@ -72,7 +71,7 @@ function removeChild(index: number) {
 
       <label class="inline-flex items-center gap-1 text-2xs font-medium text-[var(--c-text-muted)]">
         <input v-model="node.not" type="checkbox" />
-        {{ t('screens.explorer.notThis') }} {{ isRoot ? t('screens.explorer.wholeSet') : t('screens.explorer.group') }}
+        {{ t(isRoot ? 'screens.explorer.negateSet' : 'screens.explorer.negateGroup') }}
       </label>
 
       <span v-if="node.children.length === 0" class="text-2xs text-[var(--c-text-muted)]">
@@ -113,7 +112,7 @@ function removeChild(index: number) {
           :max-depth="maxDepth"
           :problems="problems"
           :allowed="allowed"
-          :noun="noun"
+          :measure="measure"
           @remove="removeChild(i)"
         />
         <ConditionRow
@@ -128,7 +127,7 @@ function removeChild(index: number) {
     </ul>
 
     <div class="flex flex-wrap gap-1.5">
-      <Button size="sm" variant="ghost" :disabled="!firstAllowed" @click="addCondition">{{ t('screens.explorer.add') }} {{ noun }}</Button>
+      <Button size="sm" variant="ghost" :disabled="!firstAllowed" @click="addCondition">{{ t(measure ? 'screens.explorer.addMeasureCondition' : 'screens.explorer.addCondition') }}</Button>
       <Button v-if="depth + 1 < maxDepth" size="sm" variant="ghost" :disabled="!firstAllowed" @click="addGroup">
         {{ t('screens.explorer.addGroup') }}
       </Button>

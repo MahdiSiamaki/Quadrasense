@@ -125,6 +125,7 @@ public sealed class ClickHousePlanningReader : IPlanningReader
         // Stale when a newer delivery than the newest run's has landed: the run then describes the
         // network as it was, which the page says rather than presenting it as today.
         string? stale = null;
+        string? dataThrough = null;
         if (runs.Count > 0)
         {
             var latest = await _query.ExecuteAsync(
@@ -134,11 +135,12 @@ public sealed class ClickHousePlanningReader : IPlanningReader
             if (through is { Year: > 1970 } day && runs[0].AsOfDate is { } asOf
                 && day > DateOnly.ParseExact(asOf, "yyyy-MM-dd", CultureInfo.InvariantCulture))
             {
+                dataThrough = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 stale = $"The data now runs to {day:yyyy-MM-dd}; these figures describe {asOf}. The next run is built while the import worker is idle.";
             }
         }
 
-        return new PlanningStatusResponse(true, runs, progress, stale, info);
+        return new PlanningStatusResponse(true, runs, progress, stale, info) { DataThrough = dataThrough };
     }
 
     // ------------------------------------------------------------------ N1

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { CHECK_LABELS, type QualitySignal, useFeedQuality, useQualitySignals } from '@/api/quality'
@@ -90,7 +90,12 @@ function share(c: QualitySignal): string {
         class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-[var(--c-text-secondary)]"
         :title="t('screens.quality.measuresRunPublished', { v0: data.runId, v1: formatDateTimeBoth(data.publishedAt) })"
       >
-        <span>{{ t('dashboard.cards.freshness.dataThrough') }} <DateText :value="data.asOf" /> {{ t('screens.quality.counted') }} <DateText :value="data.publishedAt" as="relative" /></span>
+        <span>
+  <I18nT keypath="screens.quality.referenceDay" scope="global">
+    <template #day><DateText :value="data.asOf" /></template>
+    <template #when><DateText :value="data.publishedAt" as="relative" /></template>
+  </I18nT>
+</span>
       </p>
     </header>
 
@@ -203,14 +208,14 @@ function share(c: QualitySignal): string {
           <Card :title="t('dashboard.cards.signals.groups.lifetimes')" :subtitle="t('screens.quality.addToRemovePeriodsByLength')">
             <BarChart :data="periods.chart" :horizontal="false" height="14rem" :unit="t('screens.quality.periods')" />
             <p v-if="periods.shortShare !== null" class="mt-2 text-2xs text-[var(--c-text-muted)]">
-              {{ formatPercent(periods.shortShare, 0) }} {{ t('screens.security.of') }} {{ formatFull(periods.total) }} {{ t('screens.quality.periodsEndedTheDayTheyBeganOr') }}
+              {{ t('screens.quality.shortPeriods', { share: formatPercent(periods.shortShare, 0), total: formatFull(periods.total) }, periods.total) }}
             </p>
             <dl class="mt-3 grid gap-2 border-t pt-3 text-xs sm:grid-cols-2">
               <div v-for="c in lifetimeOthers" :key="c.code">
                 <dt class="text-[var(--c-text-secondary)]" :title="c.meaning">{{ c.label }}</dt>
                 <dd class="tabular font-medium">
                   {{ formatFull(c.bindings) }}
-                  <span class="font-normal text-[var(--c-text-muted)]">· {{ share(c) }} {{ t('screens.security.of') }} {{ c.base === 'active' ? t('screens.quality.held') : t('screens.quality.history') }}</span>
+                  <span class="font-normal text-[var(--c-text-muted)]">· {{ t(c.base === 'active' ? 'screens.quality.heldShare' : 'screens.quality.historyShare', { share: share(c) }) }}</span>
                 </dd>
               </div>
             </dl>
@@ -229,7 +234,12 @@ function share(c: QualitySignal): string {
         @retry="days.refetch()"
       >
         <p class="text-xs text-[var(--c-text-secondary)]">
-          {{ formatFull(flagged.length) }} {{ t('screens.security.of') }} {{ formatFull(measured) }} {{ t('screens.quality.measuredDaysWereOutOfLineA') }} {{ days.data.value ? formatFull(days.data.value.reference.multiplier) : '' }}{{ t('screens.quality.theMedianOfTheReferenceDays') }}<DateText :value="days.data.value?.reference.from" :to="days.data.value?.reference.to" />).
+          <I18nT keypath="screens.quality.unusualDays" scope="global" :plural="flagged.length">
+            <template #n>{{ formatFull(flagged.length) }}</template>
+            <template #total>{{ formatFull(measured) }}</template>
+            <template #multiplier>{{ days.data.value ? formatFull(days.data.value.reference.multiplier) : '' }}</template>
+            <template #period><DateText :value="days.data.value?.reference.from" :to="days.data.value?.reference.to" /></template>
+          </I18nT>
         </p>
         <div v-if="flagged.length" class="max-h-96 overflow-auto">
           <table class="w-full text-xs">
@@ -249,7 +259,8 @@ function share(c: QualitySignal): string {
                     {{ CHECK_LABELS[f.check] }}:
                     <span class="tabular font-medium">{{ formatPercent(f.rate * 100, 2) }}</span>
                     <span class="text-[var(--c-text-muted)]">
-                      {{ t('screens.quality.ordinary') }} {{ f.referenceMedian === null ? '—' : formatPercent(f.referenceMedian * 100, 2) }})</span
+  {{ t('screens.quality.ordinaryRate', { rate: f.referenceMedian === null ? '—' : formatPercent(f.referenceMedian * 100, 2) }) }}
+</span
                     >
                   </span>
                 </td>
@@ -258,7 +269,9 @@ function share(c: QualitySignal): string {
           </table>
         </div>
         <p class="text-2xs text-[var(--c-text-muted)]">
-          {{ t('screens.quality.theFilesThemselvesAreInThe') }} <RouterLink to="/imports" class="text-[var(--c-accent)] hover:underline">{{ t('pages.importCenter') }}</RouterLink>.
+          <I18nT keypath="screens.quality.sourceFiles" scope="global">
+            <template #link><RouterLink to="/imports" class="text-[var(--c-accent)] hover:underline">{{ t('pages.importCenter') }}</RouterLink></template>
+          </I18nT>
         </p>
       </AsyncBoundary>
     </Card>

@@ -180,4 +180,8 @@ public static partial class TacEndpoints
 /// <param name="ReplacedVersionLabel">The version it replaced, if any.</param>
 /// <param name="Message">What happened, in plain words.</param>
 public sealed record TacActivationResponse(
-    long TacVersionId, string VersionLabel, string? ReplacedVersionLabel, string Message);
+    long TacVersionId, string VersionLabel, string? ReplacedVersionLabel, string Message)
+{
+    /// <summary>The message variant. VersionLabel and ReplacedVersionLabel are its values.</summary>
+    public string MessageCode => ReplacedVersionLabel is null ? "tac.activated" : "tac.replaced";
+}

@@ -1,11 +1,33 @@
 import { i18n } from '@/i18n'
 import { formatDateBoth, formatFull } from '@/lib/format'
 import en from './locales/en.json'
+import type { RoleDetail, RoleRef } from '@/api/admin'
+
+// Codes are unique, names are not. Even a system role may have been renamed by an administrator.
+const seededRoles = new Map<string, 'roleViewer' | 'roleAnalyst' | 'roleOperator' | 'roleAdministrator' | 'roleAuditor'>([
+  ['viewer', 'roleViewer'], ['analyst', 'roleAnalyst'], ['data_operator', 'roleOperator'],
+  ['administrator', 'roleAdministrator'], ['auditor', 'roleAuditor'],
+] as const)
+
+function seededRoleText(role: RoleRef & { isSystem?: boolean }, text: string, note: boolean) {
+  const name = seededRoles.get(role.code)
+  if (role.isSystem === false || !name) return text
+  const key = note ? `${name}Note` as const : name
+  return text === en.service[key] ? i18n.global.t('service.' + key) : text
+}
+
+export function roleName(role: RoleRef) {
+  return seededRoleText(role, role.displayName, false)
+}
+
+export function roleDescription(role: RoleDetail) {
+  return seededRoleText(role, role.description, true)
+}
 
 // Some endpoints and the published OpenAPI document supply prose without a message code.
 // Only use this for PI's own labels and explanations, never stored data or user content.
 const bySource = new Map<string, string>(
-  Object.entries(en.service).map(([key, text]) => [text, 'service.' + key]),
+  Object.entries(en.service).filter(([key]) => !key.startsWith('role')).map(([key, text]) => [text, 'service.' + key]),
 )
 
 export function serviceText(text: string | null | undefined): string {

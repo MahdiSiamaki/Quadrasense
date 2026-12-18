@@ -5,6 +5,14 @@ import { api } from '@/api/client'
 /** Lifecycle of a TAC dataset version. */
 export type TacStatus = 'Draft' | 'Processing' | 'Ready' | 'Active' | 'Superseded' | 'Failed'
 
+export interface TacActivation {
+  tacVersionId: number
+  versionLabel: string
+  replacedVersionLabel: string | null
+  message: string
+  messageCode?: string
+}
+
 export interface TacVersion {
   id: number
   jobId: number
@@ -45,7 +53,7 @@ export function useActivateTacVersion() {
 
   return useMutation({
     mutationFn: (id: number) =>
-      api.post<{ tacVersionId: number; versionLabel: string; message: string }>(
+      api.post<TacActivation>(
         `/api/v1/tac-versions/${id}/activate`,
         {},
       ),

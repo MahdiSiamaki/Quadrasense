@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
@@ -128,12 +128,17 @@ function describe(agent: string | null): string {
           <p class="tabular mt-0.5 text-2xs text-[var(--c-text-muted)]">
             <span v-if="session.ip"><bdi dir="ltr">{{ session.ip }}</bdi> · </span>
             <span :title="formatDateTimeBoth(session.lastSeenAt)">
-              {{ t('screens.profile.lastUsed') }} <DateText :value="session.lastSeenAt" as="relative" />
+              <I18nT keypath="screens.profile.sessionLastUsed" scope="global">
+                <template #when><DateText :value="session.lastSeenAt" as="relative" /></template>
+              </I18nT>
             </span>
             <template v-if="session.revokedAt">
-              {{ t('screens.profile.ended') }} <DateText :value="session.revokedAt" as="relative" /><template v-if="session.revokedReason"> ({{ session.revokedReason }})</template>
+               · <I18nT :keypath="session.revokedReason ? 'screens.profile.endedBecause' : 'screens.profile.endedAt'" scope="global">
+                <template #when><DateText :value="session.revokedAt" as="relative" /></template>
+                <template #reason><bdi>{{ session.revokedReason }}</bdi></template>
+              </I18nT>
             </template>
-            <template v-else-if="!isLive(session)"> {{ t('screens.profile.expired') }}</template>
+            <template v-else-if="!isLive(session)"> · {{ t('screens.profile.expired') }}</template>
           </p>
         </div>
 

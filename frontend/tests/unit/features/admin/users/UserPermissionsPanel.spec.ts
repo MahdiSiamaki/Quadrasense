@@ -14,6 +14,7 @@ describe('permission overrides', () => {
     save.mockReset()
     const user = {
       id: 8,
+      roles: [{ id: 3, code: 'reader', displayName: 'Reader' }],
       permissions: [{
         code: 'data.export', category: 'Data', displayName: 'Export', description: 'Export data',
         isGranted: choice !== 'role', grantedByRoles: ['Reader'], grantedDirectly: false,

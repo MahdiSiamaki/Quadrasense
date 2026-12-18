@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
-import { useModelArrivals, useModelArrivalStatus } from '@/api/modelArrivals'
+import { modelReadiness, useModelArrivals, useModelArrivalStatus } from '@/api/modelArrivals'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
 import ModelArrivalsChart from '@/features/devices/ModelArrivalsChart.vue'
@@ -57,7 +57,7 @@ const dataStart = computed(() => status.data.value?.dataStart ?? null)
         class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-3 py-2 text-xs text-[var(--c-text-secondary)]"
         role="status"
       >
-        {{ status.data.value.notReady }}
+        {{ modelReadiness(status.data.value) }}
       </p>
       <template v-else-if="data">
         <div v-if="config.display === 'chart'" class="relative min-h-0 flex-1">

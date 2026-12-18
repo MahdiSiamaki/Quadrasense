@@ -1,14 +1,52 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { riskReason, type RiskReason } from '@/api/risk'
+import { modelReadiness } from '@/api/modelArrivals'
 import { planNote } from '@/i18n/service'
 import { ApiError } from '@/api/client'
 import { i18n, setLanguage } from '@/i18n'
-import { serviceText } from '@/i18n/service'
+import { roleName, serviceText } from '@/i18n/service'
 import en from '@/i18n/locales/en.json'
 import fa from '@/i18n/locales/fa.json'
 
 describe('PI text on the remaining pages', () => {
   afterEach(() => setLanguage('en'))
+
+  it('uses first appearance progress from the response without translating unknown reasons', () => {
+    const status = {
+      ready: false, dataStart: '2026-01-26', dataThrough: null, notReadyCode: 'models.writing',
+      notReady: 'Original explanation', daysWritten: 120, daysInLog: 233,
+    }
+    expect(modelReadiness(status)).toBe(status.notReady)
+    setLanguage('fa')
+    expect(modelReadiness(status)).toContain('۱۲۰ روز از ۲۳۳ روز')
+    expect(modelReadiness({ ...status, daysWritten: 0 })).toContain('۰ روز از ۲۳۳ روز')
+    expect(modelReadiness({ ...status, daysWritten: null })).toBe(status.notReady)
+    expect(modelReadiness({ ...status, notReadyCode: 'models.notDeployed' })).toBe(fa.service.modelsNotDeployed)
+    expect(modelReadiness({ ...status, notReadyCode: 'unknown' })).toBe(status.notReady)
+  })
+
+  it('uses the request failure code while preserving the original and unknown diagnostics', () => {
+    const title = 'An error occurred while processing your request.'
+    const raw = { title, titleCode: 'request.processingFailed' }
+    const error = new ApiError(500, raw, null)
+    setLanguage('fa')
+    expect(error.problem?.title).toBe(fa.service.processingFailed)
+    expect(new ApiError(500, { title }, null).message).toBe(fa.service.processingFailed)
+    expect(new ApiError(500, { ...raw, title: 'Reworded by the server' }, null).message).toBe(fa.service.processingFailed)
+    expect(new ApiError(500, { title: 'Unrecognised diagnostic' }, null).message).toBe('Unrecognised diagnostic')
+    expect(error.rawProblem).toEqual({ title, titleCode: 'request.processingFailed' })
+    setLanguage('en')
+    expect(error.problem).toEqual(raw)
+  })
+
+  it('translates only the original name of a built-in role', () => {
+    const role = { id: 8, displayName: 'Viewer', code: 'viewer' }
+    expect(roleName(role)).toBe('Viewer')
+    setLanguage('fa')
+    expect(roleName(role)).toBe('مشاهده‌گر')
+    expect(roleName({ ...role, code: 'custom' })).toBe('Viewer')
+    expect(roleName({ ...role, displayName: 'Custom label' })).toBe('Custom label')
+  })
 
   it('switches catalogue and API prose without altering the underlying document', () => {
     const source = 'Updating the binding history'

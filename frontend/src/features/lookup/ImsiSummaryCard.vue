@@ -79,7 +79,7 @@ const renumbered = computed(() => props.summary.distinctSubscribers > 1)
               </span>
               <template v-else><DateText :value="summary.firstSeen" /></template>
               <!-- A SIM still bound has no end: its last change is not when it was last seen. -->
-              <template v-if="summary.activeBindings > 0"> {{ t('screens.lookup.stillActive') }}</template>
+              <template v-if="summary.activeBindings > 0"> – {{ t('screens.lookup.stillActive') }}</template>
               <template v-else-if="summary.lastSeen && summary.lastSeen !== summary.firstSeen">
                 – <DateText :value="summary.lastSeen" />
               </template>
@@ -101,16 +101,15 @@ const renumbered = computed(() => props.summary.distinctSubscribers > 1)
       </template>
 
       <template v-else-if="swapped && renumbered">
-        {{ t('screens.lookup.thisSIMHasBeenIn') }} {{ formatFull(summary.distinctHandsets) }} {{ t('screens.lookup.handsetsAndOn') }}
-        {{ formatFull(summary.distinctSubscribers) }} {{ t('screens.lookup.numbersBothMovingIsUnusualTheHistory') }}
+        {{ t('screens.lookup.bothChanged', { handsets: formatFull(summary.distinctHandsets), numbers: formatFull(summary.distinctSubscribers) }) }}
       </template>
 
       <template v-else-if="swapped">
-        {{ t('screens.lookup.thisSIMHasBeenIn') }} {{ formatFull(summary.distinctHandsets) }} {{ t('screens.lookup.handsetsTheSIMSwapSignalNoteThat') }}
+        {{ t('screens.lookup.swappedOnly', { handsets: formatFull(summary.distinctHandsets) }) }}
       </template>
 
       <template v-else-if="renumbered">
-        {{ t('screens.lookup.thisSIMHasCarried') }} {{ formatFull(summary.distinctSubscribers) }} {{ t('screens.lookup.numbersIMSIAndMSISDNAre11') }}
+        {{ t('screens.lookup.renumberedOnly', { numbers: formatFull(summary.distinctSubscribers) }) }}
       </template>
 
       <template v-else>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { serviceText } from '@/i18n/service'
+import { roleName, serviceText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
@@ -27,6 +27,15 @@ const { t } = useI18n()
  * somebody has cannot answer a question about what they should not.
  */
 const props = defineProps<{ user: UserDetail; editable: boolean }>()
+
+// Older responses only identify a granting role by display name. Ambiguity must not
+// turn a name chosen by a person into the translation of a built-in role.
+function grantingRoles(permission: PermissionResolution) {
+  return permission.grantedByRoles.map(name => {
+    const matching = props.user.roles.filter(role => role.displayName === name)
+    return matching.length === 1 ? roleName(matching[0]!) : name
+  }).join(t('lists.separator'))
+}
 
 const save = useSetUserPermissions()
 
@@ -114,7 +123,9 @@ async function submit() {
 <template>
   <Card
     :title="t('screens.roles.permissions')"
-    :subtitle="t('screens.users.ofGrantedDirectOverrideS', { v0: formatFull(grantedCount), v1: formatFull(user.permissions.length), v2: formatFull(overrideCount) })"
+    :subtitle="t('screens.users.grantCount', {
+      granted: formatFull(grantedCount), total: formatFull(user.permissions.length), overrides: formatFull(overrideCount),
+    }, overrideCount)"
     flush
   >
     <template v-if="editable" #actions>
@@ -185,7 +196,7 @@ async function submit() {
               <template v-if="permission.deniedDirectly">
                 <span class="font-medium text-[var(--c-danger-text)]">{{ t('screens.users.deniedDirectly') }}</span>
                 <template v-if="permission.grantedByRoles.length">
-                  {{ t('screens.users.overrides') }} {{ permission.grantedByRoles.join(t('lists.separator')) }}.
+                  {{ t('screens.users.overridesRoles', { roles: grantingRoles(permission) }) }}
                 </template>
                 <template v-if="permission.overrideReason">
                   &ldquo;{{ permission.overrideReason }}&rdquo;
@@ -193,11 +204,10 @@ async function submit() {
               </template>
 
               <template v-else-if="permission.grantedDirectly">
-                <span class="font-medium text-[var(--c-accent)]">{{ t('screens.users.grantedDirectly') }}</span>
-                <template v-if="permission.grantedByRoles.length">
-                  {{ t('screens.users.andBy') }} {{ permission.grantedByRoles.join(t('lists.separator')) }}.
-                </template>
-                <template v-else> {{ t('screens.users.noRoleCarriesIt') }}</template>
+                <I18nT :keypath="permission.grantedByRoles.length ? 'screens.users.directAndRoles' : 'screens.users.directOnly'" scope="global">
+                  <template #direct><span class="font-medium text-[var(--c-accent)]">{{ t('screens.users.grantedDirectly') }}</span></template>
+                  <template #roles>{{ grantingRoles(permission) }}</template>
+                </I18nT>
                 <template v-if="permission.overrideReason">
                   &ldquo;{{ permission.overrideReason }}&rdquo;
                 </template>
@@ -205,7 +215,7 @@ async function submit() {
 
               <template v-else-if="permission.grantedByRoles.length">
                 <span class="text-[var(--c-text-secondary)]">
-                  {{ t('screens.users.from') }} {{ permission.grantedByRoles.join(t('lists.separator')) }}.
+                  {{ t('screens.users.grantedBy', { roles: grantingRoles(permission) }) }}
                 </span>
               </template>
 
@@ -263,7 +273,7 @@ async function submit() {
                   <span class="block text-2xs text-[var(--c-text-muted)]">
                     {{
                       permission.grantedByRoles.length
-                        ? t('screens.users.rolesGrantThis', { v0: permission.grantedByRoles.join(t('lists.separator')) })
+                        ? t('screens.users.rolesGrantThis', { v0: grantingRoles(permission) })
                         : t('screens.users.noRoleGrantsThis')
                     }}
                   </span>

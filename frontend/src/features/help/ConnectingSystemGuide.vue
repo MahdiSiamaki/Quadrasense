@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
 const { t } = useI18n()
@@ -89,12 +89,14 @@ const RULES = [
       <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.whereToGoNext') }}</h3>
       <ul class="mt-2 list-disc space-y-1 ps-5">
         <li>
-          <RouterLink to="/help/api-reference" class="font-medium text-[var(--c-accent)] hover:underline">{{ t('screens.help.theAPIReference') }}</RouterLink>
-          {{ t('screens.help.listsEveryRouteTheScopeItNeeds') }}
+          <I18nT keypath="screens.help.routesInReference" scope="global">
+            <template #reference><RouterLink to="/help/api-reference" class="font-medium text-[var(--c-accent)] hover:underline">{{ t('screens.help.theAPIReference') }}</RouterLink></template>
+          </I18nT>
         </li>
         <li>
-          <RouterLink to="/settings/api-clients" class="font-medium text-[var(--c-accent)] hover:underline">{{ t('screens.help.settingsAPIClients') }}</RouterLink>
-          {{ t('screens.help.isWhereASystemIsRegisteredIf') }}
+          <I18nT keypath="screens.help.registration" scope="global">
+            <template #settings><RouterLink to="/settings/api-clients" class="font-medium text-[var(--c-accent)] hover:underline">{{ t('screens.help.settingsAPIClients') }}</RouterLink></template>
+          </I18nT>
         </li>
       </ul>
     </section>

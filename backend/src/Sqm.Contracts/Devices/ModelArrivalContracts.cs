@@ -5,7 +5,17 @@ namespace Sqm.Contracts.Devices;
 /// <param name="NotReady">Why not, when not.</param>
 /// <param name="DataThrough">yyyy-MM-dd, the latest day written.</param>
 /// <param name="DataStart">yyyy-MM-dd, the first daily file: anything in the initial dump was seen before it.</param>
-public sealed record ModelArrivalStatus(bool Ready, string? NotReady, string? DataThrough, string DataStart);
+public sealed record ModelArrivalStatus(bool Ready, string? NotReady, string? DataThrough, string DataStart)
+{
+    /// <summary>The reason beside NotReady, if first appearances cannot be served yet.</summary>
+    public string? NotReadyCode { get; init; }
+
+    /// <summary>Days already processed while first appearances are being written.</summary>
+    public int? DaysWritten { get; init; }
+
+    /// <summary>Days to process in the same log.</summary>
+    public int? DaysInLog { get; init; }
+}
 
 /// <summary>A model and when the feed first named it.</summary>
 /// <param name="Tac">The TAC.</param>

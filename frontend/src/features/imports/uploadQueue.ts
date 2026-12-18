@@ -1,7 +1,7 @@
 import { formatFull } from '@/lib/format'
 import { i18n } from '@/i18n'
 import { computed, reactive } from 'vue'
-import { uploadImportFile, type UploadPreflight, type UploadResult } from '@/api/imports'
+import { uploadImportFile, type ArchivedFile, type SkippedEntry, type UploadPreflight, type UploadResult } from '@/api/imports'
 import { ApiError } from '@/api/client'
 import { formatDateBoth } from '@/lib/format'
 import { createRateMeter, timeLeftMs, type RateMeter } from '@/lib/transfer-rate'
@@ -53,6 +53,7 @@ export interface UploadItem {
    * continues from the last byte the server has (ADR-018), so nothing already sent is sent twice.
    */
   reconnecting: number
+  result?: UploadResult
   message?: string
   jobId?: number
   /** Said before and while the file is sent: what its name tells of its date, when that is not settled. */
@@ -199,71 +200,109 @@ function dateNote(preflight: UploadPreflight): string | undefined {
   }
 }
 
-/** "dated Nov 9, 2026", and where that came from when it was not the file's own name. */
-function dated(date: string | null | undefined, from: string | null | undefined): string {
-  if (!date) return ''
-  return i18n.global.t('screens.imports.dated2', { v0: formatDateBoth(date), v1: from === 'archive' ? i18n.global.t('phrases.archiveName') : '' })
+type FileResult = ArchivedFile | Exclude<UploadResult, { kind: 'archive' }>
+
+/** Keep the values for the page, including when its language changes after the transfer. */
+export function fileMessage(file: FileResult) {
+  const outcome = 'outcome' in file ? file.outcome : file.kind
+  const job = 'jobId' in file ? file.jobId : null
+  const existing = 'existingJobId' in file ? file.existingJobId : null
+  const day = 'date' in file ? file.date : null
+  const dates = 'dateCandidates' in file ? file.dateCandidates : []
+  const name = 'fileName' in file ? file.fileName : ''
+  const detail = 'message' in file ? file.message : ''
+  let key = 'screens.imports.storedNotQueuedYet'
+  if (outcome === 'queued') {
+    key = !day ? 'screens.imports.jobQueued'
+      : 'dateFrom' in file && file.dateFrom === 'archive' ? 'screens.imports.archiveDated' : 'screens.imports.jobDated'
+  } else if (outcome === 'duplicate') {
+    key = existing ? 'screens.imports.duplicateJob' : 'screens.imports.thisExactFileHasAlreadyBeenUploaded'
+  } else if ('dateState' in file && i18n.global.locale.value === 'fa') {
+    switch (file.dateState) {
+      case 'missing': key = 'screens.imports.storedMissing'; break
+      case 'future': key = 'screens.imports.storedFuture'; break
+      case 'ambiguous': if (dates.length > 1) key = 'screens.imports.storedAmbiguous'; break
+      case 'several': if (dates.length) key = 'screens.imports.storedSeveral'; break
+    }
+  }
+  return { key, job: String(job ?? existing ?? ''), name, day, dates, detail }
+}
+
+function plainMessage(file: FileResult) {
+  const { key, job, name, day, dates, detail } = fileMessage(file)
+  const t = i18n.global.t
+  return t(key, {
+    job, name, detail,
+    day: day ? formatDateBoth(day) : '',
+    dates: dates.map(d => formatDateBoth(d)).join(t('lists.separator')),
+    first: dates.length ? formatDateBoth(dates[0]!) : '',
+    last: dates.length ? formatDateBoth(dates[dates.length - 1]!) : '',
+  })
+}
+
+// Older responses have only the explanation. Keep them and unfamiliar diagnostics verbatim.
+export function skippedReason(entry: SkippedEntry): string {
+  const t = i18n.global.t
+  switch (entry.reasonCode) {
+    case 'archive.empty': return t('screens.imports.skippedEmpty')
+    case 'archive.metadata': return t('screens.imports.skippedMetadata')
+    case 'archive.notCsv': return t('screens.imports.skippedOther')
+    case 'archive.nested': {
+      if (!entry.format) return t('screens.imports.skippedArchive')
+      const formats = new Map([
+        ['a 7z archive', 'screens.imports.packed7z'],
+        ['an xz file', 'screens.imports.packedXz'],
+        ['a Zstandard file', 'screens.imports.packedZstd'],
+        ['a bzip2 file', 'screens.imports.packedBzip'],
+        ['a tar archive', 'screens.imports.packedTar'],
+        ['an older Office document (.xls or .doc)', 'screens.imports.packedOffice'],
+      ])
+      const key = formats.get(entry.format)
+      return key ? t('screens.imports.skippedFormat', { format: t(key) }) : entry.reason
+    }
+    default: return entry.reason
+  }
 }
 
 function apply(item: UploadItem, result: UploadResult): void {
   item.sent = item.file.size
   item.note = undefined
-
-  switch (result.kind) {
-    case 'queued':
-      item.status = 'queued'
-      item.jobId = result.jobId
-      item.message = i18n.global.t('screens.imports.queuedAsImport', { v0: result.jobId, v1: dated(result.date, result.dateFrom) })
-      return
-
-    case 'duplicate':
-      item.status = 'duplicate'
-      item.message = result.existingJobId
-        ? i18n.global.t('screens.imports.alreadyImportedSeeImport', { v0: result.existingJobId })
-        : i18n.global.t('screens.imports.thisExactFileHasAlreadyBeenUploaded')
-      return
-
-    case 'needsDate':
-      // Stored: nothing has to be sent again. The page lists it, with what its name can mean.
-      item.status = 'needsDate'
-      item.message = i18n.global.t('screens.imports.storedNotQueuedYet', { v0: result.message })
-      return
-
-    case 'archive': {
-      const count = (outcome: string) => result.files.filter((f) => f.outcome === outcome).length
-      const parts = [
-        [count('queued'), i18n.global.t('phrases.queued')],
-        [count('waiting'), i18n.global.t('screens.imports.waitingFor', { v0: count('waiting') === 1 ? i18n.global.t('screens.imports.itsDate') : i18n.global.t('screens.imports.theirDates') })],
-        [count('duplicate'), i18n.global.t('screens.imports.alreadyImported')],
-      ]
-        .filter(([n]) => (n as number) > 0)
-        .map(([n, what]) => `${formatFull(n as number)} ${what}`)
-
-      item.status = 'unpacked'
-      item.message =
-        i18n.global.t('screens.imports.unpacked', { v0: formatFull(result.files.length), v1: result.files.length === 1 ? i18n.global.t('screens.imports.file') : i18n.global.t('screens.imports.files'), v2: parts.join(i18n.global.t('lists.separator')) }) +
-        (result.skipped.length ? i18n.global.t('screens.imports.leftOut', { v0: formatFull(result.skipped.length) }) : '')
-      item.lines = [
-        ...result.files.map(
-          (f): UploadLine => ({
-            name: f.fileName,
-            tone: f.outcome === 'queued' ? 'success' : 'warning',
-            text:
-              f.outcome === 'queued'
-                ? i18n.global.t('screens.imports.queuedAsImport', { v0: f.jobId, v1: dated(f.date, f.dateFrom) })
-                : f.outcome === 'duplicate'
-                  ? f.existingJobId
-                    ? i18n.global.t('screens.imports.alreadyImportedSeeImport', { v0: f.existingJobId })
-                    : i18n.global.t('screens.imports.thisExactFileHasAlreadyBeenUploaded')
-                  : i18n.global.t('screens.imports.storedNotQueuedYet', { v0: f.message }),
-            jobId: f.outcome === 'queued' ? (f.jobId ?? undefined) : undefined,
-          }),
-        ),
-        ...result.skipped.map((s): UploadLine => ({ name: s.name, tone: 'muted', text: i18n.global.t('screens.imports.leftOut2', { v0: s.reason }) })),
-      ]
-      return
-    }
+  item.result = result
+  if (result.kind !== 'archive') {
+    item.status = result.kind
+    if (result.kind === 'queued') item.jobId = result.jobId
+    item.message = plainMessage(result)
+    return
   }
+  item.status = 'unpacked'
+  item.message = archiveMessage(result)
+  item.lines = [
+    ...result.files.map(
+      (f): UploadLine => ({
+        name: f.fileName,
+        tone: f.outcome === 'queued' ? 'success' : 'warning',
+        text: plainMessage(f),
+        jobId: f.outcome === 'queued' ? (f.jobId ?? undefined) : undefined,
+      }),
+    ),
+    ...result.skipped.map((s): UploadLine => ({ name: s.name, tone: 'muted', text: i18n.global.t('screens.imports.leftOut2', { v0: skippedReason(s) }) })),
+  ]
+}
+
+export function archiveMessage(result: Extract<UploadResult, { kind: 'archive' }>) {
+  const t = i18n.global.t
+  const counts = [
+    ['queued', 'screens.imports.queuedFiles'],
+    ['waiting', 'screens.imports.waitingFiles'],
+    ['duplicate', 'screens.imports.duplicateFiles'],
+  ] as const
+  const summary = counts.flatMap(([outcome, key]) => {
+    const n = result.files.filter(f => f.outcome === outcome).length
+    return n ? [t(key, { n: formatFull(n) }, n)] : []
+  }).join(t('lists.separator'))
+  const n = result.files.length
+  return t(result.skipped.length ? 'screens.imports.archiveSkipped' : 'screens.imports.archiveFiles',
+    { n: formatFull(n), summary, skipped: formatFull(result.skipped.length) }, n)
 }
 
 /** What is left to send, and roughly how long it takes at the speed of the file now uploading. */

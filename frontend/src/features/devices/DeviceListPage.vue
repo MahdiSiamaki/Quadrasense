@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
 import { RouterLink, useRoute, useRouter, type LocationQuery } from 'vue-router'
@@ -317,8 +317,7 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
             v-if="data"
             class="tabular ms-auto text-2xs text-[var(--c-text-muted)]"
           >
-            {{ formatFull(data.total) }} {{ t('screens.devices.model', data.total) }}
-            · {{ formatFull(data.timing.elapsedMs) }} {{ t('screens.devices.ms3') }}
+            {{ t('screens.devices.modelTiming', { n: formatFull(data.total), ms: formatFull(data.timing.elapsedMs) }, data.total) }}
           </p>
         </div>
       </form>
@@ -484,7 +483,9 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
     </Card>
 
     <p class="text-2xs text-[var(--c-text-muted)]">
-      {{ t('screens.devices.aDeviceIsA') }} <strong>{{ t('screens.devices.model', 1) }}</strong>{{ t('screens.devices.identifiedByIts8DigitTACHandset') }}
+      <I18nT keypath="screens.devices.modelDefinition" scope="global">
+        <template #model><strong>{{ t('screens.devices.model', 1) }}</strong></template>
+      </I18nT>
     </p>
   </div>
 </template>

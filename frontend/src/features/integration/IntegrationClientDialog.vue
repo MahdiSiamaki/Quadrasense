@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { serviceText } from '@/i18n/service'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Modal from '@/design-system/Modal.vue'
 import Button from '@/design-system/Button.vue'
@@ -221,8 +221,9 @@ async function submit() {
 
       <div>
         <label for="client-networks" class="text-xs font-medium text-[var(--c-text-secondary)]">
-          {{ t('screens.integration.whereItMayCallFrom') }}
-          <span class="font-normal text-[var(--c-text-muted)]">{{ t('dashboard.form.optional') }}</span>
+          <I18nT keypath="screens.integration.allowedNetworks" scope="global">
+            <template #optional><span class="font-normal text-[var(--c-text-muted)]">{{ t('dashboard.form.optional') }}</span></template>
+          </I18nT>
         </label>
         <textarea dir="auto"
           id="client-networks"
@@ -250,7 +251,9 @@ async function submit() {
           tone="success"
         />
         <p v-if="deactivating" class="text-xs text-[var(--c-warning-text)]" role="status">
-          {{ t('screens.integration.savingThisEndsEveryToken') }} {{ client?.displayName }} {{ t('screens.integration.holdsNow') }}
+          <I18nT keypath="screens.integration.endTokens" scope="global">
+            <template #system><bdi>{{ client?.displayName }}</bdi></template>
+          </I18nT>
         </p>
       </template>
 

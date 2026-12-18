@@ -37,6 +37,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Fixed
 
+- Persian pages say every sentence in Persian, and none is built from pieces: what the API reports is translated from
+  a code it sends beside its text, and nothing stored is rewritten ([#130])
 - Corrections across the interface: dialogs start in their first field with a quiet Cancel, a file is imported again
   only after a warning, a permission override is chosen directly, mixed Persian sentences keep their order, the page
   no longer jumps sideways, and chart labels stay readable ([#129])
@@ -255,6 +257,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#130]: https://github.com/MahdiSiamaki/Quadrasense/pull/130
 [#129]: https://github.com/MahdiSiamaki/Quadrasense/pull/129
 [#128]: https://github.com/MahdiSiamaki/Quadrasense/pull/128
 [#127]: https://github.com/MahdiSiamaki/Quadrasense/pull/127

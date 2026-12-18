@@ -89,7 +89,7 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${serviceText(field.va
       >
         <option value="" disabled>{{ t('screens.explorer.chooseAField') }}</option>
         <option v-for="f in fields" :key="f.name" :value="f.name" :disabled="!allowed(f)">
-          {{ serviceText(f.label) }}{{ allowed(f) ? '' : t('screens.explorer.needs', { v0: f.permission }) }}
+          {{ allowed(f) ? serviceText(f.label) : t('screens.explorer.fieldPermission', { field: serviceText(f.label), permission: f.permission }) }}
         </option>
       </select>
 

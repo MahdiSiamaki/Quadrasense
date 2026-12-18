@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Card from '@/design-system/Card.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
@@ -140,7 +140,9 @@ function clearRange() {
               </span>
 
               <span class="tabular text-[var(--c-text-muted)]">
-                {{ t('screens.lookup.on') }} <IdentifierText :value="event.msisdn" />
+                <I18nT keypath="screens.lookup.onNumber" scope="global">
+                  <template #number><IdentifierText :value="event.msisdn" /></template>
+                </I18nT>
               </span>
             </li>
           </ul>
@@ -151,8 +153,7 @@ function clearRange() {
         v-if="history.data.value"
         class="tabular mt-4 border-t pt-2 text-2xs text-[var(--c-text-muted)]"
       >
-        {{ formatFull(history.data.value.timing.elapsedMs) }} {{ t('screens.devices.ms2') }}
-        {{ formatFull(history.data.value.timing.rowsExamined) }} {{ t('screens.lookup.rowsExaminedTheEventLogHolds1') }}
+        {{ t('screens.lookup.eventCost', { ms: formatFull(history.data.value.timing.elapsedMs), n: formatFull(history.data.value.timing.rowsExamined) }, history.data.value.timing.rowsExamined) }}
       </p>
     </AsyncBoundary>
   </Card>

@@ -27,7 +27,11 @@ public sealed record RiskRuleInfo(
 /// <param name="AsOf">yyyy-MM-dd: the day every window ends on.</param>
 /// <param name="PublishedAt">When they were published, UTC.</param>
 /// <param name="Stale">Why they no longer match the data; null when they do.</param>
-public sealed record RiskRunInfo(string AsOf, DateTimeOffset PublishedAt, string? Stale);
+public sealed record RiskRunInfo(string AsOf, DateTimeOffset PublishedAt, string? Stale)
+{
+    /// <summary>Identifies the explanation beside Stale. AsOf remains the date of the published figures.</summary>
+    public string? StaleCode => Stale is null ? null : "risk.measuresChanged";
+}
 
 /// <summary>What the risk pages can show, and on what basis.</summary>
 /// <param name="Ready">True when lists and entities can be served.</param>
@@ -41,7 +45,14 @@ public sealed record RiskRunInfo(string AsOf, DateTimeOffset PublishedAt, string
 /// <param name="DeviceTypes">The GSMA device types IMEI and SIM lists can be narrowed to.</param>
 public sealed record RiskStatusResponse(
     bool Ready, string? NotReady, bool Calibrated, string RuleSetVersion, double? MaxDefectShare,
-    string? DataThrough, RiskRunInfo? Run, IReadOnlyList<RiskRuleInfo> Rules, IReadOnlyList<string> DeviceTypes);
+    string? DataThrough, RiskRunInfo? Run, IReadOnlyList<RiskRuleInfo> Rules, IReadOnlyList<string> DeviceTypes)
+{
+    /// <summary>The reason beside NotReady when risk figures are unavailable.</summary>
+    public string? NotReadyCode { get; init; }
+
+    /// <summary>Individual diagnostics when risk settings are invalid, in the order reported.</summary>
+    public IReadOnlyList<string>? SettingsProblems { get; init; }
+}
 
 /// <summary>How many entities one rule lists, and at which level. Names nobody.</summary>
 /// <param name="Rule">The rule.</param>

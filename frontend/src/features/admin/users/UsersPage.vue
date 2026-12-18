@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roleName } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -112,7 +113,7 @@ const selectClass =
       <template #actions>
         <!-- Only once loaded: "0 total" during the first load, or after an error, read as no users. -->
         <span v-if="users.data.value" class="tabular text-xs text-[var(--c-text-muted)]">
-          {{ formatFull(users.data.value.total) }} {{ users.data.value.total === 1 ? t('screens.users.user') : t('screens.users.users') }}
+          {{ t('screens.users.userCount', { n: formatFull(users.data.value.total) }, users.data.value.total) }}
         </span>
       </template>
 
@@ -130,7 +131,7 @@ const selectClass =
         <select id="user-role" v-model="roleFilter" :class="selectClass">
           <option value="">{{ t('screens.users.allRoles') }}</option>
           <option v-for="role in roles.data.value ?? []" :key="role.code" :value="role.code" dir="auto">
-            {{ role.displayName }}
+            {{ roleName(role) }}
           </option>
         </select>
 
@@ -201,7 +202,7 @@ const selectClass =
                       :key="role.id"
                       class="rounded-full bg-[var(--c-surface-sunken)] px-1.5 py-0.5 text-2xs text-[var(--c-text-secondary)]"
                     >
-                      <bdi>{{ role.displayName }}</bdi>
+                      <bdi>{{ roleName(role) }}</bdi>
                     </span>
                   </div>
                   <span v-else class="text-2xs text-[var(--c-warning-text)]">

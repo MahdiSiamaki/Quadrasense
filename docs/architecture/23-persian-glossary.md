@@ -185,6 +185,12 @@ Where one needs explaining, a Persian tooltip carries it.
 | Integration client · Scope | کلاینت یکپارچه‌سازی · دامنهٔ دسترسی | The actual scope code stays in Latin script |
 | Verification code · Recovery code | کد تأیید · کد بازیابی | Copy the digits unchanged |
 | Security notice · Audit log | هشدار امنیتی · گزارش ممیزی | Preserve the original incident detail |
+| Audit chain · Seal | زنجیرهٔ ممیزی · مهر | The seal sequence is an identifier |
+| Viewer · Analyst · Data operator | مشاهده‌گر · تحلیلگر · کاربر عملیات داده | Built-in role labels only |
+| Administrator · Auditor | مدیر سامانه · ممیز | Preserve a custom role with the same name |
+| Active · Superseded | فعال · جایگزین‌شده | Status of a GSMA catalogue version |
+| Archive · Nested archives | بستهٔ فشرده · بسته‌های تودرتو | The uploaded file name retains its spelling |
+| Client secret | رمز کلاینت | Of an integration client |
 | Network planning · Operator bands | برنامه‌ریزی شبکه · باندهای اپراتور | Band identifiers keep their original form |
 | Data quality · Reference days | کیفیت داده · روزهای مرجع | The reference window for a feed check |
 

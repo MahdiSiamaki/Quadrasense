@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roleDescription, roleName } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -181,9 +182,9 @@ async function submit() {
               @change="toggleRole(role.code)"
             />
             <span class="min-w-0">
-              <span class="block text-sm font-medium"><bdi>{{ role.displayName }}</bdi></span>
+              <span class="block text-sm font-medium"><bdi>{{ roleName(role) }}</bdi></span>
               <span class="block text-xs text-[var(--c-text-muted)]">
-                <bdi>{{ role.description }}</bdi>
+                <bdi>{{ roleDescription(role) }}</bdi>
               </span>
             </span>
           </label>

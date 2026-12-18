@@ -148,8 +148,9 @@ export function readIdentifier(raw: string, choice: KindChoice): Reading {
 
   return {
     ok: false,
-    problem:
-      i18n.global.t('screens.explorer.digitsDoesNotSayWhatItIs', { v0: formatFull(digits.length), v1: formatFull(MSISDN_LENGTH) }) +
-      i18n.global.t('screens.explorer.aSIMToSearchSIMsByThe', { v0: formatFull(IMEI_LENGTH), v1: formatFull(IMSI_LENGTH) }),
+    problem: i18n.global.t('screens.explorer.unrecognisedLength', {
+      digits: formatFull(digits.length), number: formatFull(MSISDN_LENGTH),
+      handset: formatFull(IMEI_LENGTH), sim: formatFull(IMSI_LENGTH),
+    }, digits.length),
   }
 }

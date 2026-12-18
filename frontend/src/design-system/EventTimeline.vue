@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import StoredText from '@/i18n/StoredText.vue'
 import DateText from './DateText.vue'
 import type { ImportEvent } from '@/api/imports'
 import { stageLabel } from '@/lib/import-estimate'
@@ -16,7 +17,7 @@ import { stageLabel } from '@/lib/import-estimate'
  * Entries are shown oldest first. A timeline read top-to-bottom is a narrative; reversed, it is
  * a log, and the question being asked of this screen is "what happened", not "what is latest".
  *
- * The worker's words are kept as written, in English, and isolated so a Persian page cannot reorder them.
+ * Translate recognised worker messages for display. Unknown details remain isolated and verbatim.
  */
 const props = defineProps<{ events: ImportEvent[] }>()
 
@@ -93,7 +94,7 @@ const tone: Record<string, { dot: string; text: string }> = {
           class="mt-0.5 text-sm wrap-anywhere"
           :style="{ color: tone[row.severity]?.text }"
         >
-          <bdi>{{ row.message }}</bdi>
+          <StoredText source="import" :text="row.message" />
         </p>
 
         <div v-if="row.detail" class="mt-1">

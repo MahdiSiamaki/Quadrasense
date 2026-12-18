@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RULE_TITLES, useRiskDeviceTypes } from '@/api/risk'
+import { RULE_TITLES, riskDeviceBasis, useRiskDeviceTypes } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import BarChart from '@/design-system/BarChart.vue'
 import DimensionTable from '@/design-system/DimensionTable.vue'
@@ -33,13 +33,10 @@ const unit = computed(() => t(sim.value ? 'dashboard.cards.risk.deviceTypes.unit
  * What each entity's device type is taken from - the handset for an IMEI list, the SIM's most frequent TAC for a SIM
  * list - named by the API's own value, and that value itself for one this card does not know.
  */
-const BASIS: Record<string, string> = { handset: 'handset', 'most frequent TAC in 20 days': 'frequentTac' }
 const caption = computed(() => {
-  const basis = data.value?.basis ?? 'handset'
-  const key = BASIS[basis]
   return t('dashboard.cards.risk.deviceTypes.caption', {
     title: RULE_TITLES[props.instance.config.rule] ?? props.instance.config.rule,
-    basis: key ? t(`dashboard.cards.risk.deviceTypes.basis.${key}`) : basis,
+    basis: riskDeviceBasis(data.value?.basis),
   })
 })
 

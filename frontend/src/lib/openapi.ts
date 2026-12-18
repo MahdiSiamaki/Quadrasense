@@ -136,23 +136,23 @@ export function withoutNull(schema: OpenApiSchema): { schema: OpenApiSchema; nul
 export function typeLabel(doc: OpenApiDocument, schema: OpenApiSchema | undefined): string {
   if (!schema) return 'any'
   const { schema: plain, nullable } = withoutNull(schema)
-  const or = i18n.global.t('phrases.schemaOr')
-  const orNull = nullable ? or + 'null' : ''
-
-  if (plain.$ref) return refName(plain.$ref) + orNull
+  const t = i18n.global.t
+  const label = (type: string) => nullable ? t('screens.help.nullable', { type }) : type
+  const choices = (types: string[]) => types.slice(1).reduce((a, b) => t('screens.help.alternatives', { a, b }), types[0] ?? '')
+  if (plain.$ref) return label(refName(plain.$ref))
 
   if (plain.enum?.length) {
-    return i18n.global.t('phrases.oneOf') + plain.enum.map((v) => (v === null ? 'null' : String(v))).join(i18n.global.t('lists.separator')) + orNull
+    const values = plain.enum.map(v => v === null ? 'null' : String(v)).join(t('lists.separator'))
+    return label(t('screens.help.oneOfValues', { values }))
   }
 
   const alternatives = plain.oneOf ?? plain.anyOf
-  if (alternatives?.length) return alternatives.map((a) => typeLabel(doc, a)).join(or) + orNull
+  if (alternatives?.length) return label(choices(alternatives.map(a => typeLabel(doc, a))))
 
-  const type = Array.isArray(plain.type) ? plain.type.join(or) : plain.type
-  if (type === 'array') return i18n.global.t('phrases.arrayOf', { type: typeLabel(doc, plain.items) }) + orNull
-  if (!type) return (plain.properties ? 'object' : 'any') + orNull
-
-  return (plain.format ? `${type} (${plain.format})` : type) + orNull
+  const type = Array.isArray(plain.type) ? choices(plain.type) : plain.type
+  if (type === 'array') return label(t('phrases.arrayOf', { type: typeLabel(doc, plain.items) }))
+  if (!type) return label(plain.properties ? 'object' : 'any')
+  return label(plain.format ? `${type} (${plain.format})` : type)
 }
 
 /** One property of an object, as the reference lists it. */

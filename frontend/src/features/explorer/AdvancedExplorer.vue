@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { serviceText } from '@/i18n/service'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { ApiError, saveFile, type ProblemDetails } from '@/api/client'
 import {
@@ -453,7 +453,9 @@ const eventsNote = computed(() =>
               v-if="editing"
               class="inline-flex items-center gap-1 rounded-full bg-[var(--c-accent-subtle)] px-2 py-0.5 text-2xs font-medium text-[var(--c-accent)]"
             >
-              {{ t('screens.explorer.savedQuery') }} {{ editing.name }}
+              <I18nT keypath="screens.explorer.editingQuery" scope="global">
+                <template #name><bdi>{{ editing.name }}</bdi></template>
+              </I18nT>
             </span>
             <Button size="sm" variant="ghost" @click="newQuery">{{ t('screens.explorer.newQuery') }}</Button>
           </div>

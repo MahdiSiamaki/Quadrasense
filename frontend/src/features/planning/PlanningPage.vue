@@ -200,9 +200,11 @@ const requestLabel = computed(() => {
         >
           <template v-if="!data.deployed">{{ t('screens.planning.thePlanningTablesAreNotInstalledYet') }}</template>
           <template v-else-if="data.running">
-            {{ t('screens.planning.theFirstPlanningRunIsBeingBuilt') }}
-            <DeliveryText :sequence="data.running.asOfSequence" :date="data.running.asOfDate" />:
-            {{ formatFull(data.running.chunksDone) }} {{ t('screens.security.of') }} {{ formatFull(data.running.chunksTotal) }} {{ t('screens.planning.partsWrittenTheImportWorkerBuildsIt') }}
+            <I18nT keypath="screens.planning.firstRun" scope="global">
+              <template #delivery><DeliveryText :sequence="data.running.asOfSequence" :date="data.running.asOfDate" /></template>
+              <template #done>{{ formatFull(data.running.chunksDone) }}</template>
+              <template #total>{{ formatFull(data.running.chunksTotal) }}</template>
+            </I18nT>
           </template>
           <template v-else>{{ t('screens.planning.noPlanningRunIsPublishedYetThe') }}</template>
         </p>
@@ -213,7 +215,15 @@ const requestLabel = computed(() => {
             class="rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] px-4 py-3 text-sm text-[var(--c-text)]"
             role="status"
           >
-            {{ data.stale }}
+            <I18nT
+              v-if="data.staleCode === 'planning.newerDelivery' && data.dataThrough && data.runs[0]?.asOfDate"
+              keypath="screens.planning.newerDelivery"
+              scope="global"
+            >
+              <template #through><DateText :value="data.dataThrough" /></template>
+              <template #asOf><DateText :value="data.runs[0].asOfDate" /></template>
+            </I18nT>
+            <bdi v-else>{{ data.stale }}</bdi>
           </p>
 
           <div class="flex flex-wrap items-end gap-3">
@@ -225,7 +235,7 @@ const requestLabel = computed(() => {
                 @change="runId = Number(($event.target as HTMLSelectElement).value)"
               >
                 <option v-for="{ run: r, label } in deliveries" :key="r.runId" :value="r.runId">
-                  {{ label }}{{ r.hasNumbers ? '' : t('screens.planning.figuresOnly') }}
+                  {{ r.hasNumbers ? label : t('screens.planning.figuresOnlyDelivery', { delivery: label }) }}
                 </option>
               </select>
             </label>
@@ -280,7 +290,7 @@ const requestLabel = computed(() => {
                     </p>
                     <p class="tabular mt-1 text-2xl font-semibold">{{ formatFull(c.numbers) }}</p>
                     <p class="tabular text-2xs text-[var(--c-text-muted)]">
-                      {{ formatPercent(c.sharePercent) }} {{ t('screens.planning.ofNumbers') }} {{ formatFull(c.bindings) }} {{ t('screens.planning.bindings') }}{{ formatFull(c.handsets) }} {{ t('dashboard.form.units.handsets') }}
+                      {{ t('screens.planning.classFigures', { share: formatPercent(c.sharePercent), bindings: formatFull(c.bindings), handsets: formatFull(c.handsets) }) }}
                     </p>
                   </button>
                 </div>
@@ -320,7 +330,7 @@ const requestLabel = computed(() => {
                       </template>
                     </dl>
                     <div v-for="n in sunset.data.value.noData" :key="n.topic" class="mt-3 border-t pt-3 text-xs">
-                      <p class="font-medium">{{ serviceText(n.topic) }}{{ t('screens.planning.noData') }}</p>
+                      <p class="font-medium">{{ t('screens.planning.missingTopic', { topic: serviceText(n.topic) }) }}</p>
                       <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ serviceText(n.reason) }}</p>
                     </div>
                   </Card>
@@ -395,7 +405,7 @@ const requestLabel = computed(() => {
                     </p>
                     <p class="tabular mt-1 text-2xl font-semibold">{{ formatFull(c.numbers) }}</p>
                     <p class="tabular text-2xs text-[var(--c-text-muted)]">
-                      {{ formatPercent(c.sharePercent) }} {{ t('screens.planning.ofNumbers') }} {{ formatFull(c.bindings) }} {{ t('screens.planning.bindings') }}{{ formatFull(c.handsets) }} {{ t('dashboard.form.units.handsets') }}
+                      {{ t('screens.planning.classFigures', { share: formatPercent(c.sharePercent), bindings: formatFull(c.bindings), handsets: formatFull(c.handsets) }) }}
                     </p>
                   </button>
                 </div>
@@ -404,7 +414,7 @@ const requestLabel = computed(() => {
                 </p>
 
                 <div v-for="n in esim.data.value.noData" :key="n.topic" class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-xs">
-                  <p class="font-medium">{{ serviceText(n.topic) }}{{ t('screens.planning.noData') }}</p>
+                  <p class="font-medium">{{ t('screens.planning.missingTopic', { topic: serviceText(n.topic) }) }}</p>
                   <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ serviceText(n.reason) }}</p>
                 </div>
 
@@ -488,8 +498,7 @@ const requestLabel = computed(() => {
                   <Card :title="serviceText(iot.data.value.devices.label)" :subtitle="t('screens.planning.modulesModemsDonglesRoutersIoTDevicesAnd')">
                     <p class="tabular text-2xl font-semibold">~{{ formatFull(iot.data.value.devices.handsets) }} <span class="text-sm font-normal text-[var(--c-text-secondary)]">{{ t('screens.planning.devices') }}</span></p>
                     <p class="tabular text-2xs text-[var(--c-text-muted)]">
-                      ~{{ formatFull(iot.data.value.devices.numbers) }} {{ t('screens.planning.numbers2') }}{{ formatPercent(iot.data.value.devices.sharePercent) }} {{ t('screens.planning.ofNumbers2') }}
-                      {{ formatFull(iot.data.value.devices.bindings) }} {{ t('units.bindings') }}
+                      {{ t('screens.planning.iotFigures', { numbers: formatFull(iot.data.value.devices.numbers), share: formatPercent(iot.data.value.devices.sharePercent), bindings: formatFull(iot.data.value.devices.bindings) }) }}
                     </p>
                   </Card>
                   <Card :title="serviceText(iot.data.value.notClassified.label)">
@@ -522,7 +531,7 @@ const requestLabel = computed(() => {
                 </p>
 
                 <div v-for="n in iot.data.value.noData" :key="n.topic" class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-xs">
-                  <p class="font-medium">{{ serviceText(n.topic) }}{{ t('screens.planning.noData') }}</p>
+                  <p class="font-medium">{{ t('screens.planning.missingTopic', { topic: serviceText(n.topic) }) }}</p>
                   <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ serviceText(n.reason) }}</p>
                 </div>
 
@@ -556,10 +565,19 @@ const requestLabel = computed(() => {
           <details class="rounded-[var(--radius-md)] border px-4 py-3 text-xs text-[var(--c-text-secondary)]">
             <summary class="cursor-pointer font-medium text-[var(--c-text)]">{{ t('screens.planning.howTheseAreCounted') }}</summary>
             <ul class="mt-2 list-disc space-y-1 ps-5">
-              <li><strong>{{ t('screens.planning.aNumber') }}</strong> {{ t('screens.planning.isAnMSISDNA') }} <strong>{{ t('dashboard.page.bindingTerm') }}</strong> {{ t('screens.planning.isOneNumberOneSIMAndOne') }}
-                <strong>{{ t('dashboard.cards.risk.deviceTypes.basis.handset') }}</strong> {{ t('screens.planning.isAnIMEIADualSIMPhone') }}</li>
-              <li><strong>{{ t('screens.users.active2') }}</strong> {{ t('screens.planning.meansTheOperatorSLastEventFor') }}</li>
-              <li>{{ t('screens.planning.everyShareIsOfTheNumbersHolding') }} {{ formatFull(sunset.data.value?.totalNumbers ?? esim.data.value?.totalNumbers ?? 0) }}.</li>
+              <li>
+  <I18nT keypath="screens.planning.countTerms" scope="global">
+    <template #number><strong>{{ t('screens.planning.aNumber') }}</strong></template>
+    <template #binding><strong>{{ t('dashboard.page.bindingTerm') }}</strong></template>
+    <template #handset><strong>{{ t('dashboard.cards.risk.deviceTypes.basis.handset') }}</strong></template>
+  </I18nT>
+</li>
+              <li>
+  <I18nT keypath="screens.planning.activeMeaning" scope="global">
+    <template #active><strong>{{ t('screens.users.active2') }}</strong></template>
+  </I18nT>
+</li>
+              <li>{{ t('screens.planning.shareBase', { total: formatFull(sunset.data.value?.totalNumbers ?? esim.data.value?.totalNumbers ?? 0) }) }}</li>
               <li>{{ t('screens.planning.aNumberSClassIsDecidedBy') }}</li>
               <I18nT
                 v-if="latestMethod"
@@ -571,8 +589,12 @@ const requestLabel = computed(() => {
                 <template #label>{{ t('service.planningNotStatedForAtLeastOneHandset') }}</template>
               </I18nT>
               <li>{{ t('screens.planning.handsetsAreDistinctIMEIsCountedWithHyperLogLog') }}</li>
-              <li>{{ t('screens.planning.published') }} <DateText :value="run.publishedAt" as="datetime" />{{ t('screens.planning.forDelivery') }} <DeliveryText :sequence="run.asOfSequence" :date="run.asOfDate" /><template v-if="run.asOfDate">
-                (<DateText :value="run.asOfDate" />)</template>.</li>
+              <li>
+  <I18nT keypath="screens.planning.runPublication" scope="global">
+    <template #time><DateText :value="run.publishedAt" as="datetime" /></template>
+    <template #delivery><DeliveryText :sequence="run.asOfSequence" :date="run.asOfDate" /><template v-if="run.asOfDate"> (<DateText :value="run.asOfDate" />)</template></template>
+  </I18nT>
+</li>
             </ul>
           </details>
         </template>

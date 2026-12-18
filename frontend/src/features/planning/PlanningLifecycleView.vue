@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { serviceText } from '@/i18n/service'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { saveFile } from '@/api/client'
 import { useLifecycle, useLifecycleExport, type LifecycleTable, type PlanningFilter } from '@/api/planning'
@@ -58,19 +58,30 @@ function pct(value: number | null) {
     <template v-else-if="data">
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div v-for="k in data.kinds" :key="k.kind" class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4">
-          <p class="text-xs text-[var(--c-text-secondary)]">{{ k.label }}</p>
+          <p class="text-xs text-[var(--c-text-secondary)]">{{ serviceText(k.label) }}</p>
           <p class="tabular mt-1 text-2xl font-semibold">{{ formatFull(k.changes) }}</p>
-          <p class="tabular text-2xs text-[var(--c-text-muted)]">{{ formatPercent(k.sharePercent) }} {{ t('screens.planning.ofChanges') }}</p>
+          <p class="tabular text-2xs text-[var(--c-text-muted)]">{{ t('screens.planning.changeShare', { share: formatPercent(k.sharePercent) }) }}</p>
         </div>
       </div>
       <p class="text-2xs text-[var(--c-text-muted)]">
-        {{ formatFull(data.changes) }} {{ t('screens.planning.changesOfHandset') }}<template v-if="data.firstMonth"> {{ t('screens.integration.from') }} {{ data.firstMonth }} {{ t('screens.lookup.to') }} {{ data.lastMonth }}</template>,
-        <template v-if="data.filtered">{{ t('screens.planning.fromOrToTheModelsFiltered') }} </template>{{ t('screens.planning.countedOnceEachANewerModelIs') }}
-        <template v-if="data.notAssessedNumbers">{{ formatFull(data.notAssessedNumbers) }} {{ t('screens.planning.numbersWithMoreThan20HandsetsIn') }}</template>
+        <I18nT
+          :keypath="data.firstMonth
+            ? data.filtered ? 'screens.planning.changePeriodFiltered' : 'screens.planning.changePeriod'
+            : data.filtered ? 'screens.planning.changeCountFiltered' : 'screens.planning.changeCount'"
+          scope="global" :plural="data.changes"
+        >
+          <template #n>{{ formatFull(data.changes) }}</template>
+          <template #from><bdi>{{ data.firstMonth }}</bdi></template>
+          <template #to><bdi>{{ data.lastMonth }}</bdi></template>
+        </I18nT>{{ ' ' }}
+        {{ t('screens.planning.changeRule') }}
+        <template v-if="data.notAssessedNumbers">
+          {{ ' ' }}{{ t('screens.planning.excludedNumbers', { n: formatFull(data.notAssessedNumbers) }, data.notAssessedNumbers) }}
+        </template>
       </p>
 
       <div v-for="n in data.noData" :key="n.topic" class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-xs">
-        <p class="font-medium">{{ serviceText(n.topic) }}{{ t('screens.planning.noData') }}</p>
+        <p class="font-medium">{{ t('screens.planning.missingTopic', { topic: serviceText(n.topic) }) }}</p>
         <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ serviceText(n.reason) }}</p>
       </div>
 
@@ -141,7 +152,7 @@ function pct(value: number | null) {
           </table>
           <p class="mt-2 text-2xs text-[var(--c-text-muted)]">
             {{ t('screens.planning.meansNotYetObservableNobodyInThat') }}
-            <template v-if="data.dump">{{ formatFull(data.dump.spells) }} {{ t('screens.planning.handsetsWereAlreadyOnTheirNumbersIn') }} {{ formatFull(data.dump.changed) }} {{ t('screens.planning.ofThemHaveChangedSince') }}</template>
+            <template v-if="data.dump">{{ t('screens.planning.dumpSpells', { n: formatFull(data.dump.spells), changed: formatFull(data.dump.changed) }, data.dump.spells) }}</template>
           </p>
         </div>
       </Card>

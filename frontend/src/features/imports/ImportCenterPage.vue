@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, reactive, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
@@ -160,15 +160,14 @@ function refreshAfterUpload() {
             aria-hidden="true"
           />
           <span class="text-[var(--c-text-secondary)]">
-            {{ formatFull(health.data.value.activeWorkers) }} {{ t('screens.imports.worker', health.data.value.activeWorkers) }}
-            <template v-if="health.data.value.workerHostedInApi">{{ t('screens.imports.inTheAPI') }}</template>
+            {{ t(health.data.value.workerHostedInApi ? 'screens.imports.apiWorkers' : 'screens.imports.workers', { n: formatFull(health.data.value.activeWorkers) }, health.data.value.activeWorkers) }}
           </span>
         </span>
         <span class="text-[var(--c-text-secondary)]">
-          {{ formatFull(health.data.value.queued) }} {{ t('screens.imports.queued') }} {{ formatFull(health.data.value.running) }} {{ t('screens.imports.running') }}
+          {{ t('screens.imports.queueCounts', { queued: formatFull(health.data.value.queued), running: formatFull(health.data.value.running) }) }}
         </span>
         <span v-if="health.data.value.staleLeases > 0" class="font-medium text-[var(--c-danger-text)]">
-          {{ formatFull(health.data.value.staleLeases) }} {{ t('screens.imports.staleLeaseS') }}
+          {{ t('screens.imports.leases', { n: formatFull(health.data.value.staleLeases) }, health.data.value.staleLeases) }}
         </span>
       </div>
     </header>
@@ -187,11 +186,12 @@ function refreshAfterUpload() {
       role="alert"
     >
       <p class="text-sm font-semibold">
-        {{ formatFull(health.data.value.queued) }} {{ t('screens.imports.job', health.data.value.queued) }} {{ t('screens.imports.queuedAndNoImportWorkerIsRunning') }}
+        {{ t('screens.imports.noWorkers', { n: formatFull(health.data.value.queued) }, health.data.value.queued) }}
       </p>
       <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
-        {{ t('screens.imports.nothingWillBeImportedUntilOneStarts') }}
-        <code dir="ltr" class="text-xs">Import:RunWorkerInProcess=false</code>{{ t('screens.imports.orTheWorkerProcessHasStoppedStart') }}
+        <I18nT keypath="screens.imports.workerHelp" scope="global">
+          <template #setting><code dir="ltr" class="text-xs">Import:RunWorkerInProcess=false</code></template>
+        </I18nT>
       </p>
       <pre
         class="mt-2 overflow-x-auto rounded-[var(--radius-md)] bg-[var(--c-surface-sunken)] px-3 py-2 text-xs"
@@ -200,7 +200,9 @@ function refreshAfterUpload() {
         v-if="health.data.value.oldestQueuedAt"
         class="mt-2 text-2xs text-[var(--c-text-muted)]"
       >
-        {{ t('screens.imports.theOldestHasBeenWaitingSince') }} <DateText :value="health.data.value.oldestQueuedAt" as="datetime" />.
+        <I18nT keypath="screens.imports.oldestQueued" scope="global">
+          <template #when><DateText :value="health.data.value.oldestQueuedAt" as="datetime" /></template>
+        </I18nT>
       </p>
     </div>
 
@@ -216,11 +218,7 @@ function refreshAfterUpload() {
     >
       <p class="text-sm font-semibold">{{ t('screens.imports.importsArePausedTheFileStoreCannot') }}</p>
       <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
-        {{ t('screens.imports.checkThatTheDiskHoldingTheUploaded') }}
-        <template v-if="health.data.value.queued > 0">
-          {{ formatFull(health.data.value.queued) }} {{ t('screens.imports.queuedJob', health.data.value.queued) }} {{ t('screens.imports.willStartByThemselvesWhenItReturns') }}
-        </template>
-        <template v-else>{{ t('screens.imports.importsStartAgainByThemselvesWhenIt') }}</template>
+        {{ t(health.data.value.queued > 0 ? 'screens.imports.diskQueued' : 'screens.imports.checkDisk', { n: formatFull(health.data.value.queued) }, health.data.value.queued) }}
       </p>
     </div>
 
@@ -236,11 +234,16 @@ function refreshAfterUpload() {
       role="alert"
     >
       <p class="text-sm font-semibold">
-        {{ formatFull(b.waiting) }} {{ b.sourceCode }} {{ t('screens.imports.file') }}{{ b.waiting === 1 ? t('screens.imports.is') : t('screens.imports.sAre') }} {{ t('screens.imports.waitingBehind') }}
-        <DateText :value="b.businessDate" />{{ t('screens.imports.whoseImport') }} {{ b.status === 'CANCELLED' ? t('screens.imports.wasCancelled') : t('dashboard.cards.blockages.failed') }}.
+        <I18nT :keypath="b.status === 'CANCELLED' ? 'screens.imports.blockedCancelled' : 'screens.imports.blockedFailed'" scope="global" :plural="b.waiting">
+          <template #n>{{ formatFull(b.waiting) }}</template>
+          <template #source><bdi>{{ b.sourceCode }}</bdi></template>
+          <template #day><DateText :value="b.businessDate" /></template>
+        </I18nT>
       </p>
       <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
-        {{ t('screens.imports.daysOfASourceAreImportedIn') }} <span class="font-medium">{{ t('screens.imports.importAgain') }}</span>{{ t('screens.imports.theWaitingFilesFollowOnTheirOwn') }}
+        <I18nT keypath="screens.imports.resumeFiles" scope="global">
+          <template #action><span class="font-medium">{{ t('screens.imports.importAgain') }}</span></template>
+        </I18nT>
       </p>
       <RouterLink :to="`/imports/${b.jobId}`" class="mt-2 inline-block text-sm font-medium text-[var(--c-accent)] hover:underline">
         {{ t('dashboard.cards.quickLookup.open') }} <DateText :value="b.businessDate" />
@@ -274,11 +277,15 @@ function refreshAfterUpload() {
           <div class="min-w-0">
             <p class="text-sm wrap-anywhere">
               <bdi>{{ file.originalFileName }}</bdi>
-              <span v-if="file.archiveName" class="text-[var(--c-text-muted)]">{{ t('screens.imports.from') }} <bdi>{{ file.archiveName }}</bdi></span>
+              <span v-if="file.archiveName" class="text-[var(--c-text-muted)]">· <I18nT keypath="screens.imports.fromArchive" scope="global"><template #archive><bdi>{{ file.archiveName }}</bdi></template></I18nT></span>
             </p>
             <p class="text-xs text-[var(--c-text-muted)]">
-              {{ file.sourceCode }} · {{ formatBytes(file.sizeBytes) }} {{ t('screens.imports.uploadedBy') }} {{ file.uploadedBy }},
-              <DateText :value="file.uploadedAt" as="relative" />
+              <I18nT keypath="screens.imports.uploadDetails" scope="global">
+                <template #source><bdi>{{ file.sourceCode }}</bdi></template>
+                <template #size>{{ formatBytes(file.sizeBytes) }}</template>
+                <template #actor><bdi>{{ file.uploadedBy }}</bdi></template>
+                <template #when><DateText :value="file.uploadedAt" as="relative" /></template>
+              </I18nT>
             </p>
             <p class="mt-0.5 text-xs text-[var(--c-text-secondary)]">{{ question(file) }}</p>
           </div>
@@ -336,8 +343,7 @@ function refreshAfterUpload() {
       role="alert"
     >
       <p class="text-sm font-semibold">
-        {{ formatFull(leftBehind.length) }} {{ t('screens.imports.uploadedFile') }}{{ leftBehind.length === 1 ? t('screens.imports.has') : t('screens.imports.sHave') }}
-        {{ t('screens.imports.noImport') }}
+        {{ t('screens.imports.notQueued', { n: formatFull(leftBehind.length) }, leftBehind.length) }}
       </p>
       <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
         {{ t('screens.imports.theUploadEndedBeforeTheFileReached') }}
@@ -351,9 +357,15 @@ function refreshAfterUpload() {
           <div class="min-w-0">
             <p class="text-sm wrap-anywhere"><bdi>{{ file.originalFileName }}</bdi></p>
             <p class="text-xs text-[var(--c-text-muted)]">
-              {{ file.sourceCode }} · {{ formatBytes(file.sizeBytes) }} {{ t('screens.imports.uploadedBy') }} {{ file.uploadedBy }},
-              <DateText :value="file.uploadedAt" as="relative" />
-              <template v-if="file.date"> {{ t('screens.imports.dated') }} <DateText :value="file.date" /></template>
+              <I18nT keypath="screens.imports.uploadDetails" scope="global">
+                <template #source><bdi>{{ file.sourceCode }}</bdi></template>
+                <template #size>{{ formatBytes(file.sizeBytes) }}</template>
+                <template #actor><bdi>{{ file.uploadedBy }}</bdi></template>
+                <template #when><DateText :value="file.uploadedAt" as="relative" /></template>
+              </I18nT>
+              <template v-if="file.date">
+                · <I18nT keypath="screens.imports.datedFile" scope="global"><template #day><DateText :value="file.date" /></template></I18nT>
+              </template>
             </p>
           </div>
           <Button size="sm" :pending="queueing(file)" :disabled="queueFile.isPending.value" @click="queueStored(file)">
@@ -385,8 +397,7 @@ function refreshAfterUpload() {
             <!-- A snapshot's date is its dataset's, from the file name: not a day of data. -->
             <p class="text-xs text-[var(--c-text-secondary)]">
               {{ row.isSnapshot ? t('screens.imports.datasetDateOfTheNewestSnapshot') : t('screens.imports.latestDayImported') }}<template v-if="row.latestImportedAt">
-                {{ t('screens.imports.loaded') }}
-                <DateText :value="row.latestImportedAt" as="relative" />
+                · <I18nT keypath="screens.imports.loadedAt" scope="global"><template #when><DateText :value="row.latestImportedAt" as="relative" /></template></I18nT>
               </template>
             </p>
           </div>
@@ -404,17 +415,17 @@ function refreshAfterUpload() {
                       : 'var(--c-text-secondary)',
               }"
             >
-              {{ formatFull(row.daysBehind) }} {{ row.isSnapshot ? t('screens.imports.daysOld') : t('screens.imports.daysBehind') }}
+              {{ t(row.isSnapshot ? 'screens.imports.ageDays' : 'screens.imports.lagDays', { n: formatFull(row.daysBehind) }, row.daysBehind) }}
             </p>
             <p
               v-if="row.missingBusinessDates.length"
               class="text-xs text-[var(--c-warning-text)]"
               :title="row.missingBusinessDates.slice(0, 20).map(plainDay).join(', ')"
             >
-              {{ formatFull(row.missingBusinessDates.length) }} {{ t('screens.imports.daySMissing') }}
+              {{ t('screens.imports.missingDays', { n: formatFull(row.missingBusinessDates.length) }, row.missingBusinessDates.length) }}
             </p>
             <p v-if="row.failedLast7Days" class="text-xs text-[var(--c-danger-text)]">
-              {{ formatFull(row.failedLast7Days) }} {{ t('screens.imports.failedThisWeek') }}
+              {{ t('screens.imports.weekFailures', { n: formatFull(row.failedLast7Days) }) }}
             </p>
           </div>
         </div>

@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
+import IdentifierText from '@/design-system/IdentifierText.vue'
 import DateText from '@/design-system/DateText.vue'
-import { useTacVersions, useActivateTacVersion, type TacVersion } from './useTacVersions'
+import { useTacVersions, useActivateTacVersion, type TacActivation, type TacVersion } from './useTacVersions'
 import { formatFull } from '@/lib/format'
 import { ApiError } from '@/api/client'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 
 /**
  * TAC versions, and the decision to activate one.
@@ -25,7 +26,7 @@ const versions = useTacVersions()
 const activate = useActivateTacVersion()
 
 const confirming = ref<number | null>(null)
-const result = ref<string | null>(null)
+const result = ref<TacActivation | null>(null)
 const failure = ref<string | null>(null)
 
 /** The observed monthly revision, from the only two data points the project has. */
@@ -46,8 +47,7 @@ async function confirm(id: number) {
   result.value = null
 
   try {
-    const response = await activate.mutateAsync(id)
-    result.value = response.message
+    result.value = await activate.mutateAsync(id)
   } catch (error) {
     failure.value =
       error instanceof ApiError
@@ -56,6 +56,11 @@ async function confirm(id: number) {
   } finally {
     confirming.value = null
   }
+}
+
+function versionStatus(status: string) {
+  const key = 'screens.imports.tac' + status
+  return te(key) ? t(key) : status
 }
 
 const tone: Record<string, string> = {
@@ -79,7 +84,14 @@ const tone: Record<string, string> = {
       class="mx-4 mt-3 rounded-[var(--radius-md)] bg-[var(--c-success-subtle)] px-3 py-2 text-xs text-[var(--c-success-text)]"
       role="status"
     >
-      {{ result }}
+      <I18nT v-if="result.messageCode === 'tac.activated'" keypath="screens.imports.tacActivated" scope="global">
+        <template #version><IdentifierText :value="result.versionLabel" /></template>
+      </I18nT>
+      <I18nT v-else-if="result.messageCode === 'tac.replaced' && result.replacedVersionLabel" keypath="screens.imports.tacReplaced" scope="global">
+        <template #version><IdentifierText :value="result.versionLabel" /></template>
+        <template #previous><IdentifierText :value="result.replacedVersionLabel" /></template>
+      </I18nT>
+      <bdi v-else>{{ result.message }}</bdi>
     </p>
     <p
       v-if="failure"
@@ -99,16 +111,19 @@ const tone: Record<string, string> = {
                 class="rounded-full px-2 py-0.5 text-2xs font-medium"
                 :style="{ color: tone[version.status], backgroundColor: 'var(--c-surface-sunken)' }"
               >
-                {{ version.status }}
+                {{ versionStatus(version.status) }}
               </span>
             </div>
             <p class="mt-0.5 text-xs text-[var(--c-text-muted)]">
-              {{ formatFull(version.rowCount ?? 0) }} {{ t('screens.imports.tacs') }}
-              <template v-if="version.datasetDate"> {{ t('screens.imports.dated') }} <DateText :value="version.datasetDate" /></template>
+              {{ t('screens.imports.tacCount', { n: formatFull(version.rowCount ?? 0) }, version.rowCount ?? 0) }}
+              <template v-if="version.datasetDate">
+                · <I18nT keypath="screens.imports.datedFile" scope="global"><template #day><DateText :value="version.datasetDate" /></template></I18nT>
+              </template>
               <template v-if="version.activatedAt">
-                {{ t('screens.imports.activated') }}
-                <DateText :value="version.activatedAt" as="relative" />
-                <template v-if="version.activatedBy"> {{ t('screens.roles.by') }} {{ version.activatedBy }}</template>
+                · <I18nT :keypath="version.activatedBy ? 'screens.imports.activationActor' : 'screens.imports.activationTime'" scope="global">
+                  <template #when><DateText :value="version.activatedAt" as="relative" /></template>
+                  <template #actor><bdi>{{ version.activatedBy }}</bdi></template>
+                </I18nT>
               </template>
             </p>
           </div>
@@ -158,7 +173,7 @@ const tone: Record<string, string> = {
         </dl>
 
         <p v-if="isUnusual(version)" class="mt-1.5 text-xs text-[var(--c-warning-text)]">
-          {{ formatFull(changeTotal(version)) }} {{ t('screens.imports.tacsChangedAMonthSRevisionHas') }}
+          {{ t('screens.imports.unusualChanges', { n: formatFull(changeTotal(version)) }, changeTotal(version)) }}
         </p>
 
         <!-- Confirmation is inline and states the consequence, not a generic "are you sure". -->
@@ -167,7 +182,9 @@ const tone: Record<string, string> = {
           class="mt-3 rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] p-3"
         >
           <p class="text-xs">
-            {{ t('screens.imports.activating') }} <strong>{{ version.versionLabel }}</strong> {{ t('screens.imports.changesTheManufacturerModelAndCapabilityShown') }}
+            <I18nT keypath="screens.imports.activateVersion" scope="global">
+              <template #version><strong><IdentifierText :value="version.versionLabel" /></strong></template>
+            </I18nT>
           </p>
           <div class="mt-2 flex gap-2">
             <Button variant="primary" size="sm" :pending="activate.isPending.value" @click="confirm(version.id)">

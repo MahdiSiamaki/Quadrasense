@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
@@ -254,8 +254,11 @@ function submit() {
               <div>
                 <dt class="text-xs text-[var(--c-text-muted)]">{{ t('screens.profile.thisSignIn') }}</dt>
                 <dd class="tabular mt-0.5 text-sm">
-                  <!-- The space is inside the span: between two elements on two lines it would be dropped. -->
-                  <DateText :value="user?.lastLoginAt" as="datetime" /><span v-if="user?.lastLoginIp" class="text-[var(--c-text-muted)]"> {{ t('screens.integration.from') }} {{ user.lastLoginIp }}</span>
+                  <I18nT v-if="user?.lastLoginIp" keypath="screens.profile.signInFrom" scope="global">
+                    <template #when><DateText :value="user.lastLoginAt" as="datetime" /></template>
+                    <template #address><bdi dir="ltr" class="text-[var(--c-text-muted)]">{{ user.lastLoginIp }}</bdi></template>
+                  </I18nT>
+                  <DateText v-else :value="user?.lastLoginAt" as="datetime" />
                 </dd>
               </div>
 
@@ -271,7 +274,9 @@ function submit() {
                 <dt class="text-xs text-[var(--c-text-muted)]">{{ t('screens.profile.sessionExpires') }}</dt>
                 <dd class="tabular mt-0.5 text-sm">
                   <span v-if="user" :title="formatDateTimeBoth(user.sessionIdleExpiresAt)">
-                    <DateText :value="user.sessionIdleExpiresAt" as="relative" /> {{ t('screens.profile.ifIdle') }}
+                    <I18nT keypath="screens.profile.idleExpiry" scope="global">
+                      <template #when><DateText :value="user.sessionIdleExpiresAt" as="relative" /></template>
+                    </I18nT>
                   </span>
                 </dd>
               </div>
@@ -296,7 +301,7 @@ function submit() {
                 :pending="revokeOthers.isPending.value"
                 @click="revokeOthers.mutate()"
               >
-                {{ t('userMenu.signOut') }} {{ otherSessions === 1 ? t('screens.profile.theOtherDevice') : t('screens.profile.allOtherDevices', { v0: formatFull(otherSessions) }) }}
+                {{ t('screens.profile.signOutOther', { n: formatFull(otherSessions) }, otherSessions) }}
               </Button>
             </div>
           </Card>

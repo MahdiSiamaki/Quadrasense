@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { serviceText } from '@/i18n/service'
+import { roleName, serviceText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Card from '@/design-system/Card.vue'
@@ -87,7 +87,7 @@ const orphaned = computed(() =>
           color: 'var(--c-warning-text)',
         }"
       >
-        {{ t('screens.roles.noRoleCarries') }} {{ orphaned.map((p) => serviceText(p.displayName)).join(t('lists.separator')) }}{{ t('screens.roles.onlyADirectPermissionOnAnIndividual') }}
+        {{ t('screens.roles.orphaned', { permissions: orphaned.map((p) => serviceText(p.displayName)).join(t('lists.separator')) }) }}
       </p>
 
       <Card flush>
@@ -121,10 +121,10 @@ const orphaned = computed(() =>
                     :to="`/settings/roles/${role.id}`"
                     class="text-xs font-semibold hover:text-[var(--c-accent)] hover:underline"
                   >
-                    <bdi>{{ role.displayName }}</bdi>
+                    <bdi>{{ roleName(role) }}</bdi>
                   </RouterLink>
                   <span class="tabular block text-2xs font-normal text-[var(--c-text-muted)]">
-                    {{ formatFull(role.memberCount) }} {{ t('screens.roles.memberS') }}
+                    {{ t('screens.roles.memberCount', { n: formatFull(role.memberCount) }, role.memberCount) }}
                   </span>
                 </th>
               </tr>
@@ -193,9 +193,10 @@ const orphaned = computed(() =>
                       aria-hidden="true"
                     />
                     <span class="sr-only">
-                      <bdi>{{ role.displayName }}</bdi>
-                      {{ has(index, permission.code) ? t('screens.roles.has') : t('screens.roles.doesNotHave') }}
-                      {{ serviceText(permission.displayName) }}
+                      <I18nT :keypath="has(index, permission.code) ? 'screens.roles.holds' : 'screens.roles.lacks'" scope="global">
+                        <template #role><bdi>{{ roleName(role) }}</bdi></template>
+                        <template #permission>{{ serviceText(permission.displayName) }}</template>
+                      </I18nT>
                     </span>
                   </td>
                 </tr>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, useId, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useDeviceFacets } from '@/api/devices'
-import { networkAgeText, useModelArrivals, useModelArrivalStatus, useNewModels } from '@/api/modelArrivals'
+import { modelReadiness, networkAgeText, useModelArrivals, useModelArrivalStatus, useNewModels } from '@/api/modelArrivals'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Card from '@/design-system/Card.vue'
 import DateField from '@/design-system/DateField.vue'
@@ -106,12 +106,16 @@ const result = computed(() => list.data.value ?? null)
         class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-sm text-[var(--c-text-secondary)]"
         role="status"
       >
-        {{ status.data.value.notReady }}
+        {{ modelReadiness(status.data.value) }}
       </p>
 
       <template v-else>
         <Card :title="t('dashboard.cards.modelArrivals.headers.models')">
-          <template #subtitle>{{ t('screens.devices.sinceTheFirstDailyFile') }} <DateText :value="status.data.value?.dataStart" /></template>
+          <template #subtitle>
+  <I18nT keypath="screens.devices.firstDaily" scope="global">
+    <template #day><DateText :value="status.data.value?.dataStart" /></template>
+  </I18nT>
+</template>
           <template #actions>
             <SegmentedControl
               v-model="grain"
@@ -125,7 +129,9 @@ const result = computed(() => list.data.value ?? null)
           <ModelArrivalsChart v-if="arrivals.data.value" :data="arrivals.data.value" />
           <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
           <p class="mt-2 text-2xs text-[var(--c-text-muted)]">
-            {{ t('screens.devices.theFirstWeeksAfter') }} <DateText :value="status.data.value?.dataStart" /> {{ t('screens.devices.areMostlyModelsTheInitialDumpS') }}
+            <I18nT keypath="screens.devices.earlyModels" scope="global">
+              <template #day><DateText :value="status.data.value?.dataStart" /></template>
+            </I18nT>
           </p>
         </Card>
 
@@ -215,7 +221,11 @@ const result = computed(() => list.data.value ?? null)
             @update:page="(p: number) => (page = p)"
           />
           <p v-if="result" class="border-t px-4 py-2 text-2xs text-[var(--c-text-muted)]">
-            {{ formatFull(result.total) }} {{ result.total === 1 ? t('screens.devices.model') : t('screens.devices.models') }} {{ t('screens.devices.firstSeenBetween') }} <DateText :value="result.from" /> {{ t('screens.devices.and') }} <DateText :value="result.to" />{{ t('screens.devices.handsetsAndSIMsNowComeFromThe') }}
+            <I18nT keypath="screens.devices.modelArrivals" scope="global" :plural="result.total">
+              <template #n>{{ formatFull(result.total) }}</template>
+              <template #from><DateText :value="result.from" /></template>
+              <template #to><DateText :value="result.to" /></template>
+            </I18nT>
           </p>
         </Card>
       </template>
