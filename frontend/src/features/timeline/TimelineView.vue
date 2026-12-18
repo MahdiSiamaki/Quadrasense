@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { ApiError } from '@/api/client'
@@ -160,14 +161,10 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
     </template>
 
     <!-- A history that is missing or still being built answers 503, and the reason is the message. -->
-    <div
-      v-if="problem && problem.status === 503"
-      class="rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] px-3 py-2 text-xs"
-      role="status"
-    >
+    <Notice v-if="problem && problem.status === 503" tone="warning">
       <p class="font-semibold text-[var(--c-warning-text)]">{{ problem.title }}</p>
       <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ problem.detail }}</p>
-    </div>
+    </Notice>
 
     <AsyncBoundary
       v-else

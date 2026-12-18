@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import { parseDay } from '@/lib/jalali'
 import { param, useFilterAddress, useFilterText } from '@/lib/useFilterAddress'
@@ -112,13 +113,9 @@ const result = computed(() => list.data.value ?? null)
       min-height="10rem"
       @retry="status.refetch()"
     >
-      <p
-        v-if="status.data.value && !status.data.value.ready"
-        class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-sm text-[var(--c-text-secondary)]"
-        role="status"
-      >
+      <Notice v-if="status.data.value && !status.data.value.ready">
         {{ modelReadiness(status.data.value) }}
-      </p>
+      </Notice>
 
       <template v-else>
         <Card :title="t('dashboard.cards.modelArrivals.headers.models')">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import { formatFull } from '@/lib/format'
@@ -67,18 +68,14 @@ function correlationId(e: unknown): string | null {
   <div class="flex flex-col gap-5">
     <p v-if="isLoading && !result" class="text-sm text-[var(--c-text-muted)]" role="status">{{ t('screens.lookup.lookingUp') }}</p>
 
-    <div
-      v-if="error"
-      class="rounded-[var(--radius-md)] border border-[var(--c-danger)] bg-[var(--c-danger-subtle)] p-4"
-      role="alert"
-    >
+    <Notice v-if="error" tone="danger">
       <p class="text-sm font-semibold">{{ errorMessage(error) }}</p>
       <p v-if="correlationId(error)" class="mt-1 font-mono text-2xs text-[var(--c-text-muted)]">
         <I18nT keypath="screens.lookup.correlation" scope="global">
           <template #id><IdentifierText :value="correlationId(error) ?? ''" /></template>
         </I18nT>
       </p>
-    </div>
+    </Notice>
 
     <Card
       v-if="result"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import HelpTip from '@/design-system/HelpTip.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
@@ -164,13 +165,9 @@ function toggleRule(summaryId: number) {
               : t('screens.imports.thisImportHasLoadedItsDataAnd')
           }}
         </p>
-        <p
-          v-if="cancelError"
-          class="rounded-[var(--radius-md)] border border-[var(--c-danger)] bg-[var(--c-danger-subtle)] px-3 py-2 text-xs text-[var(--c-danger-text)]"
-          role="alert"
-        >
+        <Notice v-if="cancelError" tone="danger">
           {{ cancelError }}
-        </p>
+        </Notice>
 
         <Modal
           :open="confirmingCancel"
@@ -206,14 +203,10 @@ function toggleRule(summaryId: number) {
           />
         </Card>
 
-        <div
-          v-if="summary.errorSummary"
-          class="rounded-[var(--radius-md)] border border-[var(--c-danger)] bg-[var(--c-danger-subtle)] p-4"
-          role="alert"
-        >
+        <Notice v-if="summary.errorSummary" tone="danger">
           <p class="text-sm font-semibold">{{ t('screens.imports.whyItFailed') }}</p>
           <p class="mt-1 text-sm wrap-anywhere"><StoredText source="import" :text="summary.errorSummary" /></p>
-        </div>
+        </Notice>
 
         <!-- Counters -->
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

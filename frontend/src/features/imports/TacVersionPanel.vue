@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
@@ -80,11 +81,7 @@ const tone: Record<string, 'success' | 'warning' | 'neutral' | 'danger' | 'accen
     :subtitle="t('screens.imports.anUploadedGSMASnapshotNeverChangesThe')"
     flush
   >
-    <p
-      v-if="result"
-      class="mx-4 mt-3 rounded-[var(--radius-md)] bg-[var(--c-success-subtle)] px-3 py-2 text-xs text-[var(--c-success-text)]"
-      role="status"
-    >
+    <Notice v-if="result" tone="info" class="mx-4 mt-3">
       <I18nT v-if="result.messageCode === 'tac.activated'" keypath="screens.imports.tacActivated" scope="global">
         <template #version><IdentifierText :value="result.versionLabel" /></template>
       </I18nT>
@@ -93,14 +90,10 @@ const tone: Record<string, 'success' | 'warning' | 'neutral' | 'danger' | 'accen
         <template #previous><IdentifierText :value="result.replacedVersionLabel" /></template>
       </I18nT>
       <bdi v-else>{{ result.message }}</bdi>
-    </p>
-    <p
-      v-if="failure"
-      class="mx-4 mt-3 rounded-[var(--radius-md)] bg-[var(--c-danger-subtle)] px-3 py-2 text-xs text-[var(--c-danger-text)]"
-      role="alert"
-    >
+    </Notice>
+    <Notice v-if="failure" tone="danger" class="mx-4 mt-3">
       {{ failure }}
-    </p>
+    </Notice>
 
     <ul>
       <li v-for="version in rows" :key="version.id" class="border-b px-4 py-3 last:border-0">

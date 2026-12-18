@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
@@ -73,13 +74,9 @@ function isWithheld(key: string): boolean {
       {{ t('screens.lookup.followingTheLinks') }}
     </p>
 
-    <div
-      v-if="errorMessage"
-      class="rounded-[var(--radius-md)] border border-[var(--c-danger)] bg-[var(--c-danger-subtle)] p-4"
-      role="alert"
-    >
+    <Notice v-if="errorMessage" tone="danger">
       <p class="text-sm font-semibold">{{ errorMessage }}</p>
-    </div>
+    </Notice>
 
     <template v-if="graph">
       <Card>

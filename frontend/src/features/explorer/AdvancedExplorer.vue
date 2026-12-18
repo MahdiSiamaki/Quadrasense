@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import { serviceText } from '@/i18n/service'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -467,18 +468,9 @@ const eventsNote = computed(() =>
             <Button variant="ghost" @click="openSave">{{ editing ? t('screens.explorer.save') : t('screens.explorer.saveToMyQueries') }}</Button>
           </div>
 
-          <p
-            v-if="message"
-            class="rounded-[var(--radius-md)] border px-3 py-2 text-xs"
-            :style="{
-              borderColor: `var(--c-${message.tone})`,
-              backgroundColor: `var(--c-${message.tone}-subtle)`,
-              color: `var(--c-${message.tone})`,
-            }"
-            role="alert"
-          >
+          <Notice v-if="message" :tone="message.tone">
             {{ message.text }}
-          </p>
+          </Notice>
 
           <PlanSummary v-if="shownPlan" :plan="shownPlan" />
         </form>
@@ -579,9 +571,9 @@ const eventsNote = computed(() =>
       :busy="deleteQuery.isPending.value"
       @close="confirmDelete = null"
     >
-      <p v-if="deleteQuery.isError.value" class="text-xs text-[var(--c-danger-text)]" role="alert">
+      <Notice v-if="deleteQuery.isError.value" tone="danger">
         {{ t('screens.explorer.couldNotDeleteItTryAgain') }}
-      </p>
+      </Notice>
       <p v-else class="text-xs text-[var(--c-text-secondary)]">
         {{ t('screens.explorer.onlyTheDefinitionIsDeletedNoData') }}
       </p>

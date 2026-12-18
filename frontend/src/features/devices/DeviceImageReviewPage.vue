@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import { param, useFilterAddress } from '@/lib/useFilterAddress'
 import Checkbox from '@/design-system/Checkbox.vue'
 import Select from '@/design-system/Select.vue'
@@ -457,9 +458,9 @@ const emptyMessage = computed(() => {
           {{ t('screens.devices.selection', { n: formatFull(selectedItems.length) }) }}
         </p>
 
-        <p v-if="duplicateModels.length" class="text-xs text-[var(--c-danger-text)]" role="alert">
+        <Notice v-if="duplicateModels.length" tone="danger">
           {{ t('screens.devices.duplicateSelection', { models: duplicateModels.join(t('lists.separator')) }) }}
-        </p>
+        </Notice>
         <p v-else-if="replacing.length" class="text-2xs text-[var(--c-text-muted)]">
           {{ t(replacingVerified ? 'screens.devices.replacesVerified' : 'screens.devices.replacesCurrent',
             { n: formatFull(replacing.length), verified: formatFull(replacingVerified) }, replacing.length) }}

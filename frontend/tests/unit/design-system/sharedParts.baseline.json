@@ -110,7 +110,7 @@
     "titles": 1
   },
   "/src/features/devices/DeviceImageReviewPage.vue": {
-    "banners": 3,
+    "banners": 2,
     "titles": 1
   },
   "/src/features/devices/DeviceImageUpload.vue": {
@@ -128,11 +128,8 @@
     "buttons": 1,
     "titles": 1
   },
-  "/src/features/devices/NewModelsPage.vue": {
-    "banners": 1
-  },
   "/src/features/explorer/AdvancedExplorer.vue": {
-    "banners": 3
+    "banners": 1
   },
   "/src/features/explorer/ConditionRow.vue": {
     "buttons": 1,
@@ -156,9 +153,6 @@
     "buttons": 2,
     "titles": 2
   },
-  "/src/features/explorer/SaveQueryDialog.vue": {
-    "banners": 1
-  },
   "/src/features/explorer/ShapeEditor.vue": {
     "buttons": 4,
     "titles": 2
@@ -179,11 +173,10 @@
     "tables": 1
   },
   "/src/features/imports/ImportCenterPage.vue": {
-    "banners": 7,
+    "banners": 4,
     "titles": 1
   },
   "/src/features/imports/ImportDetailPage.vue": {
-    "banners": 2,
     "buttons": 3
   },
   "/src/features/imports/ImportHistoryTable.vue": {
@@ -193,7 +186,6 @@
     "badges": 1
   },
   "/src/features/imports/TacVersionPanel.vue": {
-    "banners": 2,
     "buttons": 1
   },
   "/src/features/imports/UploadDropzone.vue": {
@@ -222,11 +214,11 @@
     "titles": 1
   },
   "/src/features/lookup/RelationshipGraph.vue": {
-    "banners": 2,
+    "banners": 1,
     "buttons": 2
   },
   "/src/features/lookup/SubscriberBindings.vue": {
-    "banners": 2,
+    "banners": 1,
     "titles": 1
   },
   "/src/features/planning/CampaignListsPage.vue": {
@@ -300,7 +292,6 @@
   },
   "/src/features/timeline/TimelineView.vue": {
     "buttons": 1,
-    "banners": 1,
     "titles": 1,
     "tables": 1
   }

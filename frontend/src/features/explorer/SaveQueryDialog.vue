@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import Field from '@/design-system/Field.vue'
 import FieldInput from '@/design-system/FieldInput.vue'
 import { formatFull } from '@/lib/format'
@@ -101,7 +102,7 @@ function save(asNew: boolean) {
         </Field>
       </div>
 
-      <p v-if="serverProblem" class="text-xs text-[var(--c-danger-text)]" role="alert">{{ serverProblem }}</p>
+      <Notice v-if="serverProblem" tone="danger">{{ serverProblem }}</Notice>
     </div>
 
     <template #actions>
