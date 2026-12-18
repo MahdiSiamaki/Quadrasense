@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import { formatFull } from '@/lib/format'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -119,16 +120,7 @@ function correlationId(e: unknown): string | null {
           </template>
           <template #cells="{ row: b }">
             <td>
-              <span
-                class="inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium"
-                :class="
-                  b.isActive
-                    ? 'bg-[var(--c-success-subtle)] text-[var(--c-success-text)]'
-                    : 'bg-[var(--c-surface-sunken)] text-[var(--c-text-muted)]'
-                "
-            >
-                {{ b.isActive ? t('screens.users.active2') : t('screens.lookup.inactive') }}
-              </span>
+              <StatusBadge compact :tone="b.isActive ? 'success' : 'neutral'">{{ b.isActive ? t('screens.users.active2') : t('screens.lookup.inactive') }}</StatusBadge>
               <!--
                 A binding no daily file has ever mentioned is active only because the initial
                 dump listed it and nothing has removed it. The dump covers a 30-day window, not

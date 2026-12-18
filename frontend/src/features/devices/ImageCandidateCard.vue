@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import Field from '@/design-system/Field.vue'
 import FieldInput from '@/design-system/FieldInput.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
@@ -153,11 +154,11 @@ const STATUS_LABELS: Record<DeviceImageCandidate['status'], string> = {
   get failed() { return t('imports.status.Failed') },
 }
 
-const statusClass = computed(() => ({
-  needs_review: 'bg-[var(--c-surface-sunken)] text-[var(--c-text-secondary)]',
-  approved: 'bg-[var(--c-success-subtle)] text-[var(--c-text)]',
-  rejected: 'bg-[var(--c-danger-subtle)] text-[var(--c-text)]',
-  failed: 'bg-[var(--c-surface-sunken)] text-[var(--c-text-secondary)]',
+const statusTone = computed(() => ({
+  needs_review: 'neutral' as const,
+  approved: 'success' as const,
+  rejected: 'danger' as const,
+  failed: 'neutral' as const,
 }[props.candidate.status]))
 
 const rejectOpen = ref(false)
@@ -197,13 +198,7 @@ function onToggle(event: Event) {
         </p>
       </div>
 
-      <span
-        v-if="!reviewable"
-        class="shrink-0 rounded-full px-2 py-0.5 text-2xs font-medium"
-        :class="statusClass"
-      >
-        {{ STATUS_LABELS[candidate.status] }}
-      </span>
+      <StatusBadge v-if="!reviewable" compact :tone="statusTone">{{ STATUS_LABELS[candidate.status] }}</StatusBadge>
     </div>
 
     <!--
@@ -294,12 +289,7 @@ function onToggle(event: Event) {
           :key="`${warning.code}-${index}`"
           class="text-2xs leading-snug"
         >
-          <span
-            class="me-1.5 inline-flex items-center gap-1 rounded-full border px-1.5 py-px font-medium text-[var(--c-text)]"
-            :class="warning.severity === 'high'
-              ? 'border-[var(--c-danger)] bg-[var(--c-danger-subtle)]'
-              : 'border-[var(--c-warning)] bg-[var(--c-warning-subtle)]'"
-          >
+          <StatusBadge compact :tone="warning.severity === 'high' ? 'danger' : 'warning'" :dot="false" class="me-1.5">
             <!-- Shape as well as colour: a triangle for high, a dot for a note. -->
             <svg
               v-if="warning.severity === 'high'"
@@ -317,7 +307,7 @@ function onToggle(event: Event) {
             />
             <span class="sr-only">{{ warning.severity === 'high' ? t('screens.devices.highRisk') : t('screens.devices.note') }}</span>
             {{ warningLabel(warning) }}
-          </span>
+          </StatusBadge>
           <span class="text-[var(--c-text-secondary)]"><StoredText source="image" :text="warning.detail" /></span>
         </li>
       </ul>

@@ -153,10 +153,6 @@
   "/src/features/devices/DeviceIdentifiersPanel.vue": {
     "titles": 1
   },
-  "/src/features/devices/DeviceImage.vue": {
-    "badges": 1,
-    "titles": 1
-  },
   "/src/features/devices/DeviceImageReviewPage.vue": {
     "banners": 3,
     "titles": 1
@@ -172,7 +168,6 @@
     "titles": 1
   },
   "/src/features/devices/ImageCandidateCard.vue": {
-    "badges": 2,
     "banners": 1,
     "buttons": 1,
     "titles": 1
@@ -232,8 +227,6 @@
     "titles": 1
   },
   "/src/features/imports/ImportDetailPage.vue": {
-    "badges": 1,
-    "titles": 1,
     "banners": 2,
     "buttons": 3
   },
@@ -245,7 +238,6 @@
   },
   "/src/features/imports/TacVersionPanel.vue": {
     "banners": 2,
-    "badges": 1,
     "buttons": 1
   },
   "/src/features/imports/UploadDropzone.vue": {
@@ -257,8 +249,7 @@
     "banners": 3
   },
   "/src/features/integration/IntegrationClientsPage.vue": {
-    "badges": 1,
-    "titles": 3,
+    "titles": 2,
     "banners": 1
   },
   "/src/features/lookup/DerivedIccid.vue": {
@@ -281,7 +272,6 @@
   },
   "/src/features/lookup/SubscriberBindings.vue": {
     "banners": 2,
-    "badges": 1,
     "titles": 1
   },
   "/src/features/planning/CampaignListsPage.vue": {
@@ -293,8 +283,7 @@
   "/src/features/planning/PlanningBandsView.vue": {
     "banners": 1,
     "buttons": 3,
-    "titles": 2,
-    "badges": 1
+    "titles": 2
   },
   "/src/features/planning/PlanningBreakdown.vue": {
     "banners": 1,

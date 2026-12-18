@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
@@ -63,13 +64,13 @@ function versionStatus(status: string) {
   return te(key) ? t(key) : status
 }
 
-const tone: Record<string, string> = {
-  Active: 'var(--c-success-text)',
-  Ready: 'var(--c-warning-text)',
-  Superseded: 'var(--c-text-muted)',
-  Failed: 'var(--c-danger-text)',
-  Draft: 'var(--c-text-muted)',
-  Processing: 'var(--c-accent)',
+const tone: Record<string, 'success' | 'warning' | 'neutral' | 'danger' | 'accent'> = {
+  Active: 'success',
+  Ready: 'warning',
+  Superseded: 'neutral',
+  Failed: 'danger',
+  Draft: 'neutral',
+  Processing: 'accent',
 }
 </script>
 
@@ -107,12 +108,7 @@ const tone: Record<string, string> = {
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <span class="text-sm font-semibold">{{ version.versionLabel }}</span>
-              <span
-                class="rounded-full px-2 py-0.5 text-2xs font-medium"
-                :style="{ color: tone[version.status], backgroundColor: 'var(--c-surface-sunken)' }"
-              >
-                {{ versionStatus(version.status) }}
-              </span>
+              <StatusBadge compact :tone="tone[version.status]">{{ versionStatus(version.status) }}</StatusBadge>
             </div>
             <p class="mt-0.5 text-xs text-[var(--c-text-muted)]">
               {{ t('screens.imports.tacCount', { n: formatFull(version.rowCount ?? 0) }, version.rowCount ?? 0) }}

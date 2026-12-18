@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { serviceText } from '@/i18n/service'
+import HelpTip from '@/design-system/HelpTip.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -126,13 +129,9 @@ async function renew() {
 
               <td>
                 <div class="flex flex-wrap gap-1">
-                  <span
-                    v-for="scope in client.scopes"
-                    :key="scope"
-                    class="rounded-full bg-[var(--c-surface-sunken)] px-1.5 py-0.5 font-mono text-2xs text-[var(--c-text-secondary)]"
-                    :title="scopes.find((s) => s.scope === scope)?.description"
-              >
-                    {{ scope }}
+                  <span v-for="scope in client.scopes" :key="scope" class="inline-flex items-center gap-1">
+                    <StatusBadge compact :dot="false" class="font-mono">{{ scope }}</StatusBadge>
+                    <HelpTip v-if="scopes.find((s) => s.scope === scope)?.description" :label="scope" :text="serviceText(scopes.find((s) => s.scope === scope)?.description ?? '')" />
                   </span>
                 </div>
               </td>

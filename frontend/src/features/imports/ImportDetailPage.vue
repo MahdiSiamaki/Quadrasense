@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpTip from '@/design-system/HelpTip.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import StoredText from '@/i18n/StoredText.vue'
@@ -111,12 +112,9 @@ function toggleRule(summaryId: number) {
     <PageHeader :title="summary?.originalFileName ?? '…'" :parent="{ label: t('pages.importCenter'), to: '/imports' }">
       <template v-if="detail.data.value && summary" #badge>
         <StatusBadge :status="summary.status" />
-        <span
-          v-if="summary.isEffective"
-          class="rounded-full bg-[var(--c-success-subtle)] px-2 py-0.5 text-2xs font-medium text-[var(--c-success-text)]"
-          :title="t('screens.imports.thisImportIsTheOneCurrentlyIn')"
-        >
-          {{ t('screens.imports.inEffect') }}
+        <span v-if="summary.isEffective" class="inline-flex items-center gap-1">
+          <StatusBadge compact tone="success">{{ t('screens.imports.inEffect') }}</StatusBadge>
+          <HelpTip :label="t('screens.imports.inEffect')" :text="t('screens.imports.thisImportIsTheOneCurrentlyIn')" />
         </span>
       </template>
       <template v-if="detail.data.value && summary" #actions>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import FilterResults from '@/design-system/FilterResults.vue'
 import { serviceText } from '@/i18n/service'
@@ -124,7 +125,7 @@ const blocks = computed(() => {
                 >
                     {{ bandName(b) }}
                   </button>
-                  <span v-if="b.operator" class="ms-2 rounded-full border px-1.5 text-2xs text-[var(--c-text-secondary)]">{{ t('screens.planning.operator') }}</span>
+                  <StatusBadge v-if="b.operator" compact :dot="false">{{ t('screens.planning.operator') }}</StatusBadge>
                 </td>
                 <td class="tabular text-end">{{ formatFull(b.numbers) }}</td>
                 <td class="tabular text-end text-[var(--c-text-muted)]">{{ formatPercent(b.sharePercent) }}</td>
