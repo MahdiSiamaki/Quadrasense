@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import Field from '@/design-system/Field.vue'
 import FieldInput from '@/design-system/FieldInput.vue'
 /**
@@ -93,7 +94,7 @@ function submit() {
         <li v-for="note in notes" :key="note">{{ note }}</li>
       </ul>
 
-      <p v-if="serverProblem" class="text-xs text-[var(--c-danger-text)]" role="alert"><bdi>{{ serverProblem }}</bdi></p>
+      <Notice v-if="serverProblem" tone="danger"><bdi>{{ serverProblem }}</bdi></Notice>
     </div>
 
     <template #actions>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 /**
  * Deletes a dashboard - only the arrangement. Typing its name is the confirmation: a delete cannot
  * be undone, and a dashboard shared with others disappears for them too. No data is touched.
@@ -36,7 +37,7 @@ const serverProblem = computed(() => problemText(props.error))
       </I18nT>
       <p v-if="shared" class="text-xs text-[var(--c-warning-text)]">{{ t('dashboard.remove.shared') }}</p>
       <TextField v-model="typed" :label="t('dashboard.remove.type', { name })" autocomplete="off" />
-      <p v-if="serverProblem" class="text-xs text-[var(--c-danger-text)]" role="alert"><bdi>{{ serverProblem }}</bdi></p>
+      <Notice v-if="serverProblem" tone="danger"><bdi>{{ serverProblem }}</bdi></Notice>
     </div>
     <template #actions>
       <Button variant="ghost" :disabled="busy" @click="emit('close')">{{ t('actions.cancel') }}</Button>

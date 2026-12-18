@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import { computed, watch } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -148,7 +149,7 @@ function verdict(code: PlanVerdict): string {
     </div>
 
     <!-- The API's refusal is its own sentence, English until the API's words are translated (doc 22, step 5). -->
-    <p v-if="error" class="rounded-[var(--radius-md)] border px-3 py-2 text-xs text-[var(--c-text-secondary)]" role="alert"><bdi>{{ error }}</bdi></p>
+    <Notice v-if="error" tone="danger"><bdi>{{ error }}</bdi></Notice>
     <p v-else-if="!result && !run.isPending.value && config.query" class="py-6 text-center text-xs text-[var(--c-text-muted)]">
       {{ t('dashboard.cards.explorer.prompt') }}
     </p>

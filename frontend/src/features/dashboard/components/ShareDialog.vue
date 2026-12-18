@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import Field from '@/design-system/Field.vue'
 import Search from '@/design-system/Search.vue'
 import Select from '@/design-system/Select.vue'
@@ -207,7 +208,7 @@ const levels = computed(() => [
         <Button size="sm" @click="copyLink">{{ copied ? t('dashboard.sharing.linkCopied') : t('dashboard.sharing.copyLink') }}</Button>
       </div>
 
-      <p v-if="error" class="text-xs text-[var(--c-danger-text)]" role="alert"><bdi>{{ problemText(error) }}</bdi></p>
+      <Notice v-if="error" tone="danger"><bdi>{{ problemText(error) }}</bdi></Notice>
     </div>
     <template #actions>
       <Button variant="primary" @click="emit('close')">{{ t('actions.done') }}</Button>

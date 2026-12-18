@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
@@ -47,8 +48,8 @@ const pendingSince = computed(() => freshness.data.value?.find((f) => f.sourceCo
         />
         <span>{{ t('dashboard.cards.workerHealth.alive', { n: formatFull(h.activeWorkers) }, h.activeWorkers) }}</span>
       </p>
-      <p v-if="h.stalled" class="text-[var(--c-danger-text)]" role="status">{{ t('dashboard.cards.workerHealth.stalled') }}</p>
-      <p v-if="h.storeReachable === false" class="text-[var(--c-warning-text)]" role="status">{{ t('dashboard.cards.workerHealth.paused') }}</p>
+      <Notice v-if="h.stalled" tone="danger">{{ t('dashboard.cards.workerHealth.stalled') }}</Notice>
+      <Notice v-if="h.storeReachable === false" tone="warning">{{ t('dashboard.cards.workerHealth.paused') }}</Notice>
       <p class="tabular text-[var(--c-text-secondary)]">
         {{ t('dashboard.cards.ops.running', { n: formatFull(h.running) }) }} · {{ t('dashboard.cards.ops.queued', { n: formatFull(h.queued) }) }}
         <I18nT v-if="h.oldestQueuedAt" keypath="dashboard.cards.workerHealth.oldest" scope="global">

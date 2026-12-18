@@ -67,53 +67,26 @@
     "buttons": 7,
     "titles": 2
   },
-  "/src/features/dashboard/components/DeleteDialog.vue": {
-    "banners": 1
-  },
-  "/src/features/dashboard/components/ExportDialog.vue": {
-    "banners": 2
-  },
-  "/src/features/dashboard/components/NameDialog.vue": {
-    "banners": 1
-  },
   "/src/features/dashboard/components/ReportView.vue": {
     "pageNames": 1
-  },
-  "/src/features/dashboard/components/ShareDialog.vue": {
-    "banners": 1
   },
   "/src/features/dashboard/components/WidgetFrame.vue": {
     "titles": 1
   },
   "/src/features/dashboard/DashboardPage.vue": {
-    "fields": 1,
-    "banners": 3
-  },
-  "/src/features/dashboard/widgets/change/PeriodComparisonWidget.vue": {
-    "banners": 1
-  },
-  "/src/features/dashboard/widgets/devices/ModelArrivalsWidget.vue": {
-    "banners": 1
-  },
-  "/src/features/dashboard/widgets/devices/NewModelsWidget.vue": {
-    "banners": 1
+    "fields": 1
   },
   "/src/features/dashboard/widgets/operations/FreshnessWidget.vue": {
     "titles": 1,
     "buttons": 1
   },
   "/src/features/dashboard/widgets/operations/ImportStatusWidget.vue": {
-    "banners": 1,
     "titles": 1
   },
   "/src/features/dashboard/widgets/operations/RecentImportsWidget.vue": {
     "titles": 2
   },
-  "/src/features/dashboard/widgets/operations/WorkerHealthWidget.vue": {
-    "banners": 2
-  },
   "/src/features/dashboard/widgets/quality/SignalsWidget.vue": {
-    "banners": 1,
     "tables": 1
   },
   "/src/features/dashboard/widgets/risk/EvidenceQualityWidget.vue": {
@@ -124,11 +97,7 @@
   },
   "/src/features/dashboard/widgets/risk/RiskListWidget.vue": {
     "titles": 3,
-    "banners": 2,
     "buttons": 1
-  },
-  "/src/features/dashboard/widgets/tools/ExplorerAggregateWidget.vue": {
-    "banners": 1
   },
   "/src/features/dashboard/widgets/tools/ModelNetworkAgeWidget.vue": {
     "titles": 1

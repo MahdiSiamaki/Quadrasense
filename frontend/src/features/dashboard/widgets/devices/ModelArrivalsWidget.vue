@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -53,13 +54,9 @@ const dataStart = computed(() => status.data.value?.dataStart ?? null)
       gap="none"
       @retry="status.isError.value ? status.refetch() : arrivals.refetch()"
     >
-      <p
-        v-if="status.data.value && !status.data.value.ready"
-        class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-3 py-2 text-xs text-[var(--c-text-secondary)]"
-        role="status"
-      >
+      <Notice v-if="status.data.value && !status.data.value.ready">
         {{ modelReadiness(status.data.value) }}
-      </p>
+      </Notice>
       <template v-else-if="data">
         <div v-if="config.display === 'chart'" data-card-plot class="relative min-h-0 flex-1">
           <ModelArrivalsChart :data="data" height="100%" />

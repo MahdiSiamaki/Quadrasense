@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import { computed, ref, watch } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -159,11 +160,11 @@ const thresholdKey = computed(() => {
         </div>
       </div>
 
-      <p v-if="problem" class="text-xs text-[var(--c-danger-text)]" role="alert">{{ problem }}</p>
+      <Notice v-if="problem" tone="danger">{{ problem }}</Notice>
       <!-- The API's refusal is its own sentence, English until the API's words are translated (doc 22, step 5). -->
-      <p v-else-if="error" class="rounded-[var(--radius-md)] border px-3 py-2 text-xs text-[var(--c-text-secondary)]" role="alert">
+      <Notice v-else-if="error" tone="danger">
         <bdi>{{ error }}</bdi>
-      </p>
+      </Notice>
       <p v-else-if="!result && !list.isPending.value" class="py-6 text-center text-xs text-[var(--c-text-muted)]">
         {{ t('dashboard.cards.risk.list.prompt') }}
       </p>

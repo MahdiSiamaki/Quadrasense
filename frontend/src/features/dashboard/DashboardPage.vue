@@ -766,15 +766,15 @@ const warningPending = computed(() => risk.isPending.value && !warnings.value.si
     <input ref="importInput" type="file" accept="application/json,.json" class="hidden" @change="onImportFile" />
 
     <p v-if="importing" class="text-xs text-[var(--c-text-muted)]" aria-live="polite">{{ t('dashboard.page.importing') }}</p>
-    <p v-if="importError" class="text-xs text-[var(--c-danger-text)]" role="alert"><bdi>{{ importError() }}</bdi></p>
+    <Notice v-if="importError" tone="danger"><bdi>{{ importError() }}</bdi></Notice>
 
-    <div v-if="editing && (saveError || validationErrors.length)" class="rounded-[var(--radius-md)] border border-[var(--c-danger)] px-3 py-2 text-xs" role="alert">
+    <Notice v-if="editing && (saveError || validationErrors.length)" tone="danger">
       <p class="font-medium text-[var(--c-danger-text)]">{{ t('dashboard.page.notSaved') }}</p>
       <p v-if="saveError"><bdi>{{ problemText(saveError) }}</bdi></p>
       <ul v-if="validationErrors.length" class="mt-1 list-disc ps-4">
         <li v-for="(e, i) in validationErrors.slice(0, 8)" :key="i"><bdi dir="ltr">{{ e.field }}</bdi>: {{ problemWords(e) }}</li>
       </ul>
-    </div>
+    </Notice>
 
     <p v-if="editing && columns !== 12" class="text-xs text-[var(--c-text-muted)]">
       {{ t('dashboard.page.needsWideScreen') }}
@@ -804,11 +804,11 @@ const warningPending = computed(() => risk.isPending.value && !warnings.value.si
       <p class="font-medium">{{ t('dashboard.page.noTemplate') }}</p>
       <RouterLink :to="{ name: 'dashboard' }" class="mt-2 inline-block text-[var(--c-accent)] underline-offset-2 hover:underline">{{ t('dashboard.page.openDefault') }}</RouterLink>
     </div>
-    <div v-else-if="detail.isError.value" class="rounded-[var(--radius-lg)] border px-4 py-8 text-center text-sm" role="alert">
+    <Notice v-else-if="detail.isError.value" tone="danger">
       <p class="font-medium">{{ t('dashboard.page.loadFailed') }}</p>
       <p class="mt-1 text-xs text-[var(--c-text-muted)]"><bdi>{{ problemText(detail.error.value) }}</bdi></p>
       <Button class="mt-3" size="sm" @click="detail.refetch()">{{ t('states.tryAgain') }}</Button>
-    </div>
+    </Notice>
     <!-- Reserve a dashboard's scroll gutter while the default is being resolved.
          In RTL the scrollbar arriving with the cards moves the whole document. -->
     <div v-else-if="!definition" class="grid min-h-dvh grid-cols-2 content-start gap-3 lg:grid-cols-6" aria-busy="true">

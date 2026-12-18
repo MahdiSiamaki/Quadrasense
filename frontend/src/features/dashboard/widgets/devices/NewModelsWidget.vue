@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -79,13 +80,9 @@ const caption = computed(() => {
       gap="none"
       @retry="status.isError.value ? status.refetch() : list.refetch()"
     >
-      <p
-        v-if="status.data.value && !status.data.value.ready"
-        class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-3 py-2 text-xs text-[var(--c-text-secondary)]"
-        role="status"
-      >
+      <Notice v-if="status.data.value && !status.data.value.ready">
         {{ modelReadiness(status.data.value) }}
-      </p>
+      </Notice>
       <template v-else-if="result">
         <div class="min-h-0 flex-1">
           <DataTable :label="t('dashboard.titles.newModels')" :rows="result.rows" :row-key="m => m.tac" compact>

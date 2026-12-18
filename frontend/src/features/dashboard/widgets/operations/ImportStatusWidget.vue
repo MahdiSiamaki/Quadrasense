@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
@@ -49,7 +50,7 @@ const headline = computed(() => {
   >
     <div v-if="h" class="flex h-full flex-col gap-1 overflow-auto">
       <p class="text-lg font-semibold tracking-tight" :style="{ color: headline.tone }">{{ headline.text }}</p>
-      <p v-if="h.stalled" class="text-xs text-[var(--c-danger-text)]" role="status">{{ t('dashboard.cards.importStatus.stalledNote') }}</p>
+      <Notice v-if="h.stalled" tone="danger">{{ t('dashboard.cards.importStatus.stalledNote') }}</Notice>
       <p class="tabular text-xs text-[var(--c-text-secondary)]">
         {{ t('dashboard.cards.ops.queued', { n: formatFull(h.queued) }) }} · {{ t('dashboard.cards.ops.retrying', { n: formatFull(h.retrying) }) }} ·
         <span :class="h.failedLast24Hours > 0 ? 'text-[var(--c-danger-text)]' : ''">{{

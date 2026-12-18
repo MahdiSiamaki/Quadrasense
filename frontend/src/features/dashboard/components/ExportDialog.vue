@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
 /**
  * Exporting a dashboard (ADR-016 §11): an image (PNG), a printout the browser can save as PDF, or the
@@ -343,8 +344,8 @@ const words = computed(() => {
 
       <p v-else-if="phase === 'producing'" aria-live="polite">{{ words.producing }}</p>
 
-      <p v-if="message" class="text-xs text-[var(--c-success-text)]" role="status">{{ message() }}</p>
-      <p v-if="error" class="text-xs text-[var(--c-danger-text)]" role="alert"><bdi>{{ problemText(error) }}</bdi></p>
+      <Notice v-if="message">{{ message() }}</Notice>
+      <Notice v-if="error" tone="danger"><bdi>{{ problemText(error) }}</bdi></Notice>
     </div>
 
     <template #actions>

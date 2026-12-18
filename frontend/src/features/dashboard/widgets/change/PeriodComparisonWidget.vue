@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDailyChanges, useDailyChurn } from '@/api/dashboard'
@@ -125,7 +126,7 @@ const caption = computed(() =>
           <p class="text-2xs text-[var(--c-text-muted)]">{{ metric.unit }}</p>
         </div>
 
-        <p v-if="result.unavailable" class="text-xs text-[var(--c-text-secondary)]" role="status">{{ result.unavailable }}</p>
+        <Notice v-if="result.unavailable">{{ result.unavailable }}</Notice>
 
         <dl v-else-if="result.baseline" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-xs">
           <dt class="text-[var(--c-text-muted)]">{{ t('dashboard.cards.periodComparison.baseline') }}</dt>
