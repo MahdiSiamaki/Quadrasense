@@ -27,7 +27,7 @@ const control = computed(() => ({
     <div class="flex items-center gap-1" :class="{ 'sr-only': hideLabel }">
       <span v-if="group" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ label }}</span>
       <label v-else :for="id" class="text-xs font-medium text-[var(--c-text-secondary)]">
-        {{ label }}
+        <slot name="label">{{ label }}</slot>
         <span v-if="required" aria-hidden="true" class="text-[var(--c-danger-text)]">*</span>
       </label>
       <slot name="help" />

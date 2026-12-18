@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FieldInput from '@/design-system/FieldInput.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import Field from './Field.vue'
 import { useI18n } from 'vue-i18n'
@@ -87,7 +88,7 @@ const leftToRight = computed(
   () => props.code || props.latin || ['password', 'email', 'tel', 'url'].includes(props.type),
 )
 
-const input = ref<HTMLInputElement | null>(null)
+const input = ref<{ focus: () => void } | null>(null)
 
 /*
   The attribute alone only works for the first thing a page or a dialog shows: a browser honours
@@ -112,11 +113,11 @@ onMounted(() => {
     <template #help><slot name="help" /></template>
     <template #default="{ control }">
       <div class="relative" :dir="leftToRight ? 'ltr' : undefined">
-        <input
+        <FieldInput
           v-bind="control"
           ref="input"
           :type="inputType"
-          :value="modelValue"
+          :model-value="modelValue"
           :dir="!leftToRight && modelValue ? 'auto' : undefined"
           :placeholder="placeholder"
           :autocomplete="autocomplete"
@@ -133,7 +134,6 @@ onMounted(() => {
             unit ? 'pe-16' : '',
             code ? 'tabular text-center font-mono text-lg tracking-[0.3em]' : '',
           ]"
-          class="control w-full"
           @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
         />
 
