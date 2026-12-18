@@ -215,7 +215,7 @@ watch(revision, () => requestAnimationFrame(render))
       <DataTable
         :label="t('charts.riskDistribution.asTable')"
         :rows="data.buckets"
-        :row-key="(b, i) => b.from"
+        :row-key="b => b.from"
         compact
       >
         <template #headers>
