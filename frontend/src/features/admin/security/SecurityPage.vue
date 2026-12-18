@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import Field from '@/design-system/Field.vue'
 import FieldInput from '@/design-system/FieldInput.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
@@ -136,9 +137,9 @@ const kindLabel: Record<string, string> = {
               <p class="basis-full text-xs text-[var(--c-text-muted)]">
                 {{ t('screens.security.forACollectorThatLostWhatIt') }}
               </p>
-              <p v-if="resent" class="basis-full text-xs" role="status">
+              <Notice v-if="resent" class="basis-full">
                 {{ t('screens.security.resendAt', { entry: formatFull(resent) }) }}
-              </p>
+              </Notice>
             </form>
           </template>
         </AsyncBoundary>
@@ -153,18 +154,9 @@ const kindLabel: Record<string, string> = {
           @retry="backups.refetch()"
         >
           <template v-if="backups.data.value">
-            <p
-              v-if="backups.data.value.overdue"
-              class="mb-3 rounded-[var(--radius-md)] border px-3 py-2 text-sm"
-              :style="{
-                borderColor: 'var(--c-danger)',
-                backgroundColor: 'var(--c-danger-subtle)',
-                color: 'var(--c-danger-text)',
-              }"
-              role="alert"
-            >
+            <Notice v-if="backups.data.value.overdue" tone="danger" class="mb-3">
               {{ t('screens.security.backupLate', { hours: formatFull(backups.data.value.overdueAfterHours) }, backups.data.value.overdueAfterHours) }}
-            </p>
+            </Notice>
 
             <p v-if="lastBackup" class="text-sm">
               <I18nT :keypath="lastBackup.sizeBytes === null ? 'screens.security.backupFile' : 'screens.security.backupFileSize'" scope="global">

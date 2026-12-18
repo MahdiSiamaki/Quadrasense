@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import FieldInput from '@/design-system/FieldInput.vue'
 import Field from '@/design-system/Field.vue'
 import { formatFull } from '@/lib/format'
@@ -201,7 +202,7 @@ async function submit() {
             {{ t('screens.security.sessionLengthsApplyToSessionsStartedAfter') }}
           </p>
         </div>
-        <p v-else-if="saved" class="text-xs md:col-span-3" role="status">{{ t('screens.security.savedAndRecordedInTheAuditLog') }}</p>
+        <Notice v-else-if="saved" class="md:col-span-3">{{ t('screens.security.savedAndRecordedInTheAuditLog') }}</Notice>
       </form>
     </AsyncBoundary>
   </Card>

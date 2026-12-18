@@ -2,27 +2,14 @@
   "/src/features/admin/roles/PermissionMatrixPage.vue": {
     "tables": 1
   },
-  "/src/features/admin/roles/RoleDetailPage.vue": {
-    "banners": 2
-  },
   "/src/features/admin/security/SecurityPage.vue": {
-    "banners": 3
-  },
-  "/src/features/admin/security/SignInPolicyCard.vue": {
     "banners": 1
   },
   "/src/features/admin/users/CreateUserDialog.vue": {
-    "banners": 2
-  },
-  "/src/features/admin/users/UserDetailPage.vue": {
-    "banners": 2
+    "banners": 1
   },
   "/src/features/admin/users/UserPermissionsPanel.vue": {
-    "buttons": 1,
-    "banners": 1
-  },
-  "/src/features/admin/users/UsersPage.vue": {
-    "banners": 1
+    "buttons": 1
   },
   "/src/features/auth/AuthShell.vue": {
     "buttons": 1
@@ -246,11 +233,10 @@
     "titles": 1
   },
   "/src/features/integration/IntegrationClientDialog.vue": {
-    "banners": 3
+    "banners": 2
   },
   "/src/features/integration/IntegrationClientsPage.vue": {
-    "titles": 2,
-    "banners": 1
+    "titles": 2
   },
   "/src/features/lookup/DerivedIccid.vue": {
     "titles": 1
@@ -329,7 +315,6 @@
     "banners": 2
   },
   "/src/features/settings/AppearanceSettings.vue": {
-    "banners": 1,
     "labels": 3,
     "fields": 3
   },

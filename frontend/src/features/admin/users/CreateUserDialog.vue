@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
 import { roleDescription, roleName } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
@@ -196,18 +197,9 @@ async function submit() {
         </p>
       </fieldset>
 
-      <p
-        v-if="unexpected"
-        class="rounded-[var(--radius-md)] border px-2.5 py-2 text-xs"
-        :style="{
-          borderColor: 'var(--c-danger)',
-          backgroundColor: 'var(--c-danger-subtle)',
-          color: 'var(--c-danger-text)',
-        }"
-        role="alert"
-      >
+      <Notice v-if="unexpected" tone="danger">
         {{ unexpected }}
-      </p>
+      </Notice>
     </div>
 
     <template #actions>

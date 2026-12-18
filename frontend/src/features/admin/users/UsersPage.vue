@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import HelpTip from '@/design-system/HelpTip.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import DataTable from '@/design-system/DataTable.vue'
@@ -100,17 +101,7 @@ const fewAdministrators = computed(() => {
       </template>
     </PageHeader>
 
-    <div
-      v-if="fewAdministrators !== null"
-      class="rounded-[var(--radius-md)] border px-3 py-2 text-sm"
-      :style="{
-        borderColor: 'var(--c-warning)',
-        backgroundColor: 'var(--c-warning-subtle)',
-        color: 'var(--c-warning-text)',
-      }"
-      role="status"
-      data-testid="few-administrators"
-    >
+    <Notice v-if="fewAdministrators !== null" data-testid="few-administrators" tone="warning">
       <p class="font-medium">
         {{
           fewAdministrators === 1
@@ -121,7 +112,7 @@ const fewAdministrators = computed(() => {
       <p class="mt-0.5">
         {{ t('screens.users.ifThatPersonLosesTheirPasswordOr') }}
       </p>
-    </div>
+    </Notice>
 
     <FilterBar :chips="chips">
       <Field v-slot="{ control }" control-id="user-search" :label="t('screens.users.searchUsers')">

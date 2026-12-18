@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import { serviceText } from '@/i18n/service'
 import HelpTip from '@/design-system/HelpTip.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
@@ -216,7 +217,7 @@ async function renew() {
       @close="renewing = null"
       @submit="renew"
     >
-      <p v-if="renewProblem" class="text-xs text-[var(--c-danger-text)]" role="alert">{{ renewProblem }}</p>
+      <Notice v-if="renewProblem" tone="danger">{{ renewProblem }}</Notice>
       <template #actions>
         <Button variant="ghost" :disabled="rotate.isPending.value" @click="renewing = null">{{ t('actions.cancel') }}</Button>
         <Button type="submit" variant="danger" :pending="rotate.isPending.value">{{ t('screens.integration.issueANewSecret') }}</Button>

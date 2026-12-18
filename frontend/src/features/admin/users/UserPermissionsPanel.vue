@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import HelpTip from '@/design-system/HelpTip.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import { roleName, serviceText } from '@/i18n/service'
@@ -310,18 +311,9 @@ async function submit() {
         </div>
       </div>
 
-      <p
-        v-if="unexpected"
-        class="mt-3 rounded-[var(--radius-md)] border px-2.5 py-2 text-xs"
-        :style="{
-          borderColor: 'var(--c-danger)',
-          backgroundColor: 'var(--c-danger-subtle)',
-          color: 'var(--c-danger-text)',
-        }"
-        role="alert"
-      >
+      <Notice v-if="unexpected" tone="danger" class="mt-3">
         {{ unexpected }}
-      </p>
+      </Notice>
 
       <template #actions>
         <Button variant="ghost" :disabled="save.isPending.value" @click="editing = false">{{ t('actions.cancel') }}</Button>

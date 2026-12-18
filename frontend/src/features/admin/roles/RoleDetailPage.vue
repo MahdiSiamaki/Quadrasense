@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
@@ -267,14 +268,9 @@ const deleteError = computed(() => message(remove.error.value))
               }}
             </p>
 
-            <p
-              v-if="permissionError"
-              class="border-b px-4 py-2 text-xs"
-              :style="{ backgroundColor: 'var(--c-danger-subtle)', color: 'var(--c-danger-text)' }"
-              role="alert"
-            >
+            <Notice v-if="permissionError" tone="danger">
               {{ permissionError }}
-            </p>
+            </Notice>
 
             <div
               v-for="[category, permissions] in categories"
@@ -452,18 +448,9 @@ const deleteError = computed(() => message(remove.error.value))
         <template v-else> {{ t('screens.roles.nobodyHoldsThisRoleSoNobodyLoses') }} </template>
       </p>
 
-      <p
-        v-if="deleteError"
-        class="mt-3 rounded-[var(--radius-md)] border px-2.5 py-2 text-xs"
-        :style="{
-          borderColor: 'var(--c-danger)',
-          backgroundColor: 'var(--c-danger-subtle)',
-          color: 'var(--c-danger-text)',
-        }"
-        role="alert"
-      >
+      <Notice v-if="deleteError" tone="danger" class="mt-3">
         {{ deleteError }}
-      </p>
+      </Notice>
 
       <template #actions>
         <Button variant="ghost" :disabled="remove.isPending.value" @click="deleting = false">{{ t('actions.cancel') }}</Button>

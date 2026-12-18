@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
@@ -251,18 +252,9 @@ const resetError = computed(() => message(resetPassword.error.value))
           </span>
         </p>
 
-        <p
-          v-if="activationError"
-          class="rounded-[var(--radius-md)] border px-3 py-2 text-sm"
-          :style="{
-            borderColor: 'var(--c-danger)',
-            backgroundColor: 'var(--c-danger-subtle)',
-            color: 'var(--c-danger-text)',
-          }"
-          role="alert"
-        >
+        <Notice v-if="activationError" tone="danger">
           {{ activationError }}
-        </p>
+        </Notice>
 
         <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div class="flex flex-col gap-5">
@@ -443,18 +435,9 @@ const resetError = computed(() => message(resetPassword.error.value))
         </Checkbox>
       </div>
 
-      <p
-        v-if="roleError"
-        class="mt-3 rounded-[var(--radius-md)] border px-2.5 py-2 text-xs"
-        :style="{
-          borderColor: 'var(--c-danger)',
-          backgroundColor: 'var(--c-danger-subtle)',
-          color: 'var(--c-danger-text)',
-        }"
-        role="alert"
-      >
+      <Notice v-if="roleError" tone="danger" class="mt-3">
         {{ roleError }}
-      </p>
+      </Notice>
 
       <template #actions>
         <Button variant="ghost" :disabled="setRoles.isPending.value" @click="editingRoles = false">{{ t('actions.cancel') }}</Button>
