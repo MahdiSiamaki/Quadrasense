@@ -200,10 +200,6 @@
   "/src/features/dashboard/widgets/tools/ModelNetworkAgeWidget.vue": {
     "titles": 1
   },
-  "/src/features/dashboard/widgets/tools/QuickLookupWidget.vue": {
-    "labels": 1,
-    "fields": 1
-  },
   "/src/features/devices/DeviceDetailPage.vue": {
     "buttons": 2,
     "titles": 1
@@ -249,7 +245,6 @@
     "banners": 3
   },
   "/src/features/explorer/ConditionRow.vue": {
-    "fields": 2,
     "buttons": 1,
     "banners": 1
   },
@@ -276,25 +271,17 @@
     "tables": 1
   },
   "/src/features/explorer/SaveQueryDialog.vue": {
-    "labels": 1,
-    "fields": 1,
     "banners": 1
   },
   "/src/features/explorer/ShapeEditor.vue": {
     "buttons": 4,
-    "titles": 2,
-    "fields": 1,
-    "labels": 1
+    "titles": 2
   },
   "/src/features/explorer/SimpleExplorer.vue": {
-    "labels": 1,
-    "fields": 1,
     "banners": 1
   },
   "/src/features/explorer/TemplatesPanel.vue": {
-    "buttons": 1,
-    "labels": 1,
-    "fields": 1
+    "buttons": 1
   },
   "/src/features/help/ApiReference.vue": {
     "titles": 1

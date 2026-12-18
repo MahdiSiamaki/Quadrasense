@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FieldInput from '@/design-system/FieldInput.vue'
 import HelpTip from '@/design-system/HelpTip.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
 import Select from '@/design-system/Select.vue'
@@ -8,7 +9,7 @@ import { computed, useId } from 'vue'
 import type { ExplorerField, ExplorerOperator } from '@/api/explorer'
 import DateInput from '@/design-system/DateInput.vue'
 import { arity, blankValues, isList, operatorLabel, type ConditionDraft } from './model'
-import { control, DIGIT_TYPES, iconButton, mono } from './ui'
+import { DIGIT_TYPES, iconButton, mono } from './ui'
 
 const { t } = useI18n()
 
@@ -103,15 +104,15 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${serviceText(field.va
 
       <template v-if="field && bounds.max > 0">
         <!-- A list: typed or pasted, one per line or comma-separated. -->
-        <textarea
+        <FieldInput
           v-if="isList(node.operator)"
           v-model="node.values[0]"
-          rows="1"
+          :rows="1"
           :dir="digits ? 'ltr' : undefined"
-          :class="digits ? mono : control"
-          class="min-w-56 flex-1 resize-y"
           :aria-label="t('screens.explorer.valuesSeparatedByCommasOrNewLines')"
           :placeholder="t('screens.explorer.valuesSeparatedByCommasOrNewLines')"
+          :class="digits ? mono : undefined"
+          class="max-w-40"
         />
 
         <template v-else>
@@ -139,13 +140,12 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${serviceText(field.va
             <DateInput
               v-else-if="field.type === 'Date'"
               :model-value="node.values[i] ?? ''"
-              :class="control"
               class="w-40"
               :label="valueName(i)"
               @update:model-value="node.values[i] = $event"
             />
 
-            <input
+            <FieldInput
               v-else
               v-model="node.values[i]"
               :dir="digits ? 'ltr' : undefined"
@@ -154,9 +154,9 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${serviceText(field.va
               :min="field.type === 'Number' ? 0 : undefined"
               autocomplete="off"
               spellcheck="false"
-              :class="digits ? mono : control"
-              class="w-40"
               :aria-label="valueName(i)"
+              :class="digits ? mono : undefined"
+              class="max-w-40"
             />
           </template>
         </template>

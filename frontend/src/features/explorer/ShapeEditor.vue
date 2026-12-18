@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
 import HelpTip from '@/design-system/HelpTip.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
 import Select from '@/design-system/Select.vue'
@@ -10,7 +12,7 @@ import Button from '@/design-system/Button.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import ConditionTree from './ConditionTree.vue'
 import { MEASURE_OPERATORS, nextId, suggestMeasureName, type MeasureDraft, type QueryDraft } from './model'
-import { control, iconButton, miniLabel, mono } from './ui'
+import { iconButton, miniLabel, mono } from './ui'
 
 const { t } = useI18n()
 
@@ -210,7 +212,13 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
           </span>
 
           <span class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.explorer.as') }}</span>
-          <input v-model="m.name" :class="mono" class="w-36" :aria-label="t('screens.explorer.measureName')" spellcheck="false" />
+          <FieldInput
+            v-model="m.name"
+            :aria-label="t('screens.explorer.measureName')"
+            spellcheck="false"
+            :class="mono"
+            class="max-w-36"
+          />
 
           <button
             type="button"
@@ -267,12 +275,11 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
         </Button>
       </fieldset>
 
-      <label v-if="!groupsOnly" class="flex flex-col gap-1">
-        <span :class="miniLabel">{{ t('dashboard.widget.labels.rowsPerPage') }}</span>
-        <Select v-model.number="draft.pageSize">
+      <Field v-if="!groupsOnly" :label="t('dashboard.widget.labels.rowsPerPage')" v-slot="{ control }">
+        <Select v-bind="control" v-model.number="draft.pageSize">
           <option v-for="n in PAGE_SIZES" :key="n" :value="n">{{ n }}</option>
         </Select>
-      </label>
+      </Field>
     </div>
   </div>
 </template>
