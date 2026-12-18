@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import * as echarts from 'echarts/core'
@@ -211,24 +212,25 @@ watch(revision, () => requestAnimationFrame(render))
     <!-- The same figures as a table, for screen readers and for reading exact values. -->
     <details class="mt-1 text-2xs text-[var(--c-text-muted)]">
       <summary class="cursor-pointer">{{ t('charts.riskDistribution.asTable') }}</summary>
-      <table class="mt-1 w-full">
-        <thead>
-          <tr class="text-start">
-            <th scope="col" class="py-0.5 font-medium">{{ unit }}</th>
-            <th scope="col" class="py-0.5 text-end font-medium">{{ t('charts.riskDistribution.clean') }}</th>
-            <th v-if="data.buckets.some((b) => b.raw !== null)" scope="col" class="py-0.5 text-end font-medium">
-              {{ t('charts.riskDistribution.before') }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(b, i) in data.buckets" :key="b.from">
-            <td class="tabular py-0.5">{{ labels[i] }}</td>
-            <td class="tabular py-0.5 text-end">{{ formatFull(b.clean) }}</td>
-            <td v-if="b.raw !== null" class="tabular py-0.5 text-end">{{ formatFull(b.raw) }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <DataTable
+        :label="t('charts.riskDistribution.asTable')"
+        :rows="data.buckets"
+        :row-key="(b, i) => b.from"
+        compact
+      >
+        <template #headers>
+          <th scope="col" class="font-medium">{{ unit }}</th>
+          <th scope="col" class="text-end font-medium">{{ t('charts.riskDistribution.clean') }}</th>
+          <th v-if="data.buckets.some((b) => b.raw !== null)" scope="col" class="py-0.5 text-end font-medium">
+            {{ t('charts.riskDistribution.before') }}
+          </th>
+        </template>
+        <template #cells="{ row: b, index: i }">
+          <td class="tabular">{{ labels[i] }}</td>
+          <td class="tabular text-end">{{ formatFull(b.clean) }}</td>
+          <td v-if="b.raw !== null" class="tabular text-end">{{ formatFull(b.raw) }}</td>
+        </template>
+      </DataTable>
     </details>
   </div>
 </template>

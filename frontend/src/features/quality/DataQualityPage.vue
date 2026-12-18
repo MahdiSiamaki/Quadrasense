@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed } from 'vue'
@@ -132,38 +133,40 @@ function share(c: QualitySignal): string {
 
         <Card :title="t('dashboard.widget.options.identifiers')" :subtitle="t('screens.quality.currentStateBindingsWhoseIdentifiersAreMissing')">
           <div class="overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead class="text-start text-2xs text-[var(--c-text-muted)]">
-                <tr>
-                  <th scope="col" class="py-2 pe-3 font-medium">{{ t('dashboard.cards.enrichment.column.category') }}</th>
-                  <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('dashboard.lens.units.bindings') }}</th>
-                  <th scope="col" class="px-3 py-2 font-medium">{{ t('screens.quality.shareOfAllBindings') }}</th>
-                  <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('dashboard.widget.options.numbers') }}</th>
-                  <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('dashboard.cards.signals.column.sims') }}</th>
-                  <th scope="col" class="py-2 ps-3 text-end font-medium">{{ t('dashboard.cards.signals.column.imeis') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="c in group('identifiers')" :key="c.code" class="border-t align-top">
-                  <th scope="row" class="py-2 pe-3 text-start font-normal">
-                    <span class="font-medium text-[var(--c-text-primary)]">{{ c.label }}</span>
-                    <span class="block max-w-md text-2xs text-[var(--c-text-muted)]">{{ c.meaning }}</span>
-                  </th>
-                  <td class="tabular px-3 py-2 text-end">{{ formatFull(c.bindings) }}</td>
-                  <td class="px-3 py-2">
-                    <span class="flex items-center gap-2">
-                      <span class="h-1.5 w-24 overflow-hidden rounded-full bg-[var(--c-surface-sunken)]" aria-hidden="true">
-                        <span class="block h-full rounded-full bg-[var(--c-accent)]" :style="{ width: `${Math.min(100, (c.share ?? 0) * 100)}%` }" />
-                      </span>
-                      <span class="tabular">{{ share(c) }}</span>
+            <DataTable
+              :label="t('dashboard.widget.options.identifiers')"
+              :rows="group('identifiers')"
+              :row-key="c => c.code"
+              compact
+              two-lines
+            >
+              <template #headers>
+                <th scope="col" class="font-medium">{{ t('dashboard.cards.enrichment.column.category') }}</th>
+                <th scope="col" class="text-end font-medium">{{ t('dashboard.lens.units.bindings') }}</th>
+                <th scope="col" class="font-medium">{{ t('screens.quality.shareOfAllBindings') }}</th>
+                <th scope="col" class="text-end font-medium">{{ t('dashboard.widget.options.numbers') }}</th>
+                <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.signals.column.sims') }}</th>
+                <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.signals.column.imeis') }}</th>
+              </template>
+              <template #cells="{ row: c }">
+                <th scope="row" class="text-start font-normal">
+                  <span class="font-medium text-[var(--c-text-primary)]">{{ c.label }}</span>
+                  <span class="block max-w-md text-2xs text-[var(--c-text-muted)]">{{ c.meaning }}</span>
+                </th>
+                <td class="tabular text-end">{{ formatFull(c.bindings) }}</td>
+                <td>
+                  <span class="flex items-center gap-2">
+                    <span class="h-1.5 w-24 overflow-hidden rounded-full bg-[var(--c-surface-sunken)]" aria-hidden="true">
+                      <span class="block h-full rounded-full bg-[var(--c-accent)]" :style="{ width: `${Math.min(100, (c.share ?? 0) * 100)}%` }" />
                     </span>
-                  </td>
-                  <td class="tabular px-3 py-2 text-end">{{ formatFull(c.numbers) }}</td>
-                  <td class="tabular px-3 py-2 text-end">{{ formatFull(c.sims) }}</td>
-                  <td class="tabular py-2 ps-3 text-end">{{ formatFull(c.imeis) }}</td>
-                </tr>
-              </tbody>
-            </table>
+                    <span class="tabular">{{ share(c) }}</span>
+                  </span>
+                </td>
+                <td class="tabular text-end">{{ formatFull(c.numbers) }}</td>
+                <td class="tabular text-end">{{ formatFull(c.sims) }}</td>
+                <td class="tabular text-end">{{ formatFull(c.imeis) }}</td>
+              </template>
+            </DataTable>
           </div>
           <p class="mt-2 text-2xs text-[var(--c-text-muted)]">
             {{ t('screens.quality.aBindingCanBeInMoreThan') }}
@@ -173,27 +176,29 @@ function share(c: QualitySignal): string {
         <!-- Stacked: two short rows of sequences beside the period chart left a 127px blank card (1920px). -->
         <div class="flex flex-col gap-5">
           <Card :title="t('dashboard.widget.options.sequences')" :subtitle="t('screens.quality.eventsTheFeedSOwnHistoryContradicts')">
-            <table class="w-full text-xs">
-              <thead class="text-start text-2xs text-[var(--c-text-muted)]">
-                <tr>
-                  <th scope="col" class="py-2 pe-3 font-medium">{{ t('dashboard.cards.enrichment.column.category') }}</th>
-                  <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('dashboard.lens.units.bindings') }}</th>
-                  <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('screens.quality.times') }}</th>
-                  <th scope="col" class="py-2 ps-3 text-end font-medium">{{ t('screens.quality.shareOfHistory') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="c in group('sequences')" :key="c.code" class="border-t align-top">
-                  <th scope="row" class="py-2 pe-3 text-start font-normal">
-                    <span class="font-medium text-[var(--c-text-primary)]">{{ c.label }}</span>
-                    <span class="block text-2xs text-[var(--c-text-muted)]">{{ c.meaning }}</span>
-                  </th>
-                  <td class="tabular px-3 py-2 text-end">{{ formatFull(c.bindings) }}</td>
-                  <td class="tabular px-3 py-2 text-end">{{ formatFull(c.periods) }}</td>
-                  <td class="tabular py-2 ps-3 text-end">{{ share(c) }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <DataTable
+              :label="t('dashboard.widget.options.sequences')"
+              :rows="group('sequences')"
+              :row-key="c => c.code"
+              compact
+              two-lines
+            >
+              <template #headers>
+                <th scope="col" class="font-medium">{{ t('dashboard.cards.enrichment.column.category') }}</th>
+                <th scope="col" class="text-end font-medium">{{ t('dashboard.lens.units.bindings') }}</th>
+                <th scope="col" class="text-end font-medium">{{ t('screens.quality.times') }}</th>
+                <th scope="col" class="text-end font-medium">{{ t('screens.quality.shareOfHistory') }}</th>
+              </template>
+              <template #cells="{ row: c }">
+                <th scope="row" class="text-start font-normal">
+                  <span class="font-medium text-[var(--c-text-primary)]">{{ c.label }}</span>
+                  <span class="block text-2xs text-[var(--c-text-muted)]">{{ c.meaning }}</span>
+                </th>
+                <td class="tabular text-end">{{ formatFull(c.bindings) }}</td>
+                <td class="tabular text-end">{{ formatFull(c.periods) }}</td>
+                <td class="tabular text-end">{{ share(c) }}</td>
+              </template>
+            </DataTable>
             <p class="mt-2 text-2xs text-[var(--c-text-muted)]">
               {{ t('screens.quality.theFoldAppliesTheseAsTheFeed') }}
             </p>
@@ -236,31 +241,27 @@ function share(c: QualitySignal): string {
           </I18nT>
         </p>
         <div v-if="flagged.length" class="max-h-96 overflow-auto">
-          <table class="w-full text-xs">
-            <thead class="sticky top-0 bg-[var(--c-surface)] text-start text-2xs text-[var(--c-text-muted)]">
-              <tr>
-                <th scope="col" class="py-2 pe-3 font-medium">{{ t('dashboard.widget.options.day') }}</th>
-                <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('dashboard.widget.options.rows') }}</th>
-                <th scope="col" class="py-2 ps-3 font-medium">{{ t('dashboard.cards.flaggedDays.outOfLine') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="d in flagged" :key="d.date" class="border-t align-top">
-                <td class="tabular py-2 pe-3 whitespace-nowrap"><DateText :value="d.date" /></td>
-                <td class="tabular px-3 py-2 text-end">{{ formatFull(d.rows) }}</td>
-                <td class="py-2 ps-3">
-                  <span v-for="f in d.findings.filter((x) => x.flagged)" :key="f.check" class="block">
-                    {{ CHECK_LABELS[f.check] }}:
-                    <span class="tabular font-medium">{{ formatPercent(f.rate * 100, 2) }}</span>
-                    <span class="text-[var(--c-text-muted)]">
-  {{ t('screens.quality.ordinaryRate', { rate: f.referenceMedian === null ? '—' : formatPercent(f.referenceMedian * 100, 2) }) }}
-</span
-                    >
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <DataTable :label="t('screens.quality.dayByDay')" :rows="flagged" :row-key="d => d.date" compact two-lines>
+            <template #headers>
+              <th scope="col" class="font-medium">{{ t('dashboard.widget.options.day') }}</th>
+              <th scope="col" class="text-end font-medium">{{ t('dashboard.widget.options.rows') }}</th>
+              <th scope="col" class="font-medium">{{ t('dashboard.cards.flaggedDays.outOfLine') }}</th>
+            </template>
+            <template #cells="{ row: d }">
+                              <td class="tabular whitespace-nowrap"><DateText :value="d.date" /></td>
+                              <td class="tabular text-end">{{ formatFull(d.rows) }}</td>
+                              <td>
+                                <span v-for="f in d.findings.filter((x) => x.flagged)" :key="f.check" class="block">
+                                  {{ CHECK_LABELS[f.check] }}:
+                                  <span class="tabular font-medium">{{ formatPercent(f.rate * 100, 2) }}</span>
+                                  <span class="text-[var(--c-text-muted)]">
+                {{ t('screens.quality.ordinaryRate', { rate: f.referenceMedian === null ? '—' : formatPercent(f.referenceMedian * 100, 2) }) }}
+              </span
+              >
+                                </span>
+                              </td>
+            </template>
+          </DataTable>
         </div>
         <p class="text-2xs text-[var(--c-text-muted)]">
           <I18nT keypath="screens.quality.sourceFiles" scope="global">

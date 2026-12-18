@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import Notice from '@/design-system/Notice.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -169,53 +170,49 @@ function drill(identifier: string) {
             <!-- Rules: read-only. -->
             <Card v-else flush>
               <div class="overflow-x-auto">
-                <table class="w-full text-xs">
-                  <thead class="bg-[var(--c-surface-sunken)] text-start align-top text-2xs text-[var(--c-text-muted)]">
-                    <tr>
-                      <th scope="col" class="px-3 py-2 font-medium">{{ t('dashboard.widget.labels.rule') }}</th>
-                      <th scope="col" class="px-3 py-2 font-medium">{{ t('dashboard.cards.risk.status.column.window') }}</th>
-                      <th scope="col" class="px-3 py-2 text-end font-medium"><ColumnHeading :label="t('screens.risk.thresholdMoreThan2')" /></th>
-                      <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('screens.risk.storedFrom2') }}</th>
-                      <th scope="col" class="px-3 py-2 font-medium">{{ t('dashboard.cards.risk.status.column.atMost') }}</th>
-                      <th scope="col" class="px-3 py-2 font-medium">{{ t('dashboard.cards.risk.status.column.heldBy') }}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="r in data.rules" :key="r.rule" class="border-t align-top">
-                      <td class="px-3 py-2">
-                        <p class="font-medium text-[var(--c-text)]">{{ RULE_TITLES[r.rule] ?? r.rule }}</p>
-                        <p class="text-2xs text-[var(--c-text-muted)]">{{ riskDescription(r) }}</p>
-                      </td>
-                      <td class="tabular px-3 py-2 whitespace-nowrap">
-                        <template v-if="r.windowFrom && r.daysWithData !== null && r.windowDays !== null">
-                          <I18nT keypath="screens.risk.dayRange" scope="global" :plural="r.windowDays">
-                            <template #n>{{ formatFull(r.windowDays) }}</template>
-                            <template #period><DateText :value="r.windowFrom" :to="r.windowTo" /></template>
-                          </I18nT><br />
-                          <span class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.risk.daysOfData', { days: formatFull(r.daysWithData), total: formatFull(r.windowDays) }, r.daysWithData) }}</span>
+                <DataTable :label="t('nav.risk')" :rows="data.rules" :row-key="r => r.rule" compact>
+                  <template #headers>
+                    <th scope="col" class="font-medium">{{ t('dashboard.widget.labels.rule') }}</th>
+                    <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.status.column.window') }}</th>
+                    <th scope="col" class="text-end font-medium"><ColumnHeading :label="t('screens.risk.thresholdMoreThan2')" /></th>
+                    <th scope="col" class="text-end font-medium">{{ t('screens.risk.storedFrom2') }}</th>
+                    <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.status.column.atMost') }}</th>
+                    <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.status.column.heldBy') }}</th>
+                  </template>
+                  <template #cells="{ row: r }">
+                    <td>
+                      <p class="font-medium text-[var(--c-text)]">{{ RULE_TITLES[r.rule] ?? r.rule }}</p>
+                      <p class="text-2xs text-[var(--c-text-muted)]">{{ riskDescription(r) }}</p>
+                    </td>
+                    <td class="tabular whitespace-nowrap">
+                      <template v-if="r.windowFrom && r.daysWithData !== null && r.windowDays !== null">
+                        <I18nT keypath="screens.risk.dayRange" scope="global" :plural="r.windowDays">
+                          <template #n>{{ formatFull(r.windowDays) }}</template>
+                          <template #period><DateText :value="r.windowFrom" :to="r.windowTo" /></template>
+                        </I18nT><br />
+                        <span class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.risk.daysOfData', { days: formatFull(r.daysWithData), total: formatFull(r.windowDays) }, r.daysWithData) }}</span>
+                      </template>
+                      <template v-else>{{ t('dashboard.cards.risk.status.allTime') }}</template>
+                    </td>
+                    <td class="tabular text-end">
+                      <template v-if="r.threshold !== null">
+                        {{ formatFull(r.threshold) }}<template v-if="r.tacsThreshold !== null"> / {{ formatFull(r.tacsThreshold) }} {{ t('screens.imports.tacs') }}</template>
+                      </template>
+                      <span v-else class="text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.status.notCalibratedShort') }}</span>
+                    </td>
+                    <td class="tabular text-end">{{ formatFull(r.floor) }}</td>
+                    <td><RiskLevelBadge :level="r.ceiling" compact /></td>
+                    <td class="text-2xs text-[var(--c-text-secondary)]">
+                      <template v-if="r.cappingChecks.length">
+                        {{ r.cappingChecks.map((c) => CHECK_LABELS[c] ?? c).join(', ') }}
+                        <template v-if="r.flaggedDays.length">
+                           — {{ t('screens.risk.flaggedCount', { n: formatFull(r.flaggedDays.length) }, r.flaggedDays.length) }}
                         </template>
-                        <template v-else>{{ t('dashboard.cards.risk.status.allTime') }}</template>
-                      </td>
-                      <td class="tabular px-3 py-2 text-end">
-                        <template v-if="r.threshold !== null">
-                          {{ formatFull(r.threshold) }}<template v-if="r.tacsThreshold !== null"> / {{ formatFull(r.tacsThreshold) }} {{ t('screens.imports.tacs') }}</template>
-                        </template>
-                        <span v-else class="text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.status.notCalibratedShort') }}</span>
-                      </td>
-                      <td class="tabular px-3 py-2 text-end">{{ formatFull(r.floor) }}</td>
-                      <td class="px-3 py-2"><RiskLevelBadge :level="r.ceiling" compact /></td>
-                      <td class="px-3 py-2 text-2xs text-[var(--c-text-secondary)]">
-                        <template v-if="r.cappingChecks.length">
-                          {{ r.cappingChecks.map((c) => CHECK_LABELS[c] ?? c).join(', ') }}
-                          <template v-if="r.flaggedDays.length">
-                             — {{ t('screens.risk.flaggedCount', { n: formatFull(r.flaggedDays.length) }, r.flaggedDays.length) }}
-                          </template>
-                        </template>
-                        <template v-else>—</template>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                      </template>
+                      <template v-else>—</template>
+                    </td>
+                  </template>
+                </DataTable>
               </div>
               <p class="border-t px-4 py-2 text-2xs text-[var(--c-text-muted)]">
                 {{ t('screens.risk.thresholdSource') }}
