@@ -20,13 +20,14 @@ type Messages = { [name: string]: string | Messages }
 
 /** The first strong character sets a bdi's direction. Keep Latin names in a Persian list
  * on their own side of the separator, including in each alternative of a plural.
- * An isolated leading value can also be Latin, as in the browser name on Profile. */
+ * An isolated leading value can also be Latin, as in the browser name on Profile. A colon inside a
+ * key such as OperatorBands:Nr belongs to the name and gets no mark: one there splits the key. */
 function persianDisplay(messages: Messages): Messages {
   return Object.fromEntries(Object.entries(messages).map(([key, value]) => [
     key,
     typeof value === 'string'
       ? value.replace(/(^|\|)(\s*)(?=[A-Za-z]|\u2068\{\w+\}\u2069\s+[ؠ-يپ-ی])/g, '$1$2\u200f')
-        .replace(/([A-Za-z][A-Za-z0-9]*[)\]]?)(?=[،؛:])/g, '$1\u200f')
+        .replace(/([A-Za-z][A-Za-z0-9]*[)\]]?)(?=[،؛]|:(?![A-Za-z0-9]))/g, '$1\u200f')
       : persianDisplay(value),
   ]))
 }

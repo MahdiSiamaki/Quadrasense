@@ -34,11 +34,13 @@ describe('the message files', () => {
     for (const [key, source] of Object.entries(persian)) {
       const shown = display[key]!
       for (const choice of shown.split('|')) {
-        if (/^\s*[A-Za-z]/.test(choice) || /[A-Za-z][)\]]?[،؛:]/.test(choice)) missing.push(key)
+        if (/^\s*[A-Za-z]/.test(choice) || /[A-Za-z][)\]]?([،؛]|:(?![A-Za-z0-9]))/.test(choice)) missing.push(key)
       }
       if (withoutDisplayMarks(shown) !== source.replaceAll('\u200f', '')) changed.push(key)
     }
     expect(display['screens.profile.on']).toMatch(/^\u200f\u2068/)
+    // A colon inside a key such as OperatorBands:Nr is part of the name: a mark there splits it.
+    expect(Object.keys(display).filter((key) => /[A-Za-z]\u200f:[A-Za-z0-9]/.test(display[key]!))).toEqual([])
     expect(missing).toEqual([])
     expect(changed).toEqual([])
   })
