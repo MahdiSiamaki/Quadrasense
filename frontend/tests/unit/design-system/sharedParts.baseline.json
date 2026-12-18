@@ -33,7 +33,6 @@
   },
   "/src/features/admin/users/UsersPage.vue": {
     "banners": 1,
-    "tables": 1,
     "badges": 2,
     "titles": 1
   },
@@ -250,9 +249,6 @@
     "buttons": 2,
     "titles": 2
   },
-  "/src/features/explorer/SavedQueriesPanel.vue": {
-    "tables": 1
-  },
   "/src/features/explorer/SaveQueryDialog.vue": {
     "banners": 1
   },
@@ -272,9 +268,6 @@
   "/src/features/help/ConnectingSystemGuide.vue": {
     "badges": 1
   },
-  "/src/features/help/ImportingFilesGuide.vue": {
-    "tables": 2
-  },
   "/src/features/imports/FilePreview.vue": {
     "tables": 1
   },
@@ -286,8 +279,7 @@
     "badges": 1,
     "titles": 1,
     "banners": 2,
-    "buttons": 3,
-    "tables": 1
+    "buttons": 3
   },
   "/src/features/imports/ImportHistoryTable.vue": {
     "titles": 1
@@ -309,7 +301,6 @@
     "banners": 3
   },
   "/src/features/integration/IntegrationClientsPage.vue": {
-    "tables": 1,
     "badges": 1,
     "titles": 3,
     "banners": 1
@@ -340,7 +331,6 @@
     "titles": 1
   },
   "/src/features/planning/CampaignListsPage.vue": {
-    "tables": 1,
     "banners": 2
   },
   "/src/features/planning/CampaignRequestDialog.vue": {
@@ -406,9 +396,6 @@
   },
   "/src/features/risk/RiskPage.vue": {
     "banners": 2,
-    "tables": 1
-  },
-  "/src/features/settings/AppearancePreview.vue": {
     "tables": 1
   },
   "/src/features/settings/AppearanceSettings.vue": {

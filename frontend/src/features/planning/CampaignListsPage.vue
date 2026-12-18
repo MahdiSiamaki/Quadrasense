@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import Field from '@/design-system/Field.vue'
 import FieldInput from '@/design-system/FieldInput.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
@@ -88,71 +89,73 @@ function what(r: CampaignExport) {
             {{ t('screens.planning.noCampaignListsYetAskForOne') }}
           </p>
           <div v-else class="relative overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead class="bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
-                <tr>
-                  <th scope="col" class="px-3 py-2 font-medium">{{ t('screens.planning.list') }}</th>
-                  <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('dashboard.widget.options.numbers') }}</th>
-                  <th scope="col" class="px-3 py-2 font-medium">{{ t('screens.help.why') }}</th>
-                  <th scope="col" class="px-3 py-2 font-medium">{{ t('screens.planning.askedBy') }}</th>
-                  <th scope="col" class="px-3 py-2 font-medium">{{ t('dashboard.cards.risk.list.column.status') }}</th>
-                  <th scope="col" class="px-3 py-2"><span class="sr-only">{{ t('screens.explorer.actions') }}</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="r in list.data.value.requests" :key="r.id" class="border-t align-top">
-                  <td class="px-3 py-2">
-                    <p>{{ what(r) }}</p>
-                    <p class="tabular text-2xs text-[var(--c-text-muted)]">
-  <I18nT keypath="screens.planning.deliveryLabel" scope="global">
-    <template #delivery><DeliveryText :sequence="r.asOfSequence" :date="r.asOfDate" /></template>
-  </I18nT>
-</p>
-                  </td>
-                  <td class="tabular px-3 py-2 text-end">{{ formatFull(r.rowCount) }}</td>
-                  <td class="max-w-72 px-3 py-2 text-[var(--c-text-secondary)]">{{ r.purpose }}</td>
-                  <td class="px-3 py-2 whitespace-nowrap">
-                    {{ r.requestedBy }}
-                    <p class="text-2xs text-[var(--c-text-muted)]"><DateText :value="r.requestedAt" as="datetime" /></p>
-                  </td>
-                  <td class="px-3 py-2">
-                    <p>{{ STATUS[r.status] }}</p>
-                    <p v-if="r.decidedBy" class="text-2xs text-[var(--c-text-muted)]">
-                      <I18nT :keypath="r.decisionNote ? 'screens.planning.decisionWithNote' : 'screens.planning.decisionBy'" scope="global">
-                        <template #person><bdi>{{ r.decidedBy }}</bdi></template>
-                        <template #note><bdi>{{ r.decisionNote }}</bdi></template>
-                      </I18nT>
-                    </p>
-                    <p v-else-if="r.status === 'approved' && !r.needsApproval" class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.planning.withinTheThreshold') }}</p>
-                    <p v-if="r.status === 'approved' && r.expiresAt" class="text-2xs text-[var(--c-text-muted)]">
-                      <I18nT keypath="screens.planning.downloadUntil" scope="global" :plural="r.downloads">
-                        <template #until><DateText :value="r.expiresAt" as="datetime" /></template>
-                        <template #n>{{ formatFull(r.downloads) }}</template>
-                      </I18nT>
-                    </p>
-                  </td>
-                  <td class="px-3 py-2">
-                    <div class="flex flex-wrap justify-end gap-1.5">
-                      <Button v-if="r.canDownload" size="sm" variant="primary" :pending="download.isPending.value" @click="take(r)">
-                        {{ t('actions.download') }}
-                      </Button>
-                      <template v-if="r.canDecide">
-                        <Button size="sm" variant="primary" @click="openDecision(r, true)">{{ t('screens.devices.approve') }}</Button>
-                        <Button size="sm" variant="secondary" @click="openDecision(r, false)">{{ t('screens.devices.reject') }}</Button>
-                      </template>
-                      <Button
-                        v-if="r.canDownload || (r.status === 'pending' && !r.canDecide)"
-                        size="sm"
-                        variant="ghost"
-                        @click="withdraw.mutate(r.id)"
-                      >
-                        {{ t('screens.planning.withdraw') }}
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <DataTable
+              :label="t('settings.sections.campaignLists')"
+              :rows="list.data.value.requests"
+              :row-key="r => r.id"
+              compact
+              two-lines
+            >
+              <template #headers>
+                <th scope="col" class="font-medium">{{ t('screens.planning.list') }}</th>
+                <th scope="col" class="text-end font-medium">{{ t('dashboard.widget.options.numbers') }}</th>
+                <th scope="col" class="font-medium">{{ t('screens.help.why') }}</th>
+                <th scope="col" class="font-medium">{{ t('screens.planning.askedBy') }}</th>
+                <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.list.column.status') }}</th>
+                <th scope="col"><span class="sr-only">{{ t('screens.explorer.actions') }}</span></th>
+              </template>
+              <template #cells="{ row: r }">
+                                  <td>
+                                    <p>{{ what(r) }}</p>
+                                    <p class="tabular text-2xs text-[var(--c-text-muted)]">
+                  <I18nT keypath="screens.planning.deliveryLabel" scope="global">
+                    <template #delivery><DeliveryText :sequence="r.asOfSequence" :date="r.asOfDate" /></template>
+                  </I18nT>
+                </p>
+                                  </td>
+                                  <td class="tabular text-end">{{ formatFull(r.rowCount) }}</td>
+                                  <td class="max-w-72 text-[var(--c-text-secondary)]">{{ r.purpose }}</td>
+                                  <td class="whitespace-nowrap">
+                                    {{ r.requestedBy }}
+                                    <p class="text-2xs text-[var(--c-text-muted)]"><DateText :value="r.requestedAt" as="datetime" /></p>
+                                  </td>
+                                  <td>
+                                    <p>{{ STATUS[r.status] }}</p>
+                                    <p v-if="r.decidedBy" class="text-2xs text-[var(--c-text-muted)]">
+                                      <I18nT :keypath="r.decisionNote ? 'screens.planning.decisionWithNote' : 'screens.planning.decisionBy'" scope="global">
+                                        <template #person><bdi>{{ r.decidedBy }}</bdi></template>
+                                        <template #note><bdi>{{ r.decisionNote }}</bdi></template>
+                                      </I18nT>
+                                    </p>
+                                    <p v-else-if="r.status === 'approved' && !r.needsApproval" class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.planning.withinTheThreshold') }}</p>
+                                    <p v-if="r.status === 'approved' && r.expiresAt" class="text-2xs text-[var(--c-text-muted)]">
+                                      <I18nT keypath="screens.planning.downloadUntil" scope="global" :plural="r.downloads">
+                                        <template #until><DateText :value="r.expiresAt" as="datetime" /></template>
+                                        <template #n>{{ formatFull(r.downloads) }}</template>
+                                      </I18nT>
+                                    </p>
+                                  </td>
+                                  <td>
+                                    <div class="flex flex-wrap justify-end gap-1.5">
+                                      <Button v-if="r.canDownload" size="sm" variant="primary" :pending="download.isPending.value" @click="take(r)">
+                                        {{ t('actions.download') }}
+                                      </Button>
+                                      <template v-if="r.canDecide">
+                                        <Button size="sm" variant="primary" @click="openDecision(r, true)">{{ t('screens.devices.approve') }}</Button>
+                                        <Button size="sm" variant="secondary" @click="openDecision(r, false)">{{ t('screens.devices.reject') }}</Button>
+                                      </template>
+                                      <Button
+                                        v-if="r.canDownload || (r.status === 'pending' && !r.canDecide)"
+                                        size="sm"
+                                        variant="ghost"
+                                        @click="withdraw.mutate(r.id)"
+                >
+                                        {{ t('screens.planning.withdraw') }}
+                                      </Button>
+                                    </div>
+                                  </td>
+              </template>
+            </DataTable>
           </div>
         </Card>
         <p v-if="download.isError.value" class="text-xs text-[var(--c-danger-text)]" role="alert">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BarChart from '@/design-system/BarChart.vue'
@@ -44,22 +45,18 @@ const bars = [
       </div>
 
       <div class="overflow-x-auto rounded-[var(--radius-md)] border">
-        <table class="w-full text-sm">
-          <thead class="bg-[var(--c-surface-sunken)] text-start text-xs text-[var(--c-text-muted)]">
-            <tr>
-              <th scope="col" class="px-3 py-2 font-medium">{{ t('appearance.preview.vendor') }}</th>
-              <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('appearance.preview.bindings') }}</th>
-              <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('appearance.preview.share') }}</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y">
-            <tr v-for="row in rows" :key="row.vendor">
-              <td class="px-3 py-2">{{ row.vendor }}</td>
-              <td class="px-3 py-2 text-end">{{ row.bindings }}</td>
-              <td class="px-3 py-2 text-end">{{ row.share }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable :label="t('appearance.preview.title')" :rows="rows" :row-key="row => row.vendor" compact>
+          <template #headers>
+            <th scope="col" class="font-medium">{{ t('appearance.preview.vendor') }}</th>
+            <th scope="col" class="text-end font-medium">{{ t('appearance.preview.bindings') }}</th>
+            <th scope="col" class="text-end font-medium">{{ t('appearance.preview.share') }}</th>
+          </template>
+          <template #cells="{ row }">
+            <td>{{ row.vendor }}</td>
+            <td class="text-end">{{ row.bindings }}</td>
+            <td class="text-end">{{ row.share }}</td>
+          </template>
+        </DataTable>
       </div>
 
       <BarChart :data="bars" height="auto" :unit="t('appearance.preview.unit')" />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import StoredText from '@/i18n/StoredText.vue'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -309,22 +310,24 @@ function toggleRule(summaryId: number) {
                       {{ t('screens.imports.theExamplesCouldNotBeLoaded') }}
                       <button type="button" class="underline" @click="samples.refetch()">{{ t('states.tryAgain') }}</button>
                     </p>
-                    <table v-else-if="samples.data.value?.length" class="w-full text-2xs">
-                      <thead class="text-start text-[var(--c-text-muted)]">
-                        <tr>
-                          <th scope="col" class="py-1 pe-3 font-medium">{{ t('dashboard.widget.options.line') }}</th>
-                          <th scope="col" class="py-1 pe-3 font-medium">{{ t('screens.imports.rowAsDelivered') }}</th>
-                          <th scope="col" class="py-1 font-medium">{{ t('screens.imports.offendingValue') }}</th>
-                        </tr>
-                      </thead>
-                      <tbody class="font-mono">
-                        <tr v-for="sample in samples.data.value" :key="sample.rowNumber" class="border-t">
-                          <td class="tabular py-1 pe-3 align-top">{{ formatFull(sample.rowNumber) }}</td>
-                          <td class="py-1 pe-3 align-top wrap-anywhere"><bdi dir="ltr">{{ sample.rawLine }}</bdi></td>
-                          <td class="py-1 align-top wrap-anywhere"><bdi dir="ltr">{{ sample.offendingValue ?? '—' }}</bdi></td>
-                        </tr>
-                      </tbody>
-                    </table>
+                    <DataTable
+                      v-else-if="samples.data.value?.length"
+                      :label="t('screens.imports.quarantine')"
+                      :rows="samples.data.value"
+                      :row-key="sample => sample.rowNumber"
+                      compact
+                    >
+                      <template #headers>
+                        <th scope="col" class="font-medium">{{ t('dashboard.widget.options.line') }}</th>
+                        <th scope="col" class="font-medium">{{ t('screens.imports.rowAsDelivered') }}</th>
+                        <th scope="col" class="font-medium">{{ t('screens.imports.offendingValue') }}</th>
+                      </template>
+                      <template #cells="{ row: sample }">
+                        <td class="tabular align-top font-mono">{{ formatFull(sample.rowNumber) }}</td>
+                        <td class="align-top wrap-anywhere font-mono"><bdi dir="ltr">{{ sample.rawLine }}</bdi></td>
+                        <td class="align-top wrap-anywhere font-mono"><bdi dir="ltr">{{ sample.offendingValue ?? '—' }}</bdi></td>
+                      </template>
+                    </DataTable>
                     <p v-else class="text-xs text-[var(--c-text-muted)]">
                       {{ t('screens.imports.noExamplesWereRetainedForThisRule') }}
                     </p>
