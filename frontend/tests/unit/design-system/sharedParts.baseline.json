@@ -13,14 +13,10 @@
     "titles": 1
   },
   "/src/features/admin/security/SecurityPage.vue": {
-    "banners": 3,
-    "labels": 1,
-    "fields": 1
+    "banners": 3
   },
   "/src/features/admin/security/SignInPolicyCard.vue": {
-    "labels": 1,
-    "fields": 1,
-    "banners": 2
+    "banners": 1
   },
   "/src/features/admin/users/CreateUserDialog.vue": {
     "banners": 2

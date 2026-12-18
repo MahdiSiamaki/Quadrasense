@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import FieldInput from '@/design-system/FieldInput.vue'
+import Field from '@/design-system/Field.vue'
 import { formatFull } from '@/lib/format'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -150,9 +152,6 @@ async function submit() {
     // Shown beside the fields, from the mutation's error.
   }
 }
-
-const inputClass =
-  'w-20 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-sm tabular text-end'
 </script>
 
 <template>
@@ -173,34 +172,22 @@ const inputClass =
           <legend class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ group.title }}</legend>
           <dl class="mt-2 flex flex-col gap-2.5">
             <div v-for="knob in group.knobs" :key="knob.field">
-              <dt class="text-xs text-[var(--c-text-secondary)]">
-                <label :for="`policy-${knob.field}`">{{ knob.label }}</label>
-              </dt>
-              <dd class="mt-0.5 text-sm">
-                <template v-if="editing">
+              <dt class="text-xs text-[var(--c-text-secondary)]" :class="{ 'sr-only': editing }">{{ knob.label }}</dt>
+              <dd class="text-sm">
+                <Field
+                  v-if="editing" :control-id="`policy-${knob.field}`" :label="knob.label"
+                  :error="problem(knob.field)"
+                  :hint="knob.off === undefined ? undefined : t('screens.security.offValue', { n: formatFull(knob.off), label: knob.offLabel })"
+                  v-slot="{ control }"
+                >
                   <span class="flex items-center gap-2">
-                    <input
-                      :id="`policy-${knob.field}`"
-                      v-model.number="draft[knob.field]"
-                      type="number"
-                      :min="knob.off ?? knob.min"
-                      :max="knob.max"
-                      :class="inputClass"
-                      :aria-invalid="problem(knob.field) ? 'true' : undefined"
+                    <FieldInput
+                      v-bind="control" v-model.number="draft[knob.field]" type="number" class="tabular max-w-24 text-end"
+                      :min="knob.off ?? knob.min" :max="knob.max"
                     />
                     <span class="text-xs text-[var(--c-text-muted)]">{{ knob.unit }}</span>
                   </span>
-                  <span
-                    v-if="problem(knob.field)"
-                    class="mt-0.5 block text-xs text-[var(--c-danger-text)]"
-                    role="alert"
-                  >
-                    {{ problem(knob.field) }}
-                  </span>
-                  <span v-else-if="knob.off !== undefined" class="mt-0.5 block text-2xs text-[var(--c-text-muted)]">
-                    {{ t('screens.security.offValue', { n: formatFull(knob.off), label: knob.offLabel }) }}
-                  </span>
-                </template>
+                </Field>
                 <span v-else :data-testid="`policy-${knob.field}`">{{ describe(knob, draft[knob.field]) }}</span>
               </dd>
             </div>

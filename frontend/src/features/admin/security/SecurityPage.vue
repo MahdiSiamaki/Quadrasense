@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
@@ -59,9 +61,6 @@ const kindLabel: Record<string, string> = {
   get backup_overdue() { return t('screens.security.backupOverdue') },
   get client_secret_expiring() { return t('screens.security.secretExpiring') },
 }
-
-const inputClass =
-  'w-32 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 text-sm tabular'
 </script>
 
 <template>
@@ -128,11 +127,10 @@ const inputClass =
               data-testid="resend-form"
               @submit.prevent="sendAgain"
             >
-              <label class="flex flex-col gap-1 text-xs text-[var(--c-text-secondary)]">
-                {{ t('screens.security.sendAgainFromEntry') }}
-                <input v-model.number="fromSeq" type="number" min="1" :class="inputClass" />
-              </label>
-              <Button type="submit" size="sm" :pending="resend.isPending.value" :disabled="!fromSeq">
+              <Field :label="t('screens.security.sendAgainFromEntry')" v-slot="{ control }">
+                <FieldInput v-bind="control" v-model.number="fromSeq" type="number" min="1" class="tabular max-w-32" />
+              </Field>
+              <Button type="submit" :pending="resend.isPending.value" :disabled="!fromSeq">
                 {{ t('screens.security.sendAgain') }}
               </Button>
               <p class="basis-full text-xs text-[var(--c-text-muted)]">
