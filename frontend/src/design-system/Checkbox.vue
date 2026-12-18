@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import type { StyleValue } from 'vue'
 import Icon from './Icon.vue'
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<{ label?: string; disabled?: boolean; indeterminate?: boolean; card?: boolean; class?: string; style?: object }>()
+const props = defineProps<{ label?: string; disabled?: boolean; indeterminate?: boolean; card?: boolean; class?: string; style?: StyleValue }>()
 const checked = defineModel<boolean>({ required: true })
 </script>
 
