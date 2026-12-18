@@ -190,7 +190,6 @@
     "titles": 1
   },
   "/src/features/devices/DeviceIdentifiersPanel.vue": {
-    "tables": 1,
     "titles": 1
   },
   "/src/features/devices/DeviceImage.vue": {
@@ -206,7 +205,6 @@
   },
   "/src/features/devices/DeviceListPage.vue": {
     "buttons": 7,
-    "tables": 1,
     "titles": 1
   },
   "/src/features/devices/DeviceTimelineChart.vue": {
@@ -219,8 +217,7 @@
     "titles": 1
   },
   "/src/features/devices/NewModelsPage.vue": {
-    "banners": 1,
-    "tables": 1
+    "banners": 1
   },
   "/src/features/explorer/AdvancedExplorer.vue": {
     "badges": 1,
@@ -313,7 +310,6 @@
   },
   "/src/features/lookup/ImsiSearchPanel.vue": {
     "banners": 1,
-    "tables": 1,
     "buttons": 1,
     "titles": 1
   },
@@ -326,7 +322,6 @@
   },
   "/src/features/lookup/SubscriberBindings.vue": {
     "banners": 2,
-    "tables": 1,
     "badges": 1,
     "titles": 1
   },

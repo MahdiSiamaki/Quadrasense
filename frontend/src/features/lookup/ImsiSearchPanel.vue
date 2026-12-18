@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import Field from '@/design-system/Field.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
 import Select from '@/design-system/Select.vue'
@@ -280,104 +281,99 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
         </div>
 
         <div v-else class="overflow-x-auto">
-          <table class="w-full text-start text-sm">
-            <thead
-              class="border-b text-2xs tracking-wide text-[var(--c-text-muted)] uppercase"
-            >
-              <tr>
-                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.devices.imsi') }}</th>
-                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.devices.number') }}</th>
-                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.explorer.handset') }}</th>
-                <th scope="col" class="px-4 py-2 font-medium">{{ t('pages.device') }}</th>
-                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.security.state') }}</th>
-                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.devices.lastChange') }}</th>
-              </tr>
-            </thead>
-
-            <tbody class="divide-y">
-              <tr
-                v-for="match in result.items"
-                :key="`${match.imsi}-${match.msisdn}-${match.imei}`"
-                class="hover:bg-[var(--c-surface-hover)]"
-                :class="opened === match.imsi ? 'bg-[var(--c-surface-sunken)]' : ''"
+          <DataTable
+            :label="t('dashboard.widget.options.imsiSearch')"
+            :rows="result.items"
+            :row-key="match => `${match.imsi}-${match.msisdn}-${match.imei}`"
+            compact
+            two-lines
+            :selected="match => opened === match.imsi"
+          >
+            <template #headers>
+              <th scope="col" class="font-medium">{{ t('screens.devices.imsi') }}</th>
+              <th scope="col" class="font-medium">{{ t('screens.devices.number') }}</th>
+              <th scope="col" class="font-medium">{{ t('screens.explorer.handset') }}</th>
+              <th scope="col" class="font-medium">{{ t('pages.device') }}</th>
+              <th scope="col" class="font-medium">{{ t('screens.security.state') }}</th>
+              <th scope="col" class="font-medium">{{ t('screens.devices.lastChange') }}</th>
+            </template>
+            <template #cells="{ row: match }">
+              <td class="tabular font-mono text-xs">
+                <button
+                  v-if="!masked"
+                  type="button"
+                  class="hover:text-[var(--c-accent)] hover:underline"
+                  @click="openHistory(match)"
               >
-                <td class="tabular px-4 py-2 font-mono text-xs">
-                  <button
-                    v-if="!masked"
-                    type="button"
-                    class="hover:text-[var(--c-accent)] hover:underline"
-                    @click="openHistory(match)"
-                  >
-                    <IdentifierText :value="match.imsi" />
-                  </button>
-                  <IdentifierText v-else :value="match.imsi" />
-                  <DerivedIccid :imsi="match.imsi" />
-                </td>
+                  <IdentifierText :value="match.imsi" />
+                </button>
+                <IdentifierText v-else :value="match.imsi" />
+                <DerivedIccid :imsi="match.imsi" />
+              </td>
 
-                <td class="tabular px-4 py-2 font-mono text-xs">
-                  <IdentifierText :value="match.msisdn" />
-                </td>
+              <td class="tabular font-mono text-xs">
+                <IdentifierText :value="match.msisdn" />
+              </td>
 
-                <td class="tabular px-4 py-2 font-mono text-xs">
-                  <IdentifierText :value="match.imei" />
-                </td>
+              <td class="tabular font-mono text-xs">
+                <IdentifierText :value="match.imei" />
+              </td>
 
-                <td class="px-4 py-2">
-                  <template v-if="match.marketingName || match.manufacturer">
-                    <span class="block">{{ match.marketingName ?? match.manufacturer }}</span>
-                    <span class="block text-2xs text-[var(--c-text-muted)]">
-                      {{ match.manufacturer }}
-                      <template v-if="match.deviceType"> · {{ match.deviceType }}</template>
-                      <template v-if="match.operatingSystem"> · {{ match.operatingSystem }}</template>
-                    </span>
-                  </template>
-                  <!--
-                    Absence stated rather than left blank: a TAC missing from the catalogue is
-                    still a handset (ADR-020), and an empty cell reads as a rendering fault. A row
-                    with no handset at all never reaches this table.
-                  -->
-                  <span v-else class="text-xs text-[var(--c-text-muted)]">
-                    <I18nT keypath="screens.lookup.missingTac" scope="global">
-                      <template #tac><IdentifierText :value="match.tac ?? ''" /></template>
-                    </I18nT>
+              <td>
+                <template v-if="match.marketingName || match.manufacturer">
+                  <span class="block">{{ match.marketingName ?? match.manufacturer }}</span>
+                  <span class="block text-2xs text-[var(--c-text-muted)]">
+                    {{ match.manufacturer }}
+                    <template v-if="match.deviceType"> · {{ match.deviceType }}</template>
+                    <template v-if="match.operatingSystem"> · {{ match.operatingSystem }}</template>
                   </span>
-                </td>
+                </template>
+                <!--
+                  Absence stated rather than left blank: a TAC missing from the catalogue is
+                  still a handset (ADR-020), and an empty cell reads as a rendering fault. A row
+                  with no handset at all never reaches this table.
+                -->
+                <span v-else class="text-xs text-[var(--c-text-muted)]">
+                  <I18nT keypath="screens.lookup.missingTac" scope="global">
+                    <template #tac><IdentifierText :value="match.tac ?? ''" /></template>
+                  </I18nT>
+                </span>
+              </td>
 
-                <td class="px-4 py-2">
+              <td>
+                <span
+                  class="inline-flex items-center gap-1.5 text-xs"
+                  :style="{
+                    color: match.isActive ? 'var(--c-text-secondary)' : 'var(--c-text-muted)',
+                  }"
+              >
                   <span
-                    class="inline-flex items-center gap-1.5 text-xs"
+                    class="size-1.5 rounded-full"
                     :style="{
-                      color: match.isActive ? 'var(--c-text-secondary)' : 'var(--c-text-muted)',
+                      backgroundColor: match.isActive
+                        ? 'var(--c-success)'
+                        : 'var(--c-text-muted)',
                     }"
-                  >
-                    <span
-                      class="size-1.5 rounded-full"
-                      :style="{
-                        backgroundColor: match.isActive
-                          ? 'var(--c-success)'
-                          : 'var(--c-text-muted)',
-                      }"
-                      aria-hidden="true"
-                    />
-                    {{ match.isActive ? t('screens.users.active2') : t('screens.explorer.ended2') }}
-                  </span>
-                </td>
+                    aria-hidden="true"
+                  />
+                  {{ match.isActive ? t('screens.users.active2') : t('screens.explorer.ended2') }}
+                </span>
+              </td>
 
-                <td class="tabular px-4 py-2 text-xs text-[var(--c-text-secondary)]">
-                  <template v-if="match.lastChangeDate">
-                    <DateText :value="match.lastChangeDate" />
-                  </template>
-                  <span
-                    v-else
-                    class="text-[var(--c-text-muted)]"
-                    :title="t('screens.lookup.noDailyFileHasEverMentionedThis')"
-                  >
-                    {{ t('screens.devices.dumpOnly') }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+              <td class="tabular text-xs text-[var(--c-text-secondary)]">
+                <template v-if="match.lastChangeDate">
+                  <DateText :value="match.lastChangeDate" />
+                </template>
+                <span
+                  v-else
+                  class="text-[var(--c-text-muted)]"
+                  :title="t('screens.lookup.noDailyFileHasEverMentionedThis')"
+              >
+                  {{ t('screens.devices.dumpOnly') }}
+                </span>
+              </td>
+            </template>
+          </DataTable>
         </div>
 
         <Pagination

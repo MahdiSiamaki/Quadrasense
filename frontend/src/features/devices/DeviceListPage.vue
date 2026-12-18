@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import { param, useFilterAddress } from '@/lib/useFilterAddress'
 import FilterResults from '@/design-system/FilterResults.vue'
 import Select from '@/design-system/Select.vue'
@@ -271,109 +272,98 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
           </div>
 
           <div v-else class="overflow-x-auto">
-            <table class="w-full border-collapse text-sm">
-              <thead
-                class="border-b text-xs text-[var(--c-text-secondary)]"
-              >
-                <tr>
-                  <th scope="col" class="px-3 py-2 text-start font-medium">{{ t('pages.device') }}</th>
-                  <th scope="col" :class="[sortableClass, 'text-start']" :aria-sort="ariaSort('tac')">
-                    <button type="button" :class="sortButtonClass" @click="sortBy('tac')">
-                      {{ t('risk.columns.tac') }}{{ sortMark('tac') }}
-                    </button>
-                  </th>
-                  <th scope="col" class="px-3 py-2 text-start font-medium">{{ t('screens.devices.type') }}</th>
-                  <th scope="col" :class="columnClass" :aria-sort="ariaSort('bindings')">
-                    <button type="button" :class="sortButtonClass" @click="sortBy('bindings')">
-                      {{ t('dashboard.lens.units.bindings') }}{{ sortMark('bindings') }}
-                    </button>
-                  </th>
-                  <th scope="col" :class="columnClass" :aria-sort="ariaSort('handsets')">
-                    <button type="button" :class="sortButtonClass" @click="sortBy('handsets')">
-                      {{ t('dashboard.lens.units.handsets') }}{{ sortMark('handsets') }}
-                    </button>
-                  </th>
-                  <th scope="col" :class="columnClass" :aria-sort="ariaSort('sims')">
-                    <button type="button" :class="sortButtonClass" @click="sortBy('sims')">
-                      {{ t('dashboard.cards.risk.deviceTypes.unit.sims') }}{{ sortMark('sims') }}
-                    </button>
-                  </th>
-                  <th scope="col" :class="columnClass" :aria-sort="ariaSort('subscribers')">
-                    <button type="button" :class="sortButtonClass" @click="sortBy('subscribers')">
-                      {{ t('dashboard.widget.options.numbers') }}{{ sortMark('subscribers') }}
-                    </button>
-                  </th>
-                  <th scope="col" :class="columnClass" :aria-sort="ariaSort('lastSeen')">
-                    <button type="button" :class="sortButtonClass" @click="sortBy('lastSeen')">
-                      {{ t('screens.devices.lastSeen') }}{{ sortMark('lastSeen') }}
-                    </button>
-                  </th>
-                </tr>
-              </thead>
-
-              <tbody>
-                <tr
-                  v-for="d in data.items"
-                  :key="d.tac"
-                  class="border-b last:border-0 hover:bg-[var(--c-surface-hover)]"
+            <DataTable :label="t('nav.devices')" :rows="data.items" :row-key="d => d.tac" compact two-lines>
+              <template #headers>
+                <th scope="col" class="text-start font-medium">{{ t('pages.device') }}</th>
+                <th scope="col" :class="[sortableClass, 'text-start']" :aria-sort="ariaSort('tac')">
+                  <button type="button" :class="sortButtonClass" @click="sortBy('tac')">
+                    {{ t('risk.columns.tac') }}{{ sortMark('tac') }}
+                  </button>
+                </th>
+                <th scope="col" class="text-start font-medium">{{ t('screens.devices.type') }}</th>
+                <th scope="col" :class="columnClass" :aria-sort="ariaSort('bindings')">
+                  <button type="button" :class="sortButtonClass" @click="sortBy('bindings')">
+                    {{ t('dashboard.lens.units.bindings') }}{{ sortMark('bindings') }}
+                  </button>
+                </th>
+                <th scope="col" :class="columnClass" :aria-sort="ariaSort('handsets')">
+                  <button type="button" :class="sortButtonClass" @click="sortBy('handsets')">
+                    {{ t('dashboard.lens.units.handsets') }}{{ sortMark('handsets') }}
+                  </button>
+                </th>
+                <th scope="col" :class="columnClass" :aria-sort="ariaSort('sims')">
+                  <button type="button" :class="sortButtonClass" @click="sortBy('sims')">
+                    {{ t('dashboard.cards.risk.deviceTypes.unit.sims') }}{{ sortMark('sims') }}
+                  </button>
+                </th>
+                <th scope="col" :class="columnClass" :aria-sort="ariaSort('subscribers')">
+                  <button type="button" :class="sortButtonClass" @click="sortBy('subscribers')">
+                    {{ t('dashboard.widget.options.numbers') }}{{ sortMark('subscribers') }}
+                  </button>
+                </th>
+                <th scope="col" :class="columnClass" :aria-sort="ariaSort('lastSeen')">
+                  <button type="button" :class="sortButtonClass" @click="sortBy('lastSeen')">
+                    {{ t('screens.devices.lastSeen') }}{{ sortMark('lastSeen') }}
+                  </button>
+                </th>
+              </template>
+              <template #cells="{ row: d }">
+                <td>
+                  <component
+                    :is="isRealDevice(d) ? RouterLink : 'div'"
+                    :to="isRealDevice(d) ? `/devices/${d.tac}` : undefined"
+                    class="flex items-center gap-3"
+                    :class="isRealDevice(d) ? 'hover:text-[var(--c-accent)]' : ''"
                 >
-                  <td class="px-3 py-2">
-                    <component
-                      :is="isRealDevice(d) ? RouterLink : 'div'"
-                      :to="isRealDevice(d) ? `/devices/${d.tac}` : undefined"
-                      class="flex items-center gap-3"
-                      :class="isRealDevice(d) ? 'hover:text-[var(--c-accent)]' : ''"
-                    >
-                      <DeviceImage
-                        :tac="d.tac"
-                        :has-image="d.hasImage"
-                        :name="d.vendor ?? d.brand"
-                        :device-type="d.deviceType"
-                        size="sm"
-                      />
-                      <span class="min-w-0">
-                        <bdi class="truncate-name font-medium">{{ displayName(d) }}</bdi>
-                        <span
-                          dir="auto" class="block truncate text-2xs text-[var(--c-text-muted)]"
-                        >
-                          {{
-                            isRealDevice(d)
-                              ? (d.vendor ?? d.manufacturer ?? t('screens.devices.unknownManufacturer'))
-                              : t('screens.devices.imeiIdentifiesNoModel')
-                          }}
-                        </span>
+                    <DeviceImage
+                      :tac="d.tac"
+                      :has-image="d.hasImage"
+                      :name="d.vendor ?? d.brand"
+                      :device-type="d.deviceType"
+                      size="sm"
+                    />
+                    <span class="min-w-0">
+                      <bdi class="truncate-name font-medium">{{ displayName(d) }}</bdi>
+                      <span
+                        dir="auto" class="block truncate text-2xs text-[var(--c-text-muted)]"
+                >
+                        {{
+                          isRealDevice(d)
+                            ? (d.vendor ?? d.manufacturer ?? t('screens.devices.unknownManufacturer'))
+                            : t('screens.devices.imeiIdentifiesNoModel')
+                        }}
                       </span>
-                    </component>
-                  </td>
-                  <td class="tabular px-3 py-2 text-xs text-[var(--c-text-secondary)]">
-                    {{ d.tac || '—' }}
-                  </td>
-                  <td class="px-3 py-2 text-xs text-[var(--c-text-secondary)]">
-                    {{ d.deviceType ?? '—' }}
-                  </td>
-                  <td class="tabular px-3 py-2 text-end">{{ formatFull(d.bindings) }}</td>
-                  <td class="tabular px-3 py-2 text-end text-[var(--c-text-secondary)]">
-                    {{ formatFull(d.handsets) }}
-                  </td>
-                  <td class="tabular px-3 py-2 text-end text-[var(--c-text-secondary)]">
-                    {{ formatFull(d.sims) }}
-                  </td>
-                  <td class="tabular px-3 py-2 text-end text-[var(--c-text-secondary)]">
-                    {{ formatFull(d.subscribers) }}
-                  </td>
-                  <td
-                    class="tabular whitespace-nowrap px-3 py-2 text-end text-xs text-[var(--c-text-muted)]"
-                    :title="
-                      d.lastSeen
-                        ? undefined
-                        : t('screens.devices.noDailyFileHasEverNamedA2')
-                    "
-                  >
-                    <DateText :value="d.lastSeen" :empty="t('screens.devices.dumpOnly')" />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                    </span>
+                  </component>
+                </td>
+                <td class="tabular text-xs text-[var(--c-text-secondary)]">
+                  {{ d.tac || '—' }}
+                </td>
+                <td class="text-xs text-[var(--c-text-secondary)]">
+                  {{ d.deviceType ?? '—' }}
+                </td>
+                <td class="tabular text-end">{{ formatFull(d.bindings) }}</td>
+                <td class="tabular text-end text-[var(--c-text-secondary)]">
+                  {{ formatFull(d.handsets) }}
+                </td>
+                <td class="tabular text-end text-[var(--c-text-secondary)]">
+                  {{ formatFull(d.sims) }}
+                </td>
+                <td class="tabular text-end text-[var(--c-text-secondary)]">
+                  {{ formatFull(d.subscribers) }}
+                </td>
+                <td
+                  class="tabular whitespace-nowrap text-end text-xs text-[var(--c-text-muted)]"
+                  :title="
+                    d.lastSeen
+                      ? undefined
+                      : t('screens.devices.noDailyFileHasEverNamedA2')
+                  "
+                >
+                  <DateText :value="d.lastSeen" :empty="t('screens.devices.dumpOnly')" />
+                </td>
+              </template>
+            </DataTable>
           </div>
 
           <Pagination

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import { formatFull } from '@/lib/format'
 import { I18nT, useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
@@ -102,74 +103,72 @@ function correlationId(e: unknown): string | null {
       </div>
 
       <div v-else class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="border-b text-start text-xs text-[var(--c-text-muted)]">
-              <th class="px-4 py-2 font-medium">{{ t('dashboard.cards.risk.list.column.status') }}</th>
-              <th class="px-4 py-2 font-medium">{{ t('dashboard.cards.risk.list.kind.imei') }}</th>
-              <th class="px-4 py-2 font-medium">{{ t('pages.device') }}</th>
-              <th class="px-4 py-2 font-medium">{{ t('screens.devices.type') }}</th>
-              <th class="px-4 py-2 font-medium">{{ t('screens.devices.imsi') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="b in result.bindings"
-              :key="`${b.imsi}-${b.imei}`"
-              class="border-b last:border-0 hover:bg-[var(--c-surface-hover)]"
+        <DataTable
+          :label="t('dashboard.widget.options.bindings')"
+          :rows="result.bindings"
+          :row-key="b => `${b.imsi}-${b.imei}`"
+          compact
+          two-lines
+        >
+          <template #headers>
+            <th class="font-medium">{{ t('dashboard.cards.risk.list.column.status') }}</th>
+            <th class="font-medium">{{ t('dashboard.cards.risk.list.kind.imei') }}</th>
+            <th class="font-medium">{{ t('pages.device') }}</th>
+            <th class="font-medium">{{ t('screens.devices.type') }}</th>
+            <th class="font-medium">{{ t('screens.devices.imsi') }}</th>
+          </template>
+          <template #cells="{ row: b }">
+            <td>
+              <span
+                class="inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium"
+                :class="
+                  b.isActive
+                    ? 'bg-[var(--c-success-subtle)] text-[var(--c-success-text)]'
+                    : 'bg-[var(--c-surface-sunken)] text-[var(--c-text-muted)]'
+                "
             >
-              <td class="px-4 py-2.5">
-                <span
-                  class="inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium"
-                  :class="
-                    b.isActive
-                      ? 'bg-[var(--c-success-subtle)] text-[var(--c-success-text)]'
-                      : 'bg-[var(--c-surface-sunken)] text-[var(--c-text-muted)]'
-                  "
-                >
-                  {{ b.isActive ? t('screens.users.active2') : t('screens.lookup.inactive') }}
-                </span>
-                <!--
-                  A binding no daily file has ever mentioned is active only because the initial
-                  dump listed it and nothing has removed it. The dump covers a 30-day window, not
-                  an instant, so it can list several handsets one subscriber used that month -
-                  which is why one SIM can show more than one Active row. Saying so turns a row
-                  that looks like broken data into one that is merely unconfirmed.
-                -->
-                <span
-                  v-if="b.isActive && !b.lastChangeDate"
-                  class="mt-0.5 block text-2xs text-[var(--c-text-muted)]"
-                  :title="t('screens.lookup.listedInTheInitialDump202512')"
-                >
-                  {{ t('screens.lookup.fromInitialDumpUnconfirmed') }}
-                </span>
-                <span
-                  v-else-if="b.lastChangeDate"
-                  class="mt-0.5 block text-2xs text-[var(--c-text-muted)]"
-                >
-                  <I18nT :keypath="b.isActive ? 'screens.lookup.confirmedOn' : 'screens.lookup.removedOn'" scope="global">
-                    <template #day><DateText :value="b.lastChangeDate" /></template>
-                  </I18nT>
-                </span>
-              </td>
-              <td class="px-4 py-2.5 font-mono text-xs tabular">
-                <IdentifierText :value="b.imei" kind="imei" />
-              </td>
-              <td class="px-4 py-2.5">
-                <span v-if="b.marketingName">{{ b.marketingName }}</span>
-                <span v-else class="text-[var(--c-text-muted)] italic">{{ t('screens.lookup.unknownDevice') }}</span>
-                <span v-if="b.manufacturer" class="ms-1.5 text-xs text-[var(--c-text-muted)]">
-                  {{ b.manufacturer }}
-                </span>
-              </td>
-              <td class="px-4 py-2.5 text-[var(--c-text-secondary)]">{{ b.deviceType ?? '—' }}</td>
-              <td class="px-4 py-2.5 font-mono text-xs tabular text-[var(--c-text-secondary)]">
-                <IdentifierText :value="b.imsi" />
-                <DerivedIccid :imsi="b.imsi" />
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                {{ b.isActive ? t('screens.users.active2') : t('screens.lookup.inactive') }}
+              </span>
+              <!--
+                A binding no daily file has ever mentioned is active only because the initial
+                dump listed it and nothing has removed it. The dump covers a 30-day window, not
+                an instant, so it can list several handsets one subscriber used that month -
+                which is why one SIM can show more than one Active row. Saying so turns a row
+                that looks like broken data into one that is merely unconfirmed.
+              -->
+              <span
+                v-if="b.isActive && !b.lastChangeDate"
+                class="mt-0.5 block text-2xs text-[var(--c-text-muted)]"
+                :title="t('screens.lookup.listedInTheInitialDump202512')"
+            >
+                {{ t('screens.lookup.fromInitialDumpUnconfirmed') }}
+              </span>
+              <span
+                v-else-if="b.lastChangeDate"
+                class="mt-0.5 block text-2xs text-[var(--c-text-muted)]"
+            >
+                <I18nT :keypath="b.isActive ? 'screens.lookup.confirmedOn' : 'screens.lookup.removedOn'" scope="global">
+                  <template #day><DateText :value="b.lastChangeDate" /></template>
+                </I18nT>
+              </span>
+            </td>
+            <td class="font-mono text-xs tabular">
+              <IdentifierText :value="b.imei" kind="imei" />
+            </td>
+            <td>
+              <span v-if="b.marketingName">{{ b.marketingName }}</span>
+              <span v-else class="text-[var(--c-text-muted)] italic">{{ t('screens.lookup.unknownDevice') }}</span>
+              <span v-if="b.manufacturer" class="ms-1.5 text-xs text-[var(--c-text-muted)]">
+                {{ b.manufacturer }}
+              </span>
+            </td>
+            <td class="text-[var(--c-text-secondary)]">{{ b.deviceType ?? '—' }}</td>
+            <td class="font-mono text-xs tabular text-[var(--c-text-secondary)]">
+              <IdentifierText :value="b.imsi" />
+              <DerivedIccid :imsi="b.imsi" />
+            </td>
+          </template>
+        </DataTable>
       </div>
     </Card>
   </div>
