@@ -198,7 +198,7 @@ const categories: Record<string, string> = {
               <bdi>{{ entry.actorName }}</bdi>
             </Button>
             <!-- Failed sign-ins can have a submitted name but no matching account. -->
-            <bdi v-else class="text-[var(--c-text-muted)]">{{ entry.actorName }}</bdi>
+            <bdi v-else class="text-[var(--c-text-secondary)]">{{ entry.actorName }}</bdi>
           </template>
           <template v-else-if="column.key === 'action'">
             <bdi dir="ltr" class="font-medium" :style="{ color: tone[entry.outcome] }">{{ entry.action }}</bdi>
@@ -212,7 +212,7 @@ const categories: Record<string, string> = {
               <IdentifierText v-else :value="entry.targetId ?? ''" />
               <span v-if="entry.targetType" class="text-[var(--c-text-secondary)]">({{ entry.targetType }})</span>
             </template>
-            <span v-else class="text-[var(--c-text-muted)]">—</span>
+            <span v-else class="text-[var(--c-text-secondary)]">—</span>
           </template>
           <IdentifierText v-else :value="entry.sourceIp ?? '—'" />
         </template>

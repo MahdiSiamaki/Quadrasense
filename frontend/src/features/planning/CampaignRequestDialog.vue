@@ -136,7 +136,7 @@ async function submit() {
     </div>
 
     <template #actions>
-      <Button v-if="!done" :disabled="ask.isPending.value" @click="emit('close')">{{ t('actions.cancel') }}</Button>
+      <Button variant="ghost" v-if="!done" :disabled="ask.isPending.value" @click="emit('close')">{{ t('actions.cancel') }}</Button>
       <Button type="submit" variant="primary" :pending="ask.isPending.value" :disabled="!done && purpose.trim().length < 10">
         {{ done ? t('common.close') : t('screens.planning.request') }}
       </Button>

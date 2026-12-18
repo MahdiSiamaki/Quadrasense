@@ -5,7 +5,7 @@ import App from './App.vue'
 import { router } from './router'
 import { queryClient } from './lib/queryClient'
 import { watchActivity } from './api/activity'
-import { i18n } from './i18n'
+import { i18n, withoutDisplayMarks } from './i18n'
 import './design-system/tokens.css'
 import './design-system/fonts.css'
 import './design-system/appearance.css'
@@ -23,5 +23,14 @@ app.use(VueQueryPlugin, { queryClient })
 
 // What the person does decides whether a request keeps their session awake (ADR-027).
 watchActivity()
+
+// Leave native copying alone unless a selection includes a display-only mark.
+document.addEventListener('copy', (event) => {
+  if (event.defaultPrevented || !event.clipboardData) return
+  const selection = document.getSelection()?.toString()
+  if (!selection?.includes('\u200f')) return
+  event.clipboardData.setData('text/plain', withoutDisplayMarks(selection))
+  event.preventDefault()
+})
 
 app.mount('#app')

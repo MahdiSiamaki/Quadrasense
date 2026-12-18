@@ -367,6 +367,7 @@
 }
 
 html {
+  scrollbar-gutter: stable;
   background-color: var(--c-canvas);
 }
 

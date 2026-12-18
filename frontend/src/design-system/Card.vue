@@ -33,10 +33,10 @@ withDefaults(
       class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b px-4 py-3"
     >
       <div class="min-w-0 flex-[1_1_10rem]">
-        <!-- Cut at the name's own end in either language (truncate-name, tokens.css). -->
+        <!-- Up to two lines, cut at the name's own end in either language. -->
         <div :class="{ 'flex min-w-0 items-center gap-2': $slots.help }">
           <h2 v-if="title" class="min-w-0 text-sm font-semibold text-[var(--c-text)]">
-            <bdi class="truncate-name">{{ title }}</bdi>
+            <bdi class="line-clamp-2 wrap-anywhere">{{ title }}</bdi>
           </h2>
           <slot name="help" />
         </div>

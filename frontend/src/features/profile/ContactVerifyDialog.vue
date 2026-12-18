@@ -135,7 +135,7 @@ async function next() {
     </div>
 
     <template #actions>
-      <Button :disabled="busy" @click="emit('close')">{{ t('actions.cancel') }}</Button>
+      <Button variant="ghost" :disabled="busy" @click="emit('close')">{{ t('actions.cancel') }}</Button>
       <Button
         type="submit"
         variant="primary"

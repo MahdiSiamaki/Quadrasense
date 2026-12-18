@@ -81,7 +81,7 @@ const other = computed<Language>(() => (locale.value === 'fa' ? 'en' : 'fa'))
             :dir="directionOf(other)"
             @click="set('language', other)"
           >
-            {{ t(`language.${other}`) }}
+            {{ t(`language.${other}`, {}, { locale: other }) }}
           </button>
         </div>
         <div class="flex flex-1 flex-col justify-center gap-5">
