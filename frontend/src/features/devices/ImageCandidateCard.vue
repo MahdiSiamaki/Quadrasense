@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
 import StoredText from '@/i18n/StoredText.vue'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -414,17 +416,19 @@ function onToggle(event: Event) {
         class="mt-2 flex flex-wrap items-center gap-2 pb-0.5"
         @submit.prevent="submitReject"
       >
-        <label class="sr-only" :for="`${id}-reason`">
-  <I18nT keypath="screens.devices.rejectTitle" scope="global">
-    <template #title><bdi>{{ title }}</bdi></template>
-  </I18nT>
-</label>
-        <input
-          :id="`${id}-reason`"
-          v-model="reason"
-          :placeholder="t('screens.devices.whyEGShopShelfWrongColourway')"
-          class="min-w-0 flex-1 basis-40 rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-2 py-1 text-xs"
-        />
+        <Field label="" :control-id="`${id}-reason`" hide-label class="flex-1 basis-40">
+          <template #label>
+            <I18nT keypath="screens.devices.rejectTitle" scope="global">
+            <template #title><bdi>{{ title }}</bdi></template>
+            </I18nT>
+          </template>
+          <FieldInput
+            :id="`${id}-reason`"
+            v-model="reason"
+            :placeholder="t('screens.devices.whyEGShopShelfWrongColourway')"
+            data-size="sm"
+          />
+        </Field>
         <Button type="submit" variant="danger" size="sm" :pending="pending === 'reject'" :disabled="locked">
           {{ t('screens.devices.confirmReject') }}
         </Button>

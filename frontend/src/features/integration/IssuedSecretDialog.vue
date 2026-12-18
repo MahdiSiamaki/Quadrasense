@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
 import { useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
 import Modal from '@/design-system/Modal.vue'
@@ -52,39 +54,43 @@ function select(event: FocusEvent) {
   >
     <div v-if="issued" class="flex flex-col gap-3.5">
       <div>
-        <label for="issued-client-id" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('screens.integration.clientId2') }}</label>
-        <div class="mt-1 flex items-center gap-2">
-          <input
-            id="issued-client-id"
-            :value="issued.client.clientId"
-            dir="ltr"
-            readonly
-            class="min-w-0 flex-1 rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-2.5 py-1.5 font-mono text-xs"
-            @focus="select"
-          />
-          <Button size="sm" @click="copy('id', issued.client.clientId)">
-            {{ copied === 'id' ? t('screens.help.copied') : t('auth.recoveryCodes.copy') }}
-          </Button>
-        </div>
+        <Field :label="t('screens.integration.clientId2')" control-id="issued-client-id">
+          <div class="flex items-center gap-2">
+            <FieldInput
+              id="issued-client-id"
+              :model-value="issued.client.clientId"
+              dir="ltr"
+              readonly
+              @focus="select"
+              class="flex-1 font-mono"
+              data-size="sm"
+            />
+            <Button size="sm" @click="copy('id', issued.client.clientId)">
+              {{ copied === 'id' ? t('screens.help.copied') : t('auth.recoveryCodes.copy') }}
+            </Button>
+          </div>
+        </Field>
       </div>
 
       <div>
-        <label for="issued-secret" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('screens.integration.clientSecret') }}</label>
-        <div class="mt-1 flex items-center gap-2">
-          <input
-            id="issued-secret"
-            :value="issued.clientSecret"
-            dir="ltr"
-            readonly
-            autocomplete="off"
-            spellcheck="false"
-            class="min-w-0 flex-1 rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-2.5 py-1.5 font-mono text-xs"
-            @focus="select"
-          />
-          <Button size="sm" variant="primary" @click="copy('secret', issued.clientSecret)">
-            {{ copied === 'secret' ? t('screens.help.copied') : t('auth.recoveryCodes.copy') }}
-          </Button>
-        </div>
+        <Field :label="t('screens.integration.clientSecret')" control-id="issued-secret">
+          <div class="flex items-center gap-2">
+            <FieldInput
+              id="issued-secret"
+              :model-value="issued.clientSecret"
+              dir="ltr"
+              readonly
+              autocomplete="off"
+              spellcheck="false"
+              @focus="select"
+              class="flex-1 font-mono"
+              data-size="sm"
+            />
+            <Button size="sm" variant="primary" @click="copy('secret', issued.clientSecret)">
+              {{ copied === 'secret' ? t('screens.help.copied') : t('auth.recoveryCodes.copy') }}
+            </Button>
+          </div>
+        </Field>
       </div>
 
       <p

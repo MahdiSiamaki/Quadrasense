@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
+import Search from '@/design-system/Search.vue'
 import Icon from '@/design-system/Icon.vue'
 /**
  * Choosing a dashboard: the person's own, those shared with them, and the templates. For someone
@@ -36,7 +38,7 @@ const open = ref(false)
 const query = ref('')
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
-const search = ref<HTMLInputElement | null>(null)
+const search = ref<InstanceType<typeof Search> | null>(null)
 const panelId = useId()
 
 const mine = computed(() => (props.list?.mine ?? []).filter((d) => matchesSearch(query.value, d.name, d.description)))
@@ -121,17 +123,15 @@ function level(d: DashboardSummary) {
     >
       <p class="px-3 pt-2 text-sm font-medium wrap-anywhere"><bdi>{{ label }}</bdi></p>
       <div class="border-b p-2">
-        <label :for="`${panelId}-search`" class="sr-only">{{ t('dashboard.switcher.find') }}</label>
-        <input
-          :id="`${panelId}-search`"
-          ref="search"
-          v-model="query"
-          type="search"
-          autocomplete="off"
-          :placeholder="t('dashboard.switcher.find')"
-          class="w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 text-sm"
-          @keydown.enter.prevent
-        />
+        <Field :label="t('dashboard.switcher.find')" :control-id="`${panelId}-search`" hide-label>
+          <Search
+            :id="`${panelId}-search`"
+            ref="search"
+            v-model="query"
+            :placeholder="t('dashboard.switcher.find')"
+            @keydown.enter.prevent
+          />
+        </Field>
       </div>
 
       <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
 import Select from '@/design-system/Select.vue'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -169,49 +170,45 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
           <Checkbox v-model="activeOnly" :label="t('screens.lookup.activeBindingsOnly')" />
 
           <div>
-            <label for="f-type" class="block text-2xs text-[var(--c-text-muted)]">
-              {{ t('dashboard.lens.filters.deviceType') }}
-            </label>
-            <Select id="f-type" v-model="deviceType">
-              <option value="">{{ t('dashboard.widget.options.any') }}</option>
-              <option v-for="d in deviceTypes.data.value ?? []" :key="d.key" :value="d.key">
-                {{ d.key }}
-              </option>
-            </Select>
+            <Field :label="t('dashboard.lens.filters.deviceType')" control-id="f-type">
+              <Select id="f-type" v-model="deviceType">
+                <option value="">{{ t('dashboard.widget.options.any') }}</option>
+                <option v-for="d in deviceTypes.data.value ?? []" :key="d.key" :value="d.key">
+                  {{ d.key }}
+                </option>
+              </Select>
+            </Field>
           </div>
 
           <div>
-            <label for="f-vendor" class="block text-2xs text-[var(--c-text-muted)]">
-              {{ t('dashboard.cards.top.headers.manufacturer') }}
-            </label>
-            <Select id="f-vendor" v-model="manufacturer">
-              <option value="">{{ t('dashboard.widget.options.any') }}</option>
-              <option v-for="v in vendors.data.value ?? []" :key="v.key" :value="v.key">
-                {{ v.key }}
-              </option>
-            </Select>
+            <Field :label="t('dashboard.cards.top.headers.manufacturer')" control-id="f-vendor">
+              <Select id="f-vendor" v-model="manufacturer">
+                <option value="">{{ t('dashboard.widget.options.any') }}</option>
+                <option v-for="v in vendors.data.value ?? []" :key="v.key" :value="v.key">
+                  {{ v.key }}
+                </option>
+              </Select>
+            </Field>
           </div>
 
           <div>
-            <label for="f-from" class="block text-2xs text-[var(--c-text-muted)]">
-              {{ t('screens.devices.changedFrom') }}
-            </label>
-            <DateInput
-              id="f-from"
-              v-model="from"
-              class="tabular mt-0.5 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
-            />
+            <Field :label="t('screens.devices.changedFrom')" control-id="f-from">
+              <DateInput
+                id="f-from"
+                v-model="from"
+                class="tabular mt-0.5 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
+              />
+            </Field>
           </div>
 
           <div>
-            <label for="f-to" class="block text-2xs text-[var(--c-text-muted)]">
-              {{ t('screens.lookup.to') }}
-            </label>
-            <DateInput
-              id="f-to"
-              v-model="to"
-              class="tabular mt-0.5 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
-            />
+            <Field :label="t('screens.lookup.to')" control-id="f-to">
+              <DateInput
+                id="f-to"
+                v-model="to"
+                class="tabular mt-0.5 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
+              />
+            </Field>
           </div>
 
           <!--

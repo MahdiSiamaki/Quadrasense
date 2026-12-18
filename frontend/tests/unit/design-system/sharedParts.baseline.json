@@ -84,23 +84,13 @@
   },
   "/src/features/dashboard/components/AddWidgetDialog.vue": {
     "buttons": 3,
-    "labels": 1,
-    "fields": 1,
     "banners": 1
   },
   "/src/features/dashboard/components/ConfigForm.vue": {
-    "labels": 6,
-    "fields": 1,
     "banners": 1
-  },
-  "/src/features/dashboard/components/DashboardSettingsDialog.vue": {
-    "labels": 1,
-    "fields": 1
   },
   "/src/features/dashboard/components/DashboardSwitcher.vue": {
     "buttons": 7,
-    "labels": 1,
-    "fields": 1,
     "titles": 2
   },
   "/src/features/dashboard/components/DeleteDialog.vue": {
@@ -110,16 +100,12 @@
     "banners": 2
   },
   "/src/features/dashboard/components/NameDialog.vue": {
-    "labels": 1,
-    "fields": 1,
     "banners": 1
   },
   "/src/features/dashboard/components/ReportView.vue": {
     "pageNames": 1
   },
   "/src/features/dashboard/components/ShareDialog.vue": {
-    "labels": 2,
-    "fields": 1,
     "banners": 1
   },
   "/src/features/dashboard/components/WidgetFrame.vue": {
@@ -217,8 +203,7 @@
     "titles": 1
   },
   "/src/features/devices/DeviceImageUpload.vue": {
-    "fields": 2,
-    "labels": 1
+    "fields": 1
   },
   "/src/features/devices/DeviceListPage.vue": {
     "buttons": 7,
@@ -232,9 +217,7 @@
     "badges": 2,
     "banners": 1,
     "buttons": 1,
-    "labels": 1,
-    "titles": 1,
-    "fields": 1
+    "titles": 1
   },
   "/src/features/devices/NewModelsPage.vue": {
     "banners": 1,
@@ -323,9 +306,7 @@
     "titles": 1
   },
   "/src/features/integration/IntegrationClientDialog.vue": {
-    "banners": 4,
-    "labels": 1,
-    "fields": 1
+    "banners": 3
   },
   "/src/features/integration/IntegrationClientsPage.vue": {
     "tables": 1,
@@ -333,20 +314,14 @@
     "titles": 3,
     "banners": 1
   },
-  "/src/features/integration/IssuedSecretDialog.vue": {
-    "labels": 2,
-    "fields": 2
-  },
   "/src/features/lookup/DerivedIccid.vue": {
     "titles": 1
   },
   "/src/features/lookup/ImsiHistoryPanel.vue": {
-    "labels": 2,
     "buttons": 1
   },
   "/src/features/lookup/ImsiSearchPanel.vue": {
     "banners": 1,
-    "labels": 4,
     "tables": 1,
     "buttons": 1,
     "titles": 1
@@ -366,13 +341,9 @@
   },
   "/src/features/planning/CampaignListsPage.vue": {
     "tables": 1,
-    "banners": 2,
-    "labels": 1,
-    "fields": 1
+    "banners": 2
   },
   "/src/features/planning/CampaignRequestDialog.vue": {
-    "labels": 1,
-    "fields": 1,
     "banners": 2
   },
   "/src/features/planning/PlanningBandsView.vue": {

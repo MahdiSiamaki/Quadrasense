@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { ref } from 'vue'
@@ -168,10 +170,9 @@ function what(r: CampaignExport) {
       @close="deciding = null"
       @submit="submitDecision"
     >
-      <label class="flex flex-col gap-1 text-xs text-[var(--c-text-secondary)]">
-        {{ t('screens.planning.aNoteForTheRecordOptional') }}
-        <textarea dir="auto" v-model="note" rows="2" maxlength="1000" class="rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-3 py-2 text-sm text-[var(--c-text)]" />
-      </label>
+      <Field :label="t('screens.planning.aNoteForTheRecordOptional')" v-slot="{ control }">
+        <FieldInput v-bind="control" dir="auto" v-model="note" :rows="2" maxlength="1000" />
+      </Field>
       <p v-if="decide.isError.value" class="mt-2 text-xs text-[var(--c-danger-text)]" role="alert">
         {{ (decide.error.value as Error | null)?.message }}
       </p>

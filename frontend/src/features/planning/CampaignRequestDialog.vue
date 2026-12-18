@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -92,18 +94,16 @@ async function submit() {
         <dd class="tabular"><DeliveryText :sequence="run.asOfSequence" :date="run.asOfDate" /></dd>
       </dl>
 
-      <label class="flex flex-col gap-1 text-xs text-[var(--c-text-secondary)]">
-        {{ t('screens.planning.whyIsThisListNeeded') }}
-        <textarea dir="auto"
+      <Field :label="t('screens.planning.whyIsThisListNeeded')" v-slot="{ control }">
+        <FieldInput v-bind="control"
+          dir="auto"
           v-model="purpose"
-          rows="3"
+          :rows="3"
           maxlength="1000"
           required
-          class="rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-3 py-2 text-sm text-[var(--c-text)]"
           :placeholder="t('screens.planning.forExampleThe2G3GMigrationCampaign')"
         />
-        <span class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.planning.atLeast10Characters') }}</span>
-      </label>
+      </Field>
 
       <p class="text-2xs text-[var(--c-text-muted)]">
         <template v-if="threshold === 0">{{ t('screens.planning.everyCampaignListIsApprovedByA') }}</template>

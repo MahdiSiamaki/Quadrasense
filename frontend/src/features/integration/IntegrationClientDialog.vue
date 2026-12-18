@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
 import { serviceText } from '@/i18n/service'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -218,27 +220,24 @@ async function submit() {
       </fieldset>
 
       <div>
-        <label for="client-networks" class="text-xs font-medium text-[var(--c-text-secondary)]">
-          <I18nT keypath="screens.integration.allowedNetworks" scope="global">
+        <Field label="" control-id="client-networks" :error="fieldErrors['allowedNetworks']" :hint="t('screens.integration.oneAddressOrNetworkALineEmpty')">
+          <template #label>
+            <I18nT keypath="screens.integration.allowedNetworks" scope="global">
             <template #optional><span class="font-normal text-[var(--c-text-muted)]">{{ t('dashboard.form.optional') }}</span></template>
-          </I18nT>
-        </label>
-        <textarea dir="auto"
-          id="client-networks"
-          v-model="networks"
-          rows="3"
-          spellcheck="false"
-          placeholder="10.20.0.0/16"
-          class="mt-1 w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 font-mono text-xs"
-          :aria-invalid="fieldErrors['allowedNetworks'] ? 'true' : undefined"
-          aria-describedby="client-networks-hint"
-        />
-        <p v-if="fieldErrors['allowedNetworks']" class="mt-1 text-xs text-[var(--c-danger-text)]" role="alert">
-          {{ fieldErrors['allowedNetworks'] }}
-        </p>
-        <p id="client-networks-hint" class="mt-1 text-xs text-[var(--c-text-muted)]">
-          {{ t('screens.integration.oneAddressOrNetworkALineEmpty') }}
-        </p>
+            </I18nT>
+          </template>
+          <FieldInput
+            dir="auto"
+            id="client-networks"
+            v-model="networks"
+            :rows="3"
+            spellcheck="false"
+            placeholder="10.20.0.0/16"
+            :aria-invalid="fieldErrors['allowedNetworks'] ? 'true' : undefined"
+            :aria-describedby="fieldErrors['allowedNetworks'] ? 'client-networks-error' : 'client-networks-hint'"
+            class="tabular font-mono"
+          />
+        </Field>
       </div>
 
       <template v-if="editing">

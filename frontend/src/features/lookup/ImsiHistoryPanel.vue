@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Card from '@/design-system/Card.vue'
@@ -54,18 +55,20 @@ function clearRange() {
   <Card :title="t('screens.roles.history')" :subtitle="t('screens.lookup.datedChangesInvolving', { v0: imsi })">
     <template #actions>
       <div class="flex flex-wrap items-center gap-2">
-        <label for="h-from" class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.users.from') }}</label>
-        <DateInput
-          id="h-from"
-          v-model="from"
-          class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
-        />
-        <label for="h-to" class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.lookup.to') }}</label>
-        <DateInput
-          id="h-to"
-          v-model="to"
-          class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
-        />
+        <Field :label="t('screens.users.from')" control-id="h-from">
+          <DateInput
+            id="h-from"
+            v-model="from"
+            class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
+          />
+        </Field>
+        <Field :label="t('screens.lookup.to')" control-id="h-to">
+          <DateInput
+            id="h-to"
+            v-model="to"
+            class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
+          />
+        </Field>
         <button
           v-if="from || to"
           type="button"
