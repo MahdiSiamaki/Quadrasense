@@ -99,7 +99,6 @@
     "titles": 1
   },
   "/src/features/dashboard/DashboardPage.vue": {
-    "badges": 2,
     "fields": 1,
     "banners": 3
   },
@@ -126,9 +125,6 @@
   "/src/features/dashboard/widgets/operations/WorkerHealthWidget.vue": {
     "banners": 2
   },
-  "/src/features/dashboard/widgets/quality/FlaggedDaysWidget.vue": {
-    "badges": 1
-  },
   "/src/features/dashboard/widgets/quality/SignalsWidget.vue": {
     "banners": 1,
     "tables": 1
@@ -143,10 +139,6 @@
     "titles": 3,
     "banners": 2,
     "buttons": 1
-  },
-  "/src/features/dashboard/widgets/risk/RiskStatusWidget.vue": {
-    "badges": 4,
-    "titles": 2
   },
   "/src/features/dashboard/widgets/tools/ExplorerAggregateWidget.vue": {
     "banners": 1
@@ -189,7 +181,6 @@
     "banners": 1
   },
   "/src/features/explorer/AdvancedExplorer.vue": {
-    "badges": 1,
     "banners": 3
   },
   "/src/features/explorer/ConditionRow.vue": {
@@ -206,7 +197,6 @@
   },
   "/src/features/explorer/PlanSummary.vue": {
     "banners": 1,
-    "badges": 1,
     "titles": 1
   },
   "/src/features/explorer/ResultGrid.vue": {

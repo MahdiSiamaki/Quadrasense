@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import { planNote } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
@@ -24,32 +25,22 @@ const ACCESS: Record<string, string> = {
   get Scan() { return t('screens.explorer.scanReadsEveryRowInRange') },
 }
 
-// fg for the words, dot for the dot and the meter: a mark keeps the plain status colour.
-const TONES: Record<string, { fg: string; dot: string; bg: string }> = {
-  Light: { fg: 'var(--c-success-text)', dot: 'var(--c-success)', bg: 'var(--c-success-subtle)' },
-  Moderate: { fg: 'var(--c-accent)', dot: 'var(--c-accent)', bg: 'var(--c-accent-subtle)' },
-  Heavy: { fg: 'var(--c-warning-text)', dot: 'var(--c-warning)', bg: 'var(--c-warning-subtle)' },
-  Refused: { fg: 'var(--c-danger-text)', dot: 'var(--c-danger)', bg: 'var(--c-danger-subtle)' },
+const TONES: Record<string, 'success' | 'accent' | 'warning' | 'danger'> = {
+  Light: 'success', Moderate: 'accent', Heavy: 'warning', Refused: 'danger',
 }
 
 const verdict = computed(() => {
   const key = 'dashboard.cards.explorer.verdict.' + props.plan.verdict
   return te(key) ? t(key) : props.plan.verdict
 })
-const tone = computed(() => TONES[props.plan.verdict] ?? TONES['Moderate']!)
+const tone = computed(() => TONES[props.plan.verdict] ?? 'accent')
 const share = computed(() => Math.min(100, (props.plan.estimatedRows / Math.max(1, props.plan.budgetRows)) * 100))
 </script>
 
 <template>
   <div class="flex flex-col gap-2" role="status">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span
-        class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold"
-        :style="{ color: tone.fg, backgroundColor: tone.bg }"
-      >
-        <span class="size-1.5 rounded-full" :style="{ backgroundColor: tone.dot }" aria-hidden="true" />
-        {{ verdict }}
-      </span>
+      <StatusBadge compact :tone="tone">{{ verdict }}</StatusBadge>
 
       <span class="tabular text-xs text-[var(--c-text-secondary)]" :title="t('screens.explorer.planRows', { n: formatFull(plan.estimatedRows) }, plan.estimatedRows)">
         {{ t('screens.explorer.budgetEstimate', { rows: formatCompact(plan.estimatedRows), budget: formatCompact(plan.budgetRows) }, plan.estimatedRows) }}
@@ -68,7 +59,7 @@ const share = computed(() => Math.min(100, (props.plan.estimatedRows / Math.max(
       aria-valuemin="0"
       aria-valuemax="100"
     >
-      <div class="h-full rounded-full" :style="{ width: `${Math.max(share, 1)}%`, backgroundColor: tone.dot }" />
+      <div class="h-full rounded-full" :style="{ width: `${Math.max(share, 1)}%`, backgroundColor: 'var(--c-' + tone + ')' }" />
     </div>
 
     <ul v-if="!compact && plan.notes.length" class="flex list-disc flex-col gap-0.5 ps-4 text-2xs text-[var(--c-text-secondary)]">

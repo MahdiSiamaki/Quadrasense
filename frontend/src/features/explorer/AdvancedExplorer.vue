@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import { serviceText } from '@/i18n/service'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -420,14 +421,11 @@ const eventsNote = computed(() =>
             />
             <p class="min-w-0 flex-1 text-xs text-[var(--c-text-muted)]">{{ serviceText(dataset?.description) }}</p>
 
-            <span
-              v-if="editing"
-              class="inline-flex items-center gap-1 rounded-full bg-[var(--c-accent-subtle)] px-2 py-0.5 text-2xs font-medium text-[var(--c-accent)]"
-            >
+            <StatusBadge v-if="editing" compact tone="accent">
               <I18nT keypath="screens.explorer.editingQuery" scope="global">
                 <template #name><bdi>{{ editing.name }}</bdi></template>
               </I18nT>
-            </span>
+            </StatusBadge>
             <Button size="sm" variant="ghost" @click="newQuery">{{ t('screens.explorer.newQuery') }}</Button>
           </div>
 

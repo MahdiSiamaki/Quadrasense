@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import Notice from '@/design-system/Notice.vue'
 import { useRiskStatus } from '@/api/risk'
 import { provideWarnings } from './composables/cardWarnings'
@@ -720,12 +721,8 @@ const warningPending = computed(() => risk.isPending.value && !warnings.value.si
           @open-template="(key) => router.push({ name: 'dashboard-template', params: { key }, query: route.query })"
           @load-others="loadOthers"
         />
-        <span
-          v-if="ownership && !editing"
-          class="rounded-full border px-2 py-0.5 text-2xs font-medium text-[var(--c-text-secondary)]"
-          :aria-description="ownership.description"
-        >{{ ownership.label }}</span>
-        <span v-if="editing" class="rounded-full bg-[var(--c-accent-subtle)] px-2 py-0.5 text-2xs font-semibold text-[var(--c-accent)]">{{ t('dashboard.page.editing') }}</span>
+        <StatusBadge v-if="ownership && !editing" :aria-description="ownership.description" compact :dot="false">{{ ownership.label }}</StatusBadge>
+        <StatusBadge v-if="editing" compact tone="accent">{{ t('dashboard.page.editing') }}</StatusBadge>
         <IconButton v-if="detail.data.value && !editing" icon="star" :size="28"
           :class="{ 'text-[var(--c-warning-text)]! [&>svg]:fill-current': detail.data.value.isFavorite }"
           :aria-pressed="detail.data.value.isFavorite"
