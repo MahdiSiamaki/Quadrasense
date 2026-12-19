@@ -11,6 +11,9 @@ export interface Article {
 export const links: Record<ArticleId, { module: string; related: ArticleId[] }> = {
   dashboards: { module: 'dashboards', related: ['binding'] },
   binding: { module: 'counting', related: ['dashboards'] },
+  risk: { module: 'risk', related: ['levels', 'threshold'] },
+  levels: { module: 'risk', related: ['risk', 'threshold'] },
+  threshold: { module: 'risk', related: ['risk', 'levels'] },
   logs: { module: 'monitoring', related: [] },
 }
 

@@ -357,8 +357,7 @@
     "tables": 1
   },
   "/src/features/imports/ImportHistoryTable.vue": {
-    "tables": 1,
-    "titles": 3
+    "titles": 1
   },
   "/src/features/imports/ImportProgressPanel.vue": {
     "badges": 1
@@ -486,12 +485,6 @@
   },
   "/src/features/risk/RiskLevelBadge.vue": {
     "badges": 1
-  },
-  "/src/features/risk/RiskListView.vue": {
-    "banners": 1,
-    "tables": 1,
-    "buttons": 2,
-    "titles": 1
   },
   "/src/features/risk/RiskPage.vue": {
     "banners": 2,

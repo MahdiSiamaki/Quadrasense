@@ -1,12 +1,12 @@
 <script setup lang="ts">
+import DataTable, { type DataColumn } from '@/design-system/DataTable.vue'
 import { useI18n } from 'vue-i18n'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import DateText from '@/design-system/DateText.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import {
   formatBytes,
-  formatDateTimeBoth,
   formatDuration,
   formatFull,
   formatTimeLeft,
@@ -46,101 +46,59 @@ function timeLeft(row: ImportJobSummary): string | null {
   if (!estimate) return null
   return estimate.overdue ? t('screens.imports.takingLongerThanUsual') : formatTimeLeft(estimate.msLeft)
 }
+
+const columns = computed<DataColumn[]>(() => [
+  { key: 'file', label: t('dashboard.cards.recentImports.column.file'), rowHeader: true, flexible: true },
+  { key: 'day', label: t('dashboard.widget.options.day') },
+  { key: 'status', label: t('dashboard.cards.risk.list.column.status') },
+  { key: 'imported', label: t('screens.imports.imported'), numeric: true },
+  { key: 'duration', label: t('screens.imports.took'), numeric: true },
+  { key: 'finished', label: t('dashboard.cards.recentImports.column.finished'), numeric: true },
+])
 </script>
 
 <template>
-  <div class="overflow-x-auto">
-    <table class="w-full border-collapse text-sm">
-      <thead>
-        <tr class="border-b text-start text-xs text-[var(--c-text-muted)]">
-          <th scope="col" class="px-3 py-2 font-medium">{{ t('dashboard.cards.recentImports.column.file') }}</th>
-          <th scope="col" class="px-3 py-2 font-medium">{{ t('dashboard.widget.options.day') }}</th>
-          <th scope="col" class="px-3 py-2 font-medium">{{ t('dashboard.cards.risk.list.column.status') }}</th>
-          <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('dashboard.cards.recentImports.column.rowsIn') }}</th>
-          <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('screens.imports.imported') }}</th>
-          <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('imports.status.Quarantined') }}</th>
-          <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('screens.imports.took') }}</th>
-          <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('dashboard.cards.recentImports.column.finished') }}</th>
-        </tr>
-      </thead>
-
-      <tbody>
-        <tr
-          v-for="row in rows"
-          :key="row.jobId"
-          class="border-b last:border-0 hover:bg-[var(--c-surface-hover)]"
-          :class="row.isEffective ? '' : 'text-[var(--c-text-muted)]'"
-        >
-          <td class="max-w-[22rem] px-3 py-2">
-            <RouterLink
-              :to="`/imports/${row.jobId}`"
-              class="block font-medium text-[var(--c-text)] hover:text-[var(--c-accent)] hover:underline"
-              :title="row.originalFileName"
-            >
-              <bdi class="truncate-name">{{ row.originalFileName }}</bdi>
-            </RouterLink>
-            <span class="text-2xs text-[var(--c-text-muted)]">
-              <bdi>{{ row.sourceCode }}</bdi> · {{ formatBytes(row.fileBytes) }}
-              <template v-if="row.revision > 1"> · {{ t('screens.imports.revisionNumber', { revision: formatFull(row.revision) }) }}</template>
-              <template v-if="!row.isEffective && row.status === 'Completed'"> · {{ t('screens.imports.oldRevision') }}</template>
-            </span>
-          </td>
-
-          <td class="tabular px-3 py-2 whitespace-nowrap"><DateText :value="row.businessDate" /></td>
-
-          <td class="px-3 py-2">
-            <StatusBadge :status="row.status" />
-            <span
-              v-if="row.attempt > 1"
-              class="ms-1 text-2xs text-[var(--c-text-muted)]"
-            >
-              {{ t('screens.imports.attemptNumber', { attempt: formatFull(row.attempt) }) }}
-            </span>
-          </td>
-
-          <td class="tabular px-3 py-2 text-end">{{ formatFull(row.rowsInput) }}</td>
-          <td class="tabular px-3 py-2 text-end">{{ formatFull(row.rowsInserted) }}</td>
-
-          <td class="tabular px-3 py-2 text-end">
-            <span :class="row.rowsInvalid > 0 ? 'text-[var(--c-warning-text)]' : ''">
-              {{ row.rowsInvalid > 0 ? formatFull(row.rowsInvalid) : '—' }}
-            </span>
-          </td>
-
-          <td class="tabular px-3 py-2 text-end whitespace-nowrap">
-            {{ formatDuration(row.durationMs) }}
-          </td>
-
-          <!-- A queued or running job has not finished: its upload time here made it look done. -->
-          <td
-            v-if="row.finishedAt"
-            class="px-3 py-2 text-end whitespace-nowrap"
-            :title="formatDateTimeBoth(row.finishedAt)"
-          >
-            <DateText :value="row.finishedAt" as="relative" />
-          </td>
-          <!-- Finished, with no time kept: the dump and the files loaded before the platform. They
-               read "Not finished" beside a Completed badge until 2026-10-25. -->
-          <td
-            v-else-if="isTerminal(row.status)"
-            class="px-3 py-2 text-end whitespace-nowrap text-[var(--c-text-muted)]"
-            :title="t('screens.imports.finishedWhenWasNotRecorded')"
-          >
-            —
-          </td>
-          <td
-            v-else
-            class="px-3 py-2 text-end whitespace-nowrap text-[var(--c-text-muted)]"
-            :title="t('screens.imports.uploaded', { v0: formatDateTimeBoth(row.createdAt) })"
-          >
-            {{ timeLeft(row) ?? t('screens.imports.notFinished') }}
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <p v-if="!rows.length" class="px-3 py-8 text-center text-sm text-[var(--c-text-muted)]">
-      {{ t('screens.imports.noImportsMatchTheseFilters') }}
-    </p>
-  </div>
+  <DataTable :label="t('screens.imports.importHistory')" compact two-lines
+    :columns="columns" :rows="rows" :row-key="row => row.jobId"
+    :detail-label="row => t('importTable.details', { file: row.originalFileName, id: row.jobId })"
+    :empty-message="t('screens.imports.noImportsMatchTheseFilters')">
+    <template #cell="{ row, column }">
+      <div v-if="column.key === 'file'" class="leading-tight">
+        <bdi class="truncate-name" :title="row.originalFileName">{{ row.originalFileName }}</bdi>
+        <span v-if="!row.isEffective && row.status === 'Completed'" class="block text-xs leading-tight text-[var(--c-text-secondary)]">
+          {{ t('screens.imports.oldRevision') }}
+        </span>
+      </div>
+      <div v-else-if="column.key === 'day'" class="leading-tight"><DateText :value="row.businessDate" /></div>
+      <StatusBadge v-else-if="column.key === 'status'" :status="row.status" compact />
+      <div v-else-if="column.key === 'imported'" class="leading-tight whitespace-nowrap">
+        {{ formatFull(row.rowsInserted) }}
+        <span v-if="row.rowsInvalid > 0" class="block text-xs leading-tight text-[var(--c-warning-text)]">
+          {{ t('importTable.quarantined', { n: formatFull(row.rowsInvalid) }) }}
+        </span>
+      </div>
+      <div v-else-if="column.key === 'duration'" class="leading-tight">{{ formatDuration(row.durationMs) }}</div>
+      <div v-else-if="row.finishedAt" class="leading-tight"><DateText :value="row.finishedAt" as="relative" /></div>
+      <!-- A plain span cannot be named (ARIA): the dash is seen and the words are read. -->
+      <span v-else-if="isTerminal(row.status)"><span aria-hidden="true">—</span><span class="sr-only">{{ t('screens.imports.finishedWhenWasNotRecorded') }}</span></span>
+      <span v-else class="text-xs leading-tight text-[var(--c-text-secondary)]">{{ timeLeft(row) ?? t('screens.imports.notFinished') }}</span>
+    </template>
+    <template #detail="{ row }">
+      <dl class="grid grid-cols-3 gap-x-4 gap-y-3">
+        <div><dt>{{ t('importTable.input') }}</dt><dd class="tabular text-sm">{{ formatFull(row.rowsInput) }}</dd></div>
+        <div><dt>{{ t('imports.status.Quarantined') }}</dt><dd class="tabular text-sm">{{ formatFull(row.rowsInvalid) }}</dd></div>
+        <div><dt>{{ t('importTable.source') }}</dt><dd class="text-sm"><bdi>{{ row.sourceCode }}</bdi></dd></div>
+        <div><dt>{{ t('importTable.size') }}</dt><dd class="tabular text-sm">{{ formatBytes(row.fileBytes) }}</dd></div>
+        <div><dt>{{ t('importTable.revision') }}</dt><dd class="tabular text-sm">{{ formatFull(row.revision) }}</dd></div>
+        <div><dt>{{ t('importTable.attempt') }}</dt><dd class="tabular text-sm">{{ formatFull(row.attempt) }}</dd></div>
+        <div><dt>{{ t('importTable.uploaded') }}</dt><dd class="text-sm"><DateText :value="row.createdAt" as="datetime" /></dd></div>
+      </dl>
+      <p v-if="!row.finishedAt && isTerminal(row.status)" class="mt-2 text-sm text-[var(--c-text-secondary)]">
+        {{ t('screens.imports.finishedWhenWasNotRecorded') }}
+      </p>
+      <RouterLink :to="'/imports/' + row.jobId" class="mt-2 inline-flex min-h-6 items-center gap-2 font-medium text-[var(--c-accent)] hover:underline">
+        {{ t('importTable.open') }} <bdi>{{ row.originalFileName }}</bdi>
+      </RouterLink>
+    </template>
+  </DataTable>
 </template>

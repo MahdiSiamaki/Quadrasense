@@ -293,6 +293,27 @@ const routes: RouteRecordRaw[] = [
         meta: { titleKey: 'monitor.events' },
       },
       {
+        path: 'risk',
+        name: 'help-risk',
+        component: () => import('@/features/help/articles/ArticleContent.vue'),
+        props: { id: 'risk' },
+        meta: { titleKey: 'riskGuides.risk' },
+      },
+      {
+        path: 'levels',
+        name: 'help-levels',
+        component: () => import('@/features/help/articles/ArticleContent.vue'),
+        props: { id: 'levels' },
+        meta: { titleKey: 'riskGuides.levels' },
+      },
+      {
+        path: 'threshold',
+        name: 'help-threshold',
+        component: () => import('@/features/help/articles/ArticleContent.vue'),
+        props: { id: 'threshold' },
+        meta: { titleKey: 'riskGuides.threshold' },
+      },
+      {
         path: 'importing-files',
         name: 'help-importing-files',
         component: () => import('@/features/help/ImportingFilesGuide.vue'),

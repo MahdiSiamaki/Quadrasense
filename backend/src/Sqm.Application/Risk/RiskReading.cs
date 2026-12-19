@@ -79,10 +79,11 @@ public sealed record RiskNumberMeasures(long Changes7, long Changes7Raw, DateOnl
 /// <param name="Tac">For an IMEI: its TAC.</param>
 /// <param name="Brand">For an IMEI: GSMA brand, when known.</param>
 /// <param name="Model">For an IMEI: GSMA marketing name, when known.</param>
+/// <param name="DeviceType">For an IMEI, the GSMA device type when known.</param>
 public sealed record RiskEntityMeasures(
     RiskFamily Family, string Key,
     RiskSimMeasures? Sim = null, RiskImeiWindowMeasures? ImeiWindow = null, RiskImeiLifetimeMeasures? ImeiLifetime = null,
-    RiskNumberMeasures? Number = null, string? Tac = null, string? Brand = null, string? Model = null);
+    RiskNumberMeasures? Number = null, string? Tac = null, string? Brand = null, string? Model = null, string? DeviceType = null);
 
 /// <summary>One page of a list.</summary>
 /// <param name="Rows">The page, in list order.</param>

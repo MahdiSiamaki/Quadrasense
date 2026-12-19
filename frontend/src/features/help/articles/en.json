@@ -23,5 +23,31 @@
       "use": "Make your own copy of a template to change it. Unit, range and filters stay in the address, so a link shows a colleague the same view.",
       "limits": "The range counts back from the last day in the data, not from today."
     }
+  },
+  "risk": {
+    "title": "Risk signals",
+    "short": "Numbers, SIMs and handsets whose observed changes are out of line with the rest of the network.",
+    "parts": {
+      "what": "Each rule counts one kind of change, such as SIMs added to one handset in 30 days, and lists what passes its threshold.",
+      "use": "Start at Overview, open a rule’s list, then open an identifier to see its history. You can change the threshold for your own view. The configured one stays as it is.",
+      "how": "Thresholds come from measured data. Rows matching a known fault in the daily files are set aside before counting. The level tells you how strong the evidence is.",
+      "limits": "A known fault on a flagged day can limit the affected rule to Anomaly. The data quality list shows counts that crossed the threshold only before screening or had too much evidence set aside.",
+      "misread": "A level never says that anyone did anything. A repair shop and a fraudster can look the same because both put many SIMs in one handset."
+    }
+  },
+  "levels": {
+    "title": "Evidence levels",
+    "short": "How strong the evidence is, from Observation to Suspected pattern. Never a verdict.",
+    "parts": {
+      "what": "An observation records a measure. An anomaly stands out. A risk signal needs clean evidence. A suspected pattern needs risk signals from at least two different families among linked numbers, SIMs and handsets.",
+      "limits": "Only a person can confirm. The system never sets “Confirmed” itself."
+    }
+  },
+  "threshold": {
+    "title": "Thresholds and the stored floor",
+    "short": "The list holds what is above the threshold. Counts below the floor are not stored.",
+    "parts": {
+      "how": "A threshold you type applies to your view only. The configured value is kept with the measurement it came from."
+    }
   }
 }

@@ -103,65 +103,67 @@ onMounted(() => {
 
 <template>
   <Field
-    v-slot="{ control }"
     :label="label"
     :required="required"
     :hint="hint"
     :error="error"
     :optional-note="optionalNote"
   >
-    <div class="relative" :dir="leftToRight ? 'ltr' : undefined">
-      <input
-        v-bind="control"
-        ref="input"
-        :type="inputType"
-        :value="modelValue"
-        :dir="!leftToRight && modelValue ? 'auto' : undefined"
-        :placeholder="placeholder"
-        :autocomplete="autocomplete"
-        :required="required"
-        :disabled="disabled"
-        :autofocus="autofocus || undefined"
-        :inputmode="inputmode"
-        :maxlength="maxlength"
-        :min="min"
-        :data-size="size"
-        :class="[
-          size === 'lg' ? 'py-2' : '',
-          revealable ? 'pe-9' : '',
-          unit ? 'pe-16' : '',
-          code ? 'tabular text-center font-mono text-lg tracking-[0.3em]' : '',
-        ]"
-        class="control w-full"
-        @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
-      />
+    <template #help><slot name="help" /></template>
+    <template #default="{ control }">
+      <div class="relative" :dir="leftToRight ? 'ltr' : undefined">
+        <input
+          v-bind="control"
+          ref="input"
+          :type="inputType"
+          :value="modelValue"
+          :dir="!leftToRight && modelValue ? 'auto' : undefined"
+          :placeholder="placeholder"
+          :autocomplete="autocomplete"
+          :required="required"
+          :disabled="disabled"
+          :autofocus="autofocus || undefined"
+          :inputmode="inputmode"
+          :maxlength="maxlength"
+          :min="min"
+          :data-size="size"
+          :class="[
+            size === 'lg' ? 'py-2' : '',
+            revealable ? 'pe-9' : '',
+            unit ? 'pe-16' : '',
+            code ? 'tabular text-center font-mono text-lg tracking-[0.3em]' : '',
+          ]"
+          class="control w-full"
+          @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
+        />
 
-      <span v-if="unit" class="pointer-events-none absolute end-2.5 top-1/2 max-w-14 -translate-y-1/2 truncate-name text-xs text-[var(--c-text-secondary)]">{{ unit }}</span>
-      <button
-        v-if="revealable"
-        type="button"
-        class="absolute inset-y-0 end-0 flex w-9 items-center justify-center rounded-e-[var(--radius-md)] text-[var(--c-text-muted)] hover:text-[var(--c-text)] disabled:cursor-not-allowed disabled:opacity-50"
-        :aria-label="revealed ? t('field.hidePassword') : t('field.showPassword')"
-        :aria-pressed="revealed"
-        :disabled="disabled"
-        @click="revealed = !revealed"
-      >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
+        <span v-if="unit" class="pointer-events-none absolute end-2.5 top-1/2 max-w-14 -translate-y-1/2 truncate-name text-xs text-[var(--c-text-secondary)]">{{ unit }}</span>
+        <button
+          v-if="revealable"
+          type="button"
+          class="absolute inset-y-0 end-0 flex w-9 items-center justify-center rounded-e-[var(--radius-md)] text-[var(--c-text-muted)] hover:text-[var(--c-text)] disabled:cursor-not-allowed disabled:opacity-50"
+          :aria-label="revealed ? t('field.hidePassword') : t('field.showPassword')"
+          :aria-pressed="revealed"
+          :disabled="disabled"
+          @click="revealed = !revealed"
         >
-          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
-          <circle cx="12" cy="12" r="3" />
-          <path v-if="revealed" d="M4 4l16 16" />
-        </svg>
-      </button>
-    </div>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+            <path v-if="revealed" d="M4 4l16 16" />
+          </svg>
+        </button>
+      </div>
+    </template>
   </Field>
 </template>

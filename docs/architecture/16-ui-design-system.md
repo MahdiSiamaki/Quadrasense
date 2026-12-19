@@ -237,12 +237,14 @@ screen readers.
   can offer an action. A failed request uses `AsyncBoundary` with a retry inside the affected block.
 - When columns do not fit, put secondary facts in the details. Only the permission matrix, advanced Explorer
   results, uploaded-file preview and binding timeline have data-dependent columns that allow horizontal scrolling.
-- **Headings are two-tier when the label has a window or a unit.** The measure on one unwrapped
-  line, the window or unit beneath it, smaller; the row top-aligned so every title sits on one line.
-  `features/risk/ColumnHeading.vue` splits a server label at its first comma or its parenthesis
-  ("Days with a SIM change, 7 days" → "Days with a SIM change" over "7 days"); the whole label stays
-  the tooltip, and the CSV export keeps it whole. Shown whole, the risk lists' headings wrapped to
-  one, two or three lines at random column widths.
+- **Keep every measure reachable.** The risk list and import history use the compact table with 8 px
+  inline padding in both headings and cells. Give the name column space to shrink and show the full
+  name in the opened row. Move secondary values into that row before columns would go off screen.
+  In a split risk view the last two measures join the other details. A masked identifier still has
+  details, but no identifier actions. Its visible text is unsafe as a key because two masks can match.
+- **Show the server's order.** Pass the actual sort to the table even when the heading is read-only.
+  The list puts the measure that decided the order first. The data quality view uses the count before
+  screens where the reader has one. Page headings and disclosure fields do not set export headings.
 - **A table that scrolls sideways has a positioned scroll box** (`relative overflow-x-auto`). A
   visually hidden "Actions" header is `sr-only`, which is `position: absolute`, and an overflow box
   clips an absolutely positioned element only when the box is its containing block. Unpositioned,

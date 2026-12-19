@@ -83,7 +83,7 @@ function drill(identifier: string) {
 
 <template>
   <div class="flex flex-col gap-5">
-    <PageHeader fresh :title="t('nav.risk')" :help="t('screens.risk.numbersSIMsAndIMEIsWhoseObservedChanges')"
+    <PageHeader fresh article="risk" :title="t('nav.risk')" :help="t('screens.risk.numbersSIMsAndIMEIsWhoseObservedChanges')"
       :tabs="tabs" :tab="tab" />
     <Notice v-if="tab === 'overview'">{{ t('shell.riskObservation') }}</Notice>
 
@@ -159,6 +159,8 @@ function drill(identifier: string) {
               v-else-if="tab !== 'rules'"
               :key="tab"
               :rules="rulesOf(tab)"
+              :compact="!!current"
+              @history="drill($event); timelineOpen = true"
               :device-types="data.deviceTypes"
               :can-export="can(Permission.DataExport)"
               @drill="drill"

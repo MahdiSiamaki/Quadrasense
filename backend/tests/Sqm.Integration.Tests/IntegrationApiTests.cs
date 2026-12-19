@@ -15,12 +15,15 @@ using Sqm.Application.Abstractions;
 using Sqm.Application.DataImport;
 using Sqm.Application.Identity;
 using Sqm.Application.Integration;
+using Sqm.Application.Quality;
 using Sqm.Application.Risk;
 using Sqm.Application.Timeline;
 using Sqm.Contracts.Integration;
 using Sqm.Contracts.Lookup;
 using Sqm.Domain.Bindings;
 using Sqm.Domain.Identifiers;
+using Sqm.Domain.Quality;
+using Sqm.Domain.Risk;
 using Sqm.Domain.Timeline;
 
 namespace Sqm.Integration.Tests;
@@ -46,6 +49,7 @@ public sealed class IntegrationApiTests : IClassFixture<WebApplicationFactory<Pr
             new[] { Permissions.LookupSubscriber, Permissions.IdentifierReveal }.ToFrozenSet(StringComparer.Ordinal)),
     };
 
+    private RiskPublishedRun? _riskRun;
     private readonly WebApplicationFactory<Program> _factory;
     private readonly List<AuditEntry> _audited = [];
     private readonly InMemoryIntegrationClients _clients = new();
@@ -128,9 +132,16 @@ public sealed class IntegrationApiTests : IClassFixture<WebApplicationFactory<Pr
                 ]),
                 _ => throw new NotSupportedException(method.Name),
             }));
+            services.Configure<RiskOptions>(options => options.Thresholds.SharedImeiSims30 = 20);
+            services.AddSingleton(TestStubs.Create<IFeedQualityReader>((_, _) =>
+                Task.FromResult<IReadOnlyList<FeedQualityDay>>([])));
             services.AddSingleton(TestStubs.Create<IRiskReader>((method, _) => method.Name switch
             {
-                "GetStateAsync" => Task.FromResult(new RiskReadState(true, null, null, null, new HashSet<DateOnly>())),
+                "GetStateAsync" => Task.FromResult(new RiskReadState(true, _riskRun, null, _riskRun?.AsOf, new HashSet<DateOnly>())),
+                "GetEntityAsync" => Task.FromResult<RiskEntityMeasures?>(new RiskEntityMeasures(
+                    RiskFamily.Imei, Imei, ImeiWindow: new RiskImeiWindowMeasures(37, 39, 3, 32, 43, 2, 20, 6, _riskRun!.AsOf),
+                    DeviceType: "Modem")),
+                "GetLinkedAsync" => Task.FromResult<IReadOnlyList<RiskEntityMeasures>>([]),
                 _ => throw new NotSupportedException(method.Name),
             }));
         }));
@@ -545,6 +556,26 @@ public sealed class IntegrationApiTests : IClassFixture<WebApplicationFactory<Pr
         Assert.Equal(JsonValueKind.Null, body.GetProperty("risk").ValueKind);
         Assert.False(string.IsNullOrEmpty(body.GetProperty("riskUnavailable").GetString()));
         Assert.Equal(Imei, body.GetProperty("devices")[0].GetProperty("imei").GetString());
+    }
+
+    [Fact]
+    public async Task Facts_keep_the_identifier_measures_and_their_headings_without_list_page_fields()
+    {
+        _riskRun = new RiskPublishedRun(1, new DateOnly(2026, 9, 26), 1, DateTimeOffset.UtcNow);
+        var (status, body) = await PostAsync("/api/integration/v1/inventory/facts", new { identifier = Imei }, Token(IntegrationScopes.FactsRead));
+        Assert.Equal(HttpStatusCode.OK, status);
+
+        var risk = body.GetProperty("risk");
+        string[] fields =
+        [
+            "tac", "brand", "model", "sims30", "sims30Raw", "numbers30", "sims7", "addsSetAside30",
+            "simsEver", "numbersEver", "notRemovedDated", "notRemovedDump",
+        ];
+        Assert.Equal(fields, risk.GetProperty("columns").EnumerateArray().Select(c => c.GetProperty("name").GetString()));
+        var values = risk.GetProperty("values");
+        Assert.Equal(fields, values.EnumerateObject().Select(p => p.Name));
+        Assert.Equal(37, values.GetProperty("sims30").GetInt32());
+        Assert.Equal(39, values.GetProperty("sims30Raw").GetInt32());
     }
 
     [Fact]

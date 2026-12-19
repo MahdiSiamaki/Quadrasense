@@ -531,19 +531,21 @@ public sealed partial class ClickHouseRiskReader : IRiskReader
         var models = await _query.ExecuteAsync("""
             SELECT tac,
                    nullIf(coalesce(nullIf(brandName, ''), manufacturer), '') AS brand,
-                   nullIf(marketingName, '')                                 AS model
+                   nullIf(marketingName, '')                                 AS model,
+                   nullIf(deviceType, '')                                    AS device_type
             FROM tac
             WHERE tac IN (SELECT DISTINCT substring(arrayJoin({keys:Array(String)}), 1, 8))
             """, parameters, ct, Budget).ConfigureAwait(false);
         var byTac = models.Rows.ToDictionary(
             r => ClickHouseJsonResult.Text(r, 0)!,
-            r => (Brand: ClickHouseJsonResult.Text(r, 1), Model: ClickHouseJsonResult.Text(r, 2)),
+            r => (Brand: ClickHouseJsonResult.Text(r, 1), Model: ClickHouseJsonResult.Text(r, 2),
+                  DeviceType: ClickHouseJsonResult.Text(r, 3)),
             StringComparer.Ordinal);
 
         var complete = rows.Select(r =>
         {
             var tac = r.Key.Length == 14 ? r.Key[..8] : null;
-            var model = tac is not null && byTac.TryGetValue(tac, out var m) ? m : (null, null);
+            var model = tac is not null && byTac.TryGetValue(tac, out var m) ? m : default;
             return r with
             {
                 ImeiWindow = r.ImeiWindow ?? windows.GetValueOrDefault(r.Key),
@@ -551,6 +553,7 @@ public sealed partial class ClickHouseRiskReader : IRiskReader
                 Tac = tac,
                 Brand = model.Brand,
                 Model = model.Model,
+                DeviceType = model.DeviceType,
             };
         }).ToList();
 
