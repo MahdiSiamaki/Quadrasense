@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
 import type { SessionInfo } from './auth'
@@ -170,6 +170,7 @@ export interface AuditFilters {
 export function useUsers(filters: MaybeRefOrGetter<UserFilters>) {
   return useQuery({
     queryKey: ['users', computed(() => toValue(filters))],
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) =>
       api.get<UserPage>('/api/v1/users/', { ...toValue(filters) }, signal),
     staleTime: 15_000,
@@ -430,6 +431,7 @@ export function useDeleteRole() {
 export function useAuditLog(filters: MaybeRefOrGetter<AuditFilters>) {
   return useQuery({
     queryKey: ['audit', computed(() => toValue(filters))],
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) => api.get<AuditPage>('/api/v1/audit/', { ...toValue(filters) }, signal),
     staleTime: 10_000,
   })

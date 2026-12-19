@@ -1,9 +1,14 @@
 <script setup lang="ts">
+import { param, useFilterAddress } from '@/lib/useFilterAddress'
+import FilterResults from '@/design-system/FilterResults.vue'
+import Select from '@/design-system/Select.vue'
+import Search from '@/design-system/Search.vue'
+import Field from '@/design-system/Field.vue'
+import FilterBar from '@/design-system/FilterBar.vue'
 import { deviceVisit } from './deviceVisit'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, inject, ref, watch } from 'vue'
-import Button from '@/design-system/Button.vue'
-import { RouterLink, useRoute, useRouter, type LocationQuery } from 'vue-router'
+import { RouterLink } from 'vue-router'
 import Card from '@/design-system/Card.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
@@ -50,97 +55,50 @@ const { t } = useI18n()
   every copied link. It is kept per tab in session storage instead (the product owner's choice),
   and forgotten on sign-out.
 */
-const route = useRoute()
-const router = useRouter()
-
 const SORTS: readonly DeviceSort[] = [
   'bindings', 'handsets', 'sims', 'subscribers', 'model', 'manufacturer', 'tac', 'lastSeen',
 ]
 const SEARCH_KEY = 'devices.search'
 
-// The route object is shared, so these watchers also see the navigation that leaves this page -
-// to a device, with an empty query - before it unmounts. Acting on it would reset the state the
-// reader is coming back to, and write the list's query onto the device page.
-const listPath = route.path
-const onList = () => route.path === listPath
-
-function text(q: LocationQuery, key: string): string {
-  const v = q[key]
-  return typeof v === 'string' ? v : ''
-}
-
-function readUrl(q: LocationQuery) {
-  const sortParam = text(q, 'sort') as DeviceSort
-  const sort = SORTS.includes(sortParam) ? sortParam : 'bindings'
-  const dir = text(q, 'dir')
-  const pageParam = Number.parseInt(text(q, 'page'), 10)
-  return {
-    manufacturer: text(q, 'manufacturer'),
-    deviceType: text(q, 'type'),
-    operatingSystem: text(q, 'os'),
-    sort,
-    descending: dir === 'asc' ? false : dir === 'desc' ? true : defaultDescending(sort),
-    page: Number.isFinite(pageParam) && pageParam > 1 ? pageParam : 1,
-  }
-}
-
-const initial = readUrl(route.query)
 const query = ref(recall(SEARCH_KEY))
 const submitted = ref(query.value.trim())
-const manufacturer = ref(initial.manufacturer)
-const deviceType = ref(initial.deviceType)
-const operatingSystem = ref(initial.operatingSystem)
-const sort = ref<DeviceSort>(initial.sort)
-const descending = ref(initial.descending)
-const page = ref(initial.page)
+const manufacturer = ref('')
+const deviceType = ref('')
+const operatingSystem = ref('')
+const sort = ref<DeviceSort>('bindings')
+const descending = ref(true)
+const page = ref(1)
 const pageSize = 40
-
-/** The URL for the current state; defaults are left out so the plain page stays `/devices`. */
-function toUrl(): Record<string, string> {
-  const q: Record<string, string> = {}
-  if (manufacturer.value) q.manufacturer = manufacturer.value
-  if (deviceType.value) q.type = deviceType.value
-  if (operatingSystem.value) q.os = operatingSystem.value
-  if (sort.value !== 'bindings') q.sort = sort.value
-  // The direction is written whenever it is not the one sortBy() would pick, so it survives.
-  if (descending.value !== defaultDescending(sort.value)) q.dir = descending.value ? 'desc' : 'asc'
-  if (page.value > 1) q.page = String(page.value)
-  return q
-}
-
-const visit = inject(deviceVisit)!
-watch(toUrl, query => { visit.catalogue = query }, { immediate: true, flush: 'sync' })
-
-// Set while the state is being taken from the URL, so the page-one rule below does not undo a
-// page that came with it. That rule runs synchronously for this reason: a deferred watcher would
-// run after the flag is cleared.
-let fromUrl = false
-
-watch(
-  () => route.query,
-  (q) => {
-    if (!onList()) return
-    const next = readUrl(q)
-    if (JSON.stringify(next) === JSON.stringify(readUrl(toUrl()))) return
-    fromUrl = true
-    manufacturer.value = next.manufacturer
-    deviceType.value = next.deviceType
-    operatingSystem.value = next.operatingSystem
-    sort.value = next.sort
-    descending.value = next.descending
-    page.value = next.page
-    fromUrl = false
-  },
-)
-
-watch([manufacturer, deviceType, operatingSystem, sort, descending, page], () => {
-  if (!onList()) return
-  const q = toUrl()
-  if (JSON.stringify(readUrl(q)) === JSON.stringify(readUrl(route.query))) return
-  void router.replace({ query: q })
-})
-
 const facets = useDeviceFacets()
+
+const { address } = useFilterAddress({
+  manufacturer: param(manufacturer),
+  deviceType: param(deviceType, undefined, 'type'),
+  operatingSystem: param(operatingSystem, undefined, 'os'),
+  sort: param(sort, SORTS),
+  // Earlier bookmarks use dir. Missing direction follows the selected column.
+  descending: {
+    read(q) {
+      const explicit = q.descending ?? q.dir
+      descending.value = explicit === 'asc' || explicit === 'false' ? false
+        : explicit === 'desc' || explicit === 'true' ? true : defaultDescending(sort.value)
+    },
+    write: () => descending.value === defaultDescending(sort.value) ? undefined : String(descending.value),
+  },
+}, { page, privateFilters: [submitted] })
+const visit = inject(deviceVisit)!
+watch(address, value => { visit.catalogue = value }, { immediate: true, flush: 'sync' })
+
+function clearSearch() {
+  query.value = ''
+  submit()
+}
+const chips = computed(() => [
+  submitted.value && { text: submitted.value, remove: clearSearch },
+  manufacturer.value && { text: manufacturer.value, remove: () => { manufacturer.value = '' } },
+  deviceType.value && { text: deviceType.value, remove: () => { deviceType.value = '' } },
+  operatingSystem.value && { text: operatingSystem.value, remove: () => { operatingSystem.value = '' } },
+])
 
 const filters = computed(() => ({
   query: submitted.value || null,
@@ -158,15 +116,6 @@ const data = computed(() => search.data.value ?? null)
 
 /** What the term will be taken to be, said before the request goes out. */
 const term = computed(() => classifyTerm(query.value))
-
-/** Any filter or sort change starts from page one; page 7 of a different result is meaningless. */
-watch(
-  [submitted, manufacturer, deviceType, operatingSystem, sort, descending],
-  () => {
-    if (!fromUrl) page.value = 1
-  },
-  { flush: 'sync' },
-)
 
 function submit() {
   submitted.value = query.value.trim()
@@ -242,82 +191,39 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
 
 <template>
   <div class="flex flex-col gap-5">
-    <Card>
-      <form class="flex flex-col gap-3" @submit.prevent="submit">
-        <div class="flex flex-wrap items-start gap-3">
-          <div class="min-w-0 flex-1">
-            <label for="device-q" class="sr-only">{{ t('screens.devices.searchDevices') }}</label>
-            <input
-              id="device-q"
-              v-model="query"
-              type="search"
-              autocomplete="off"
-              :placeholder="t('screens.devices.modelNameBrandTACIMEIIMSIOr')"
-              class="w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-3 py-2 text-sm"
-            />
-            <p
-              v-if="term.hint"
-              class="mt-1 text-2xs text-[var(--c-text-muted)]"
-            >
-              {{ term.hint }}
-            </p>
-          </div>
-
-          <Button type="submit" variant="primary" size="lg">{{ t('screens.audit.search') }}</Button>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 border-t pt-3">
-          <select
-            v-model="manufacturer"
-            class="max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1.5 text-xs"
-            :aria-label="t('dashboard.cards.top.headers.manufacturer')"
-          >
-            <option value="">{{ t('screens.devices.allManufacturers') }}</option>
-            <option v-for="m in facets.data.value?.manufacturers ?? []" :key="m.value" :value="m.value">
-              {{ m.value }} ({{ formatCompact(m.models) }})
-            </option>
-          </select>
-
-          <select
-            v-model="deviceType"
-            class="max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1.5 text-xs"
-            :aria-label="t('dashboard.lens.filters.deviceType')"
-          >
-            <option value="">{{ t('screens.devices.allDeviceTypes') }}</option>
-            <option v-for="t in facets.data.value?.deviceTypes ?? []" :key="t.value" :value="t.value">
-              {{ t.value }} ({{ formatCompact(t.models) }})
-            </option>
-          </select>
-
-          <select
-            v-model="operatingSystem"
-            class="max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1.5 text-xs"
-            :aria-label="t('dashboard.form.filters.operatingSystem')"
-          >
-            <option value="">{{ t('screens.devices.allOperatingSystems') }}</option>
-            <option v-for="o in facets.data.value?.operatingSystems ?? []" :key="o.value" :value="o.value">
-              {{ o.value }} ({{ formatCompact(o.models) }})
-            </option>
-          </select>
-
-          <button
-            v-if="hasFilters"
-            type="button"
-            class="rounded-[var(--radius-md)] px-2 py-1.5 text-xs text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
-            @click="clearAll"
-          >
-            {{ t('dateField.clear') }}
-          </button>
-
-          <p
-            v-if="data"
-            class="tabular ms-auto text-2xs text-[var(--c-text-muted)]"
-          >
-            {{ t('screens.devices.modelTiming', { n: formatFull(data.total), ms: formatFull(data.timing.elapsedMs) }, data.total) }}
-          </p>
-        </div>
-      </form>
-    </Card>
+    <FilterBar :chips="chips">
+      <Field v-slot="{ control }" control-id="device-q" :label="t('screens.devices.searchDevices')">
+        <Search v-bind="control" v-model="query" :placeholder="t('dashboard.widget.options.any')" @keydown.enter="submit" @blur="submit" @clear="submit" />
+      </Field>
+      <Field v-slot="{ control }" :label="t('dashboard.cards.top.headers.manufacturer')">
+        <Select v-bind="control" v-model="manufacturer">
+          <option value="">{{ t('screens.devices.allManufacturers') }}</option>
+          <option v-for="item in facets.data.value?.manufacturers ?? []" :key="item.value" :value="item.value">
+            {{ item.value }} ({{ formatCompact(item.models) }})
+          </option>
+        </Select>
+      </Field>
+      <Field v-slot="{ control }" :label="t('dashboard.lens.filters.deviceType')">
+        <Select v-bind="control" v-model="deviceType">
+          <option value="">{{ t('screens.devices.allDeviceTypes') }}</option>
+          <option v-for="item in facets.data.value?.deviceTypes ?? []" :key="item.value" :value="item.value">
+            {{ item.value }} ({{ formatCompact(item.models) }})
+          </option>
+        </Select>
+      </Field>
+      <Field v-slot="{ control }" :label="t('dashboard.form.filters.operatingSystem')">
+        <Select v-bind="control" v-model="operatingSystem">
+          <option value="">{{ t('screens.devices.allOperatingSystems') }}</option>
+          <option v-for="item in facets.data.value?.operatingSystems ?? []" :key="item.value" :value="item.value">
+            {{ item.value }} ({{ formatCompact(item.models) }})
+          </option>
+        </Select>
+      </Field>
+      <template #note>
+        <p v-if="term.hint" class="mt-2 text-xs text-[var(--c-text-secondary)]">{{ term.hint }}</p>
+      </template>
+    </FilterBar>
+    <FilterResults :count="data?.total" :pending="search.isPlaceholderData.value" :failed="search.isError.value" :revision="search.dataUpdatedAt.value" />
 
     <!--
       What the identifier turned out to be. Shown as its own panel rather than a toast, because it
@@ -335,7 +241,12 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
       {{ data.resolution.note }}
     </div>
 
-    <Card flush>
+    <Card flush :class="{ 'opacity-60': search.isPlaceholderData.value }">
+      <template #actions>
+        <p v-if="data" class="tabular text-xs text-[var(--c-text-secondary)]">
+          {{ t('screens.devices.modelTiming', { n: formatFull(data.total), ms: formatFull(data.timing.elapsedMs) }, data.total) }}
+        </p>
+      </template>
       <AsyncBoundary
         :is-loading="search.isPending.value"
         :is-error="search.isError.value"

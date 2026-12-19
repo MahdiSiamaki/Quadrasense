@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FilterResults from '@/design-system/FilterResults.vue'
 import { serviceText } from '@/i18n/service'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
@@ -54,7 +55,8 @@ const blocks = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="flex flex-col gap-4" :class="{ 'opacity-60': bands.isPlaceholderData?.value }">
+    <FilterResults :count="data?.totalNumbers" :pending="bands.isPlaceholderData?.value" :revision="bands.dataUpdatedAt?.value" />
     <p v-if="bands.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
     <template v-else-if="data">
       <div v-for="n in data.noData" :key="n.topic" class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-xs">

@@ -197,6 +197,33 @@ took the list to its end with the page still, and the second moved the page.
   squeezing the box and drawing the chart over the note below it. Measured before the fix: the note
   started 107px inside the chart; after, 12px below it, in all six bar-chart widgets.
 
+## Filters
+
+Use `FilterBar` with labelled `Field` controls, up to four fields and a checkbox. The label gap is
+`--field-gap` (6 px). Put extra controls in the `more` slot and mark their removable choices with
+`more: true`. The button counts only these active choices. Each chip clears one applied value.
+Clear all leaves permanent choices such as the rule, delivery or threshold alone. The heading owns
+the sort and export controls. A page-size list stands beside pagination. Name these controls for
+screen readers.
+
+- Declare public parameters with `useFilterAddress`. Restore the page after the filters. An edit
+  replaces the current entry and returns to page one. A tab change leaves the previous list alone.
+  Keep personal searches, the audit actor, account ID, IP address and risk thresholds local. Devices
+  keeps its search in tab memory until sign-out. The audit request link still uses `request`.
+- Choices apply immediately. `useFilterText` waits 300 ms for ordinary searches. The slowest requests
+  measured for New models, import history and planning exceeded one second, so their text filters
+  wait for Enter or blur. An exact choice from a planning suggestion also commits. The same explicit
+  submission protects audited lookups and whole-value fields. Reject an invalid value locally.
+  Apply inside the picker commits a custom period.
+- Send the abort signal with the request. Retain the previous response during a change and dim the
+  rows. `FilterResults` announces a returned count once. Hold exports until the response and applied
+  filters agree. For monitoring, the CSV and JSON buttons both stop above 10,000 rows. A local
+  inventory search exports the groups and rows on screen. An unfiltered inventory keeps its original
+  full JSON snapshot.
+- Operational routes omit parameter constraints on screen. Match the exact registered source
+  and keep it available in the expanded row. Recorder retries and dropped events belong above
+  the table. The regular recording state belongs below the rows.
+
 ## Tables
 
 - **Use `DataTable` for new tables.** Monitoring uses its heading and foot slots, 16 px inline cell padding,

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { lookupMsisdn, type KpiSummary } from '@/api/dashboard'
-import LensBar from '@/features/dashboard/components/LensBar.vue'
+import ViewBar from '@/features/dashboard/components/ViewBar.vue'
 import { effectiveLens } from '@/features/dashboard/composables/lens'
 import { CONTRACT, defaultConfig } from '@/features/dashboard/registry/contract'
 import { devicePopulation } from '@/features/dashboard/templates/devicePopulation'
@@ -157,10 +157,12 @@ describe('rows with no handset, by default', () => {
     expect(lensFilters({ includeUnknownDevice: true }).includeUnknownDevice).toBe(true)
   })
 
-  it('offer the button that shows them', () => {
-    const wrapper = mount(LensBar, { props: { widgets: [instance('device.top')], view: {}, defaults: {} } })
-    const toggle = wrapper.findAll('button').find((b) => b.text().includes('unknown devices'))!
-    expect(toggle.text()).toBe('Show unknown devices')
+  it('offer the check box that shows them', async () => {
+    const wrapper = mount(ViewBar, { props: { widgets: [instance('device.top')], view: {}, defaults: {} } })
+    const box = wrapper.findAll('label').find((l) => l.text() === 'Unknown devices')!.get('input[type="checkbox"]')
+    expect((box.element as HTMLInputElement).checked).toBe(false)
+    await box.setValue(true)
+    expect(wrapper.emitted('includeUnknown')).toEqual([[true]])
   })
 })
 

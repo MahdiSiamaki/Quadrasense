@@ -118,7 +118,7 @@ async function open(maxWidgets = 24) {
       stubs: {
         DashboardGrid: Grid,
         WidgetHost: Host,
-        LensBar: true,
+        ViewBar: true,
         AddWidgetDialog: true,
         ShareDialog: true,
         ExportDialog: true,

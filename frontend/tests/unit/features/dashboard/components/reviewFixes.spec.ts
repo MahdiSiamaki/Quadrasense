@@ -6,7 +6,7 @@ import { api } from '@/api/client'
 import KpiCard from '@/design-system/KpiCard.vue'
 import ConfigForm from '@/features/dashboard/components/ConfigForm.vue'
 import DashboardSwitcher from '@/features/dashboard/components/DashboardSwitcher.vue'
-import LensBar from '@/features/dashboard/components/LensBar.vue'
+import ViewBar from '@/features/dashboard/components/ViewBar.vue'
 import WidgetFrame from '@/features/dashboard/components/WidgetFrame.vue'
 import { getWidget } from '@/features/dashboard/registry'
 import { CONTRACT, defaultConfig } from '@/features/dashboard/registry/contract'
@@ -133,12 +133,15 @@ describe('the configure form', () => {
 })
 
 describe('the lens bar', () => {
-  it('says what the unknown-devices button will do, without a pressed state that contradicts it', () => {
-    const wrapper = mount(LensBar, {
+  it("says what the unknown-devices choice does, by a check box whose mark is the view's state", async () => {
+    // W7's view line: "Unknown devices" is a check box, so its state is its mark and no pressed button can contradict it.
+    const wrapper = mount(ViewBar, {
       props: { widgets: [instance('device.top')], view: { includeUnknownDevice: false }, defaults: {} },
     })
-    const toggle = wrapper.findAll('button').find((b) => b.text().includes('unknown devices'))!
-    expect(toggle.text()).toBe('Show unknown devices')
-    expect(toggle.attributes('aria-pressed')).toBeUndefined()
+    const box = wrapper.findAll('label').find((l) => l.text() === 'Unknown devices')!.get('input[type="checkbox"]')
+    expect((box.element as HTMLInputElement).checked).toBe(false)
+    expect(box.attributes('aria-pressed')).toBeUndefined()
+    await wrapper.setProps({ view: { includeUnknownDevice: true } })
+    expect((box.element as HTMLInputElement).checked).toBe(true)
   })
 })

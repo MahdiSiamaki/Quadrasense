@@ -19,7 +19,7 @@ import DashboardSettingsDialog from '@/features/dashboard/components/DashboardSe
 import DashboardSwitcher from '@/features/dashboard/components/DashboardSwitcher.vue'
 import DeleteDialog from '@/features/dashboard/components/DeleteDialog.vue'
 import ExportDialog from '@/features/dashboard/components/ExportDialog.vue'
-import LensBar from '@/features/dashboard/components/LensBar.vue'
+import ViewBar from '@/features/dashboard/components/ViewBar.vue'
 import NameDialog from '@/features/dashboard/components/NameDialog.vue'
 import ReportView from '@/features/dashboard/components/ReportView.vue'
 import ShareDialog from '@/features/dashboard/components/ShareDialog.vue'
@@ -311,7 +311,7 @@ async function page(at: string, handler: (path: string) => unknown = serves(deta
       stubs: {
         DashboardGrid: Grid,
         WidgetHost: Host,
-        LensBar: true,
+        ViewBar: true,
         AddWidgetDialog: true,
         ShareDialog: true,
         ExportDialog: true,
@@ -420,9 +420,9 @@ describe('the lens bar and the switcher, in Persian', () => {
     ['what the dashboard sets', { countBy: 'handsets', range: 'last90', vendor: 'Apple' }, { countBy: 'handsets', range: 'last90', vendor: 'Apple' }],
     ['dates of its own', { range: '2026-10-01..2026-10-31' }, {}],
   ]
-  for (const [name, view, defaults] of lenses) inPersian(`the lens bar: ${name}`, () => put(LensBar, { widgets: definition.widgets, view, defaults }))
+  for (const [name, view, defaults] of lenses) inPersian(`the lens bar: ${name}`, () => put(ViewBar, { widgets: definition.widgets, view, defaults }))
   for (const t of TEMPLATES) {
-    inPersian(`the lens bar over the ${t.key} cards`, () => put(LensBar, { widgets: t.definition.widgets, view: { vendor: 'Samsung', range: 'last30' }, defaults: {} }))
+    inPersian(`the lens bar over the ${t.key} cards`, () => put(ViewBar, { widgets: t.definition.widgets, view: { vendor: 'Samsung', range: 'last30' }, defaults: {} }))
   }
 
   const switcher = { list: list(), others: null, currentId: 7, currentTemplate: null, label: 'Operations', canManage: true }

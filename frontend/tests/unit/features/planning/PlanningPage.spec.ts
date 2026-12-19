@@ -100,8 +100,9 @@ beforeEach(() => {
 })
 
 describe('the planning page', () => {
-  // The header's tabs are links (W5), so there is no tab panel: the notice is the first line of the figures, under the filters.
-  const OLDER_DELIVERY = 'section > p[role="status"]'
+  // The header's tabs are links (W5), so there is no tab panel: the notice (W7's shared Notice) is the first line of the
+  // figures, under the filters.
+  const OLDER_DELIVERY = 'section > [role="status"]'
   const october = { ...run, runId: run.runId + 1, asOfSequence: 247, asOfDate: '2026-10-31', publishedAt: '2026-11-06T04:27:28.725Z' }
   const revised = { ...october, runId: run.runId + 2, publishedAt: '2026-11-28T06:35:09Z' }
 

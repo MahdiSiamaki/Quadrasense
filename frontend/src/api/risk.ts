@@ -1,6 +1,6 @@
 import { formatDateBoth, formatFull, isolated } from '@/lib/format'
 import { useMutation, useQuery } from '@tanstack/vue-query'
-import { computed, type MaybeRefOrGetter, toValue } from 'vue'
+import { computed, type MaybeRefOrGetter, onScopeDispose, toValue } from 'vue'
 import { api } from './client'
 import { i18n } from '@/i18n'
 import { serviceText } from '@/i18n/service'
@@ -256,9 +256,16 @@ export function useRiskOverview(enabled: MaybeRefOrGetter<boolean>) {
   })
 }
 
-export function useRiskList() {
+export function useRiskList(cancelPrevious = false) {
+  let active: AbortController | undefined
+  if (cancelPrevious) onScopeDispose(() => active?.abort())
   return useMutation({
-    mutationFn: (request: RiskListRequest) => api.post<RiskListResult>('/api/v1/risk/list', request),
+    mutationFn: (request: RiskListRequest) => {
+      if (!cancelPrevious) return api.post<RiskListResult>('/api/v1/risk/list', request)
+      active?.abort()
+      active = new AbortController()
+      return api.post<RiskListResult>('/api/v1/risk/list', request, active.signal)
+    },
   })
 }
 

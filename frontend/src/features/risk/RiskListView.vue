@@ -1,6 +1,13 @@
 <script setup lang="ts">
+import { plain } from '@/lib/jalali'
+import { param, useFilterAddress } from '@/lib/useFilterAddress'
+import Select from '@/design-system/Select.vue'
+import TextField from '@/design-system/TextField.vue'
+import Field from '@/design-system/Field.vue'
+import FilterResults from '@/design-system/FilterResults.vue'
+import FilterBar from '@/design-system/FilterBar.vue'
 import { I18nT, useI18n } from 'vue-i18n'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { ApiError, saveFile } from '@/api/client'
 import {
   CHECK_LABELS,
@@ -11,6 +18,7 @@ import {
   columnLabel,
   useRiskExport,
   useRiskList,
+  type RiskListResult,
   type RiskRule,
   type RiskView,
 } from '@/api/risk'
@@ -18,7 +26,6 @@ import Button from '@/design-system/Button.vue'
 import DateText from '@/design-system/DateText.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
-import { control, miniLabel } from '@/features/explorer/ui'
 import { formatFull } from '@/lib/format'
 import ColumnHeading from './ColumnHeading.vue'
 import RiskLevelBadge from './RiskLevelBadge.vue'
@@ -29,7 +36,7 @@ import DimensionTable from '@/design-system/DimensionTable.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import { useRiskDaily, useRiskDeviceTypes, useRiskDistribution } from '@/api/risk'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 /**
  * One family's lists: pick a rule, see who is over its threshold, open one.
@@ -39,10 +46,10 @@ const { t } = useI18n()
  * The data-quality view lists what crossed only through feed defects, in neutral colours and under
  * a caption that says it is not behaviour.
  */
-const props = defineProps<{ rules: RiskRule[]; canExport: boolean; initial?: string | null; deviceTypes: string[] }>()
+const props = defineProps<{ rules: RiskRule[]; canExport: boolean; deviceTypes: string[] }>()
 const emit = defineEmits<{ drill: [identifier: string] }>()
 
-const selected = ref(props.rules.find((r) => r.rule === props.initial)?.rule ?? props.rules[0]?.rule ?? '')
+const selected = ref(props.rules[0]?.rule ?? '')
 const rule = computed(() => props.rules.find((r) => r.rule === selected.value) ?? props.rules[0])
 const view = ref<RiskView>('risk')
 const threshold = ref<number | null>(null)
@@ -53,7 +60,7 @@ const pageSize = ref(50)
 const deviceType = ref('')
 const hasDeviceType = computed(() => rule.value !== undefined && rule.value.list !== 'Numbers')
 
-const list = useRiskList()
+const list = useRiskList(true)
 
 // The analyses beside the list: where the threshold sits, and what the list is made of.
 const ruleName = computed(() => rule.value?.rule ?? null)
@@ -70,18 +77,65 @@ const deviceRows = computed(() => {
 
 function filterTo(type: string) {
   deviceType.value = deviceType.value === type ? '' : type
-  apply()
 }
 const exporter = useRiskExport()
-const result = computed(() => list.data.value ?? null)
+const result = shallowRef<RiskListResult>()
+watch(list.data, data => { if (data) result.value = data })
 
+const typed = ref('')
+const typedTacs = ref('')
+const randomisation = computed(() => rule.value?.rule === 'Randomisation20')
+function display(value: number | null) {
+  return value == null ? '' : formatFull(value).replace(/[,٬]/g, '')
+}
 function reset() {
   threshold.value = rule.value?.threshold ?? null
   tacsThreshold.value = rule.value?.tacsThreshold ?? null
+  typed.value = display(threshold.value)
+  typedTacs.value = display(tacsThreshold.value)
+}
+watch(locale, () => {
+  if (!changed.value) {
+    typed.value = display(threshold.value)
+    typedTacs.value = display(tacsThreshold.value)
+  }
+})
+function read(text: string) {
+  const value = plain(text)
+  return /^\d+$/.test(value) && Number(value) < 2147483647 ? Number(value) : null
+}
+const changed = computed(() => read(typed.value) !== threshold.value || read(typedTacs.value) !== tacsThreshold.value)
+const thresholdError = computed(() => {
+  const n = read(typed.value)
+  if (n == null) return t('filterBar.whole')
+  if (rule.value && n + 1 < rule.value.floor) return t('filterBar.floor', { n: formatFull(rule.value.floor) })
+  return ''
+})
+const tacsError = computed(() => randomisation.value && read(typedTacs.value) === null ? t('filterBar.whole') : '')
+function apply() {
+  if (thresholdError.value || tacsError.value || !changed.value) return
+  threshold.value = read(typed.value)
+  if (randomisation.value) tacsThreshold.value = read(typedTacs.value)
 }
 
-function load() {
-  if (!rule.value) return
+watch(selected, () => {
+  if (!rule.value?.hasDataQualityView) view.value = 'risk'
+  reset()
+}, { immediate: true, flush: 'sync' })
+const chips = computed(() => [
+  deviceType.value && { text: deviceType.value, remove: () => { deviceType.value = '' } },
+])
+useFilterAddress({
+  rule: param(selected, name => props.rules.some(r => r.rule === name)),
+  view: param(view, v => v === 'risk' || (v === 'dataQuality' && !!rule.value?.hasDataQualityView)),
+  deviceTypes: param(deviceType, v => hasDeviceType.value && props.deviceTypes.includes(v)),
+  pageSize: param(pageSize, [50, 100, 500]),
+}, { page, privateFilters: [threshold, tacsThreshold], keep: ['tab'], scope: 'tab' })
+
+// One change can replace the rule, reset both thresholds and go to page one.
+// Submit once after those synchronous changes. Each submission is audited.
+watch([selected, view, threshold, tacsThreshold, deviceType, page, pageSize], () => {
+  if (!rule.value || threshold.value == null || (randomisation.value && tacsThreshold.value == null)) return
   list.mutate({
     rule: rule.value.rule,
     view: view.value,
@@ -91,40 +145,7 @@ function load() {
     pageSize: pageSize.value,
     deviceTypes: hasDeviceType.value && deviceType.value ? [deviceType.value] : [],
   })
-}
-
-watch(
-  () => rule.value?.rule,
-  () => {
-    if (!rule.value?.hasDataQualityView) view.value = 'risk'
-    reset()
-    page.value = 1
-    load()
-  },
-  { immediate: true },
-)
-
-function setView(v: RiskView) {
-  view.value = v
-  page.value = 1
-  load()
-}
-
-function apply() {
-  page.value = 1
-  load()
-}
-
-function goTo(p: number) {
-  page.value = p
-  load()
-}
-
-function changeSize(size: number) {
-  pageSize.value = size
-  page.value = 1
-  load()
-}
+}, { immediate: true })
 
 async function exportCsv() {
   if (!rule.value) return
@@ -144,8 +165,6 @@ const error = computed(() => {
   return e instanceof ApiError ? (e.problem?.detail ?? e.problem?.title ?? e.message) : t('dashboard.cards.risk.list.loadError')
 })
 
-const belowFloor = computed(() => rule.value !== undefined && threshold.value !== null && threshold.value + 1 < rule.value.floor)
-
 const expanded = ref<Set<string>>(new Set())
 function toggle(key: string) {
   const next = new Set(expanded.value)
@@ -161,95 +180,37 @@ const kindLabel = computed(() =>
 
 <template>
   <div class="flex flex-col gap-4">
-    <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
-      <div v-if="rules.length > 1">
-        <span :class="miniLabel">{{ t('dashboard.widget.labels.rule') }}</span>
-        <SegmentedControl
-          v-model="selected"
-          class="mt-1"
-          :options="rules.map((r) => ({ value: r.rule, label: RULE_TITLES[r.rule] ?? r.rule }))"
-          :label="t('dashboard.widget.labels.rule')"
-        />
+    <FilterBar v-if="rule" layout="risk" :chips="chips">
+      <Field v-slot="{ control }" :label="t('dashboard.widget.labels.rule')" class="flex-[2]">
+        <Select v-bind="control" v-model="selected" :options="rules.map(r => ({ value: r.rule, label: RULE_TITLES[r.rule] ?? r.rule }))" />
+      </Field>
+      <div class="w-40 min-w-0">
+        <TextField v-model="typed" :label="t('filterBar.moreThan')" inputmode="numeric" :error="thresholdError"
+          :unit="RULE_UNITS[rule.rule] ?? rule.unit" :hint="read(typed) === rule.threshold ? t('filterBar.configured') : undefined"
+          @keydown.enter="apply" @focusout="apply" />
+        <Button v-if="rule.threshold != null && !thresholdError && (read(typed) !== rule.threshold || read(typedTacs) !== rule.tacsThreshold)"
+          variant="link" size="sm" @click="reset">{{ t('filterBar.backTo', { n: formatFull(rule.threshold) }) }}</Button>
       </div>
-
-      <div>
-        <span :class="miniLabel">{{ t('dashboard.form.view') }}</span>
-        <SegmentedControl
-          :model-value="view"
-          class="mt-1"
-          :options="[
-            { value: 'risk', label: t('dashboard.widget.options.risk') },
-            {
-              value: 'dataQuality',
-              label: t('dashboard.widget.options.dataQualityNotRisk'),
-              disabled: rule?.hasDataQualityView ? null : t('dashboard.cards.risk.evidenceQuality.naTitle'),
-            },
-          ]"
-          :label="t('dashboard.form.view')"
-          @update:model-value="setView"
-        />
-      </div>
-
-      <form v-if="rule" class="flex flex-wrap items-end gap-2" @submit.prevent="apply">
-        <label>
-          <span :class="miniLabel">{{ t('screens.risk.aboveUnit', { unit: RULE_UNITS[rule.rule] ?? rule.unit }) }}</span>
-          <input
-            v-model.number="threshold"
-            type="number"
-            :min="rule.floor - 1"
-            :class="[control, 'mt-1 w-24 tabular']"
-            :aria-invalid="belowFloor"
-          />
-        </label>
-        <label v-if="rule.rule === 'Randomisation20'">
-          <span :class="miniLabel">{{ t('screens.risk.andMoreThanTACs') }}</span>
-          <input v-model.number="tacsThreshold" type="number" min="0" :class="[control, 'mt-1 w-24 tabular']" />
-        </label>
-        <Button type="submit" size="sm" variant="secondary" :disabled="belowFloor || list.isPending.value">{{ t('actions.apply') }}</Button>
-        <Button
-          v-if="threshold !== rule.threshold || tacsThreshold !== rule.tacsThreshold"
-          type="button"
-          size="sm"
-          variant="ghost"
-          @click="reset(); apply()"
-        >
-          {{ t('screens.risk.backToTheConfiguredValue') }}
-        </Button>
-      </form>
-
-      <label v-if="hasDeviceType && deviceTypes.length">
-        <span :class="miniLabel">{{ rule?.list === 'Sims' ? t('screens.risk.deviceTypeOfItsMostFrequentTAC') : t('dashboard.lens.filters.deviceType') }}</span>
-        <select v-model="deviceType" :class="[control, 'mt-1']" @change="apply">
-          <option value="">{{ t('screens.devices.allDeviceTypes') }}</option>
-          <option v-for="t in deviceTypes" :key="t" :value="t">{{ t }}</option>
-        </select>
-      </label>
-
-      <div class="ms-auto flex items-end gap-2">
-        <label>
-          <span :class="miniLabel">{{ t('dashboard.widget.options.rows') }}</span>
-          <select :value="pageSize" :class="[control, 'mt-1']" @change="changeSize(Number(($event.target as HTMLSelectElement).value))">
-            <option :value="50">50</option>
-            <option :value="100">100</option>
-            <option :value="500">500</option>
-          </select>
-        </label>
-        <Button
-          v-if="canExport"
-          type="button"
-          size="sm"
-          variant="secondary"
-          :disabled="!result || result.total === 0 || exporter.isPending.value"
-          @click="exportCsv"
-        >
-          {{ exporter.isPending.value ? t('dashboard.cards.run.exporting') : t('dashboard.cards.run.export') }}
-        </Button>
-      </div>
-    </div>
-
-    <p v-if="belowFloor && rule" class="text-xs text-[var(--c-danger-text)]" role="alert">
-      {{ t('screens.risk.floorLimit', { floor: formatFull(rule.floor), threshold: formatFull(rule.floor - 1) }) }}
-    </p>
+      <TextField v-if="randomisation" v-model="typedTacs" class="w-28" :label="t('screens.risk.andMoreThanTACs')"
+        inputmode="numeric" :error="tacsError" @keydown.enter="apply" @focusout="apply" />
+      <Field v-if="hasDeviceType && deviceTypes.length" v-slot="{ control }" :label="t('dashboard.lens.filters.deviceType')" class="flex-1">
+        <Select v-bind="control" v-model="deviceType">
+          <option value="">{{ t('dashboard.form.all') }}</option>
+          <option v-for="type in deviceTypes" :key="type" :value="type">{{ type }}</option>
+        </Select>
+      </Field>
+      <Field group :label="t('filterBar.show')">
+        <SegmentedControl v-model="view" :label="t('filterBar.show')" :options="[
+          { value: 'risk', label: t('dashboard.widget.options.risk') },
+          {
+            value: 'dataQuality',
+            label: t('dashboard.widget.options.dataQualityNotRisk'),
+            disabled: rule.hasDataQualityView ? null : t('dashboard.cards.risk.evidenceQuality.naTitle'),
+          },
+        ]" />
+      </Field>
+    </FilterBar>
+    <FilterResults :count="result?.total" :pending="list.isPending.value" :failed="!!error" :revision="list.submittedAt.value" />
 
     <div v-if="rule" class="flex flex-col gap-1 text-xs text-[var(--c-text-secondary)]">
       <h2 class="font-medium text-[var(--c-text)]">{{ RULE_TITLES[rule.rule] ?? rule.rule }}</h2>
@@ -282,14 +243,6 @@ const kindLabel = computed(() =>
     </div>
 
     <section :aria-label="t('screens.risk.analysis')" class="flex flex-col gap-2">
-      <button
-        type="button"
-        class="w-fit text-xs font-medium text-[var(--c-accent)] hover:underline"
-        :aria-expanded="showAnalysis"
-        @click="showAnalysis = !showAnalysis"
-      >
-        {{ showAnalysis ? t('screens.risk.hideTheAnalysis') : t('screens.risk.showTheAnalysis') }}
-      </button>
       <div v-if="showAnalysis" class="grid gap-3" :class="hasDeviceType || rule?.list === 'Numbers' ? 'xl:grid-cols-2' : ''">
         <div class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4">
           <h3 class="text-xs font-semibold text-[var(--c-text)]">{{ t('screens.risk.whereTheThresholdSits') }}</h3>
@@ -340,7 +293,16 @@ const kindLabel = computed(() =>
     </p>
 
     <div v-else class="overflow-hidden rounded-[var(--radius-lg)] border bg-[var(--c-surface)]">
-      <div class="overflow-x-auto">
+      <div class="flex items-center justify-between gap-3 border-b px-4 py-2">
+        <Button size="sm" :aria-expanded="showAnalysis" @click="showAnalysis = !showAnalysis">
+          {{ showAnalysis ? t('screens.risk.hideTheAnalysis') : t('screens.risk.showTheAnalysis') }}
+        </Button>
+        <Button v-if="canExport" size="sm" :pending="exporter.isPending.value"
+          :disabled="!result?.total || changed || !!thresholdError || !!tacsError || list.isPending.value" @click="exportCsv">
+          {{ exporter.isPending.value ? t('dashboard.cards.run.exporting') : t('dashboard.cards.run.export') }}
+        </Button>
+      </div>
+      <div class="overflow-x-auto" :class="{ 'opacity-60': result && list.isPending.value }">
         <table class="w-full text-xs" :aria-busy="list.isPending.value">
           <!-- Top-aligned, one line per part: every title on the first row, its window beneath. -->
           <thead class="bg-[var(--c-surface-sunken)] text-start align-top text-2xs text-[var(--c-text-muted)]">
@@ -406,14 +368,13 @@ const kindLabel = computed(() =>
           </tbody>
         </table>
       </div>
-      <Pagination
-        v-if="result"
-        :page="result.page"
-        :page-size="result.pageSize"
-        :total="result.reachable"
-        :loading="list.isPending.value"
-        @update:page="goTo"
-      />
+      <div v-if="result" class="flex items-center gap-3 border-t">
+        <Pagination class="flex-1 border-t-0!" :page="result.page" :page-size="result.pageSize"
+          :total="result.reachable" :loading="list.isPending.value" @update:page="page = $event" />
+        <Select v-model="pageSize" class="me-4 w-28" :aria-label="t('dashboard.widget.options.rows')">
+          <option v-for="size in [50, 100, 500]" :key="size" :value="size">{{ formatFull(size) }}</option>
+        </Select>
+      </div>
       <p v-if="result" class="border-t px-4 py-2 text-2xs text-[var(--c-text-muted)]">
         {{ result.total > result.reachable
           ? t('screens.risk.listedLimit', { total: formatFull(result.total), reachable: formatFull(result.reachable) })

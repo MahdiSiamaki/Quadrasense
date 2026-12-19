@@ -3,6 +3,7 @@ import { computed, useId } from 'vue'
 
 const props = defineProps<{
   label: string
+  group?: boolean
   controlId?: string
   hideLabel?: boolean
   required?: boolean
@@ -24,7 +25,8 @@ const control = computed(() => ({
 <template>
   <div class="flex min-w-0 flex-col gap-(--field-gap)">
     <div class="flex items-center gap-1" :class="{ 'sr-only': hideLabel }">
-      <label :for="id" class="text-xs font-medium text-[var(--c-text-secondary)]">
+      <span v-if="group" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ label }}</span>
+      <label v-else :for="id" class="text-xs font-medium text-[var(--c-text-secondary)]">
         {{ label }}
         <span v-if="required" aria-hidden="true" class="text-[var(--c-danger-text)]">*</span>
       </label>

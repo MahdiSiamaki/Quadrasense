@@ -13,7 +13,7 @@ rules live. The decision and its evidence are in
 | Store | `Sqm.Infrastructure/Identity/PostgresDashboardStore.cs`, migration `016_dashboards.sql` | `dashboard.dashboard` (JSONB definition, revision), `dashboard_grant`, `favorite`, `user_default`. |
 | Service | `Sqm.Application/Dashboards/DashboardService.cs` | Access (owner, grants via user or role, `dashboard.*` permissions), optimistic concurrency, audit. |
 | Export | `DashboardExportService.cs`, `DashboardWidgetDataLoader*.cs`, `Sqm.Api/Endpoints/DashboardExportEndpoints.cs` | Snapshot (PNG / print) and CSV, loaded per widget under the exporter's own permissions, audited `data.export`. |
-| Page | `frontend/src/features/dashboard/DashboardPage.vue` | Switcher, lens bar, grid, edit mode with draft / undo / redo / save / conflict, export and share dialogs. |
+| Page | `frontend/src/features/dashboard/DashboardPage.vue` | Switcher, `ViewBar`, grid, edit mode with draft / undo / redo / save / conflict, export and share dialogs. |
 | Grid | `components/DashboardGrid.vue` | GridStack 14 behind an adapter: 12 / 6 / 1 columns, drag handle in the card header, keyboard and menu moves. Cards read at a glance - KPI, KPI summary, Data freshness, Device class mix, Network & SIM capability, and the bar-chart and table widgets - are as tall as their content (definition `height: 'content'`) and never scroll; every card on a row ends with the tallest. GridStack counts in 10px sub-rows so a fitted card wastes at most 10px; layouts are stored in 40px rows, and a card starts where the cards above it end as drawn (`gridTops`), not at four times its row - written back as four times, the cards under a fitted card that grew covered it when Edit started, and GridStack moved it to the bottom (measured, 2026-12-05). A bar chart sizes itself, 30px per bar. |
 | Widgets | `widgets/<group>/` | One folder per catalogue group: `config.ts`, components, `index.ts` with `definitions`. A definition's words are in the message files, in English and Persian: its description under its type, its unit, time scope, caveats and its settings' labels, help and options by id (ADR-033, Decision 12). |
 
@@ -26,6 +26,11 @@ rules live. The decision and its evidence are in
 - **The lens** (count by, unknown devices, date range, vendor, device type, OS, TAC) is resolved per
   widget: dashboard defaults, then the URL, then the widget's overrides - and only the fields its
   type supports. A widget that ignores a filter says "Network-wide" on its card.
+- **`components/ViewBar.vue`** shows the applicable count unit, range and Unknown devices checkbox
+  in an unboxed line. The chips show the effective filters. A saved dashboard filter has no remove
+  action. A card selection or Clear all adds a history entry. Changing one control or removing one
+  chip replaces the entry. The existing query keys, including `hideUnknown`, still describe the
+  temporary view. Editing it leaves the saved definition untouched. Slow choices keep their note.
 - **Relative ranges count back from the data's last day**, never from today.
 - **Distinct counts are estimates** (HyperLogLog, about 0.5%) and are labelled so wherever shown.
 - **Identifiers never enter a URL, a stored definition, a log or an audit detail.** Lists of

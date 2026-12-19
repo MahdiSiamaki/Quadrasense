@@ -59,7 +59,7 @@ const unknownKey = (key: string) => key.startsWith('(unknown')
   <div class="flex flex-col gap-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <SegmentedControl v-model="by" :options="BY" :label="t('screens.planning.breakDownBy')" />
-      <Button v-if="canExport" size="sm" variant="secondary" :pending="exporter.isPending.value" @click="exportCsv">
+      <Button v-if="canExport" size="sm" variant="secondary" :pending="exporter.isPending.value" :disabled="!breakdown.data.value || breakdown.isPlaceholderData?.value || breakdown.isError.value" @click="exportCsv">
         {{ t('dashboard.cards.run.export') }}
       </Button>
     </div>
@@ -68,7 +68,7 @@ const unknownKey = (key: string) => key.startsWith('(unknown')
     <p v-else-if="!breakdown.data.value" class="py-6 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
     <p v-else-if="rows.length === 0" class="py-6 text-center text-2xs text-[var(--c-text-muted)]">{{ t('screens.planning.nothingInThisClass') }}</p>
 
-    <div v-else class="overflow-x-auto">
+    <div v-else class="overflow-x-auto" :class="{ 'opacity-60': breakdown.isPlaceholderData?.value }">
       <table class="w-full text-xs">
         <thead class="bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
           <tr>

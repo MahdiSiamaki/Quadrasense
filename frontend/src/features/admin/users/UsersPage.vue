@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import { param, useFilterAddress, useFilterText } from '@/lib/useFilterAddress'
+import Select from '@/design-system/Select.vue'
+import Search from '@/design-system/Search.vue'
+import Field from '@/design-system/Field.vue'
+import FilterResults from '@/design-system/FilterResults.vue'
+import FilterBar from '@/design-system/FilterBar.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { roleName } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
@@ -19,11 +25,6 @@ const { t } = useI18n()
 /**
  * The user list.
  *
- * Search, role filter, active filter, sort and paging all live in component state rather than the
- * URL. That is a deliberate scope choice: the import history page already establishes the pattern
- * for URL-held filters and this list is reached from the menu rather than shared as a link. If it
- * ever needs to be linkable, the filters object is already the shape a query string would take.
- *
  * Two facts get a column each because they answer different questions. "Active" is an
  * administrator's decision; "locked" is a consequence of failed sign-ins that clears itself. A
  * single status column would conflate a person who left the company with one who mistyped their
@@ -39,6 +40,31 @@ const page = ref(1)
 const creating = ref(false)
 
 const roles = useRoles()
+
+const active = computed({
+  get: () => activeFilter.value === 'all' ? '' : String(activeFilter.value === 'active'),
+  set: (value: string) => { activeFilter.value = !value ? 'all' : value === 'true' ? 'active' : 'inactive' },
+})
+useFilterAddress({
+  role: param(roleFilter, v => !roles.data.value || roles.data.value.some(r => r.code === v)),
+  active: param(active, ['true', 'false']),
+  sort: param(sort, ['displayName', 'lastLogin', 'created']),
+}, { page, privateFilters: [search] })
+watch(roles.data, values => {
+  if (values && !values.some(r => r.code === roleFilter.value)) roleFilter.value = ''
+})
+const { draft } = useFilterText(search)
+const chips = computed(() => {
+  const role = roles.data.value?.find(r => r.code === roleFilter.value)
+  return [
+    search.value && { text: search.value, remove: () => { search.value = '' } },
+    roleFilter.value && { text: role ? roleName(role) : roleFilter.value, remove: () => { roleFilter.value = '' } },
+    activeFilter.value !== 'all' && {
+      text: activeFilter.value === 'active' ? t('screens.users.activeOnly') : t('screens.users.deactivatedOnly'),
+      remove: () => { activeFilter.value = 'all' },
+    },
+  ]
+})
 
 const filters = computed<UserFilters>(() => ({
   search: search.value.trim() || undefined,
@@ -59,15 +85,6 @@ const fewAdministrators = computed(() => {
   return count !== undefined && count < 2 ? count : null
 })
 
-// Any change to what is being filtered puts the reader back on page 1. Without this, narrowing a
-// search while on page 4 shows an empty table and looks like "no results".
-watch([search, roleFilter, activeFilter, sort], () => {
-  page.value = 1
-})
-
-const selectClass =
-  'rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1.5 text-xs ' +
-  'text-[var(--c-text)]'
 </script>
 
 <template>
@@ -103,47 +120,42 @@ const selectClass =
       </p>
     </div>
 
-    <Card flush>
-      <template #actions>
-        <!-- Only once loaded: "0 total" during the first load, or after an error, read as no users. -->
-        <span v-if="users.data.value" class="tabular text-xs text-[var(--c-text-muted)]">
-          {{ t('screens.users.userCount', { n: formatFull(users.data.value.total) }, users.data.value.total) }}
-        </span>
-      </template>
-
-      <div class="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
-        <label class="sr-only" for="user-search">{{ t('screens.users.searchUsers') }}</label>
-        <input
-          id="user-search"
-          v-model="search"
-          type="search"
-          :placeholder="t('screens.users.searchNameUsernameOrEmail')"
-          class="min-w-0 flex-1 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 text-sm placeholder:text-[var(--c-text-muted)]"
-        />
-
-        <label class="sr-only" for="user-role">{{ t('pages.role') }}</label>
-        <select id="user-role" v-model="roleFilter" :class="selectClass">
+    <FilterBar :chips="chips">
+      <Field v-slot="{ control }" control-id="user-search" :label="t('screens.users.searchUsers')">
+        <Search v-bind="control" v-model="draft" :placeholder="t('dashboard.widget.options.any')" />
+      </Field>
+      <Field v-slot="{ control }" control-id="user-role" :label="t('pages.role')">
+        <Select v-bind="control" v-model="roleFilter">
           <option value="">{{ t('screens.users.allRoles') }}</option>
           <option v-for="role in roles.data.value ?? []" :key="role.code" :value="role.code" dir="auto">
             {{ roleName(role) }}
           </option>
-        </select>
-
-        <label class="sr-only" for="user-active">{{ t('dashboard.cards.risk.list.column.status') }}</label>
-        <select id="user-active" v-model="activeFilter" :class="selectClass">
+        </Select>
+      </Field>
+      <Field v-slot="{ control }" control-id="user-active" :label="t('dashboard.cards.risk.list.column.status')">
+        <Select v-bind="control" v-model="activeFilter">
           <option value="all">{{ t('screens.users.activeAndInactive') }}</option>
           <option value="active">{{ t('screens.users.activeOnly') }}</option>
           <option value="inactive">{{ t('screens.users.deactivatedOnly') }}</option>
-        </select>
-
-        <label class="sr-only" for="user-sort">{{ t('screens.users.sort') }}</label>
-        <select id="user-sort" v-model="sort" :class="selectClass">
-          <option value="displayName">{{ t('dashboard.naming.name') }}</option>
-          <option value="lastLogin">{{ t('screens.users.lastSignIn') }}</option>
-          <option value="created">{{ t('screens.users.newest') }}</option>
-        </select>
-      </div>
-
+        </Select>
+      </Field>
+    </FilterBar>
+    <Card flush>
+      <template #actions>
+        <div class="flex items-center gap-3">
+          <span v-if="users.data.value" class="tabular text-xs text-[var(--c-text-muted)]">
+            {{ t('screens.users.userCount', { n: formatFull(users.data.value.total) }, users.data.value.total) }}
+          </span>
+          <Field v-slot="{ control }" control-id="user-sort" hide-label :label="t('screens.users.sort')">
+            <Select v-bind="control" v-model="sort" size="sm">
+              <option value="displayName">{{ t('dashboard.naming.name') }}</option>
+              <option value="lastLogin">{{ t('screens.users.lastSignIn') }}</option>
+              <option value="created">{{ t('screens.users.newest') }}</option>
+            </Select>
+          </Field>
+        </div>
+      </template>
+      <FilterResults :count="users.data.value?.total" :pending="users.isPlaceholderData.value" :failed="users.isError.value" :revision="users.dataUpdatedAt.value" />
       <AsyncBoundary
         :is-loading="users.isPending.value"
         :is-error="users.isError.value"
@@ -154,7 +166,7 @@ const selectClass =
         gap="none"
         @retry="users.refetch()"
       >
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto" :class="{ 'opacity-60': users.isPlaceholderData.value }">
           <table class="w-full text-start text-sm">
             <thead
               class="border-b text-2xs tracking-wide text-[var(--c-text-muted)] uppercase"

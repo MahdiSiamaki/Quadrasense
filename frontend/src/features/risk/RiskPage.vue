@@ -54,7 +54,6 @@ const tab = computed<Tab>(() => {
   const target = route.query['tab']
   return target === 'rules' ? target : lists.value.find(id => id === target) ?? 'overview'
 })
-const focus = computed(() => rulesOf(tab.value).find(r => r.rule === route.query['rule'])?.rule ?? null)
 
 function rulesOf(t: Tab): RiskRule[] {
   if (t === 'overview' || t === 'rules') return []
@@ -158,9 +157,8 @@ function drill(identifier: string) {
 
             <RiskListView
               v-else-if="tab !== 'rules'"
-              :key="`${tab}:${focus ?? ''}`"
+              :key="tab"
               :rules="rulesOf(tab)"
-              :initial="focus"
               :device-types="data.deviceTypes"
               :can-export="can(Permission.DataExport)"
               @drill="drill"
