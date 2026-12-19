@@ -42,12 +42,20 @@ const finishedCell = (status: ImportStatus, finishedAt: string | null) =>
 
 /* The Finished column: a time when one was kept, never "Not finished" for a job that has finished. */
 describe('the import history', () => {
-  it('shows a finished job with no recorded time as unknown, not as unfinished', () => {
+  it('shows a finished job with no recorded time as unknown, not as unfinished', async () => {
     // The dump and the files loaded before the platform carry no times; beside a Completed badge
-    // they read "Not finished" until 2026-10-25.
-    const cell = finishedCell('Completed', null)
-    expect(cell.text()).toBe('—')
-    expect(cell.attributes('title')).toBe('Finished; when was not recorded')
+    // they read "Not finished" until 2026-10-25. Since W9 (R26) no title says it: the dash is seen, the
+    // words are read with it, and the opened row says them.
+    const view = mount(ImportHistoryTable, {
+      props: { rows: [row('Completed', null)] },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    const cell = view.findAll('tbody td').at(-1)!
+    expect(cell.get('[aria-hidden="true"]').text()).toBe('—')
+    expect(cell.get('.sr-only').text()).toBe('Finished; when was not recorded')
+    expect(cell.find('[title]').exists()).toBe(false)
+    await view.get('button[aria-expanded]').trigger('click')
+    expect(view.findAll('p').map((p) => p.text())).toContain('Finished; when was not recorded')
   })
 
   it('still says a queued job has not finished', () => {

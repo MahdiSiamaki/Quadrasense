@@ -83,7 +83,7 @@ const other = computed<Language>(() => (locale.value === 'fa' ? 'en' : 'fa'))
             size="sm"
             wrap
           >
-            {{ t(`language.${other}`) }}
+            {{ t(`language.${other}`, {}, { locale: other }) }}
           </Button>
         </div>
         <div class="flex flex-1 flex-col justify-center gap-5">

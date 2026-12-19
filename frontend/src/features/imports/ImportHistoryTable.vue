@@ -79,7 +79,8 @@ const columns = computed<DataColumn[]>(() => [
       </div>
       <div v-else-if="column.key === 'duration'" class="leading-tight">{{ formatDuration(row.durationMs) }}</div>
       <div v-else-if="row.finishedAt" class="leading-tight"><DateText :value="row.finishedAt" as="relative" /></div>
-      <span v-else-if="isTerminal(row.status)" :aria-label="t('screens.imports.finishedWhenWasNotRecorded')">—</span>
+      <!-- A plain span cannot be named (ARIA): the dash is seen and the words are read. -->
+      <span v-else-if="isTerminal(row.status)"><span aria-hidden="true">—</span><span class="sr-only">{{ t('screens.imports.finishedWhenWasNotRecorded') }}</span></span>
       <span v-else class="text-xs leading-tight text-[var(--c-text-secondary)]">{{ timeLeft(row) ?? t('screens.imports.notFinished') }}</span>
     </template>
     <template #detail="{ row }">
@@ -91,8 +92,10 @@ const columns = computed<DataColumn[]>(() => [
         <div><dt>{{ t('importTable.revision') }}</dt><dd class="tabular text-sm">{{ formatFull(row.revision) }}</dd></div>
         <div><dt>{{ t('importTable.attempt') }}</dt><dd class="tabular text-sm">{{ formatFull(row.attempt) }}</dd></div>
         <div><dt>{{ t('importTable.uploaded') }}</dt><dd class="text-sm"><DateText :value="row.createdAt" as="datetime" /></dd></div>
-        <div v-if="!row.finishedAt && isTerminal(row.status)">{{ t('screens.imports.finishedWhenWasNotRecorded') }}</div>
       </dl>
+      <p v-if="!row.finishedAt && isTerminal(row.status)" class="mt-2 text-sm text-[var(--c-text-secondary)]">
+        {{ t('screens.imports.finishedWhenWasNotRecorded') }}
+      </p>
       <RouterLink :to="'/imports/' + row.jobId" class="mt-2 inline-flex min-h-6 items-center gap-2 font-medium text-[var(--c-accent)] hover:underline">
         {{ t('importTable.open') }} <bdi>{{ row.originalFileName }}</bdi>
       </RouterLink>

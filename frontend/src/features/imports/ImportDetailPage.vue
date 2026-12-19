@@ -45,11 +45,13 @@ const detail = useImportDetail(jobId)
 const { cancel, reprocess } = useImportActions()
 
 const openRule = ref<number | null>(null)
+const confirmingRepeat = ref(false)
 
 // The page is reused when a lineage link leads to another job, and an open rule belongs to the
 // job it was opened on: carried over, it asked the new job for a summary id that is not its own.
 watch(jobId, () => {
   openRule.value = null
+  confirmingRepeat.value = false
 })
 const showPreview = ref(false)
 const samples = useQuarantineSamples(jobId, openRule)
@@ -84,7 +86,9 @@ function confirmCancel() {
 
 /** "Import again" opens the import it queued, rather than leaving the reader on the old one. */
 function importAgain() {
+  if (!confirmingRepeat.value || reprocess.isPending.value) return
   reprocess.mutate(jobId.value, {
+    onSettled: () => (confirmingRepeat.value = false),
     onSuccess: (queued) => void router.push(`/imports/${queued.jobId}`),
   })
 }
@@ -132,7 +136,7 @@ function toggleRule(summaryId: number) {
           v-if="!running && detail.data.value.isBlobPresent"
           size="sm"
           :pending="reprocess.isPending.value"
-          @click="importAgain"
+          @click="confirmingRepeat = true"
         >
           {{ t('screens.imports.importAgain') }}
         </Button>
@@ -168,6 +172,38 @@ function toggleRule(summaryId: number) {
         <Notice v-if="cancelError" tone="danger">
           {{ cancelError }}
         </Notice>
+
+        <Modal
+          v-if="confirmingRepeat"
+          open
+          :title="t('screens.imports.repeatTitle')"
+          size="sm"
+          :busy="reprocess.isPending.value"
+          @close="confirmingRepeat = false"
+        >
+          <div class="space-y-2 text-sm">
+            <p>{{ t('screens.imports.repeatHistory') }}</p>
+            <I18nT
+              v-if="summary.businessDate && (summary.isEffective || detail.data.value.hasEffectiveDay)"
+              keypath="screens.imports.repeatDay"
+              tag="p"
+              scope="global"
+            >
+              <template #date><DateText :value="summary.businessDate" /></template>
+            </I18nT>
+            <p v-if="summary.finishedAt && summary.durationMs !== null">
+              {{ t('screens.imports.repeatDuration', { duration: formatDuration(summary.durationMs) }) }}
+            </p>
+          </div>
+          <template #actions>
+            <Button variant="ghost" :disabled="reprocess.isPending.value" @click="confirmingRepeat = false">
+              {{ t('actions.cancel') }}
+            </Button>
+            <Button variant="primary" :pending="reprocess.isPending.value" @click="importAgain">
+              {{ t('screens.imports.importAgain') }}
+            </Button>
+          </template>
+        </Modal>
 
         <Modal
           :open="confirmingCancel"

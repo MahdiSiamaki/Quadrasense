@@ -4,10 +4,12 @@ import { defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import HelpLayout from '@/features/help/HelpLayout.vue'
 import { HELP_SECTIONS } from '@/features/help/sections'
+import { scrollBehavior } from '@/router/scroll'
 
 /*
   The frame around Help's pages. A new page opens at its top: the menu stays beside a long page, so a
-  guide is often chosen from the end of another, and the router keeps the scroll position. Above the
+  guide is often chosen from the end of another, and the router keeps the scroll position. Since W5 the
+  application's router opens every new page at its top (`router/scroll.ts`), so the frame is mounted with it. Above the
   page, on a phone, the guides wrap rather than scroll, so the one being read is never past an edge.
 */
 const Page = defineComponent({ render: () => h('p', 'a page') })
@@ -23,6 +25,7 @@ afterEach(() => {
 async function mountAt(path: string) {
   const router = createRouter({
     history: createMemoryHistory(),
+    scrollBehavior,
     routes: [
       {
         path: '/help',
@@ -42,6 +45,7 @@ describe('the Help frame', () => {
   it('opens a new page at its top', async () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     const router = await mountAt('/help/api-reference')
+    scrollTo.mockClear() // the first page opened at its top too; what is checked is the move
 
     await router.push('/help/importing-files')
     await flushPromises()
@@ -52,6 +56,7 @@ describe('the Help frame', () => {
   it('leaves an anchor on the same page to the browser', async () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     const router = await mountAt('/help/api-reference')
+    scrollTo.mockClear() // the first page opened at its top too; what is checked is the move
 
     await router.push('/help/api-reference#IntegrationHistory')
     await flushPromises()

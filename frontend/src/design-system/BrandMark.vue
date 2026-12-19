@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useId } from 'vue'
+
+const cut = `qs-cut-${useId()}`
+
 /**
  * The Quadrasense mark: a ring cut by a rising bar.
  *
@@ -39,7 +43,7 @@ withDefaults(defineProps<{ size?: number }>(), { size: 28 })
         INSIDE the ring's hole and does not reach the stroke until roughly a sixth of the way
         down, so a band that starts higher cuts a long stretch of ring with nothing behind it.
       -->
-      <mask :id="`qs-cut-${size}`">
+      <mask :id="cut">
         <rect width="64" height="64" fill="white" />
         <path d="M27.2 34 L37.8 34 L56.8 55.6 L46.3 55.6 Z" fill="black" />
       </mask>
@@ -51,7 +55,7 @@ withDefaults(defineProps<{ size?: number }>(), { size: 28 })
       r="15.1"
       stroke="var(--brand-deep)"
       stroke-width="6.2"
-      :mask="`url(#qs-cut-${size})`"
+      :mask="`url(#${cut})`"
     />
 
     <path d="M29.2 34.6 L36.8 34.6 L50.0 49.4 L42.4 49.4 Z" fill="var(--brand-accent)" />

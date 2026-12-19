@@ -372,3 +372,48 @@ CSV - and measured from what the files contain, not from the live page.
   ECharts drops the last day's label when it overlaps its neighbour unless told otherwise, and the
   neighbour, centred a few days from the end, ran off the canvas. One case remains and is accepted: when
   the label two before the last still reaches it, the last day goes unlabelled. Nothing is cut.
+
+## Amendments after the design review, 2026-12-19 (W8)
+
+The owner approved the first round of the design review on 2026-12-14 (`docs/design/proposals.md`), and W8 built its part
+for dashboards from `docs/design/roadmap.md`. The audit had found holes of up to 840 px under a card, cards that scrolled
+inside, the same warning standing in seven cards of one dashboard, and a Security & Risk template whose cards of very
+different heights stood side by side.
+
+- **Every widget type says how it grows**, in its definition, in place of a fixed height. A **chart** needs 240 px of
+  plot and fills a taller row; a **list** shows its heading, at least five rows and its foot, then as many whole rows as fit
+  and **Show all (n)**, which opens the rest in place; **figures** keep all their content at the top.
+- **A row** is what stands between two level lines that cut no card. A card is at least as tall as it needs and as it was
+  saved; cards under a card that grew move down, and the last card of each column ends with the row. Saved dashboards
+  open with every card in the same place and width, and nothing stored is rewritten.
+- **No card scrolls inside**, up or sideways. A table that does not fit shows fewer columns, and the card's menu leads to
+  the page that has them all.
+- **Loading** keeps each card's last height in this browser, by dashboard, card and width, so a dashboard does not jump
+  when its data arrives.
+- **One warning.** When two or more cards would carry the same warning, it stands once under the header and the cards
+  leave it out. A card alone with it, and a card exported by itself, keep it.
+- **The card:** a heading of at least 44 px with the title in two lines at most, its help, a rule's window as dates
+  ("30 days to Dec 9, 2026"), a 28 px menu, and a foot of 40 px. A card that fails says that it could not be loaded and
+  that the rest of the dashboard is not affected.
+- **Security & Risk becomes version 2**, starting with the overview, and other templates swap cards until each stands
+  beside one of its size. A copy somebody made of an older version stays as it is.
+- **Exports.** A PNG and a print hold the rows the card shows and say how many more there are; the CSV holds every row.
+  The definition of a binding is printed only where a card counts bindings.
+
+Measured by Codex on the laptop (W8's report), then reviewed: 588 cards in each language, over the main dashboard and
+the four templates, both themes, 1280, 1440 and 1920 px, the normal and the largest text. In each language: no row with
+uneven ends, no hole taller than 48 px under a card, no card scrolling inside and no page scrolling sideways; headings
+of at least 44 px and feet of 40 px; 96 charts with at least 240 px of plot. The hole under a card of Security & Risk
+went from 310 px (340 in Persian) to none. Layout shift while loading at 1440 x 900, before and after:
+
+| Dashboard | Before, English / Persian | After |
+|---|---|---|
+| Main | 0.025 / 0.293 | 0.004 / 0.006 |
+| Data operations | 0.001 / 0.008 | 0.021 / 0.026 |
+| Device population | 0.020 / 0.018 | 0.003 / 0.010 |
+| Security & Risk | 0.011 / 0.018 | 0.048 / 0.008 |
+| Support | 0.007 / 0.023 | 0.044 / 0.008 |
+
+All are under 0.1, the threshold the roadmap set. Putting the faults back failed the tests that guard them: a type with
+no way to grow, rows grouped by their start alone, a saved height rewritten on reading, a width left out of the stored
+height's key, one pixel of slack in the rows that fit, the warning repeated in each card.

@@ -8,9 +8,6 @@
   "/src/features/admin/users/CreateUserDialog.vue": {
     "banners": 1
   },
-  "/src/features/admin/users/UserPermissionsPanel.vue": {
-    "buttons": 1
-  },
   "/src/features/auth/CaptchaField.vue": {
     "labels": 1,
     "fields": 1,

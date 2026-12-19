@@ -153,6 +153,44 @@ look. **Direction marks in the empty field's words**, to keep them in the order 
 backwards. **A switch to Gregorian in the field**: the owner chose Jalali, a pasted Gregorian date is understood, and
 the Gregorian date is one hover away.
 
+### Amendment of 2026-12-19: one picker in both languages (W6)
+
+The owner approved proposal 4, version A, on 2026-12-14 (`docs/design/proposals.md`), and W6 built it. English had the
+browser's calendar and Persian had ours: two looks, two behaviours, and in ours the list of years covered the days and
+times read "12:00 AM" in Latin digits. The browser's field has no Jalali calendar and no periods, and its look cannot be
+changed. So the browser's field in English is gone, and both languages use the same parts:
+
+- **`DateInput`** for one day stands in all 18 places of `DateField`, in the page's calendar and digits, with a 24 px
+  button that opens **`DatePanel`**, the grid of days. The month and the year open inside the panel and cover no day.
+- **`PeriodField`** for a period: one button that says the chosen period in words ("Dec 1 – 13, 2026", «۱۰ تا ۲۲ آذر
+  ۱۴۰۵», through `Intl.DateTimeFormat.formatRange`), the ready periods, two months side by side and, where a page needs
+  them, 24-hour times in the page's digits. A ready period acts at once, a custom one on **Apply**, and the two are never
+  both marked. It replaced `PeriodPicker` (Operational logs, Performance analytics), `LogDates` (Audit log) and New
+  models' periods, which count back from the last day in the data.
+- **`lib/calendars.ts`** holds what the two calendars do differently: months and their lengths, leap years, digits,
+  names, direction, and **the first day of the week: Monday in English**, as the weekly figures are (the owner's
+  addition to 4A), and Saturday in Persian. Everywhere else the product keeps Gregorian ISO dates, so the API and the
+  addresses did not change.
+- `DateField`, `JalaliCalendar`, `PeriodPicker` and `LogDates` are deleted.
+
+What Decision 8 settled stands, now in English too: the calendar's rules come from `Intl` (`lib/jalali.ts`); the value is
+`2026-10-06` or nothing; a page hears of whole dates only; what is not a date counts as none, and it or a day outside the
+limits keeps the form from being sent and is said under the field; a pasted Gregorian date is read; the arrows follow
+the eye; the panel stands wholly inside the window, follows its field, and works in a dialog.
+
+Measured by Codex on the laptop (W6's report), then reviewed:
+
+| Check | English | Persian |
+|---|---|---|
+| One list of tests for both calendars | 132 months of 2021-2031, 4,017 days round trip, leap years 2024 and 2028 | 132 months of 1400-1410, 4,017 days, leap years 1403 and 1408 |
+| Focus back to the field, by choosing and by Escape | 32 of 32 each | 32 of 32 each |
+| A day with a clock change (Europe, Mar 29 and Oct 25, 2026) | 23 and 25 hours | 23 and 25 hours |
+| Panels wholly inside a 1280 x 720 window | 32 of 32, 16 of them in dialogs | 32 of 32, 16 in dialogs |
+| Forms send what they sent | 35 of 35 earlier results, same value and validity | 35 of 35 |
+
+Putting the faults back failed the tests that guard them: an English week from Sunday, a Jalali leap year in 1404, the
+wrong arrow direction, a day past the limit, a period starting a day early.
+
 ## Decision 9: a refusal is told in the page's words (2026-12-03)
 
 The pages before sign-in are mostly refusals, and the API writes them in English: "Incorrect username or password."

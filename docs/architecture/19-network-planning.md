@@ -151,9 +151,9 @@ state of an earlier delivery cannot be recovered afterwards. So **per-number tre
 first run** (the product owner's decision); each published run leaves its finished figures in
 `planning_summary`, kept when its rows are dropped. The two newest runs keep their per-number rows.
 
-A delivery gets another run when the GSMA catalogue, its data or a rule changes. **The page reads the newest published run
-of each delivery**, the one with the highest `run_id`: the trend has one point for each delivery, and the Delivery list one
-entry. Until 2026-12-14 the trend added the runs of a delivery up: on the laptop 31 October, with four runs, read as
+A delivery gets another run when the GSMA catalogue, its data or a rule changes. **The Delivery list offers the newest
+published run of each delivery**, the one with the highest `run_id`. The two per-number trends take the newest published
+run of each delivery **for each counting method**. Until 2026-12-14 the trend added the runs of a delivery up: on the laptop 31 October, with four runs, read as
 259,531,718 numbers ready for LTE or 5G instead of 64,882,939. The API still answers with every published run, because an
 open page and a campaign request name one by its id. Somebody who is reading a run when a newer one of the same delivery is
 published keeps it, and the list names it by when it was published, until they choose again.
@@ -163,8 +163,18 @@ trend. Since ADR-020 a row with no handset decides nothing about a number (below
 2026-11-06 follow it. 31 October was counted before and after it: 55,259,286 and then 59,370,635 numbers with no eSIM-capable
 handset. Every earlier delivery was counted by the older rule only, so 4.1 million of the rise the eSIM chart shows there is
 the rule, not the estate. The sunset classes move by less than 0.1 million: 73,998 more numbers are exposed, and 66,216 of them were in no
-class before. How the page will say so is decided (the owner, 2026-12-14) and specified in
-`docs/design/roadmap.md`, W1b: each method gets a line of its own, and a note gives the size of the step.
+class before. These differences compare the runs on either side of the change. A later catalogue refresh may move a
+figure again.
+
+Migration 037 adds `planning_run.method`. The planning time in `run_id` supplies the default for existing rows, 1 before
+ADR-020 and 2 since. A new run records `PlanningOptions.CountingMethod` and keeps it through every state change.
+Adding a measure can raise `DefinitionVersion` alone. A change that moves numbers between classes raises both versions
+so the fingerprint causes the worker to plan the newest delivery again. The latest delivery can then show both counts.
+
+On eSIM and 2G/3G sunset a dashed line marks the first delivery of each new method. The note compares the two counts
+of the same delivery at the newest change and names the class with the largest increase. Without a common delivery
+it gives no size. Selecting a run counted by an older method shows when the next one took effect. Filtering hides the
+per-number trend as before, so this warning uses the published runs in planning status.
 
 Trends that the per-model mart can answer are drawn beside them for every delivery it holds
 (`agg_device_model`, 67 deliveries on the laptop): bindings per model class under **today's**
