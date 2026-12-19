@@ -33,6 +33,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Changed
 
+- One page header on every signed-in page in place of the slim bar: the name once, tabs with addresses, the parent
+  link back to the list as it was left, and the date of the data with missing days in words ([#132])
 - The audit log is under Monitoring, no longer under Settings; old links still open it ([#118])
 - The approved sidebar in place of the top bar, theme and language in the account menu, and Persian dates and
   digits ([#105])
@@ -259,6 +261,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#132]: https://github.com/MahdiSiamaki/Quadrasense/pull/132
 [#131]: https://github.com/MahdiSiamaki/Quadrasense/pull/131
 [#130]: https://github.com/MahdiSiamaki/Quadrasense/pull/130
 [#129]: https://github.com/MahdiSiamaki/Quadrasense/pull/129
