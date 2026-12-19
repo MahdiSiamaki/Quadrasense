@@ -33,6 +33,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Changed
 
+- W9b: every page and dialog left uses the shared fields, lists, tables and notices; hover notes become help tips or
+  words, links stand on names, and what stays by hand is named with its reason ([#137])
 - Risk lists and the Imports table fit their page: the rule's own measure first, a row's reasons and other measures
   one click away, and the analysis closed until asked for ([#136])
 - Dashboards whose rows end together: each card grows by its kind, none scrolls inside, a shared warning stands once,
@@ -269,6 +271,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#137]: https://github.com/MahdiSiamaki/Quadrasense/pull/137
 [#136]: https://github.com/MahdiSiamaki/Quadrasense/pull/136
 [#135]: https://github.com/MahdiSiamaki/Quadrasense/pull/135
 [#134]: https://github.com/MahdiSiamaki/Quadrasense/pull/134
