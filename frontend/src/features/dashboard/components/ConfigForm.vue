@@ -220,7 +220,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
               v-else
               :aria-labelledby="`${formId}-${row.name}`"
               :model-value="config[row.name] as string"
-              @change="set(row.name, ($event.target as HTMLSelectElement).value)"
+              @update:model-value="set(row.name, $event)"
             >
               <option v-for="o in options(row)" :key="o.value" :value="o.value">{{ o.label }}</option>
             </Select>
@@ -306,7 +306,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
               <Select
                 :id="`${formId}-${row.name}`"
                 :model-value="config[row.name] as string"
-                @change="set(row.name, ($event.target as HTMLSelectElement).value)"
+                @update:model-value="set(row.name, $event)"
               >
                 <option v-for="r in CONTRACT.lens.ranges" :key="r" :value="r">{{ rangeLabel(r) }}</option>
               </Select>
@@ -338,7 +338,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
           <Field v-if="countBy" :label="t('dashboard.form.countBy')" v-slot="{ control }">
             <Select v-bind="control"
               :model-value="overrides.countBy ?? ''"
-              @change="onOverrideSelect('countBy', ($event.target as HTMLSelectElement).value)"
+              @update:model-value="onOverrideSelect('countBy', $event)"
             >
               <option value="">{{ t('dashboard.form.dashboardsValue', { value: t(`dashboard.form.units.${dashboardView.countBy ?? DEFAULT_COUNT_BY}`) }) }}</option>
               <option v-for="m in spec.measures" :key="m" :value="m">{{ t(`dashboard.form.units.${m}`) }}</option>
@@ -348,7 +348,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
           <Field v-if="range" :label="t('dashboard.lens.range')" v-slot="{ control }">
             <Select v-bind="control"
               :model-value="overrides.range ?? ''"
-              @change="onOverrideSelect('range', ($event.target as HTMLSelectElement).value)"
+              @update:model-value="onOverrideSelect('range', $event)"
             >
               <option value="">{{ t('dashboard.form.dashboardsValue', { value: rangeLabel(dashboardView.range) }) }}</option>
               <option v-for="r in CONTRACT.lens.ranges" :key="r" :value="r">{{ rangeLabel(r) }}</option>
@@ -358,7 +358,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
           <Field v-if="unknown" :label="t('dashboard.form.unknownDevices')" v-slot="{ control }">
             <Select v-bind="control"
               :model-value="overrides.includeUnknownDevice === undefined ? '' : overrides.includeUnknownDevice ? 'show' : 'hide'"
-              @change="onOverrideSelect('includeUnknownDevice', ($event.target as HTMLSelectElement).value)"
+              @update:model-value="onOverrideSelect('includeUnknownDevice', $event)"
             >
               <option value="">{{ t('dashboard.form.dashboards') }}</option>
               <option value="show">{{ t('dashboard.form.showUnknown') }}</option>

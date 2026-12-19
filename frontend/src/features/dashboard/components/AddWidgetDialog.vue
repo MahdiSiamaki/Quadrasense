@@ -393,7 +393,7 @@ const noMatch = computed(() =>
           <Select
             :model-value="group"
             :aria-label="t('dashboard.catalogue.group')"
-            @change="group = ($event.target as HTMLSelectElement).value as WidgetGroupId | 'all'"
+            @update:model-value="group = $event as WidgetGroupId | 'all'"
             outer-class="md:hidden"
           >
             <option value="all">{{ t('dashboard.catalogue.option', { group: t('dashboard.catalogue.all'), n: formatFull(searched.length) }) }}</option>

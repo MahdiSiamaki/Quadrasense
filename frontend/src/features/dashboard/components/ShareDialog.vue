@@ -190,7 +190,7 @@ const levels = computed(() => [
                 :id="`grant-level-${g.id}`"
                 :model-value="g.level"
                 :disabled="busy"
-                @change="changeLevel(g.id, ($event.target as HTMLSelectElement).value as 'viewer' | 'editor')"
+                @update:model-value="changeLevel(g.id, $event as 'viewer' | 'editor')"
                 size="sm"
               >
                 <option v-for="l in levels" :key="l.value" :value="l.value">{{ l.label }}</option>

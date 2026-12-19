@@ -85,7 +85,7 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${serviceText(field.va
         :id="`${id}-field`"
         :model-value="node.field"
         :aria-label="t('screens.explorer.field')"
-        @change="setField(($event.target as HTMLSelectElement).value)"
+        @update:model-value="setField($event)"
         outer-class="min-w-36"
       >
         <option value="" disabled>{{ t('screens.explorer.chooseAField') }}</option>
@@ -98,7 +98,7 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${serviceText(field.va
         v-if="field"
         :model-value="node.operator"
         :aria-label="t('screens.explorer.comparison')"
-        @change="setOperator(($event.target as HTMLSelectElement).value as ExplorerOperator)"
+        @update:model-value="setOperator($event as ExplorerOperator)"
       >
         <option v-for="op in operators" :key="op" :value="op">{{ operatorLabel(op, field.type) }}</option>
       </Select>
