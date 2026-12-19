@@ -42,7 +42,6 @@ const FORMATTER = /\b(?:formatDate|formatDateTime|formatDateRange|formatDayMonth
 const ALLOWED: Record<string, string> = {
   '/src/lib/format.ts': 'where they are',
   '/src/design-system/DateText.vue': 'the component that writes dates',
-  '/src/features/shell/AppTopBar.vue': 'a translated sentence with the date inside; the Gregorian one is in its own title',
   '/src/features/timeline/TimelineChart.vue': 'measures the width the end label will take; DateText draws it',
   '/src/features/devices/ModelArrivalsChart.vue': 'an axis label; the tooltip has both calendars',
   '/src/features/auth/failureWords.ts': '"in 14 minutes" inside a sentence, with no date in it',
