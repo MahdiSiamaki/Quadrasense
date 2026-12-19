@@ -1,32 +1,32 @@
 <script setup lang="ts">
+import { useCardWarning } from '../../composables/cardWarnings'
+import Notice from '@/design-system/Notice.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { riskReadiness, riskWarning, type RiskStatus } from '@/api/risk'
 import DateText from '@/design-system/DateText.vue'
 
 /**
  * The two states that change how a risk figure may be read: not built yet, and built but stale.
- * Said on every risk widget, because each may be the only one on a dashboard.
+ * Identical warnings share a notice only within the same dashboard or report page.
  */
-defineProps<{ status: RiskStatus | undefined }>()
+const props = defineProps<{ status: RiskStatus | undefined; summary?: boolean }>()
+const shared = props.summary ? false : useCardWarning(() => props.status)
 const { t } = useI18n()
 </script>
 
 <template>
-  <p
-    v-if="status && !status.ready"
-    class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-3 py-2 text-xs text-[var(--c-text-secondary)]"
-    role="status"
-  >
+  <Notice v-if="!shared && status && !status.ready">
     <bdi v-if="status.notReady">{{ riskReadiness(status) }}</bdi>
     <template v-else>{{ t('dashboard.cards.risk.notBuilt') }}</template>
-  </p>
-  <p
-    v-else-if="status?.run?.stale"
-    class="rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] px-3 py-2 text-xs text-[var(--c-text)]"
-    role="status"
-  >
-    <bdi>{{ riskWarning(status.run) }}</bdi>{{ ' ' }}<I18nT keypath="dashboard.cards.risk.staleUntil" scope="global">
+  </Notice>
+  <Notice v-else-if="!shared && status?.run?.stale" tone="warning">
+    <I18nT v-if="summary && status.run.staleCode === 'risk.measuresChanged'" keypath="dashboard.card.staleRisk" scope="global">
       <template #date><DateText :value="status.run.asOf" /></template>
     </I18nT>
-  </p>
+    <template v-else>
+      <bdi>{{ riskWarning(status.run) }}</bdi>{{ ' ' }}<I18nT keypath="dashboard.cards.risk.staleUntil" scope="global">
+        <template #date><DateText :value="status.run.asOf" /></template>
+      </I18nT>
+    </template>
+  </Notice>
 </template>

@@ -66,7 +66,7 @@ const rows = computed(() => {
       gap="none"
       @retry="kpi.refetch()"
     >
-      <dl v-if="instance.config.display === 'figures'" class="grid min-h-0 flex-1 content-start gap-x-8 gap-y-4 overflow-auto sm:grid-cols-2 lg:grid-cols-4">
+      <dl v-if="instance.config.display === 'figures'" class="grid min-h-0 flex-1 content-start gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-5">
         <div v-for="r in rows" :key="r.key">
           <dt class="text-xs text-[var(--c-text-muted)]">{{ r.label }}</dt>
           <dd class="mt-1 text-lg font-semibold tabular" :class="r.tone">{{ formatFull(r.value) }}</dd>

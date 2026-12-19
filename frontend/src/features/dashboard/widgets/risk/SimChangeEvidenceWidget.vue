@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import Button from '@/design-system/Button.vue'
+import DateText from '@/design-system/DateText.vue'
 import { computed, inject } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { useRiskDaily, type RiskChangeDay } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import RiskDailyChart from '@/features/risk/RiskDailyChart.vue'
@@ -32,6 +34,13 @@ const context = inject(DASHBOARD_CONTEXT, null)
 const days = computed<RiskChangeDay[]>(() => data.value?.days ?? [])
 const window = computed(() => resolveRange(props.lens.range, context?.dataThrough.value ?? lastDate(days.value)))
 const shown = computed(() => cutToWindow(days.value, window.value))
+const lastChange = computed(() => props.instance.config.series.includes('changes')
+  ? lastDate(days.value.filter(day => day.changes > 0)) : null)
+const canWiden = computed(() => {
+  if (!lastChange.value || props.mode !== 'view' || !context?.setRange || props.instance.overrides?.range) return false
+  const wider = resolveRange('last180', context.dataThrough.value ?? lastDate(days.value))
+  return props.lens.range !== 'last180' && !!wider.from && lastChange.value >= wider.from
+})
 const whole = computed(() => window.value.from === null && window.value.to === null)
 </script>
 
@@ -50,12 +59,18 @@ const whole = computed(() => window.value.from === null && window.value.to === n
       :is-error="status.isError.value || daily.isError.value"
       :error="status.error.value ?? daily.error.value"
       :is-empty="!loading && shown.length === 0"
-      :empty-message="t(days.length === 0 ? 'dashboard.cards.risk.simChangeEvidence.noChanges' : 'dashboard.cards.risk.simChangeEvidence.noDay')"
+      :empty-message="t(lastChange ? 'dashboard.card.noSim' : days.length === 0 ? 'dashboard.cards.risk.simChangeEvidence.noChanges' : 'dashboard.cards.risk.simChangeEvidence.noDay')"
       min-height="10rem"
       gap="none"
       @retry="status.isError.value ? status.refetch() : daily.refetch()"
     >
-      <div class="relative min-h-0 flex-1">
+      <template v-if="lastChange" #empty-action>
+        <I18nT keypath="dashboard.card.lastSim" tag="p" class="text-sm text-[var(--c-text-secondary)]" scope="global">
+          <template #date><DateText :value="lastChange" /></template>
+        </I18nT>
+        <Button v-if="canWiden" size="sm" @click="context?.setRange?.('last180')">{{ t('dashboard.card.show180') }}</Button>
+      </template>
+      <div data-card-plot class="relative min-h-0 flex-1">
         <RiskDailyChart
           :days="shown"
           :series="instance.config.series"

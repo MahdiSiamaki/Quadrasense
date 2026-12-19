@@ -4,6 +4,7 @@ import { h, nextTick } from 'vue'
 import type { GridItemHTMLElement } from 'gridstack'
 import { GridStack as GridStackView } from 'gridstack/dist/vue'
 import { i18n } from '@/i18n'
+import { minimumPlotHeight } from '@/features/dashboard/composables/fitContent'
 import DashboardGrid from '@/features/dashboard/components/DashboardGrid.vue'
 import WidgetFrame from '@/features/dashboard/components/WidgetFrame.vue'
 import { getWidget } from '@/features/dashboard/registry'
@@ -40,7 +41,7 @@ function item(root: Element, id: string) {
 
 /** A card the way the page draws one: in its frame, content-sized when its type says so. */
 function frame({ widget: w }: { widget: WidgetInstance }) {
-  return [h(WidgetFrame, { title: w.id, fit: getWidget(w.type)?.height === 'content' }, () => h('div', { class: 'content' }))]
+  return [h(WidgetFrame, { title: w.id, fit: getWidget(w.type)?.ignoreSavedHeight === true }, () => h('div', { class: 'content' }))]
 }
 
 /** Lays a card out as a browser would: the item's inner box, the frame body's room, the content's own height. */
@@ -59,6 +60,50 @@ function atDesktopWidth() {
 describe('the dashboard grid', () => {
   afterEach(() => {
     delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth
+  })
+
+  it('reserves the same height before and after the last ranked bar fits', () => {
+    const plot = document.createElement('div')
+    plot.dataset.cardPlot = 'bars'
+    const chart = document.createElement('div')
+    plot.append(chart)
+    document.body.append(plot)
+    for (let i = 0; i < 10; i++) {
+      const row = document.createElement('div')
+      row.style.marginBlockEnd = i < 9 ? '4px' : '0'
+      row.getBoundingClientRect = () => new DOMRect(0, 0, 100, 24)
+      chart.append(row)
+    }
+    Object.defineProperty(plot, 'scrollHeight', { value: 276 })
+    let room = 256
+    Object.defineProperty(plot, 'clientHeight', { get: () => room })
+    expect(minimumPlotHeight(plot)).toBe(276)
+    room = 276
+    expect(minimumPlotHeight(plot)).toBe(276)
+    room = 400
+    expect(minimumPlotHeight(plot)).toBe(276)
+    chart.lastElementChild!.remove()
+    chart.lastElementChild!.remove()
+    expect(minimumPlotHeight(plot)).toBe(240)
+    plot.remove()
+  })
+
+  it('allows a short template prompt but keeps the saved height of its copy', async () => {
+    atDesktopWidth()
+    for (const [dashboard, expected] of [['template:security-risk', 170], ['12', 400]] as const) {
+      const wrapper = mount(DashboardGrid, {
+        props: { dashboard, widgets: [widget('w_waiting', 10, 'risk.list')], editable: false },
+        slots: { item: () => [h(WidgetFrame, { title: 'Risk', fit: true }, () => h('div'))] },
+        attachTo: document.body,
+      })
+      await flushPromises()
+      const list = item(wrapper.element, 'w_waiting')
+      lay(list, 380, 310, 80)
+      ;(wrapper.vm as unknown as { refit: () => void }).refit()
+      expect(list.gridstackNode!.h! * list.gridstackNode!.grid!.getCellHeight()).toBe(expected)
+      expect(wrapper.emitted('commit')).toBeUndefined()
+      wrapper.unmount()
+    }
   })
 
   it("stops a resize at the contract's tallest card, so a drag cannot make a height Save refuses", async () => {

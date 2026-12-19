@@ -31,6 +31,7 @@ const NAMES_NOBODY = 'countsOnlyNamesNobody'
 export const definitions = [
   defineWidget<RiskStatusConfig>({
     type: 'risk.status',
+    growth: 'list',
     tags: ['risk', 'status', 'rules', 'thresholds', 'stale', 'as of'],
     aliases: ['risk rules', 'rule set', 'risk freshness'],
     icon: 'shield',
@@ -47,6 +48,7 @@ export const definitions = [
 
   defineWidget<RiskOverviewConfig>({
     type: 'risk.overview',
+    growth: 'list',
     tags: ['risk', 'overview', 'counts', 'signals', 'listed', 'levels'],
     aliases: ['risk signals', 'risk summary', 'how many flagged'],
     icon: 'shield',
@@ -60,11 +62,12 @@ export const definitions = [
       display: { label: 'showAs', section: 'display', options: { table: 'tableWithLevels', bar: 'barChart' }, visual: true },
     },
     exports: { csv: true, image: true },
-    height: 'content',
+    ignoreSavedHeight: true,
   }),
 
   defineWidget<RiskDistributionConfig>({
     type: 'risk.distribution',
+    growth: 'chart',
     tags: ['risk', 'distribution', 'threshold', 'histogram', 'calibration'],
     aliases: ['where the threshold sits', 'risk histogram'],
     icon: 'bar',
@@ -88,6 +91,7 @@ export const definitions = [
 
   defineWidget<RiskDeviceTypesConfig>({
     type: 'risk.deviceTypes',
+    growth: 'list',
     tags: ['risk', 'device type', 'breakdown', 'iot', 'modem'],
     aliases: ['flagged device types', 'what is listed'],
     icon: 'table',
@@ -102,11 +106,12 @@ export const definitions = [
       display: { label: 'showAs', section: 'display', options: { table: 'table', bar: 'barChart' }, visual: true },
     },
     exports: { csv: true, image: true },
-    height: 'content',
+    ignoreSavedHeight: true,
   }),
 
   defineWidget<SimChangeEvidenceConfig>({
     type: 'risk.simChangeEvidence',
+    growth: 'chart',
     tags: ['risk', 'sim change', 'evidence', 'set aside', 'feed defects', 'daily'],
     aliases: ['SIM swap evidence', 'counted vs set aside'],
     icon: 'trend',
@@ -124,6 +129,7 @@ export const definitions = [
 
   defineWidget<EvidenceQualityConfig>({
     type: 'risk.evidenceQuality',
+    growth: 'list',
     tags: ['risk', 'evidence', 'data quality', 'feed defects', 'capped', 'clean'],
     aliases: ['clean evidence', 'set aside share', 'held at anomaly'],
     icon: 'quality',
@@ -140,6 +146,7 @@ export const definitions = [
 
   defineWidget<RiskListConfig>({
     type: 'risk.list',
+    growth: 'list',
     tags: ['risk', 'list', 'investigate', 'identifiers', 'who', 'entities'],
     aliases: ['flagged SIMs', 'shared IMEIs', 'SIM changes list', 'suspicious list'],
     icon: 'list',

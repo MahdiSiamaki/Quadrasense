@@ -9,7 +9,7 @@
  *
  * The registry runs no plugin, no user JavaScript and no SQL: it is a typed table in the bundle.
  */
-import type { WidgetConfig } from '../types/definition'
+import type { WidgetConfig, WidgetInstance } from '../types/definition'
 import type { ResolvedWidgetDefinition, WidgetDefinition, WidgetIconName } from '../types/widget'
 import { CONTRACT, defaultConfig, typeSpec, type WidgetGroupId } from './contract'
 import { groupName, inEveryLanguage, presetDescription, standardTitle, titleInEveryLanguage, typeDescription, typeName } from './words'
@@ -50,6 +50,11 @@ const REGISTRY = resolve()
 
 export function getWidget(type: string): ResolvedWidgetDefinition | undefined {
   return REGISTRY.get(type)
+}
+
+export function isList(widget: WidgetInstance) {
+  const growth = getWidget(widget.type)?.growth
+  return growth === 'list' || (growth === 'chart' && widget.config.display === 'table')
 }
 
 export function isRegistered(type: string): boolean {

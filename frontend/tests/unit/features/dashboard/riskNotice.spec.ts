@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { provideWarnings, standaloneCard } from '@/features/dashboard/composables/cardWarnings'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import type { RiskStatus } from '@/api/risk'
 import RiskNotice from '@/features/dashboard/widgets/risk/RiskNotice.vue'
 import { i18n, setLanguage } from '@/i18n'
@@ -51,4 +52,36 @@ it('reads the risk warning on a dashboard in the active language, including olde
   expect(view.text()).toContain(fa.service.riskMeasuresChanged)
   await view.setProps({ status: { ...status, run: { ...run, stale: 'Unrecognised diagnostic', staleCode: null } } })
   expect(view.text()).toContain('Unrecognised diagnostic')
+})
+
+it('moves identical warnings to the header and keeps a warning on a standalone export', async () => {
+  const count = ref(2)
+  const standalone = defineComponent({
+    setup() {
+      standaloneCard()
+      return () => h(RiskNotice, { status })
+    },
+  })
+  const view = mount(defineComponent({
+    setup() {
+      const warnings = provideWarnings()
+      return () => h('div', [
+        h('header', [...warnings.value.values()].map(item => h(RiskNotice, { status: item, summary: true }))),
+        h('main', Array.from({ length: count.value }, (_, key) => h(RiskNotice, { key, status }))),
+        h('aside', h(standalone)),
+      ])
+    },
+  }))
+  for (const language of ['en', 'fa'] as const) {
+    setLanguage(language)
+    count.value = 2
+    await nextTick()
+    expect(view.findAll('header [role="status"]')).toHaveLength(1)
+    expect(view.findAll('main [role="status"]')).toHaveLength(0)
+    expect(view.findAll('aside [role="status"]')).toHaveLength(1)
+    count.value = 1
+    await nextTick()
+    expect(view.findAll('header [role="status"]')).toHaveLength(0)
+    expect(view.findAll('main [role="status"]')).toHaveLength(1)
+  }
 })

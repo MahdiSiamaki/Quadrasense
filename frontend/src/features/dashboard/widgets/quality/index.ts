@@ -20,6 +20,7 @@ const CHECK_OPTIONS: Record<string, OptionId> = {
 export const definitions = [
   defineWidget<EnrichmentConfig>({
     type: 'quality.enrichment',
+    growth: 'figures',
     tags: ['enrichment', 'gsma', 'tac', 'coverage', 'malformed', 'unknown device', 'quality'],
     aliases: ['TAC coverage breakdown', 'enrichment', 'unregistered TAC'],
     icon: 'quality',
@@ -36,6 +37,7 @@ export const definitions = [
 
   defineWidget<FeedTrendConfig>({
     type: 'quality.feedTrend',
+    growth: 'chart',
     tags: ['feed quality', 'trend', 'shifted imei', 'multi-number sim', 'malformed', 'daily', 'checks'],
     aliases: ['feed checks', 'data quality over time', 'file quality'],
     icon: 'trend',
@@ -60,6 +62,7 @@ export const definitions = [
 
   defineWidget<FlaggedDaysConfig>({
     type: 'quality.flaggedDays',
+    growth: 'list',
     tags: ['flagged', 'missing', 'days', 'gaps', 'feed defects', 'calendar'],
     aliases: ['flagged days', 'missing days', 'bad days'],
     icon: 'calendar',
@@ -77,6 +80,7 @@ export const definitions = [
 
   defineWidget<SignalsConfig>({
     type: 'quality.signals',
+    growth: 'list',
     tags: ['quality', 'signals', 'identifiers', 'sequences', 'lifetimes', 'categories'],
     aliases: ['data quality', 'identifier faults', 'binding periods'],
     icon: 'quality',
@@ -95,6 +99,6 @@ export const definitions = [
       display: { label: 'showAs', section: 'display', options: { table: 'table', bar: 'barChart' }, visual: true },
     },
     exports: { csv: true, image: true },
-    height: 'content',
+    ignoreSavedHeight: true,
   }),
 ]

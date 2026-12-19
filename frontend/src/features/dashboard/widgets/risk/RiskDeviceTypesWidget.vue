@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RULE_TITLES, riskDeviceBasis, useRiskDeviceTypes } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
-import BarChart from '@/design-system/BarChart.vue'
+import WidgetBars from '../../components/WidgetBars.vue'
 import DimensionTable from '@/design-system/DimensionTable.vue'
 import { useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
@@ -65,9 +65,9 @@ const rows = computed(() => {
       @retry="status.isError.value ? status.refetch() : types.refetch()"
     >
       <div v-if="instance.config.display === 'bar'" class="relative">
-        <BarChart :data="rows" :unit="unit" height="auto" show-percent :selectable="false" />
+        <WidgetBars :data="rows" :unit="unit" height="auto" show-percent :selectable="false" />
       </div>
-      <div v-else class="min-h-0 flex-1 overflow-auto">
+      <div v-else class="min-h-0 flex-1">
         <DimensionTable :rows="rows" :header="t('dashboard.cards.risk.deviceTypes.header')" :unit="unit" :selectable="false" />
       </div>
     </AsyncBoundary>

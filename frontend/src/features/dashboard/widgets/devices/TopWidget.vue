@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { useTopDimension, type Dimension } from '@/api/dashboard'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
-import BarChart from '@/design-system/BarChart.vue'
+import WidgetBars from '../../components/WidgetBars.vue'
 import DimensionTable from '@/design-system/DimensionTable.vue'
 import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
@@ -85,7 +85,7 @@ function select(value: string) {
       @retry="data.refetch()"
     >
       <div v-if="config.display === 'bar'" class="relative">
-        <BarChart
+        <WidgetBars
           :data="sorted"
           :unit="countUnit(countBy)"
           height="auto"

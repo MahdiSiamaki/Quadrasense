@@ -28,6 +28,7 @@ const STATUS_OPTIONS = (status: string) => statusLabel(status as ImportStatus)
 export const definitions = [
   defineWidget<FreshnessConfig>({
     type: 'ops.freshness',
+    growth: 'figures',
     tags: ['freshness', 'data through', 'missing days', 'lag', 'tac version', 'pipeline', 'imports'],
     aliases: ['data through', 'how current', 'freshness', 'last import'],
     icon: 'clock',
@@ -45,11 +46,12 @@ export const definitions = [
       showPipeline: { label: 'showImportPipeline', section: 'display', visual: true },
     },
     exports: { csv: true, image: true },
-    height: 'content',
+    ignoreSavedHeight: true,
   }),
 
   defineWidget<RecentImportsConfig>({
     type: 'ops.recentImports',
+    growth: 'list',
     tags: ['imports', 'jobs', 'history', 'files', 'failed', 'recent'],
     aliases: ['import history', 'latest files', 'failed imports'],
     icon: 'upload',
@@ -71,6 +73,7 @@ export const definitions = [
 
   defineWidget<ImportStatusConfig>({
     type: 'ops.importStatus',
+    growth: 'figures',
     tags: ['imports', 'status', 'queue', 'running', 'pipeline'],
     aliases: ['pipeline status', 'queue'],
     icon: 'upload',
@@ -85,6 +88,7 @@ export const definitions = [
 
   defineWidget<WorkerHealthConfig>({
     type: 'ops.workerHealth',
+    growth: 'figures',
     tags: ['worker', 'health', 'leases', 'stalled', 'pipeline'],
     aliases: ['import worker', 'workers'],
     icon: 'server',
@@ -101,6 +105,7 @@ export const definitions = [
 
   defineWidget<BlockagesConfig>({
     type: 'ops.blockages',
+    growth: 'list',
     tags: ['blocked', 'blockages', 'failed', 'queue', 'held back'],
     aliases: ['stuck imports', 'blocked queue'],
     icon: 'list',
@@ -117,6 +122,7 @@ export const definitions = [
 
   defineWidget<TacVersionConfig>({
     type: 'ops.tacVersion',
+    growth: 'figures',
     tags: ['tac', 'gsma', 'version', 'device database', 'activation'],
     aliases: ['TAC version', 'GSMA version'],
     icon: 'tag',

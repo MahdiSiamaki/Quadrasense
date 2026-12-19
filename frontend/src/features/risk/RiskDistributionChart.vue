@@ -206,8 +206,8 @@ watch(revision, () => requestAnimationFrame(render))
 </script>
 
 <template>
-  <div>
-    <div ref="container" :style="{ height }" class="w-full" role="img" :aria-label="t('charts.riskDistribution.label', { unit })" />
+  <div :class="{ 'flex h-full flex-col': height === '100%' }">
+    <div ref="container" :style="{ height }" :class="{ 'min-h-0 flex-1': height === '100%' }" :data-card-plot="height === '100%' ? true : undefined" class="w-full" role="img" :aria-label="t('charts.riskDistribution.label', { unit })" />
     <!-- The same figures as a table, for screen readers and for reading exact values. -->
     <details class="mt-1 text-2xs text-[var(--c-text-muted)]">
       <summary class="cursor-pointer">{{ t('charts.riskDistribution.asTable') }}</summary>

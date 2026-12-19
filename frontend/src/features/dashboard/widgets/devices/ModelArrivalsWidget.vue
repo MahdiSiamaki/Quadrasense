@@ -60,7 +60,7 @@ const dataStart = computed(() => status.data.value?.dataStart ?? null)
         {{ modelReadiness(status.data.value) }}
       </p>
       <template v-else-if="data">
-        <div v-if="config.display === 'chart'" class="relative min-h-0 flex-1">
+        <div v-if="config.display === 'chart'" data-card-plot class="relative min-h-0 flex-1">
           <ModelArrivalsChart :data="data" height="100%" />
         </div>
         <div v-else class="min-h-0 flex-1 overflow-auto">

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import CardFailure from './CardFailure.vue'
+import { computed, inject } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import Button from './Button.vue'
 import { ApiError } from '@/api/client'
@@ -56,6 +57,8 @@ const GAPS = { none: '', sm: 'gap-2', md: 'gap-3', lg: 'gap-5' } as const
  * decides. Reserving it always left a blank band under short content - under a card's pagination
  * bar, for one.
  */
+const card = inject('dashboard-card', false)
+const skeletonRows = inject('dashboard-skeleton-rows', 5)
 const loaded = computed(() => !props.isLoading && !props.isError && !props.isEmpty)
 
 defineEmits<{ retry: [] }>()
@@ -87,8 +90,14 @@ function correlationId(error: unknown): string | null {
     :style="{ minHeight: loaded ? undefined : props.minHeight }"
     :class="['relative flex flex-col', GAPS[props.gap]]"
   >
+    <div v-if="card && isLoading" data-card-loading class="flex h-full animate-pulse flex-col justify-evenly gap-4 py-2" aria-busy="true">
+      <div v-for="i in skeletonRows" :key="i" class="h-3 rounded bg-[var(--c-surface-sunken)]" />
+      <span class="sr-only">{{ t('states.loading') }}</span>
+    </div>
+    <CardFailure v-else-if="card && isError" @retry="$emit('retry')" />
+
     <!-- Loading -->
-    <div v-if="isLoading" class="animate-pulse space-y-2 p-1" aria-busy="true" aria-live="polite">
+    <div v-else-if="isLoading" class="animate-pulse space-y-2 p-1" aria-busy="true" aria-live="polite">
       <slot name="skeleton">
         <div class="h-3 w-1/3 rounded bg-[var(--c-surface-sunken)]" />
         <div class="h-3 w-2/3 rounded bg-[var(--c-surface-sunken)]" />
@@ -119,7 +128,8 @@ function correlationId(error: unknown): string | null {
     <!-- Empty -->
     <div
       v-else-if="isEmpty"
-      class="flex h-full flex-col items-center justify-center gap-1 py-8 text-center"
+      class="flex h-full flex-col items-center justify-center gap-1 text-center"
+      :class="card ? 'py-3' : 'py-8'"
     >
       <p class="text-sm text-[var(--c-text-secondary)]"><bdi>{{ emptyMessage ?? t('states.empty') }}</bdi></p>
       <slot name="empty-action" />

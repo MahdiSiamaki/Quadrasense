@@ -1,4 +1,13 @@
 <script setup lang="ts">
+import { listTab } from '../composables/riskLink'
+import { countsBindings } from '../composables/countsBindings'
+import HelpTip from '@/design-system/HelpTip.vue'
+import DateText from '@/design-system/DateText.vue'
+import { I18nT } from 'vue-i18n'
+import { formatFull } from '@/lib/format'
+import { type RiskStatus } from '@/api/risk'
+import { standaloneCard, CARD_STATUS } from '../composables/cardWarnings'
+import WidgetList from './WidgetList.vue'
 /**
  * One widget on a dashboard: whether it may be drawn at all, the lens it is computed with, what its
  * card says about that, and when its queries may run.
@@ -12,12 +21,12 @@
  * Queries wait until the card scrolls into view (`active`), and stay enabled once it has; exports
  * and previews are active at once.
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, shallowRef, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '@/features/auth/useAuth'
-import { getWidget } from '../registry'
+import { getWidget, isList } from '../registry'
 import { requiredPermissions, typeSpec } from '../registry/contract'
-import { cardTitle, listed } from '../registry/words'
+import { cardTitle, listed, typeDescription } from '../registry/words'
 import { effectiveLens, rangeLabel, supportsRange } from '../composables/lens'
 import type { DashboardLens, WidgetInstance } from '../types/definition'
 import type { WidgetMode, WidgetSnapshotData } from '../types/widget'
@@ -46,6 +55,10 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{ action: [key: string] }>()
+
+if (props.mode === 'export' || props.mode === 'preview') standaloneCard()
+const status = shallowRef<RiskStatus>()
+provide(CARD_STATUS, status)
 
 const { can } = useAuth()
 const { t, te } = useI18n()
@@ -82,7 +95,7 @@ const badges = computed<FrameBadge[]>(() => {
   if (ignoresFilters) {
     list.push({ label: t('dashboard.card.networkWide'), description: t('dashboard.card.networkWideNote') })
   }
-  if (v.range && v.range !== 'all' && !supportsRange(s)) {
+  if (v.range && v.range !== 'all' && !supportsRange(s) && !props.widget.type.startsWith('risk.')) {
     const words = s.time === 'fixedWindow' ? 'dashboard.card.fixedWindow' : 'dashboard.card.currentPopulation'
     list.push({ label: t(words), description: t(`${words}Note`, { range: rangeLabel(v.range) }) })
   }
@@ -97,6 +110,16 @@ const badges = computed<FrameBadge[]>(() => {
   return list
 })
 
+const rule = computed(() => status.value?.rules.find(r => r.rule === props.widget.config.rule))
+const overviewDate = computed(() => props.widget.type === 'risk.overview' ? status.value?.run?.asOf : null)
+const tip = computed(() => {
+  const { type, config } = props.widget
+  const key = 'dashboard.card.' + type.split('.')[1] + 'Tip'
+  if (type === 'risk.deviceTypes' && rule.value?.family !== 'Sim') return typeDescription(type)
+  if (type === 'risk.simChangeEvidence' && !config.showFlagged) return typeDescription(type)
+  return type.startsWith('risk.') && te(key) ? t(key) : typeDescription(type)
+})
+const binding = computed(() => countsBindings(props.widget, props.defaults, props.urlLens))
 const title = computed(() => cardTitle(props.widget))
 
 /** A view setting by name; one this build does not know, by its code. */
@@ -129,6 +152,13 @@ const menu = computed<ActionMenuItem[]>(() => {
   }
   if (props.mode === 'view' && !blocked.value && definition.value) {
     const items: ActionMenuItem[] = []
+    const { type } = props.widget
+    const route = type === 'risk.status' || type === 'risk.evidenceQuality' ? '/risk?tab=rules'
+      : type === 'device.newModels' ? '/devices/new-models'
+      : type === 'ops.recentImports' ? '/imports'
+      : type === 'risk.list' && rule.value ? '/risk?tab=' + listTab(rule.value.list) + '&rule=' + encodeURIComponent(rule.value.rule)
+      : null
+    if (route) items.push({ key: route, label: t('dashboard.card.openFull') })
     const exportsOk = can('data.export')
     const hint = exportsOk ? undefined : t('dashboard.page.needs', { permissions: listed(['data.export']) })
     if (definition.value.exports.csv) items.push({ key: 'export:csv', label: t('dashboard.card.downloadCsv'), disabled: !exportsOk, hint })
@@ -165,7 +195,7 @@ onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <div ref="root" class="h-full" :data-widget-id="widget.id" :data-widget-type="widget.type">
+  <div ref="root" class="h-full" :data-widget-id="widget.id" :data-widget-type="widget.type" :data-pending="!seen && !blocked ? true : undefined">
     <WidgetFrame
       :title="title"
       :subtitle="widget.subtitle"
@@ -173,23 +203,39 @@ onBeforeUnmount(() => observer?.disconnect())
       :menu="menu"
       :editing="mode === 'edit'"
       :chrome="blocked ? 'card' : (definition?.chrome ?? 'card')"
-      :fit="definition?.height === 'content'"
+      :fit="mode === 'export' || mode === 'view' || mode === 'edit' || definition?.ignoreSavedHeight === true"
+      :plot="definition?.growth === 'chart' && widget.config.display !== 'table'"
       @action="emit('action', $event)"
     >
+      <template v-if="!blocked && tip && mode !== 'export'" #help>
+        <HelpTip :label="title" :text="tip" :article="binding ? 'binding' : 'dashboards'" />
+      </template>
+      <template v-if="!blocked && (rule || overviewDate)" #window>
+        <I18nT v-if="rule?.windowDays && rule.windowTo" keypath="dashboard.cards.risk.status.window" :plural="rule.windowDays" scope="global">
+          <template #n>{{ formatFull(rule.windowDays) }}</template>
+          <template #date><DateText :value="rule.windowTo" /></template>
+        </I18nT>
+        <DateText v-else-if="overviewDate" :value="overviewDate" />
+        <template v-else-if="rule && !rule.windowDays">{{ t('dashboard.cards.risk.status.allTime') }}</template>
+      </template>
       <div v-if="blocked" class="flex h-full flex-col justify-center gap-1 text-sm" role="note">
         <p class="font-medium text-[var(--c-text-secondary)]">{{ blocked }}</p>
         <p v-if="mode === 'edit'" class="text-xs text-[var(--c-text-muted)]">{{ t('dashboard.card.blockedEdit') }}</p>
         <p v-else class="text-xs text-[var(--c-text-muted)]">{{ t('dashboard.card.blockedView') }}</p>
       </div>
       <WidgetErrorBoundary v-else>
-        <component
-          :is="definition!.component"
-          :instance="widget"
-          :lens="lens"
-          :mode="mode"
-          :snapshot="snapshot"
-          :active="seen"
-        />
+        <component :is="isList(widget) ? WidgetList : 'div'"
+          v-bind="isList(widget) ? { widgetId: widget.id, report: mode === 'export', overview: widget.type === 'risk.overview' } : { class: 'h-full' }"
+        >
+          <component
+            :is="definition!.component"
+            :instance="widget"
+            :lens="lens"
+            :mode="mode"
+            :snapshot="snapshot"
+            :active="seen"
+          />
+        </component>
       </WidgetErrorBoundary>
     </WidgetFrame>
   </div>

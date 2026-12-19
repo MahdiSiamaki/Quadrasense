@@ -59,7 +59,7 @@ const flaggedShown = computed(() => shown.value.some((r) => feed.flagged.value.h
       gap="none"
       @retry="churn.refetch()"
     >
-      <div class="relative min-h-0 flex-1 transition-opacity duration-150" :class="updating ? 'opacity-70' : ''">
+      <div data-card-plot class="relative min-h-0 flex-1 transition-opacity duration-150" :class="updating ? 'opacity-70' : ''">
         <ChurnTimeSeries
           :data="shown"
           :flagged="feed.flagged.value"

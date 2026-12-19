@@ -146,11 +146,8 @@
     "lists": 1,
     "banners": 1
   },
-  "/src/features/dashboard/components/WidgetErrorBoundary.vue": {
-    "banners": 1
-  },
   "/src/features/dashboard/components/WidgetFrame.vue": {
-    "titles": 5
+    "titles": 1
   },
   "/src/features/dashboard/DashboardPage.vue": {
     "badges": 2,
@@ -211,9 +208,6 @@
     "banners": 2,
     "tables": 1,
     "buttons": 1
-  },
-  "/src/features/dashboard/widgets/risk/RiskNotice.vue": {
-    "banners": 2
   },
   "/src/features/dashboard/widgets/risk/RiskOverviewWidget.vue": {
     "tables": 1

@@ -14,7 +14,7 @@ rules live. The decision and its evidence are in
 | Service | `Sqm.Application/Dashboards/DashboardService.cs` | Access (owner, grants via user or role, `dashboard.*` permissions), optimistic concurrency, audit. |
 | Export | `DashboardExportService.cs`, `DashboardWidgetDataLoader*.cs`, `Sqm.Api/Endpoints/DashboardExportEndpoints.cs` | Snapshot (PNG / print) and CSV, loaded per widget under the exporter's own permissions, audited `data.export`. |
 | Page | `frontend/src/features/dashboard/DashboardPage.vue` | Switcher, `ViewBar`, grid, edit mode with draft / undo / redo / save / conflict, export and share dialogs. |
-| Grid | `components/DashboardGrid.vue` | GridStack 14 behind an adapter: 12 / 6 / 1 columns, drag handle in the card header, keyboard and menu moves. Cards read at a glance - KPI, KPI summary, Data freshness, Device class mix, Network & SIM capability, and the bar-chart and table widgets - are as tall as their content (definition `height: 'content'`) and never scroll; every card on a row ends with the tallest. GridStack counts in 10px sub-rows so a fitted card wastes at most 10px; layouts are stored in 40px rows, and a card starts where the cards above it end as drawn (`gridTops`), not at four times its row - written back as four times, the cards under a fitted card that grew covered it when Edit started, and GridStack moved it to the bottom (measured, 2026-12-05). A bar chart sizes itself, 30px per bar. |
+| Grid | `components/DashboardGrid.vue` | GridStack 14 behind an adapter with 12, 6 or 1 columns. Drag by the card heading or move with the keyboard and menu. See Card height below. |
 | Widgets | `widgets/<group>/` | One folder per catalogue group: `config.ts`, components, `index.ts` with `definitions`. A definition's words are in the message files, in English and Persian: its description under its type, its unit, time scope, caveats and its settings' labels, help and options by id (ADR-033, Decision 12). |
 
 ## Rules that hold for every widget
@@ -114,13 +114,36 @@ the exported rows carry.
 | `tools.quickLookup` | the lookup page | — | the target's lookup permission | — | none | target | — | — | value never saved, never in a URL |
 | `tools.modelNetworkAge` | `/devices/{tac}/network-age` (+ detail) | days | device.view | — | current | TAC (required), name the model | not ready / never seen | full | not the age of any handset |
 
+## Card height
+
+Each of the 33 widget definitions declares its `growth`. A chart takes the remaining height
+with at least 240 px for the plot. A list includes a heading, up to five rows as a minimum
+and a footer when there is more to show. It takes extra whole rows where they fit.
+The rule overview shows all its rules. Charts in table mode follow the list rule.
+Figures stay at the top and take the space they need.
+
+A horizontal line can separate rows only where it crosses no card. Within each row,
+`rowHeights` lets shorter cards stack beside a tall one and extends the last card of
+each stack to the same bottom. `gridTops` puts each card below the drawn cards it shares
+columns with, including when Edit adds controls. The grid works in 10 px steps.
+A saved height in 40 px rows is a minimum except on the 11 types with `ignoreSavedHeight`.
+On a read-only template, the starting boxes place cards and describe a new copy.
+A prompt waiting for Run can be shorter. Opening the dashboard, loading data and
+expanding a list leave the stored definition alone.
+
+The browser remembers up to 512 heights under `sqm.dashboard.heights`, keyed by dashboard,
+widget and width. A missing entry falls back to the type's starting height. Only keys and
+sizes are stored. Shared warnings appear once near the top. A single affected card shows
+its own warning, including in an individual export.
+
 ## Templates
 
 Code, not data (`frontend/src/features/dashboard/templates/`): **Device Population** (the old page,
 captions preserved, its KPI row one "Key figures" card with one menu, the six figures in a row as before; `/` opens
 it until a person chooses another default), **Security & Risk**,
 **Support**, **Data Operations & Quality**. A template opens read-only; *Copy to my dashboards*
-makes it editable.
+makes it editable. Security & Risk version 2 starts with the rule overview.
+Existing copies keep their saved layout.
 
 ## Editing
 
@@ -147,6 +170,11 @@ The draft is in memory (`composables/useDashboardDraft.ts`) until Save; nothing 
 Each of these has a test that fails when the rule is taken out (`tests/unit/features/dashboard/`).
 
 ## Export
+
+The dashboard passes visible row counts to the report. PNG and print show those rows and
+the number omitted. A wrapped cell, label or note can increase the height on paper.
+The definition of a binding appears if a card in that report counts bindings. CSV still
+uses every row returned by the server, independently of the visible row count.
 
 `POST /api/v1/dashboards/export/snapshot` and `/export/csv` need `dashboard.view` and
 `data.export`. The request carries the definition and the lens - never in a URL - and, for a saved

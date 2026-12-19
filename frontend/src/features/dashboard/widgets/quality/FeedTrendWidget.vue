@@ -65,7 +65,7 @@ const footerKey = computed(() => {
       gap="none"
       @retry="feed.refetch()"
     >
-      <div v-if="config.display === 'chart'" class="relative min-h-0 flex-1">
+      <div v-if="config.display === 'chart'" data-card-plot class="relative min-h-0 flex-1">
         <FeedTrendChart
           :days="shown"
           :response="data"

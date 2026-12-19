@@ -33,6 +33,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Changed
 
+- Dashboards whose rows end together: each card grows by its kind, none scrolls inside, a shared warning stands once,
+  and loading keeps each card's last height ([#135])
 - One filter bar on every list, whose filters act the same way everywhere, say what is on and how many rows came back,
   and keep private searches off shared links ([#134])
 - One date picker and one period picker in both languages: a day typed or picked in the page's calendar, a period said
@@ -265,6 +267,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#135]: https://github.com/MahdiSiamaki/Quadrasense/pull/135
 [#134]: https://github.com/MahdiSiamaki/Quadrasense/pull/134
 [#133]: https://github.com/MahdiSiamaki/Quadrasense/pull/133
 [#132]: https://github.com/MahdiSiamaki/Quadrasense/pull/132

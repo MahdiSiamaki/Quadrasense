@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { countsBindings } from '../composables/countsBindings'
+import { provideWarnings } from '../composables/cardWarnings'
+import RiskNotice from '../widgets/risk/RiskNotice.vue'
+import WidgetList from './WidgetList.vue'
 /**
  * A dashboard as a report: what an image or a printout shows (ADR-016 §11).
  *
@@ -15,7 +19,7 @@ import type { DashboardSnapshot } from '@/api/dashboards'
 import DateText from '@/design-system/DateText.vue'
 import { formatFull, isolated, plainDay } from '@/lib/format'
 import { EXPORT_PIXEL_RATIO, provideReportMode } from '@/lib/report-mode'
-import { getWidget } from '../registry'
+import { getWidget, isList } from '../registry'
 import { effectiveLens, viewWords } from '../composables/lens'
 import { readingOrder } from '../composables/layout'
 import { typeSpec } from '../registry/contract'
@@ -60,6 +64,10 @@ function lensOf(widget: WidgetInstance): DashboardLens {
   return spec ? effectiveLens(spec, props.definition.defaults, props.urlLens, widget.overrides ?? {}) : {}
 }
 
+const showBinding = computed(() => items.value.some(({ widget, data }) =>
+  data?.status === 'ok' && countsBindings(widget, props.definition.defaults, props.urlLens),
+))
+
 const view = computed(() => viewWords({ ...props.definition.defaults, ...props.urlLens }).join(' · '))
 
 /** What a card's data is as of, in the source's own terms: a day is written in the person's calendars, words as they are. */
@@ -68,13 +76,14 @@ function asOf(text: string): string {
 }
 
 /**
- * Rows of the 40px dashboard grid, drawn at a comfortable report height - or nothing, for a type
- * that is as tall as its content (a KPI row), which the report draws whole like the dashboard does.
+ * Only a plot needs a definite height. Tables and figures must grow to
+ * include every visible row and any wrapping notes at the paper width.
  */
 function height(widget: WidgetInstance) {
-  if (getWidget(widget.type)?.height === 'content') return undefined
+  if (isList(widget) || getWidget(widget.type)?.growth !== 'chart') return undefined
   return `${Math.max(3, widget.layout.h) * 40}px`
 }
+const warnings = provideWarnings()
 </script>
 
 <template>
@@ -93,8 +102,9 @@ function height(widget: WidgetInstance) {
         {{ t('dashboard.report.asOfNote') }}
       </p>
       <p class="text-xs text-[var(--c-text-secondary)]">{{ view }}</p>
-      <p class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.report.binding') }}</p>
+      <p v-if="showBinding" class="text-xs text-[var(--c-text-muted)]">{{ t('dashboard.report.binding') }}</p>
     </header>
+    <RiskNotice v-for="[key, status] in warnings" :key="key" :status="status" summary />
 
     <div class="grid grid-cols-12 gap-4">
       <section
@@ -123,14 +133,18 @@ function height(widget: WidgetInstance) {
             <template v-else>{{ t(`dashboard.report.status.${data!.status}`) }}</template>
           </p>
           <WidgetErrorBoundary v-else-if="getWidget(widget.type)">
-            <component
-              :is="getWidget(widget.type)!.component"
-              :instance="widget"
-              :lens="lensOf(widget)"
-              mode="export"
-              :snapshot="data"
-              :active="true"
-            />
+            <component :is="isList(widget) ? WidgetList : 'div'"
+              v-bind="isList(widget) ? { widgetId: widget.id, report: true, overview: widget.type === 'risk.overview' } : { class: 'h-full' }"
+            >
+              <component
+                :is="getWidget(widget.type)!.component"
+                :instance="widget"
+                :lens="lensOf(widget)"
+                mode="export"
+                :snapshot="data"
+                :active="true"
+              />
+            </component>
           </WidgetErrorBoundary>
         </div>
       </section>
@@ -154,6 +168,12 @@ function height(widget: WidgetInstance) {
   wraps instead. A chart is kept tall enough to read whatever its card's footnotes take, and its card
   grows instead (fitReport).
 */
+.report-view .report-list td,
+.report-view .report-list th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .report-view .truncate,
 .report-view .truncate-name {
   overflow: visible;

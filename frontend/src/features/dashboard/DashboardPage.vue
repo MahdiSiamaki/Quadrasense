@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import { useRiskStatus } from '@/api/risk'
+import { provideWarnings } from './composables/cardWarnings'
+import RiskNotice from './widgets/risk/RiskNotice.vue'
+import { VISIBLE_ROWS } from './composables/wholeRows'
 import { countsBindings } from './composables/countsBindings'
 import { requiredPermissions } from './registry/contract'
 import IconButton from '@/design-system/IconButton.vue'
@@ -174,8 +179,12 @@ const dataThrough = computed(() => daily.data.value?.at(-1)?.date ?? null)
 const refreshToken = ref(0)
 const refreshedAt = ref(new Date())
 
+const visibleRows = new Map<string, number>()
+provide(VISIBLE_ROWS, visibleRows)
+watch(currentKey, () => visibleRows.clear())
 provide(DASHBOARD_CONTEXT, {
   mode,
+  setRange: onRange,
   setLensFilter: (key, value) => setFilter(key, value),
   dataThrough,
   refreshToken,
@@ -208,6 +217,7 @@ function onCommit(positions: { id: string; x: number; y: number; w: number; h: n
 }
 
 function onWidgetAction(widget: WidgetInstance, key: string) {
+  if (key.startsWith('/')) return router.push(key)
   if (key === 'configure') return openConfigure(widget)
   if (key === 'duplicate') return widgets.value.length < maxWidgets.value ? void draft.duplicateWidget(widget.id) : undefined
   if (key === 'remove') return draft.removeWidget(widget.id)
@@ -678,12 +688,19 @@ const identifiers = ['MSISDN', 'IMSI', 'IMEI'].join(' + ')
 const showBinding = computed(() => widgets.value.some(widget =>
   requiredPermissions(widget.type, widget.config).every(permission => can(permission))
   && countsBindings(widget, defaults.value, urlLens.value)))
+const warnings = provideWarnings()
+// Subscribe to the cards' query without enabling it. This reserves a line only
+// where a shared warning can appear, including before the first response.
+const risk = useRiskStatus(false)
+const warningPending = computed(() => risk.isPending.value && !warnings.value.size &&
+  widgets.value.filter(widget => widget.type.startsWith('risk.') &&
+    requiredPermissions(widget.type, widget.config).every(permission => can(permission))).length > 1)
 </script>
 
 <template>
   <div ref="page" class="flex flex-col gap-5">
     <!-- Title, switcher and actions -->
-    <PageHeader fresh :title="name || t('nav.dashboard')">
+    <PageHeader fresh article="dashboards" :help="t('dashboard.card.short')" :title="name || t('nav.dashboard')">
       <template v-if="description || showBinding" #help>
         <bdi v-if="description">{{ description }}</bdi>{{ description && showBinding ? ' ' : '' }}
         <I18nT v-if="showBinding" keypath="dashboard.page.binding" scope="global">
@@ -742,6 +759,12 @@ const showBinding = computed(() => widgets.value.some(widget =>
         <Button variant="primary" :pending="update.isPending.value" :disabled="!draft.isDirty" @click="save">{{ t('actions.save') }}</Button>
       </template>
     </PageHeader>
+    <!-- Use the notice's own line height and padding. In Persian one line
+         can be taller than the minimum before any text wraps. -->
+    <div v-if="warningPending" class="animate-pulse rounded-[var(--radius-md)] bg-[var(--c-surface-sunken)]" aria-hidden="true">
+      <Notice class="invisible" tone="warning">&nbsp;</Notice>
+    </div>
+    <RiskNotice v-for="[key, status] in warnings" :key="key" :status="status" summary />
 
     <input ref="importInput" type="file" accept="application/json,.json" class="hidden" @change="onImportFile" />
 
@@ -789,7 +812,9 @@ const showBinding = computed(() => widgets.value.some(widget =>
       <p class="mt-1 text-xs text-[var(--c-text-muted)]"><bdi>{{ problemText(detail.error.value) }}</bdi></p>
       <Button class="mt-3" size="sm" @click="detail.refetch()">{{ t('states.tryAgain') }}</Button>
     </div>
-    <div v-else-if="!definition" class="grid grid-cols-2 gap-3 lg:grid-cols-6" aria-busy="true">
+    <!-- Reserve a dashboard's scroll gutter while the default is being resolved.
+         In RTL the scrollbar arriving with the cards moves the whole document. -->
+    <div v-else-if="!definition" class="grid min-h-dvh grid-cols-2 content-start gap-3 lg:grid-cols-6" aria-busy="true">
       <div v-for="i in 6" :key="i" class="h-[5.5rem] rounded-[var(--radius-lg)] bg-[var(--c-surface-sunken)]" />
     </div>
     <div v-else-if="!widgets.length" class="rounded-[var(--radius-lg)] border border-dashed px-4 py-10 text-center text-sm">
@@ -805,6 +830,7 @@ const showBinding = computed(() => widgets.value.some(widget =>
     <DashboardGrid
       v-if="definition && widgets.length && !notFound"
       :key="currentKey ?? 'none'"
+      :dashboard="currentKey ?? undefined"
       :widgets="widgets"
       :editable="editing"
       class="-mx-2.5"
