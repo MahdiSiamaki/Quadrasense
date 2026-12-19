@@ -159,9 +159,9 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
         await ExecuteHttpAsync($"""
             INSERT INTO {_database}.planning_run
                 (run_id, as_of_seq, as_of_date, fingerprint, tac_version_id, parser_version, state, chunks,
-                 msisdn_cuts, imei_cuts, done, note, updated_at)
+                 msisdn_cuts, imei_cuts, done, note, updated_at, method)
             VALUES ({runId}, {inputs.AsOfSequence}, {date}, {inputs.Fingerprint}, {inputs.TacVersionId},
-                    {RadioProfileParser.Version}, 'running', {chunks}, {msisdnCuts}, {imeiCuts}, [], '', now64(3))
+                    {RadioProfileParser.Version}, 'running', {chunks}, {msisdnCuts}, {imeiCuts}, [], '', now64(3), {PlanningOptions.CountingMethod})
             """, NoParameters, ct).ConfigureAwait(false);
 
         LogPlanningPlanned(runId, inputs.AsOfSequence, chunks);
@@ -811,9 +811,9 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
         await ExecuteHttpAsync($"""
             INSERT INTO {_database}.planning_run
                 (run_id, as_of_seq, as_of_date, fingerprint, tac_version_id, parser_version, state, chunks,
-                 msisdn_cuts, imei_cuts, done, note, updated_at)
+                 msisdn_cuts, imei_cuts, done, note, updated_at, method)
             SELECT run_id, as_of_seq, as_of_date, fingerprint, tac_version_id, parser_version, '{state}', chunks,
-                   msisdn_cuts, imei_cuts, {doneList}, '{safeNote}', now64(3)
+                   msisdn_cuts, imei_cuts, {doneList}, '{safeNote}', now64(3), method
             FROM {_database}.planning_run FINAL WHERE run_id = {run.RunId}
             """, NoParameters, ct).ConfigureAwait(false);
     }

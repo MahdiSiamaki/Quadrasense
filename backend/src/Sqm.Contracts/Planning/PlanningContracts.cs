@@ -14,7 +14,8 @@ namespace Sqm.Contracts.Planning;
 /// narrowed by vendor, model or device type. Runs built before it narrow the exposed, LTE-M / NB-IoT-only
 /// and not-assessable classes only.
 /// </param>
-public sealed record PlanningRunInfo(ulong RunId, int AsOfSequence, string? AsOfDate, string PublishedAt, bool HasNumbers, bool HasModelIndex);
+/// <param name="Method">The counting method used for the per-number classes.</param>
+public sealed record PlanningRunInfo(ulong RunId, int AsOfSequence, string? AsOfDate, string PublishedAt, bool HasNumbers, bool HasModelIndex, int Method);
 
 /// <summary>What the planning views can show now.</summary>
 /// <param name="Deployed">False until analytics migrations 029 and 030 are applied.</param>
@@ -66,7 +67,7 @@ public sealed record PlanningClassRow(string Class, string Label, long Numbers, 
 public sealed record PlanningBreakdownRow(string Key, string Label, string? Tac, long Numbers, long Bindings, long Handsets);
 
 /// <summary>A per-number figure in one published run: the trend, point by point.</summary>
-public sealed record PlanningTrendPoint(int AsOfSequence, string? AsOfDate, string Class, long Numbers, long Bindings);
+public sealed record PlanningTrendPoint(int AsOfSequence, string? AsOfDate, string Class, long Numbers, long Bindings, int Method);
 
 /// <summary>A per-model figure at one delivery, from the per-model mart: binding-level history.</summary>
 public sealed record PlanningModelTrendPoint(int Sequence, string? Date, string Class, long Bindings);

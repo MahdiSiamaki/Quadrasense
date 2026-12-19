@@ -264,7 +264,7 @@ async function submit() {
       </div>
 
       <template #actions>
-        <Button :disabled="create.isPending.value" @click="creating = false">{{ t('actions.cancel') }}</Button>
+        <Button variant="ghost" :disabled="create.isPending.value" @click="creating = false">{{ t('actions.cancel') }}</Button>
         <Button
           type="submit"
           variant="primary"
