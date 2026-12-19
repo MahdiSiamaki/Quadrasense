@@ -15,9 +15,8 @@ import { useI18n } from 'vue-i18n'
  *
  * A form dialog whose primary action is not destructive submits on Enter: its primary button is
  * `type="submit"` and the dialog emits `submit`. It used to swallow the submission, so Enter did
- * nothing in any dialog. A destructive confirmation does not listen for `submit`. Where focus
- * starts is the content's choice - `autofocus` on the first field, which the browser's dialog
- * focusing steps honour; without one it lands on the first control, the close button.
+ * nothing in any dialog. A destructive confirmation does not listen for `submit`. Opening focuses
+ * the first field or the safe footer action. A read-only dialog with neither starts on its title.
  *
  * `xl` is for a workspace rather than a form - the dashboard's Add widget wizard: about 1200px wide
  * and 90% of the viewport tall on a desktop, the whole screen on a phone. With `fill` the body does
@@ -46,11 +45,22 @@ const dialog = ref<HTMLDialogElement | null>(null)
 const titleId = useId()
 
 watch(
-  () => props.open,
-  (open) => {
-    const element = dialog.value
+  [() => props.open, dialog],
+  ([open, element]) => {
     if (!element) return
-    if (open && !element.open) element.showModal()
+    if (open && !element.open) {
+      const field = element.querySelector<HTMLElement>(
+        'form > div :is(input:not([type="hidden"]), textarea, select, [role="radio"][tabindex="0"]):not(:disabled):not([aria-disabled="true"])',
+      )
+      const start = field ?? element.querySelector<HTMLElement>('footer button:not(:disabled)')
+        ?? element.querySelector('h2')!
+      // Let the native opening steps choose the target before the close button can take focus.
+      const hadAutofocus = start.hasAttribute('autofocus')
+      if (!hadAutofocus) start.setAttribute('autofocus', '')
+      element.showModal()
+      if (!hadAutofocus) start.removeAttribute('autofocus')
+      if (document.activeElement !== start) start.focus()
+    }
     if (!open && element.open) element.close()
   },
   { flush: 'post' },
@@ -107,7 +117,7 @@ const widths: Record<string, string> = {
     >
       <header class="flex items-start justify-between gap-4 border-b px-4 py-3">
         <div class="min-w-0">
-          <h2 :id="titleId" class="text-sm font-semibold">{{ title }}</h2>
+          <h2 :id="titleId" tabindex="-1" class="text-sm font-semibold">{{ title }}</h2>
           <p v-if="description" class="mt-0.5 text-xs text-[var(--c-text-muted)]">
             {{ description }}
           </p>
@@ -124,7 +134,11 @@ const widths: Record<string, string> = {
         </button>
       </header>
 
-      <div :class="fill ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'min-h-0 flex-1 overflow-y-auto px-4 py-4'">
+      <div
+        v-if="$slots.default"
+        class="empty:hidden"
+        :class="fill ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'min-h-0 flex-1 overflow-y-auto px-4 py-4'"
+      >
         <slot />
       </div>
 

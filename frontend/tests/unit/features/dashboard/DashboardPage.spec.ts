@@ -9,6 +9,7 @@ import { i18n } from '@/i18n'
 import { DASHBOARDS_KEY, type DashboardDetail, type DashboardList } from '@/api/dashboards'
 import DashboardPage from '@/features/dashboard/DashboardPage.vue'
 import ActionMenu from '@/features/dashboard/components/ActionMenu.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
 import NameDialog from '@/features/dashboard/components/NameDialog.vue'
 import DashboardSettingsDialog from '@/features/dashboard/components/DashboardSettingsDialog.vue'
 import { devicePopulation } from '@/features/dashboard/templates/devicePopulation'
@@ -216,7 +217,7 @@ describe('the dashboard page', () => {
 
   it('opens each name dialog without the refusal the last one drew', async () => {
     const { wrapper } = await open()
-    const more = wrapper.findAllComponents(ActionMenu).find((m) => m.props('label') === 'More dashboard actions')!
+    const more = wrapper.findAllComponents(ActionMenu).find((m) => m.props('label') === 'Refresh, full screen and more')!
     vi.spyOn(api, 'put').mockRejectedValue(new Error('This name cannot be used for this dashboard. Choose another.'))
 
     more.vm.$emit('select', 'rename')
@@ -237,10 +238,26 @@ describe('the dashboard page', () => {
     await button(wrapper, 'Edit').trigger('click')
     wrapper.findComponent(DashboardSettingsDialog).vm.$emit('apply', { description: 'For the night shift', refreshMinutes: 0, defaults: {} })
     await flushPromises()
-    expect(wrapper.text()).toContain('For the night shift')
+    // The description is the page header's help since W5, read on request.
+    await wrapper.getComponent(HelpTip).get('button').trigger('click')
+    expect(document.body.textContent).toContain('For the night shift')
 
-    await button(wrapper, 'Rename').trigger('click')
+    // Rename sits in the editing header's "Rename and settings" menu.
+    wrapper.findAllComponents(ActionMenu).find((m) => m.props('label') === 'Rename and settings')!.vm.$emit('select', 'rename')
+    await flushPromises()
     expect(wrapper.findComponent(NameDialog).props('initialDescription')).toBe('For the night shift')
+  })
+
+  it('names the dashboard once, in the page\'s only h1, with the switcher beside it and no parent above it', async () => {
+    // A saved dashboard is still the Dashboard (R3, R4): no parent link names it again, and a button never holds the h1.
+    const { wrapper } = await open()
+    const headings = wrapper.findAll('h1')
+    expect(headings.map((h1) => h1.text())).toEqual(['Operations'])
+    expect(headings[0]!.element.closest('button')).toBeNull()
+    expect(wrapper.find('nav[aria-label="Breadcrumb"]').exists()).toBe(false)
+    const switcher = wrapper.get('button[aria-label="Choose another dashboard"]')
+    expect(switcher.attributes('aria-description')).toBe('Operations')
+    expect(switcher.element.closest('h1')).toBeNull()
   })
 
   it("names the tab after the dashboard, and again after a navigation reset it", async () => {

@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { saveFile } from '@/api/client'
+import { i18n, withoutDisplayMarks } from '@/i18n'
 import en from '@/i18n/locales/en.json'
 import fa from '@/i18n/locales/fa.json'
 
@@ -25,6 +27,37 @@ const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((mat
 const forms = (text: string) => text.split('|').length
 
 describe('the message files', () => {
+  it('marks each Latin opening and keeps the original text when a message leaves the page', () => {
+    const display = flatten(i18n.global.getLocaleMessage('fa') as Messages)
+    const missing: string[] = []
+    const changed: string[] = []
+    for (const [key, source] of Object.entries(persian)) {
+      const shown = display[key]!
+      for (const choice of shown.split('|')) {
+        if (/^\s*[A-Za-z]/.test(choice) || /[A-Za-z][)\]]?([،؛]|:(?![A-Za-z0-9]))/.test(choice)) missing.push(key)
+      }
+      if (withoutDisplayMarks(shown) !== source.replaceAll('\u200f', '')) changed.push(key)
+    }
+    expect(display['screens.profile.on']).toMatch(/^\u200f\u2068/)
+    // A colon inside a key such as OperatorBands:Nr is part of the name: a mark there splits it.
+    expect(Object.keys(display).filter((key) => /[A-Za-z]\u200f:[A-Za-z0-9]/.test(display[key]!))).toEqual([])
+    expect(missing).toEqual([])
+    expect(changed).toEqual([])
+  })
+
+  it('leaves no display marks in downloaded filenames', () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const url = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:sample')
+    try {
+      saveFile({ blob: new Blob(), filename: null }, '\u200fGSMA\u200f، داده.csv')
+      expect(click.mock.contexts[0]!.download).toBe('GSMA، داده.csv')
+      expect(withoutDisplayMarks('\u200fGSMA\u200f، داده')).toBe('GSMA، داده')
+    } finally {
+      click.mockRestore()
+      url.mockRestore()
+    }
+  })
+
   it('have no Persian key that English lacks', () => {
     expect(Object.keys(persian).filter((key) => !(key in english))).toEqual([])
   })

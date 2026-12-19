@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
+import { VueQueryPlugin } from '@tanstack/vue-query'
+import LogDownload from '@/features/monitoring/LogDownload.vue'
+import { api } from '@/api/client'
+import { i18n } from '@/i18n'
 import PeriodField from '@/design-system/PeriodField.vue'
 import { recentDays } from '@/lib/periods'
 import { addDays, today } from '@/lib/jalali'
@@ -22,6 +26,35 @@ function signIn(permissions: string[]) {
     id: 8, username: 'operator', permissions, roles: [], mustChangePassword: false, mustSetUpTwoStep: false,
   } as unknown as CurrentUser)
 }
+
+it('explains the download limit quietly and announces only a failed download', async () => {
+  signIn(['data.export'])
+  const download = vi.spyOn(api, 'download').mockRejectedValue(new Error('offline'))
+  // W7: the button opens a panel that says the count and the limit before a format is chosen.
+  const panel = () => document.body.querySelector('[role=dialog]')!
+  const formats = () => [...panel().querySelectorAll('button')]
+  try {
+    const view = mount(LogDownload, {
+      global: { plugins: [[VueQueryPlugin, { queryClient }]] },
+      props: { count: 10001, disabled: false, query: {} },
+      attachTo: document.body,
+    })
+    await view.get('button').trigger('click')
+    expect(panel().textContent).toContain(i18n.global.t('filterBar.limit'))
+    expect(formats().map((b) => b.disabled)).toEqual([true, true])
+    expect(document.body.querySelector('[role=alert]')).toBeNull()
+    expect(download).not.toHaveBeenCalled()
+
+    await view.setProps({ count: 10000 })
+    formats()[0]!.click()
+    await flushPromises()
+    expect(download).toHaveBeenCalledTimes(1)
+    expect(document.body.querySelector('[role=alert]')!.textContent!.trim()).toBe(i18n.global.t('logs.failed'))
+    view.unmount()
+  } finally {
+    download.mockRestore()
+  }
+})
 
 describe('monitoring navigation', () => {
   it('moves audit out of Settings without stranding readers or old bookmarks', async () => {

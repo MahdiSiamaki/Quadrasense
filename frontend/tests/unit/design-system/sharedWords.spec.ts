@@ -177,7 +177,8 @@ describe('a headline figure', () => {
 
   it('keeps the exact figure behind it, in English', () => {
     const w = card({})
-    expect(w.attributes('title')).toBe('All of them.\nExact: 125,939,523')
+    // R26: the definition and the exact figure are in the help tip (KpiHelp.spec.ts), never a native title.
+    expect(w.attributes('title')).toBeUndefined()
     expect(w.find('button').attributes('aria-label')).toBe('About SIMs')
     expect(card({ percent: true, value: 99.95 }).find('.kpi-value').text()).toBe('100.0%')
     expect(card({ percent: true, value: 0.01 }).find('.kpi-value').text()).toBe('0.0%')
@@ -186,7 +187,7 @@ describe('a headline figure', () => {
   it('and in Persian, in Persian digits', () => {
     persian()
     const w = card({})
-    expect(w.attributes('title')).toBe('All of them.\nدقیق: ۱۲۵٬۹۳۹٬۵۲۳')
+    expect(w.attributes('title')).toBeUndefined()
     expect(w.find('button').attributes('aria-label')).toBe('درباره SIMs')
     expect(card({ percent: true, value: 99.95 }).find('.kpi-value').text()).toBe('۱۰۰٫۰٪')
   })

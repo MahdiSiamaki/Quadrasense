@@ -212,6 +212,7 @@ public sealed record ImportJobSummary(
 /// <param name="SupersedesJobId">The earlier job this one replaced.</param>
 /// <param name="ReprocessOfJobId">The job this one re-runs.</param>
 /// <param name="ArchiveName">The archive the file was unpacked from, if it was.</param>
+/// <param name="HasEffectiveDay">An import is in effect for this source and day, possibly a later revision.</param>
 public sealed record ImportJobDetail(
     ImportJobSummary Summary,
     long FileId,
@@ -225,7 +226,8 @@ public sealed record ImportJobDetail(
     long? SupersededByJobId,
     long? SupersedesJobId,
     long? ReprocessOfJobId,
-    string? ArchiveName = null);
+    string? ArchiveName = null,
+    bool HasEffectiveDay = false);
 
 /// <summary>What became of a request to cancel a job.</summary>
 public enum CancelRequestResult

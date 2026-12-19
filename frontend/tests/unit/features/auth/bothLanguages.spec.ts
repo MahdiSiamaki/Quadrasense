@@ -284,8 +284,19 @@ describe('the sign-in page', () => {
 
   it('keeps what the server says of a fault in its own order', async () => {
     i18n.global.locale.value = 'fa'
-    const w = await refused({ status: 500, body: { title: 'An error occurred while processing your request.' } })
-    expect(w.find('[role="alert"] bdi').text()).toBe('An error occurred while processing your request.')
+    // A sentence the product does not know is shown as the server wrote it.
+    const said = 'The directory refused the bind (LDAP 49).'
+    const w = await refused({ status: 500, body: { title: said } })
+    expect(w.find('[role="alert"] bdi').text()).toBe(said)
+  })
+
+  it("says the framework's own failure in the page's language", async () => {
+    i18n.global.locale.value = 'fa'
+    const w = await refused({
+      status: 500,
+      body: { title: 'An error occurred while processing your request.', titleCode: 'request.processingFailed' },
+    })
+    expect(w.find('[role="alert"] bdi').text()).toBe('هنگام پردازش درخواست شما خطایی رخ داد.')
   })
 
   it('says it again in the other language when the language changes', async () => {
