@@ -7,7 +7,13 @@ const targets = 'button, input, select, textarea, a[href], [tabindex]'
 export function usePopover(
   anchor: Ref<HTMLElement | null>,
   panel: Ref<HTMLElement | null>,
-  options: { align?: 'start' | 'end'; first?: string } = {},
+  options: {
+    align?: 'start' | 'end'
+    first?: string
+    restoreTo?: Ref<HTMLElement | null>
+    dismissOffscreen?: boolean
+    preferBelow?: boolean
+  } = {},
 ) {
   const identity = Symbol()
   const open = ref(false)
@@ -20,7 +26,11 @@ export function usePopover(
     const box = anchor.value.getBoundingClientRect()
     const width = document.documentElement.clientWidth || innerWidth
     const height = document.documentElement.clientHeight || innerHeight
-    const rtl = getComputedStyle(panel.value).direction === 'rtl'
+    if (options.dismissOffscreen && (box.bottom < 0 || box.top > height || box.right < 0 || box.left > width)) {
+      close(false)
+      return
+    }
+    const rtl = (panel.value.dir || getComputedStyle(panel.value).direction) === 'rtl'
     const edge = 8
     const gap = 6
     const w = panel.value.offsetWidth
@@ -29,7 +39,7 @@ export function usePopover(
     const inline = options.align === 'end' ? start + box.width - w : start
     const below = height - edge - box.bottom - gap
     const above = box.top - edge - gap
-    const flip = below < h && above > below
+    const flip = below < h && (options.preferBelow ? above >= h : above > below)
     const block = flip ? box.top - h - gap : box.bottom + gap
     const clamp = (n: number, max: number) => Math.max(edge, Math.min(n, max - edge)) + 'px'
     place.value = {
@@ -43,7 +53,7 @@ export function usePopover(
   function close(restore = true) {
     if (!open.value) return
     open.value = false
-    if (restore) anchor.value?.focus({ preventScroll: true })
+    if (restore) (options.restoreTo?.value ?? anchor.value)?.focus({ preventScroll: true })
   }
 
   function press(event: PointerEvent) {

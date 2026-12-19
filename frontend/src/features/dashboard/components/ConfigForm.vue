@@ -11,7 +11,7 @@
  */
 import { computed, reactive, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import DateField from '@/design-system/DateField.vue'
+import DateInput from '@/design-system/DateInput.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import TextField from '@/design-system/TextField.vue'
 import Toggle from '@/design-system/Toggle.vue'
@@ -289,7 +289,7 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
           <!-- date -->
           <template v-else-if="row.field.kind === 'date'">
             <label :for="`${formId}-${row.name}`" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ widgetWords.label(row.presentation.label) }}</label>
-            <DateField
+            <DateInput
               :id="`${formId}-${row.name}`"
               class="h-8 w-44 max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
               :model-value="String(config[row.name] ?? '')"

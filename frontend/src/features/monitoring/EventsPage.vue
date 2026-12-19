@@ -17,7 +17,8 @@ import DateText from '@/design-system/DateText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import { formatFull, formatDuration } from '@/lib/format'
 import { recent, refreshes, useArchive, type ArchiveRange, type EventResult } from './archive'
-import PeriodPicker from './PeriodPicker.vue'
+import PeriodField from '@/design-system/PeriodField.vue'
+import { useArchivePeriod } from './useArchivePeriod'
 import RecordingState from './RecordingState.vue'
 import RefreshControls from './RefreshControls.vue'
 import LogDownload from './LogDownload.vue'
@@ -27,6 +28,7 @@ const { can } = useAuth()
 const interval = ref('0')
 const empty = () => ({ term: '', level: '', kind: '', method: '', status: '', slow: false, order: 'newest', source: '' })
 const period = ref(recent(1440))
+const { selection, presets } = useArchivePeriod(period, true)
 const f = ref(empty())
 const size = ref(25)
 const page = ref(1)
@@ -88,7 +90,12 @@ function clear() {
       :at="dataUpdatedAt ? new Date(dataUpdatedAt).toISOString() : undefined" @refresh="refresh" />
   <p class="text-xs text-[var(--c-text-secondary)]">{{ t('archive.scope') }}</p>
   <Card>
-    <PeriodPicker v-model="period" all />
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <Field v-slot="{ control }" :label="t('analysis.window')" class="w-max min-w-80 max-w-full">
+        <PeriodField v-bind="control" v-model="selection" :presets="presets" times />
+      </Field>
+      <Checkbox v-model="period.currentOnly" :label="t('archive.current')" />
+    </div>
     <div class="mt-4 grid grid-cols-4 border-t pt-4 gap-3 text-xs text-[var(--c-text-secondary)]">
       <Field v-slot="{ control }" :label="t('screens.audit.search')" class="col-span-2">
         <Search v-bind="control" v-model="f.term" maxlength="256" :placeholder="t('logs.query')" />

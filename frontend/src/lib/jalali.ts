@@ -1,5 +1,5 @@
 /**
- * The Jalali calendar, for the field a date is typed or picked in (design-system/DateField.vue).
+ * The Jalali calendar, for the field a date is typed or picked in (design-system/DateInput.vue).
  *
  * Read from Intl, as the dates on the pages are (lib/format.ts), so a date typed and the same date shown can never be
  * a day apart. The published formulas disagree on leap years - 1403 is leap by the official calendar, 1404 by the
@@ -111,7 +111,7 @@ export function monthWeeks(year: number, month: number): Array<Array<string | nu
 }
 
 /** Text as it was typed or pasted, its digits Latin and the marks that only steer its direction left out. */
-function plain(text: string): string {
+export function plain(text: string): string {
   return text
     .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
     .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))

@@ -3,7 +3,7 @@ import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
-import DateField from '@/design-system/DateField.vue'
+import DateInput from '@/design-system/DateInput.vue'
 import DateText from '@/design-system/DateText.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
@@ -98,12 +98,12 @@ const problem = computed(() => {
           <input v-model="activeOnly" type="checkbox" />
           {{ t('screens.devices.activeOnly') }}
         </label>
-        <DateField
+        <DateInput
           v-model="from"
           :label="t('screens.devices.changedFrom')"
           class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
         />
-        <DateField
+        <DateInput
           v-model="to"
           :label="t('screens.devices.changedTo')"
           class="tabular rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"

@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { deviceVisit, pageSize, throughDay, type Preset } from './deviceVisit'
 import { I18nT, useI18n } from 'vue-i18n'
-import { computed, inject, toRefs, useId, watch } from 'vue'
+import { computed, inject, toRefs, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useDeviceFacets } from '@/api/devices'
 import { modelReadiness, networkAgeText, useModelArrivals, useModelArrivalStatus, useNewModels } from '@/api/modelArrivals'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Card from '@/design-system/Card.vue'
-import DateField from '@/design-system/DateField.vue'
+import PeriodField from '@/design-system/PeriodField.vue'
+import Field from '@/design-system/Field.vue'
+import { recentDays, type PeriodSelection } from '@/lib/periods'
 import DateText from '@/design-system/DateText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
@@ -32,18 +34,25 @@ const facets = useDeviceFacets()
 const { grain, preset, from, to, brand, deviceType, knownOnly, page } = toRefs(inject(deviceVisit)!.models)
 const arrivals = useModelArrivals(grain, ready)
 
-const PRESETS: Array<{ value: Preset; label: string }> = [
-  { value: '7', get label() { return t('screens.devices.last7Days') } },
-  { value: '30', get label() { return t('screens.devices.last30Days') } },
-  { value: '90', get label() { return t('screens.devices.last90Days') } },
-  { value: 'custom', get label() { return t('screens.devices.custom') } },
-]
-const formId = useId()
 const through = computed(() => status.data.value?.dataThrough ?? null)
 const range = computed(() => {
   if (!through.value) return { from: undefined, to: undefined }
   if (preset.value === 'custom') return { from: from.value || undefined, to: to.value || undefined }
   return throughDay(through.value, Number(preset.value))
+})
+
+const periods = computed(() => [7, 30, 90].map(days =>
+  recentDays(days, t('dateField.ofData', { n: formatFull(days) }), through.value ?? undefined)))
+const selected = computed<PeriodSelection>({
+  get: () => ({
+    preset: preset.value === 'custom' ? '' : preset.value,
+    from: range.value.from ?? '', to: range.value.to ?? '',
+  }),
+  set: value => {
+    preset.value = (value.preset || 'custom') as Preset
+    from.value = value.from
+    to.value = value.to
+  },
 })
 
 const query = computed(() => ({
@@ -105,25 +114,9 @@ const result = computed(() => list.data.value ?? null)
         </Card>
 
         <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
-          <div>
-            <span :class="miniLabel">{{ t('dashboard.cards.newModels.headers.firstSeen') }}</span>
-            <SegmentedControl
-              v-model="preset"
-              class="mt-1"
-              :options="PRESETS"
-              :label="t('dashboard.cards.newModels.headers.firstSeen')"
-            />
-          </div>
-          <template v-if="preset === 'custom'">
-            <div>
-              <label :for="`${formId}-from`" :class="miniLabel">{{ t('screens.users.from') }}</label>
-              <DateField :id="`${formId}-from`" v-model="from" :class="[control, 'mt-1']" :max="through ?? undefined" />
-            </div>
-            <div>
-              <label :for="`${formId}-to`" :class="miniLabel">{{ t('screens.devices.to') }}</label>
-              <DateField :id="`${formId}-to`" v-model="to" :class="[control, 'mt-1']" :max="through ?? undefined" />
-            </div>
-          </template>
+          <Field v-slot="{ control: input }" :label="t('dashboard.cards.newModels.headers.firstSeen')" class="w-64">
+            <PeriodField v-bind="input" v-model="selected" :presets="periods" :max="through ?? undefined" :disabled="!through" />
+          </Field>
           <label>
             <span :class="miniLabel">{{ t('risk.columns.brand') }}</span>
             <input v-model="brand" type="search" :placeholder="t('screens.devices.anyBrand')" :class="[control, 'mt-1 w-40']" maxlength="100" />

@@ -216,10 +216,19 @@ as well. The tests cannot determine the grammatical meaning of arbitrary text.
   for, in both languages. `tests/unit/lib/dateText.spec.ts` fails on a page that formats a date itself, prints one
   as the API sent it, or asks the browser to format it. Where there is no hover - a `title`, a chart's tooltip, a
   sentence made in code - the formatters whose names end in `Both` write the two calendars together.
-- **A date a person types or picks is `DateField`**. In English it is the browser's own field; in Persian a Jalali
-  one, with its calendar. It takes and gives `2026-10-06` or nothing in both, so the page does not know which one it
-  has. `tests/unit/design-system/DateField.spec.ts` fails on a `type="date"` anywhere else. The calendar's rules are in
-  `lib/jalali.ts` and come from `Intl`, as the dates shown do: never from a formula.
+- **DateInput** takes and gives a Gregorian ISO day such as `2026-10-06`, or an empty string.
+  English shows that spelling. Persian shows «۱۴۰۵/۰۷/۱۴» and accepts either set of digits and a pasted
+  Gregorian day. A partial day stays in the field while typing. On leaving, unreadable input clears the
+  model and a date outside the limits keeps its value. Both mistakes prevent submission and say why.
+  `tests/unit/design-system/DateInput.spec.ts` checks both languages and rejects native date fields.
+- **DatePanel** uses `lib/calendars.ts` for the two calendars, including their week starts, digits, direction,
+  month lengths and spoken dates. English weeks start on Monday and Persian weeks on Saturday. Left moves
+  to the next day in Persian. Page Up and Page Down move by month, or by year with Shift. Home and End go to
+  the ends of the week. The Jalali conversion in `lib/jalali.ts` follows the same Intl calendar as DateText.
+- **PeriodField** names a ready period or gives the chosen dates with shared month and year written once.
+  A rolling time range uses elapsed minutes. A custom archive range includes the last selected minute.
+  Audit dates run to the next local midnight, so a change of clock can make a day 23 or 25 hours.
+  New models counts back from the last delivered day, including that day.
 - **A short figure's unit is a word in Persian**: "118.9M" is «۱۱۸٫۹ میلیون». Where the figure is large, take
   `compactParts` and draw the word smaller, as `KpiCard` does.
 - **In an export nothing can be hovered**, so there `DateText` writes both dates, never broken at a hyphen, and

@@ -4,7 +4,8 @@ import { VueQueryPlugin } from '@tanstack/vue-query'
 import LogDownload from '@/features/monitoring/LogDownload.vue'
 import { api } from '@/api/client'
 import { i18n } from '@/i18n'
-import LogDates from '@/features/monitoring/LogDates.vue'
+import PeriodField from '@/design-system/PeriodField.vue'
+import { recentDays } from '@/lib/periods'
 import { addDays, today } from '@/lib/jalali'
 import { CURRENT_USER_KEY, type CurrentUser } from '@/api/auth'
 import { queryClient } from '@/lib/queryClient'
@@ -75,10 +76,15 @@ describe('monitoring navigation', () => {
 
 describe('interpretation of readings and log dates', () => {
   it('sets both ends of a quick range before the parent sends either prop back', async () => {
-    const dates = mount(LogDates, { props: { start: '', end: '', 'onUpdate:end': vi.fn(), 'onUpdate:start': vi.fn() } })
-    await dates.findAll('button')[1]!.trigger('click')
-    expect(dates.emitted('update:end')?.[0]).toEqual([today()])
-    expect(dates.emitted('update:start')?.[0]).toEqual([addDays(today(), -6)])
+    const dates = mount(PeriodField, {
+      global: { stubs: { teleport: true } },
+      props: { modelValue: { preset: '', from: '', to: '' }, presets: [recentDays(7, 'Last 7 days')] },
+    })
+    await dates.get('button').trigger('click')
+    await dates.get('[data-period="7"]').trigger('click')
+    expect(dates.emitted('update:modelValue')).toEqual([[{
+      preset: '7', from: addDays(today(), -6), to: today(),
+    }]])
     dates.unmount()
   })
   it('shows critical pressure even when a different drive is missing', () => {
