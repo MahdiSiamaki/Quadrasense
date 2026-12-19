@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { HELP_SECTIONS, type HelpSection } from './sections'
 
@@ -16,17 +16,6 @@ const { t } = useI18n()
  */
 const route = useRoute()
 
-/*
-  A Help page opens at its top. The menu stays beside the page as it scrolls, so a guide is often
-  chosen from the end of another - and the router keeps the scroll position, so it opened at its
-  end: from the API reference's last route, Importing files opened 350 px past its title
-  (2026-11-26). Only a new page: an anchor on the same page is the browser's to jump to.
-*/
-watch(
-  () => route.path,
-  () => window.scrollTo({ top: 0 }),
-)
-
 const groups = computed(() => {
   const byGroup = new Map<string, HelpSection[]>()
   for (const section of HELP_SECTIONS) {
@@ -40,9 +29,7 @@ const isCurrent = (to: string) => route.path === to || route.path.startsWith(`${
 
 <template>
   <div class="flex flex-col gap-6 lg:flex-row lg:gap-8">
-    <aside class="shrink-0 lg:sticky lg:top-20 lg:w-56 lg:self-start">
-      <h1 class="mb-3 text-xl font-semibold tracking-tight lg:mb-5">{{ t('nav.help') }}</h1>
-
+    <aside class="shrink-0 lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:w-56 lg:self-start">
       <nav :aria-label="t('nav.help')">
         <div class="hidden flex-col gap-5 lg:flex">
           <div v-for="group in groups" :key="group.name">

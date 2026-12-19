@@ -57,7 +57,7 @@ async function signOut() {
          as the bar above the page, so one line runs under both; the name starts where the rows' labels do. -->
     <div
       class="flex shrink-0 items-center gap-2.5 overflow-hidden border-b"
-      :class="[mode === 'drawer' ? 'h-16' : 'h-13', compact ? 'justify-center px-0' : 'ps-4.5 pe-3']"
+      :class="[mode === 'drawer' ? 'h-16' : 'h-14', compact ? 'justify-center px-0' : 'ps-4.5 pe-3']"
     >
       <RouterLink
         to="/"

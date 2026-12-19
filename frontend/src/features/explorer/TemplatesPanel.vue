@@ -66,7 +66,7 @@ const numeric = (kind: string) => ['msisdn', 'imsi', 'imei', 'prefix', 'count'].
 <template>
   <div class="flex flex-col gap-6">
     <section v-for="category in CATEGORIES" :key="category" class="flex flex-col gap-2">
-      <h3 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ categoryLabel(category) }}</h3>
+      <h2 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ categoryLabel(category) }}</h2>
 
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <article

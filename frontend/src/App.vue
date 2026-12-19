@@ -1,16 +1,17 @@
 <script setup lang="ts">
+import { headerSource, useHeaderSource } from '@/features/shell/headerSource'
 import { RouterView, useRoute } from 'vue-router'
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '@/features/auth/useAuth'
 import { adoptAppearance, releaseAppearance } from '@/lib/appearance'
 import AppSidebar from '@/features/shell/AppSidebar.vue'
-import AppTopBar from '@/features/shell/AppTopBar.vue'
 import { useSidebar } from '@/features/shell/useSidebar'
 import { reading, closeArticle } from '@/features/help/articles'
 
 const HelpPanel = defineAsyncComponent(() => import('@/design-system/HelpPanel.vue'))
 
+provide('page-header-host', true)
 const route = useRoute()
 watch(() => route.path, () => closeArticle(false))
 const { t } = useI18n()
@@ -38,6 +39,7 @@ watch(
  * every request from until the password is changed.
  */
 const bare = computed(() => route.meta['chrome'] === false)
+provide(headerSource, useHeaderSource(bare))
 
 /*
   The phone's drawer is a native <dialog>, as Modal is: showModal() gives focus trapping, the page
@@ -102,17 +104,16 @@ function onDrawerClick(event: MouseEvent) {
       <AppSidebar mode="drawer" @close="closeDrawer" />
     </dialog>
 
-    <div class="flex min-w-0 flex-1 flex-col">
-      <AppTopBar />
-
-      <main id="main" tabindex="-1" class="mx-auto w-full max-w-[1600px] flex-1 px-5 py-6 focus:outline-none">
+    <main id="main" tabindex="-1" class="min-w-0 flex-1 focus:outline-none fullscreen:overflow-auto fullscreen:bg-[var(--c-canvas)]">
+      <div id="page-header" class="sticky top-0 z-30" />
+      <div data-page-content class="mx-auto w-full max-w-[1600px] px-5 pt-[1.25rem] pb-[2rem]">
         <RouterView v-slot="{ Component }">
           <Suspense>
             <component :is="Component" />
           </Suspense>
         </RouterView>
-      </main>
-    </div>
+      </div>
+    </main>
     <HelpPanel v-if="reading" />
   </div>
 </template>

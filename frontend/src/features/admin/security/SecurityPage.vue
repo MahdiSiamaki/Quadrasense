@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Card from '@/design-system/Card.vue'
@@ -65,12 +66,7 @@ const inputClass =
 
 <template>
   <div class="flex flex-col gap-5">
-    <header>
-      <h2 class="text-lg font-semibold tracking-tight">{{ t('settings.sections.security') }}</h2>
-      <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-        {{ t('screens.security.theAuditTrailAndWhereItGoes') }}
-      </p>
-    </header>
+    <PageHeader :title="t('settings.sections.security')" :help="t('screens.security.theAuditTrailAndWhereItGoes')" />
 
     <AuditIntegrityBanner />
 

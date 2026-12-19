@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '@/design-system/Icon.vue'
 /**
  * A list of actions behind a button - a widget card's menu, the dashboard's More menu.
  *
@@ -146,27 +147,29 @@ defineExpose({ close: () => (open.value = false) })
       ref="trigger"
       type="button"
       class="inline-flex items-center justify-center gap-1 rounded-[var(--radius-md)] border border-transparent font-medium text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)] aria-expanded:bg-[var(--c-surface-hover)]"
-      :class="size === 'sm' ? (text ? 'h-7 px-2 text-xs' : 'size-7') : 'h-8 px-3 text-sm'"
+      :class="size === 'sm' ? (text ? 'h-7 px-2 text-xs' : 'size-7') : text ? 'h-(--control-h) gap-1.5 border-[var(--c-control)] px-3 text-base' : 'size-[2rem]'"
       :aria-expanded="open"
       :aria-controls="panelId"
       :aria-label="text ? undefined : label"
-      :title="text ? undefined : label"
+      :title="text || $slots.content || size === 'md' ? undefined : label"
       @click="open = !open"
     >
-      <template v-if="text">{{ text }}<span aria-hidden="true" class="text-[var(--c-text-muted)]">▾</span></template>
+      <template v-if="text">{{ text }}<Icon name="down" :size="14" /></template>
       <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
       </svg>
     </button>
 
     <div
-      v-if="open"
+      v-if="open || $slots.content"
+      :inert="!open"
       :id="panelId"
       ref="panel"
       class="fixed z-30 min-w-48 overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border bg-[var(--c-surface)] py-1 shadow-[var(--shadow-md)] transition-[opacity,scale] duration-(--duration-popover) ease-out starting:opacity-0 motion-safe:starting:scale-[0.97]"
       :class="place.above ? (place.right ? 'origin-bottom-right' : 'origin-bottom-left') : place.right ? 'origin-top-right' : 'origin-top-left'"
-      :style="place.style"
+      :style="open ? place.style : { visibility: 'hidden', insetBlockStart: 0, insetInlineEnd: 0 }"
     >
+      <slot name="content" />
       <template v-for="(item, index) in items" :key="item.key">
         <div v-if="item.separated && index > 0" class="my-1 border-t" role="separator" />
         <button
@@ -180,7 +183,9 @@ defineExpose({ close: () => (open.value = false) })
           @click="choose(item)"
         >
           <span>{{ item.label }}</span>
-          <span v-if="item.hint" class="text-2xs text-[var(--c-text-muted)]">{{ item.hint }}</span>
+          <span v-if="item.hint || $slots['hint-' + item.key]" class="text-2xs text-[var(--c-text-muted)]">
+            <slot :name="'hint-' + item.key">{{ item.hint }}</slot>
+          </span>
         </button>
       </template>
     </div>

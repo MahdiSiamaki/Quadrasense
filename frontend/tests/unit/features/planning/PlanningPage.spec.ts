@@ -33,7 +33,8 @@ vi.mock('@/features/auth/useAuth', async (importOriginal) => {
   return { ...original, useAuth: () => ({ can: (p: string) => held.has(p) }) }
 })
 
-vi.mock('vue-router', () => ({
+vi.mock('vue-router', async importOriginal => ({
+  ...await importOriginal<typeof import('vue-router')>(),
   useRoute: () => ({ query: { tab: 'sunset' } }),
   useRouter: () => ({ replace: vi.fn() }),
   RouterLink: { template: '<a><slot /></a>' },
@@ -99,6 +100,8 @@ beforeEach(() => {
 })
 
 describe('the planning page', () => {
+  // The header's tabs are links (W5), so there is no tab panel: the notice is the first line of the figures, under the filters.
+  const OLDER_DELIVERY = 'section > p[role="status"]'
   const october = { ...run, runId: run.runId + 1, asOfSequence: 247, asOfDate: '2026-10-31', publishedAt: '2026-11-06T04:27:28.725Z' }
   const revised = { ...october, runId: run.runId + 2, publishedAt: '2026-11-28T06:35:09Z' }
 
@@ -135,12 +138,12 @@ describe('the planning page', () => {
     await flushPromises()
     expect(note()).toContain(formatCompact(47))
     await page.get('select').setValue(String(run.runId))
-    expect(page.get('#planning-panel [role="status"]').text()).toContain(formatDate(october.asOfDate))
+    expect(page.get(OLDER_DELIVERY).text()).toContain(formatDate(october.asOfDate))
 
     published.value = [october, run]
     trend.value = [point(run, 1, 12), point(october, 1, 60)]
     await flushPromises()
-    expect(page.find('#planning-panel [role="status"]').exists()).toBe(false)
+    expect(page.find(OLDER_DELIVERY).exists()).toBe(false)
     expect(chart.find('p').exists()).toBe(false)
     expect(drawn.option.series).toHaveLength(4)
     for (const line of drawn.option.series) {
@@ -159,7 +162,7 @@ describe('the planning page', () => {
     expect(page.text()).toContain('Compare only deliveries on the same side of the mark.')
     expect(page.text()).not.toContain('more numbers in')
     await page.get('select').setValue(String(run.runId))
-    expect(page.get('#planning-panel [role="status"]').text()).toContain(formatDate(october.asOfDate))
+    expect(page.get(OLDER_DELIVERY).text()).toContain(formatDate(october.asOfDate))
     page.unmount()
   })
 

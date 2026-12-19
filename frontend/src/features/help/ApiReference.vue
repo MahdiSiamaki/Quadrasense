@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { serviceText } from '@/i18n/service'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, nextTick, ref, watch } from 'vue'
@@ -130,6 +131,7 @@ async function copy(route: Route) {
 </script>
 
 <template>
+  <PageHeader :title="t('pages.helpApi')" />
   <AsyncBoundary
     :is-loading="openapi.isPending.value"
     :is-error="openapi.isError.value"
@@ -142,7 +144,6 @@ async function copy(route: Route) {
     <article v-if="doc" class="flex max-w-4xl flex-col gap-6 text-sm text-[var(--c-text-secondary)]">
       <header class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="text-lg font-semibold tracking-tight text-[var(--c-text)]">{{ t('pages.helpApi') }}</h2>
           <p class="mt-1">
             <I18nT keypath="screens.help.publishedVersion" scope="global">
               <template #title>{{ serviceText(doc.info.title) }}</template>
@@ -162,7 +163,7 @@ async function copy(route: Route) {
       </header>
 
       <section class="rounded-[var(--radius-md)] border p-4">
-        <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.beforeTheFirstCall') }}</h3>
+        <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.beforeTheFirstCall') }}</h2>
         <ul class="mt-2 list-disc space-y-1 ps-5">
           <li v-if="flow">
             <I18nT :keypath="flow.description ? 'screens.help.tokenDetails' : 'screens.help.tokenSource'" scope="global">
@@ -180,7 +181,7 @@ async function copy(route: Route) {
           </li>
         </ul>
 
-        <h4 class="mt-4 text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.scopes') }}</h4>
+        <h3 class="mt-4 text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.scopes') }}</h3>
         <dl class="mt-1.5 divide-y rounded-[var(--radius-md)] border">
           <div v-for="[scope, meaning] in scopes" :key="scope" class="grid gap-0.5 px-3 py-1.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4">
             <dt class="font-mono text-xs font-medium text-[var(--c-text)]">{{ scope }}</dt>
@@ -190,7 +191,7 @@ async function copy(route: Route) {
       </section>
 
       <nav :aria-label="t('screens.help.routes')" class="rounded-[var(--radius-md)] border p-4">
-        <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.routes') }}</h3>
+        <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.routes') }}</h2>
         <div class="mt-2 grid gap-4 sm:grid-cols-2">
           <div v-for="group in groups" :key="group.tag">
             <p class="text-2xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ serviceText(group.title) }}</p>
@@ -207,14 +208,14 @@ async function copy(route: Route) {
       </nav>
 
       <section v-for="group in groups" :key="group.tag" class="flex flex-col gap-4">
-        <h3 class="border-b pb-1.5 text-base font-semibold text-[var(--c-text)]">{{ serviceText(group.title) }}</h3>
+        <h2 class="border-b pb-1.5 text-base font-semibold text-[var(--c-text)]">{{ serviceText(group.title) }}</h2>
         <p v-if="group.description">{{ serviceText(group.description) }}</p>
 
         <section
           v-for="route in group.routes"
           :id="route.id"
           :key="route.id"
-          class="flex scroll-mt-20 flex-col gap-3 rounded-[var(--radius-md)] border p-4"
+          class="flex flex-col gap-3 rounded-[var(--radius-md)] border p-4"
         >
           <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <span class="font-mono text-xs font-semibold" :style="{ color: TONE[route.method] }">{{ route.method }}</span>
@@ -237,7 +238,7 @@ async function copy(route: Route) {
           </p>
 
           <div v-if="route.operation.parameters?.length">
-            <h4 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.parameters') }}</h4>
+            <h3 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.parameters') }}</h3>
             <ul class="mt-1.5 divide-y rounded-[var(--radius-md)] border">
               <li v-for="parameter in route.operation.parameters" :key="parameter.name" class="px-3 py-2">
                 <div class="flex flex-wrap items-baseline gap-x-2">
@@ -255,18 +256,18 @@ async function copy(route: Route) {
           </div>
 
           <div v-if="bodyOf(route.operation)">
-            <h4 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">
+            <h3 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">
               <I18nT keypath="screens.help.requestMedia" scope="global">
                 <template #media><span class="font-mono font-normal normal-case">{{ bodyOf(route.operation)!.mediaType }}</span></template>
               </I18nT>
-            </h4>
+            </h3>
             <div class="mt-1.5">
               <SchemaFields :doc="doc" :schema="bodyOf(route.operation)!.schema" />
             </div>
           </div>
 
           <div>
-            <h4 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.answers') }}</h4>
+            <h3 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.answers') }}</h3>
             <ul class="mt-1.5 flex flex-col gap-2">
               <li v-for="(response, status) in route.operation.responses" :key="status">
                 <p class="text-xs">
@@ -289,7 +290,7 @@ async function copy(route: Route) {
 
           <div>
             <div class="flex items-center justify-between gap-2">
-              <h4 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.aRequestToStartFrom') }}</h4>
+              <h3 class="text-xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('screens.help.aRequestToStartFrom') }}</h3>
               <Button size="sm" :aria-label="t('screens.help.copyTheRequestFor', { v0: route.method, v1: route.path })" @click="copy(route)">
                 {{ copied === route.id ? t('screens.help.copied') : t('auth.recoveryCodes.copy') }}
               </Button>

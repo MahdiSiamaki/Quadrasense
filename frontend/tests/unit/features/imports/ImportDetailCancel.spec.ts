@@ -90,6 +90,8 @@ const page = async () => {
   return wrapper
 }
 const buttons = (w: Awaited<ReturnType<typeof page>>) => w.findAll('button').map((b) => b.text())
+/** The page's own first action in its header (W5); the header's first button is the menu's. */
+const FIRST_ACTION = '[data-header-actions] [data-header-item] button'
 
 beforeEach(() => {
   reprocess.mutate.mockReset()
@@ -106,7 +108,7 @@ describe('importing a file again', () => {
       hasEffectiveDay: true,
     }
     const wrapper = await page()
-    const trigger = wrapper.get('header button')
+    const trigger = wrapper.get(FIRST_ACTION)
     try {
       await trigger.trigger('click')
       expect(reprocess.mutate).not.toHaveBeenCalled()
@@ -133,7 +135,7 @@ describe('importing a file again', () => {
   it('omits the removal and duration sentences when there is no effective import or recorded finish', async () => {
     detail.value = job('Failed')
     const wrapper = await page()
-    await wrapper.get('header button').trigger('click')
+    await wrapper.get(FIRST_ACTION).trigger('click')
     expect(wrapper.get('dialog[open]').findAll('form > div p').map(p => p.text())).toEqual([
       'The file is loaded again as a new import, and this one stays in the history.',
     ])

@@ -252,8 +252,8 @@ const kindLabel = computed(() =>
     </p>
 
     <div v-if="rule" class="flex flex-col gap-1 text-xs text-[var(--c-text-secondary)]">
+      <h2 class="font-medium text-[var(--c-text)]">{{ RULE_TITLES[rule.rule] ?? rule.rule }}</h2>
       <p>
-        <span class="font-medium text-[var(--c-text)]">{{ RULE_TITLES[rule.rule] ?? rule.rule }}.</span>{{ ' ' }}
         <I18nT v-if="rule.windowFrom && rule.daysWithData !== null && rule.windowDays !== null"
           keypath="screens.risk.dataWindow" scope="global" :plural="rule.daysWithData">
           <template #period><DateText :value="rule.windowFrom" :to="rule.windowTo" /></template>

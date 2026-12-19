@@ -84,11 +84,8 @@ function clear() {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <h2 class="text-lg font-semibold">{{ t('monitor.events') }}</h2>
-    <RefreshControls v-model="interval" :busy="isFetching" :manual-only="!refreshes(period) || page > 1"
+  <RefreshControls logs v-model="interval" :busy="isFetching" :manual-only="!refreshes(period) || page > 1"
       :at="dataUpdatedAt ? new Date(dataUpdatedAt).toISOString() : undefined" @refresh="refresh" />
-  </div>
   <p class="text-xs text-[var(--c-text-secondary)]">{{ t('archive.scope') }}</p>
   <Card>
     <PeriodPicker v-model="period" all />

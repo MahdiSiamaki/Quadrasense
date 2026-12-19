@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, reactive, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
@@ -336,15 +337,8 @@ const emptyMessage = computed(() => {
 
 <template>
   <div class="space-y-5">
-    <header class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h2 class="text-lg font-semibold tracking-tight">{{ t('settings.sections.deviceImages') }}</h2>
-        <p class="mt-0.5 text-xs text-[var(--c-text-muted)]">
-          {{ t('screens.devices.imagesProposedByTheSourcingToolAnd') }}
-        </p>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
+    <PageHeader :title="t('settings.sections.deviceImages')" :help="t('screens.devices.imagesProposedByTheSourcingToolAnd')">
+      <template #actions>
         <SegmentedControl
           v-model="tab"
           :options="[
@@ -353,21 +347,20 @@ const emptyMessage = computed(() => {
           ]"
           :label="t('screens.devices.whichQueue')"
         />
-
-        <SegmentedControl
-          v-if="tab === 'current'"
-          :model-value="liveStatus"
-          :options="LIVE_STATUSES"
-          :label="t('screens.devices.whichImages')"
-          @update:model-value="setLiveStatus"
-        />
-      </div>
-    </header>
+      </template>
+    </PageHeader>
+    <SegmentedControl
+      v-if="tab === 'current'"
+      :model-value="liveStatus"
+      :options="LIVE_STATUSES"
+      :label="t('screens.devices.whichImages')"
+      @update:model-value="setLiveStatus"
+    />
 
     <!-- ============================================================== Proposed -->
     <section v-if="tab === 'candidates'" class="space-y-3" :aria-label="t('screens.devices.proposedImages')">
       <!-- One filter row. Every change goes back to page 1 and clears the selection. -->
-      <div ref="queueTop" tabindex="-1" class="flex scroll-mt-20 flex-wrap items-center gap-2 focus:outline-none">
+      <div ref="queueTop" tabindex="-1" class="flex flex-wrap items-center gap-2 focus:outline-none">
         <SegmentedControl v-model="filters.status" :options="STATUSES" :label="t('screens.devices.reviewStatus')" />
 
         <label class="sr-only" for="candidate-brand">{{ t('risk.columns.brand') }}</label>
@@ -418,7 +411,7 @@ const emptyMessage = computed(() => {
       -->
       <div
         v-if="reviewable.length > 0"
-        class="sticky top-16 z-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-lg)] border bg-[var(--c-surface)] px-3 py-2 shadow-[var(--shadow-sm)]"
+        class="sticky top-[var(--header-h)] z-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-lg)] border bg-[var(--c-surface)] px-3 py-2 shadow-[var(--shadow-sm)]"
       >
         <label class="inline-flex items-center gap-2 text-xs font-medium">
           <input

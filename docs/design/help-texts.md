@@ -9,7 +9,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `analysis.cpu` | CPU time consumed by the API, divided by elapsed time and logical processor count. | Monitoring / Analytics | stays |
 | `appearance.accent.note` | None of them is red, amber or green: those mean danger, warning and success here. | Preferences |  |
 | `appearance.failed` | Kept in this browser, but it could not be saved to your account. | Preferences |  |
-| `appearance.intro` | Saved to your account, so it follows you to any browser. It changes nothing for anyone else. | Preferences |  |
+| `appearance.intro` | Saved to your account, so it follows you to any browser. It changes nothing for anyone else. | Preferences | moved to the page name tip (W5) |
 | `appearance.preview.description` | Bindings on the network, by vendor. Text at this size is what most pages are made of. | Preferences |  |
 | `appearance.preview.subtitle` | The real components, as they look now. The figures are made up. | Preferences |  |
 | `appearance.typeface.persianNote` | Persian is always set in Vazirmatn; this choice is for Latin text. | Preferences |  |
@@ -139,11 +139,13 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `dashboard.naming.duplicateNote` | A private copy with the same description; who it is shared with is not copied. | Dashboards |  |
 | `dashboard.naming.newNote` | An empty dashboard of your own; only you can see it until you share it. | Dashboards |  |
 | `dashboard.naming.useNote` | A copy of the template, private to you, that you can change. The template itself stays as it is. | Dashboards |  |
-| `dashboard.page.binding` | A {binding} is one number + SIM + handset combination ({identifiers}). One subscriber can hold several. | Dashboards |  |
+| `dashboard.page.binding` | A {binding} is one number + SIM + handset combination ({identifiers}). One subscriber can hold several. | Dashboards | moved to the dashboard name tip when a visible card counts bindings (W5) |
+| `dashboard.page.dataThrough` | Data through {date}. | dashboard | removed from the dashboard line, shell.currentData supplies the date (W5) |
 | `dashboard.page.emptyEditing` | Add the first one: every widget reads the data you are allowed to see. | Dashboards |  |
 | `dashboard.page.leftOut` | {n} widget of this template is left out: {widgets}. \| {n} widgets of this template are left out: {widgets}. | Dashboards |  |
 | `dashboard.page.needsWideScreen` | Dragging and resizing need a wide screen. Each card's menu moves and resizes it here. | Dashboards |  |
 | `dashboard.page.notFound` | This dashboard does not exist, or it is not shared with you. | Dashboards |  |
+| `dashboard.page.refreshed` | Refreshed {time}. | dashboard | stays with Refresh in the dashboard menu (W5) |
 | `dashboard.problems.identifiers` | A dashboard query may not filter, group or show numbers, SIMs or handsets; count them instead. | Dashboards |  |
 | `dashboard.remove.what` | This deletes the dashboard {name} - its widgets and layout. It cannot be undone. No data is deleted: every figure on it stays where it comes from. | Dashboards |  |
 | `dashboard.report.asOfNote` | Each card says what its own data is as of: the sources are refreshed at different times. | Dashboards |  |
@@ -263,6 +265,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `qualityCategories.untouched_since_dump.meaning` | Not yet removed, and no daily file has mentioned it: held since before 2026-01-26. | Data quality |  |
 | `risk.threshold.belowFloor` | Values below {floor} are not stored, so a threshold under {least} cannot be listed. The Explorer can count smaller values from the history. | Risk |  |
 | `risk.threshold.notCalibrated` | This rule is not calibrated, so nothing is judged at its configured threshold. | Risk |  |
+| `screens.audit.appendOnlySignInsAdministrativeChangesImports` | Append-only. Sign-ins, administrative changes, imports and every refused request. | audit | moved to the page name tip (W5) |
 | `screens.audit.intact` | The {n} entry still matches its seal, checked {when}. \| Every one of {n} entries still matches its seal, checked {when}. | Monitoring / Audit log | stays |
 | `screens.audit.subscriberNumbersAreNeverRecordedHereA` | Subscriber numbers are never recorded here. A lookup is audited as who, when and how many results — an audit log full of MSISDNs would be a second copy of the data it exists to protect. | Monitoring / Audit log | stays |
 | `screens.audit.theServerChecksTheChainWithinA` | The server checks the chain within a minute of starting, and hourly after that. | Monitoring / Audit log | stays |
@@ -271,11 +274,11 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.devices.aDateRangeExcludesEveryBindingThe` | A date range excludes every binding the daily feed has never mentioned, which is most of the tail. | Devices |  |
 | `screens.devices.bulkPermission` | Listing the IMEIs, SIMs and numbers bound to this model needs the {permission} permission. It is separate from the per-handset lookup because it is bulk: this model covers {n} handset. \| Listing the IMEIs, SIMs and numbers bound to this model needs the {permission} permission. It is separate from the per-handset lookup because it is bulk: this model covers {n} handsets. | Devices |  |
 | `screens.devices.coveredBindings` | {mapped} of {total} TACs · {matched} of {bindings} binding \| {mapped} of {total} TACs · {matched} of {bindings} bindings | Devices |  |
-| `screens.devices.deviceModelsTheDailyFilesNamedFor` | Device models the daily files named for the first time. First seen is when the feed first named one of the model's handsets - not a launch date. Network age is the days since then, in this data; it is not the age of any handset. | Devices |  |
+| `screens.devices.deviceModelsTheDailyFilesNamedFor` | First seen is the day a daily file first named a handset of this model, independent of the model’s launch date. Network age counts days since that observation and says nothing about the age of an individual handset. | Devices | shortened and moved to the page name tip (W5) |
 | `screens.devices.dumpAge` | Seen in the initial dump, before the first daily file: network age {age}. | Devices |  |
 | `screens.devices.earlyModels` | The first weeks after {day} are mostly models the initial dump's month happened to miss, not new arrivals. From September, TACs not in GSMA include no shifted IMEIs: only countable IMEIs are counted. | Devices |  |
-| `screens.devices.everyDeviceModelOnTheNetworkBy` | Every device model on the network, by name or by any identifier. | Devices |  |
-| `screens.devices.imagesProposedByTheSourcingToolAnd` | Images proposed by the sourcing tool and the curated package. Nothing here is live until you approve it. | Devices |  |
+| `screens.devices.everyDeviceModelOnTheNetworkBy` | Every device model on the network, by name or by any identifier. | Devices | moved to the page name tip (W5) |
+| `screens.devices.imagesProposedByTheSourcingToolAnd` | Images proposed by the sourcing tool and the curated package. Nothing here is live until you approve it. | Devices | moved to the page name tip (W5) |
 | `screens.devices.modelArrivals` | {n} model first seen between {from} and {to}. Handsets and SIMs now come from the latest delivery's device figures and are estimates; a model with none yet has not reached a delivery's figures. \| {n} models first seen between {from} and {to}. Handsets and SIMs now come from the latest delivery's device figures and are estimates; a model with none yet has not reached a delivery's figures. | Devices |  |
 | `screens.devices.modelDefinition` | A device is a {model}, identified by its 8-digit TAC. Handset, SIM and number counts are HyperLogLog estimates at roughly 0.5% error — the same estimator the dashboard uses, so the two cannot disagree about one population. Handsets sit below bindings whenever a handset carries more than one SIM. | Devices |  |
 | `screens.devices.movementEvents` | These are {events}. One SIM moving between two handsets of this model contributes one add and one remove and changes the population by nothing. The population figures are above. | Devices |  |
@@ -303,18 +306,18 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.explorer.anICCIDHereIsDigitsBeginning8998` | An ICCID here is {v0} digits, beginning 8998, with 000 in digits 9 to 11 - derived from the IMSI. | Explorer |  |
 | `screens.explorer.anIMEIIdentifiesOneRadioNotOne` | An IMEI identifies one radio, not one phone: a dual-SIM handset has two, and nothing in the feed says which two belong together. | Explorer |  |
 | `screens.explorer.anObservationNotAFindingASIM` | An observation, not a finding. A SIM with many IMEIs in one day can be the feed itself - 87,229 SIMs were above 2 on 2026-09-10 and 520,442 on 2026-09-26, after the feed changed on 2026-09-15 - a test or lab SIM, or a handset being re-flashed. Check the day on the dashboard, where days the feed looked wrong are shaded, before reading more into it. | Explorer |  |
-| `screens.explorer.askQuestionsOfCurrentBindingsAndThe` | Ask questions of current bindings and the dated event log. Every query is costed by the server before it runs, kept within a budget, and recorded in the audit log - which fields, never which values. | Explorer |  |
+| `screens.explorer.askQuestionsOfCurrentBindingsAndThe` | Query current bindings and the dated event log within the cost limit the server checks before each run. The audit log records only field names and leaves out their values. | Explorer | shortened and moved to the page name tip (W5) |
 | `screens.explorer.autoReadsTheTypeFromTheLength` | Auto reads the type from the length: 10 digits is a number (also written 0…, +98… or 0098…), 14 a handset, 15 a SIM, 19 beginning 8998 a SIM's ICCID - derived from the IMSI, and searched as it. To search SIMs by the start of their IMSI, choose IMSI. Lookups are audited, and the value is sent in the request body, never in the URL. | Explorer |  |
 | `screens.explorer.bindingsWhoseIMEIStartsWithATAC` | Bindings whose IMEI starts with a TAC that is not in the GSMA database. | Explorer |  |
 | `screens.explorer.budgetEstimate` | ~{rows} row to read of a {budget} budget \| ~{rows} rows to read of a {budget} budget | Explorer |  |
-| `screens.explorer.commonQuestionsReadyToFillInEach` | Common questions, ready to fill in. Each one opens in the builder, where you can see and change what it asks. | Explorer |  |
+| `screens.explorer.commonQuestionsReadyToFillInEach` | Common questions, ready to fill in. Each one opens in the builder, where you can see and change what it asks. | Explorer | stays below the Templates tab (W5) |
 | `screens.explorer.daysSinceFirstSeenInThisData` | Days since first seen in this data. Not the age of the handset, SIM or number. | Explorer |  |
 | `screens.explorer.digitsAnIMSIIsSoThisIs` | {v0} digits: an IMSI is {v1}, so this is shown for review. | Explorer |  |
 | `screens.explorer.eachDayTheFeedAddedOrRemoved` | Each day the feed added or removed a binding of this number. | Explorer |  |
 | `screens.explorer.eachDayTheFeedAddedOrRemoved2` | Each day the feed added or removed a binding of this SIM: its numbers and handsets over time. | Explorer |  |
 | `screens.explorer.eachDayTheFeedAddedOrRemoved3` | Each day the feed added or removed a binding of this IMEI: the SIMs that passed through it. | Explorer |  |
 | `screens.explorer.everySIMAndHandsetAPhoneNumber` | Every SIM and handset a phone number has been bound to, and which are still active. | Explorer |  |
-| `screens.explorer.findOneSubscriberNumberSIMOrHandset` | Find one subscriber number, SIM or handset, and see its details, what it is bound to and its history. | Explorer |  |
+| `screens.explorer.findOneSubscriberNumberSIMOrHandset` | Find one subscriber number, SIM or handset, and see its details, what it is bound to and its history. | Explorer | moved to the page name tip (W5) |
 | `screens.explorer.handsetsAreCountedByIMEIAndA` | Handsets are counted by IMEI, and a dual-SIM phone has two - so this is not a count of phones. | Explorer |  |
 | `screens.explorer.imeisOfOneModelThatHaveBeen` | IMEIs of one model that have been bound to more than a given number of SIMs. | Explorer |  |
 | `screens.explorer.maskedAccess` | Identifiers are masked: your account does not hold {permission}, so the server redacted them before sending. A masked value cannot be opened. | Explorer |  |
@@ -322,11 +325,11 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.explorer.numbersInARangeThatHaveBeen` | Numbers in a range that have been bound to more than a given number of SIMs. | Explorer |  |
 | `screens.explorer.oneRowOfCountsEverAndStill` | One row of counts - ever, and still active - without listing any identifier. | Explorer |  |
 | `screens.explorer.reachable` | Paging reaches the first {reachable} of {total}. Narrow the query to see the rest - a shorter date range, a model, a number prefix. | Explorer |  |
-| `screens.explorer.savedDefinitionsPrivateToYouEachRuns` | Saved definitions, private to you. Each runs again, on today's data, when you open it. | Explorer |  |
+| `screens.explorer.savedDefinitionsPrivateToYouEachRuns` | Saved definitions, private to you. Each runs again, on today's data, when you open it. | Explorer | stays below the My queries tab (W5) |
 | `screens.explorer.savesTheQueryNotItsResultsIt` | Saves the query, not its results: it runs again, on the data as it is then, each time you open it. Only you can see it. | Explorer |  |
 | `screens.explorer.shopsRepairBenchesAndSharedPhonesAll` | {v0} Shops, repair benches and shared phones all put many SIMs through one handset. | Explorer |  |
 | `screens.explorer.simsWhoseBindingsOnOneDayOf` | SIMs whose bindings on one day of the feed named more than a given number of IMEIs. | Explorer |  |
-| `screens.explorer.theLatestDayInTheEventLog` | The latest day in the event log. Every answer here is as of this day. | Explorer |  |
+| `screens.explorer.theLatestDayInTheEventLog` | The latest day in the event log. Every answer here is as of this day. | Explorer | removed from the advanced view, the header and Reading the numbers explain the latest day (W5) |
 | `screens.explorer.thisFeedCarriesIMEIsAsDigitsWithout` | This feed carries IMEIs as {v0} digits, without the check digit. Leave off the last digit. | Explorer |  |
 | `screens.explorer.timing` | {ms} ms · {rows} row read \| {ms} ms · {rows} rows read | Explorer |  |
 | `screens.explorer.unrecognisedLength` | {digits} digit does not say what it is: a number is {number}, a handset {handset}, a SIM {sim}. To search SIMs by the start of their IMSI, choose IMSI. \| {digits} digits do not say what it is: a number is {number}, a handset {handset}, a SIM {sim}. To search SIMs by the start of their IMSI, choose IMSI. | Explorer |  |
@@ -343,7 +346,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.help.dateOption` | {flag} gives the date of a file whose name does not say it. | Help |  |
 | `screens.help.deduplication` | {kept} So the same file sent bare and sent packed is one file, imported once: the second time it says {duplicate}. | Help |  |
 | `screens.help.estimation` | Counts of distinct subscribers or handsets on the dashboards are estimates, accurate to about half a per cent, and labelled {estimated}. Counting tens of millions of distinct values exactly on every page would cost far more than the figure's last digits are worth. | Help |  |
-| `screens.help.everyFigureInPICountsOneOf` | Every figure in PI counts one of three things, and the same brand can be three different numbers at once. All three are right; they answer different questions. Each page says which it counts. | Help |  |
+| `screens.help.everyFigureInPICountsOneOf` | Each page says which of the three units it counts. A brand can have three different correct figures because each answers a different question. | Help | shortened and moved to the page name tip (W5) |
 | `screens.help.everyRequestCarriesAuthorizationBearerAndThe` | Every request carries Authorization: Bearer and the token. What it may read is what its scopes allow; anything else is refused, and the refusal is recorded. | Help |  |
 | `screens.help.fileFormats` | A CSV, or a CSV packed as {zip}, {rar} or {gz}. What a file is, is told from its contents, not its name: a ZIP called {csvName} is unpacked, and a CSV called {zipName} is read as the CSV it is. | Help |  |
 | `screens.help.gsmaUpload` | Upload GSMA's file as it arrives, {extension} and all. It is loaded as a new version, compared with the active one, and labelled by its date. Nothing on any page changes until an administrator activates it, on the Import Center, after reading what it would change. | Help |  |
@@ -351,11 +354,11 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.help.inSettingsAPIClientsSomeoneWithThe` | In Settings &gt; API clients, someone with the integration permission gives the system a client id and the scopes it may use. PI issues its secret and shows it once; it goes straight into the system's own secret store. | Help |  |
 | `screens.help.itIsStoredSoNothingHasTo` | It is stored, so nothing has to be sent again, and it has no import yet. It is listed at the top of the Import Center: where its name can mean two dates they are two buttons, and where it has none you type the date. Choosing one imports it from the stored copy. Each import's page says what its date is and who gave it - its name, its archive's name, or a person. | Help |  |
 | `screens.help.label600RequestsAMinuteForEachSystem` | 600 requests a minute for each system, then 429 with Retry-After; 30 token requests a minute from one address; up to 50 identifiers in one batch. | Help |  |
-| `screens.help.newestDay` | The top bar says {dateLabel} a date: the newest day imported. Figures describe the network as of that day, not as of today. A day missing from the files is listed on the Import Center. | Help |  |
+| `screens.help.newestDay` | On pages with figures, the header shows {dateLabel} followed by the newest day imported. Figures describe the network as of that day, not as of today. A day missing from the files is listed on the Import Center. | Help | stays in Reading the numbers, now names the page header (W5) |
 | `screens.help.noDateAfterTomorrowIsTakenFrom` | No date after tomorrow is taken, from a name or from a person. | Help |  |
 | `screens.help.noDateUnlessItIsTheOnly` | No date - unless it is the only file of an archive whose name has one. | Help |  |
 | `screens.help.numbersSIMsAndHandsetsTravelInRequest` | Numbers, SIMs and handsets travel in request bodies, never in URLs, so they never land in an address bar or a log line. Every read that names one is a POST. | Help |  |
-| `screens.help.otherSystemsOfTheSIMAndESIM` | Other systems of the SIM and eSIM estate - CRM, BI, network-quality tools - read from PI through its integration API: who holds a number, which SIM and handset it is on, what changed, and how sound the data is. People use these pages; systems use the API. A person's sign-in opens nothing in the API, and a system's token opens no page. | Help |  |
+| `screens.help.otherSystemsOfTheSIMAndESIM` | CRM, BI and network quality tools use the PI integration API to read which number, SIM and handset go together, what changed and how reliable the data is. Page sign-ins work only on these pages and system tokens work only in the API. | Help | shortened and moved to the page name tip (W5) |
 | `screens.help.problemDocumentsRFC7807WithEachRefused` | Problem documents (RFC 7807), with each refused field named under errors. Every answer carries X-Correlation-Id: quote it when something needs looking into. | Help |  |
 | `screens.help.publishedVersion` | {title}, version {version} - read from the document the server publishes, so it is the API as it runs. | Help |  |
 | `screens.help.readsAreSafeToRepeatADeclared` | Reads are safe to repeat. A declared event is taken once for its event id. The event feed may deliver an event twice: tell them apart by id. | Help |  |
@@ -378,7 +381,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.imports.blockedFailed` | {n} {source} file is waiting behind {day}, whose import failed. \| {n} {source} files are waiting behind {day}, whose import failed. | Imports |  |
 | `screens.imports.checkDisk` | Check that the disk holding the uploaded files is connected. Nothing has failed: imports start again by themselves when it returns. | Imports |  |
 | `screens.imports.dailySubsDeviceSimInfoYYYYMM` | daily_subs_device_sim_info_YYYY-MM-DD.csv - the day is read from the name, however it writes the date. | Imports |  |
-| `screens.imports.dailySubscriberChangesAndGSMATACSnapshots` | Daily subscriber changes and GSMA TAC snapshots. Every file is kept, every import is repeatable, and re-importing a day replaces it rather than adding to it. | Imports |  |
+| `screens.imports.dailySubscriberChangesAndGSMATACSnapshots` | The Import Center keeps daily subscriber changes and GSMA TAC files so you can import them again. Importing the same day again replaces its previous data. | Imports | shortened and moved to the page name tip (W5) |
 | `screens.imports.diskQueued` | Check that the disk holding the uploaded files is connected. Nothing has failed: {n} queued job will start by itself when it returns. \| Check that the disk holding the uploaded files is connected. Nothing has failed: {n} queued jobs will start by themselves when it returns. | Imports |  |
 | `screens.imports.estimate` | {span} left, estimated from the last {n} import \| {span} left, estimated from the last {n} imports | Imports |  |
 | `screens.imports.filesRemaining` | {n} file · {size} left · {pace} \| {n} files · {size} left · {pace} | Imports |  |
@@ -420,7 +423,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.integration.putItStraightIntoTheSystemS` | Put it straight into the system's own secret store. Not in a message, a ticket or a document: whoever holds it is that system, to PI. | Integration |  |
 | `screens.integration.shownThisOncePIKeepsOnlyA` | Shown this once. PI keeps only a hash of it, so it cannot be shown again: a lost secret is replaced, not recovered. | Integration |  |
 | `screens.integration.theCurrentSecretStopsWorkingNowAnd` | The current secret stops working now, and so does every token issued with it. The system can call nothing until it holds the new one. | Integration |  |
-| `screens.integration.theSystemsThatCallPISIntegration` | The systems that call PI's integration API, what each may ask for, and when it last did. | Integration |  |
+| `screens.integration.theSystemsThatCallPISIntegration` | The systems that call PI's integration API, what each may ask for, and when it last did. | Integration | moved to the page name tip (W5) |
 | `screens.integration.whoAskedForItAndWhatIt` | Who asked for it, and what it reads. The audit log names the client; this says why. | Integration |  |
 | `screens.integration.withNoScopeASystemCanObtain` | With no scope, a system can obtain a token and read nothing with it. | Integration |  |
 | `screens.lookup.aDateFilterExcludesBindingsNoDaily` | A date filter excludes bindings no daily file has ever mentioned — they have no change date at all, not a date outside the range. | Lookup |  |
@@ -472,10 +475,10 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.planning.handsetsAreDistinctIMEIsCountedWithHyperLogLog` | Handsets are distinct IMEIs counted with HyperLogLog (~0.5% error), so they are marked as estimated. | Planning |  |
 | `screens.planning.kaplanMeierAHandsetStillHeldOr` | Kaplan-Meier: a handset still held, or gone with no successor, counts only as long as it was followed | Planning |  |
 | `screens.planning.largestGroups` | The largest {shown} of {total} by active bindings, ordered by numbers. The CSV holds up to 500. | Planning |  |
-| `screens.planning.listsOfNumbersTakenOutOfThe` | Lists of numbers taken out of the system for a campaign. Each records why it was asked for; above the threshold a second person approves it, and nobody approves their own. Every request, decision and download is in the audit log. | Planning |  |
+| `screens.planning.listsOfNumbersTakenOutOfThe` | The audit log records each campaign list request, its reason, the decision and every download. A second person must approve requests above the threshold and nobody may approve their own request. | Planning | shortened and moved to the page name tip (W5) |
 | `screens.planning.maskedSize` | {n} number in this class, masked. \| {n} numbers in this class, masked. | Planning |  |
 | `screens.planning.meansNotYetObservableNobodyInThat` | — means not yet observable: nobody in that cohort has been followed so long. The feed is read as delivered: since 15 September 2026 its files carry shifted IMEIs (set aside here, see Data quality), so a handset hidden behind one ends its spell early and those months' changes are understated until corrected files are imported. | Planning |  |
-| `screens.planning.modelsCarryABandEntryNoRule` | {v0} models carry a band entry no rule recognises; they are kept as written, not guessed. | Planning |  |
+| `screens.planning.modelsCarryABandEntryNoRule` | {v0} models carry a band entry no rule recognises; they are kept as written, not guessed. | Planning | stays with the model counts (W5) |
 | `screens.planning.moduleMakersQuectelSIMComFibocomAndOthers` | Module makers - Quectel, SIMCom, Fibocom and others - are the vendor here | Planning |  |
 | `screens.planning.modulesModemsDonglesRoutersIoTDevicesAnd` | Modules, modems, dongles, routers, IoT devices and vehicle units, by the GSMA device type | Planning |  |
 | `screens.planning.narrowedToNumbersHoldingSuchAHandset` | Narrowed to numbers holding such a handset: their class is still decided by all their handsets, and the figures are estimated. | Planning |  |
@@ -499,7 +502,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.planning.theTrendIsUnfilteredOnlyOlderRuns` | The trend is unfiltered only: older runs keep their totals, not their models. | Planning |  |
 | `screens.planning.timeToAChangeByTheMonth` | Time to a change, by the month a handset arrived on a number | Planning |  |
 | `screens.planning.validFor` | An approved list can be downloaded for {n} hour. \| An approved list can be downloaded for {n} hours. | Planning |  |
-| `screens.planning.whatTheHandsetsOnTheNetworkCan` | What the handsets on the network can use, counted by the numbers that hold them: who a 2G/3G switch-off strands, which bands and 5G modes they support, who has an eSIM-capable or satellite-capable handset, and how the IoT fleet stands. From the GSMA catalogue's own statements - what a record does not state is counted as unknown, never as “no”. | Planning |  |
+| `screens.planning.whatTheHandsetsOnTheNetworkCan` | Count numbers by handset capabilities to assess a 2G or 3G shutdown, bands, 5G modes, eSIM, satellite access and the IoT fleet. A capability missing from a GSMA record remains unknown. | Planning | shortened and moved to the page name tip (W5) |
 | `screens.profile.aPasswordAloneWillThenSignYou` | A password alone will then sign you in. Your recovery codes stop working. | Profile |  |
 | `screens.profile.aRoleYouHoldRequiresItSo` | A role you hold requires it, so it cannot be turned off here. | Profile |  |
 | `screens.profile.aVerifiedCanBeUsedToReset` | A verified {v0} can be used to reset your password, so we ask for your password first. | Profile |  |
@@ -509,7 +512,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.profile.youAreRunningOutOfRecoveryCodes` | You are running out of recovery codes. Make new ones before you need them. | Profile |  |
 | `screens.profile.yourUsernameRolesAndPermissionsCanOnly` | Your username, roles and permissions can only be changed by an administrator. | Profile |  |
 | `screens.quality.aBindingCanBeInMoreThan` | A binding can be in more than one category: an IMSI and an IMEI can both be wrong. SIMs and IMEIs are estimated (about 0.5%); bindings and numbers are exact. | Quality |  |
-| `screens.quality.factsAboutTheFeedAndItsIdentifiers` | Facts about the feed and its identifiers, counted over all of the data: what is missing or malformed, what the feed's sequences contradict, and how long it holds a binding. Nothing here is evidence about a subscriber. | Quality |  |
+| `screens.quality.factsAboutTheFeedAndItsIdentifiers` | Facts about the feed and its identifiers, counted over all of the data: what is missing or malformed, what the feed's sequences contradict, and how long it holds a binding. Nothing here is evidence about a subscriber. | Quality | moved to the page name tip (W5) |
 | `screens.quality.shortPeriods` | {share} of {total} period ended the day it began or the day after. That is how this feed behaves, so a short period is shown here and never flagged. \| {share} of {total} periods ended the day they began or the day after. That is how this feed behaves, so a short period is shown here and never flagged. | Quality |  |
 | `screens.quality.theFoldAppliesTheseAsTheFeed` | The fold applies these as the feed sent them - an add of a held binding changes nothing, a remove of one not held removes nothing - so they are counted, never treated as errors. | Quality |  |
 | `screens.quality.unusualDays` | {n} of {total} measured days was out of line. A day is flagged when a rate is above {multiplier}× the median of the reference days ({period}). \| {n} of {total} measured days were out of line. A day is flagged when a rate is above {multiplier}× the median of the reference days ({period}). | Quality |  |
@@ -523,17 +526,19 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.risk.flaggedWindow` | {n} day in this window is flagged by the feed-quality monitor for {checks} ({period}). \| {n} of this window's days are flagged by the feed-quality monitor for {checks} ({period}). | Risk |  |
 | `screens.risk.floorLimit` | Values below {floor} are not stored, so a threshold under {threshold} cannot be listed here. The Explorer can count smaller values from the history. | Risk |  |
 | `screens.risk.linkedSignals` | Risk signals of two different kinds hold among this {kind} and the entities bound to it in the 30 days to {day}. Suspected, not proven. | Risk |  |
+| `screens.risk.listsByIdentifierWhichNeedsThePermission` | Lists {v0} by identifier, which needs the "{v1}" permission. | risk | removed with unauthorized tabs under R11 (W5) |
 | `screens.risk.mostOfItsEvidenceWasSetAside` | Most of its evidence was set aside as feed defects, so it is not assessed as a risk. | Risk |  |
 | `screens.risk.noneAboveFloor` | Every measure is below its storage floor as of {day}: nothing out of line. | Risk |  |
 | `screens.risk.notBehaviourTheseEntitiesCrossTheThreshold` | Not behaviour: these entities cross the threshold only through rows that match known feed defects, or most of their evidence was set aside. | Risk |  |
-| `screens.risk.numbersSIMsAndIMEIsWhoseObservedChanges` | Numbers, SIMs and IMEIs whose observed changes are out of line, judged against thresholds cut from the measured data. Observed, not proven: a level states how strong the evidence is, never that anyone did anything. | Risk |  |
+| `screens.risk.numbersSIMsAndIMEIsWhoseObservedChanges` | Numbers, SIMs and IMEIs whose observed changes are out of line, judged against thresholds cut from the measured data. | Risk | moved to the page name tip (W5) |
 | `screens.risk.numbersWhoseSIMChangedByDayCounted` | Numbers whose SIM changed, by day: counted, and set aside because the feed listed one of their SIMs under several numbers. Shaded days were flagged by the feed-quality monitor. | Risk |  |
 | `screens.risk.numbersWhoseSIMChangedCountedAndSet` | Numbers whose SIM changed: counted, and set aside as feed defects. Shaded days were flagged by the feed-quality monitor. | Risk |  |
-| `screens.risk.observedNotProvenThisDataHasNo` | Observed, not proven. This data has no calls, traffic, location or time of day. “Not removed” means not yet removed by the feed, not that a SIM is in a handset today. | Risk |  |
+| `screens.risk.observedNotProvenThisDataHasNo` | Observed, not proven. This data has no calls, traffic, location or time of day. “Not removed” means not yet removed by the feed, not that a SIM is in a handset today. | Risk | stays beside the risk figures (W5) |
+| `screens.risk.published` | Published {v0} | risk | stays with the rule version below the figures (W5) |
 | `screens.risk.screenedRows` | Rows matching those defects are set aside, and what remains is shown as an anomaly at most, never a risk signal. | Risk |  |
 | `screens.risk.shareSetAside` | Above {share}% of an entity's adds set aside as feed defects, it is listed under data quality only. | Risk |  |
 | `screens.risk.thresholdSource` | Thresholds are set in the server's Risk configuration and recorded with their measurements in ADR-014. A value is out of line when it is more than its threshold. | Risk |  |
-| `screens.roles.aRoleIsANamedSetOf` | A role is a named set of permissions. Users receive the union of the roles they hold. | Roles |  |
+| `screens.roles.aRoleIsANamedSetOf` | A role is a named set of permissions. Users receive the union of the roles they hold. | Roles | moved to the page name tip (W5) |
 | `screens.roles.builtInCannotBeDeletedOrRenamed` | Built in. Cannot be deleted or renamed; its permissions can still be changed. | Roles |  |
 | `screens.roles.createOneWhenSeveralPeopleNeedThe` | Create one when several people need the same set. For a single exception, use a direct permission on that user instead. | Roles |  |
 | `screens.roles.everyAccountOnThisSystemMustSet` | Every account on this system must set up an authenticator app, whatever its roles. | Roles |  |
@@ -542,13 +547,13 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.roles.orphaned` | No role carries {permissions}. Only a direct permission on an individual user can grant that. | Roles |  |
 | `screens.roles.stillHeld` | {n} user still holds this role. Remove it from them first. \| {n} users still hold this role. Remove it from them first. | Roles |  |
 | `screens.roles.twoStepMembers` | The {n} member will have to set it up from their next page if they have not already done so. \| Each of the {n} members who has not set it up will be held back until they do, from their next page. | Roles |  |
-| `screens.roles.whatEveryRoleCanDoSideBy` | What every role can do, side by side. Edit a role from its own page. | Roles |  |
+| `screens.roles.whatEveryRoleCanDoSideBy` | What every role can do, side by side. Edit a role from its own page. | Roles | moved to the page name tip (W5) |
 | `screens.security.backupLate` | No good backup for more than {hours} hour. \| No good backup for more than {hours} hours. | Security |  |
 | `screens.security.eachIsReadBackInFullBefore` | Each is read back in full before it counts, and kept with its SHA-256. A restore needs an administrator's authenticator code (deploy/compose/backup/restore.sh). | Security |  |
 | `screens.security.forACollectorThatLostWhatIt` | For a collector that lost what it had. Every entry from this one on is sent again; the collector can drop repeats by their sequence number. Recorded in the audit log. | Security |  |
 | `screens.security.noCollectorIsConfiguredSoTheTrail` | No collector is configured, so the trail is kept here and written to the server's log, and sent nowhere else. Its address goes in the server's configuration (SQM_SYSLOG_HOST). | Security |  |
 | `screens.security.sessionLengthsApplyToSessionsStartedAfter` | Session lengths apply to sessions started after this; the lockout and idle sign-out, at once. Recorded in the audit log. | Security |  |
-| `screens.security.theAuditTrailAndWhereItGoes` | The audit trail and where it goes, the backups, and what the administrators were told. | Security |  |
+| `screens.security.theAuditTrailAndWhereItGoes` | The audit trail and where it goes, the backups, and what the administrators were told. | Security | moved to the page name tip (W5) |
 | `screens.timeline.anIMEIIsOneRadioNotOne` | An IMEI is one radio, not one phone: a dual-SIM handset has two. | Timeline |  |
 | `screens.timeline.differentState` | {n} binding ends differently by its events than in current state - usually a day part way through being imported. "Active" shows current state. \| {n} bindings end differently by their events than in current state - usually a day part way through being imported. "Active" shows current state. | Timeline |  |
 | `screens.timeline.heldByTheFeedActiveMeansNot` | Held by the feed - "active" means not yet removed, not that the SIM is in the handset today | Timeline |  |
@@ -568,6 +573,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.users.noRoleAssignedThisAccountCanSign` | No role assigned. This account can sign in but will see nothing. | Users |  |
 | `screens.users.signsThisUserOutEverywhereAndRequires` | Signs this user out everywhere and requires a change at their next sign-in. | Users |  |
 | `screens.users.theyAreSignedOutImmediatelyAndCannot` | They are signed out immediately and cannot sign in again until reactivated. | Users |  |
+| `screens.users.whoCanSignInAndWhatEach` | Who can sign in, and what each of them may do. | users | moved to the page name tip (W5) |
 | `service.errorAListOfNumbersNeedsTheLookupSubscriber` | A list of numbers needs the "lookup.subscriber" permission. The figures above it do not. | Shared API messages |  |
 | `service.errorANameOf1To100CharactersNotes` | A name of 1 to 100 characters, notes up to 1,000, and a query. | Shared API messages |  |
 | `service.errorAPhoneNumber10DigitsASIM15` | A phone number (10 digits), a SIM (15), a handset (14) or a TAC (8). | Shared API messages |  |
@@ -728,6 +734,10 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `service.scopeReadTheDeviceAndSIMFactsAPolicy` | Read the device and SIM facts a policy decision is written against. | Integration / Clients |  |
 | `service.scopeReceiveIMSIsICCIDsAndIMEIsInFullWithout` | Receive IMSIs, ICCIDs and IMEIs in full; without it they are masked. | Integration / Clients |  |
 | `shell.dataThroughTitle` | Latest successfully imported day. No expected day is missing. \| Latest successfully imported day. {n} expected day missing. \| Latest successfully imported day. {n} expected days missing. | Shared navigation |  |
+| `shell.deviceHelp` | Every device model seen on the network, and the models seen for the first time. | Shared navigation | stays in the device name tip from the approved drawing (W5) |
+| `shell.logHelp` | Every request and service event the API recorded, across restarts. | shell | moved to the page name tip (W5) |
+| `shell.missingDays` | Data through {date} · {n} day missing \| Data through {date} · {n} days missing | Shared navigation | stays beside the data date (W5) |
+| `shell.riskObservation` | Observed, not proven: a level says how strong the evidence is, never that anyone did anything. | Shared navigation | stays above the overview figures (W5) |
 | `shell.uploadingTitle` | Uploading {n} file - open the Import Center to follow or cancel it \| Uploading {n} files - open the Import Center to follow or cancel them | Shared navigation |  |
 | `stored.chain.changed` | The {source} entry {idEntry} no longer matches seal {idSeal}: the entry or a seal before it was changed. | Monitoring / Audit log | stays |
 | `stored.chain.shortened` | The chain ends at {idEnd}, but this server has seen it reach {idHighest}: the newest entries and their seals were removed. | Monitoring / Audit log | stays |

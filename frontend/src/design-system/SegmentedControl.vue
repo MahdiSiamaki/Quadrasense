@@ -1,28 +1,7 @@
 <script setup lang="ts" generic="T extends string | boolean">
 import { ref } from 'vue'
 
-/**
- * A two-to-five-way choice drawn as joined buttons: a radio group, or a row of tabs.
- *
- * One component because the product had three designs of it and none kept the promise its roles
- * made. Most declared role="radio" or role="tab" (one used aria-pressed), which tells a screen
- * reader to expect the arrow keys, and answered none of them: every option was its own Tab stop,
- * and where the frame was overflow-hidden it clipped the focus ring drawn outside the button.
- *
- * The keyboard contract (WAI-ARIA radio group and tabs patterns):
- * - the group is one Tab stop, on the chosen option;
- * - Arrow keys move between enabled options and wrap, the way the eye does: on a right-to-left page the left
- *   arrow goes to the next one; Home and End go to the ends;
- * - in a radio group the option the arrows reach is chosen at once;
- * - in a tab row the arrows only move focus, and Enter or Space opens the tab - several of the
- *   panels behind these tabs run a query, which should not fire for every tab passed on the way.
- *
- * A disabled option says why in its title. It stays out of arrow navigation and ignores clicks;
- * aria-disabled rather than the disabled attribute, so the reason still shows on hover.
- *
- * Choosing the option already chosen does nothing. A few hand-written groups used to re-run
- * their handler on a repeat click (resetting a page number, remounting a list); none relied on it.
- */
+/** A radio group. Arrows focus and choose the next enabled value in reading order. */
 export interface SegmentOption<V> {
   value: V
   label: string
@@ -40,20 +19,13 @@ const props = withDefaults(
     options: SegmentOption<T>[]
     /** Names the group for assistive technology; every group has one. */
     label: string
-    /** A row of tabs rather than a radio group. */
-    tabs?: boolean
-    /**
-     * Tabs only: the id the panel uses. Each tab then gets `${panelId}-tab-${index}`, and the panel
-     * is labelled by the chosen one - see tabId().
-     */
-    panelId?: string
     /** As wide as its container, the options sharing it: a column of choices, as in the account menu. */
     block?: boolean
     size?: 'sm' | 'md'
     /** Tall enough for a finger, 36 px against 24: in the phone's drawer. */
     tall?: boolean
   }>(),
-  { tabs: false, panelId: undefined, block: false, tall: false, size: 'md' },
+  { block: false, tall: false, size: 'md' },
 )
 
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
@@ -119,17 +91,10 @@ function onKeydown(event: KeyboardEvent, index: number) {
   if (next === undefined) return
   button(next)?.focus()
   const option = props.options[next]
-  if (!props.tabs && option) choose(option)
+  if (option) choose(option)
 }
 
 const key = (value: T): string => String(value)
-</script>
-
-<script lang="ts">
-/** The id of a tab, for the panel's aria-labelledby. */
-export function tabId(panelId: string, index: number): string {
-  return `${panelId}-tab-${index}`
-}
 </script>
 
 <template>
@@ -142,18 +107,15 @@ export function tabId(panelId: string, index: number): string {
     ref="group"
     class="flex-wrap overflow-hidden relative rounded-[var(--radius-md)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-[var(--c-control)]"
     :class="block ? 'flex w-full' : 'inline-flex max-w-full'"
-    :role="tabs ? 'tablist' : 'radiogroup'"
+    role="radiogroup"
     :aria-label="label"
   >
     <button
       v-for="(option, index) in options"
-      :id="tabs && panelId ? tabId(panelId, index) : undefined"
       :key="key(option.value)"
       type="button"
-      :role="tabs ? 'tab' : 'radio'"
-      :aria-checked="tabs ? undefined : isOn(option)"
-      :aria-selected="tabs ? isOn(option) : undefined"
-      :aria-controls="tabs && panelId && isOn(option) ? panelId : undefined"
+      role="radio"
+      :aria-checked="isOn(option)"
       :aria-disabled="isDisabled(option) || undefined"
       :tabindex="tabStop(index) ? 0 : -1"
       :title="option.disabled || option.title || undefined"

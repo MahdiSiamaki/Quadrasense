@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
@@ -9,15 +10,10 @@ const { t } = useI18n()
 
 <template>
   <article class="flex max-w-3xl flex-col gap-6 text-sm text-[var(--c-text-secondary)]">
-    <header>
-      <h2 class="text-lg font-semibold tracking-tight text-[var(--c-text)]">{{ t('pages.helpNumbers') }}</h2>
-      <p class="mt-1">
-        {{ t('screens.help.everyFigureInPICountsOneOf') }}
-      </p>
-    </header>
+    <PageHeader :title="t('pages.helpNumbers')" :help="t('screens.help.everyFigureInPICountsOneOf')" />
 
     <section>
-      <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.theUnitABinding') }}</h3>
+      <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.theUnitABinding') }}</h2>
       <p class="mt-1.5">
         <I18nT keypath="screens.help.bindingDefinition" scope="global">
           <template #binding><strong class="text-[var(--c-text)]">{{ t('screens.help.aBinding') }}</strong></template>
@@ -46,7 +42,7 @@ const { t } = useI18n()
     </section>
 
     <section>
-      <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.estimatedFigures') }}</h3>
+      <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.estimatedFigures') }}</h2>
       <p class="mt-1.5">
         <I18nT keypath="screens.help.estimation" scope="global">
           <template #estimated><em>{{ t('screens.help.estimated') }}</em></template>
@@ -55,7 +51,7 @@ const { t } = useI18n()
     </section>
 
     <section>
-      <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.whatNoCountIncludes') }}</h3>
+      <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.whatNoCountIncludes') }}</h2>
       <p class="mt-1.5">
         <I18nT keypath="screens.help.rowsWithoutHandsets" scope="global">
           <template #noHandset><strong class="text-[var(--c-text)]">{{ t('screens.help.noHandset') }}</strong></template>
@@ -69,14 +65,14 @@ const { t } = useI18n()
     </section>
 
     <section>
-      <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.dualSIMHandsets') }}</h3>
+      <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.dualSIMHandsets') }}</h2>
       <p class="mt-1.5">
         {{ t('screens.help.aDualSIMPhoneHasTwoIMEIs') }}
       </p>
     </section>
 
     <section>
-      <h3 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.howCurrentItIs') }}</h3>
+      <h2 class="text-sm font-semibold text-[var(--c-text)]">{{ t('screens.help.howCurrentItIs') }}</h2>
       <p class="mt-1.5">
         <I18nT keypath="screens.help.newestDay" scope="global">
           <template #dateLabel><em>{{ t('screens.help.dataThrough') }}</em></template>

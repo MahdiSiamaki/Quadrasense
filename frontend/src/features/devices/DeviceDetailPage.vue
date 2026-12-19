@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -98,11 +99,7 @@ const bandsOpen = ref(false)
 
 <template>
   <div class="flex flex-col gap-5">
-    <nav class="text-xs text-[var(--c-text-muted)]">
-      <RouterLink to="/devices" class="hover:text-[var(--c-text)]">{{ t('nav.devices') }}</RouterLink>
-      <span aria-hidden="true"> / </span>
-      <span class="tabular">{{ tac }}</span>
-    </nav>
+    <PageHeader fresh :title="title" :help="t('shell.deviceHelp')" :parent="{ label: t('nav.devices'), to: '/devices' }" />
 
     <AsyncBoundary
       :is-loading="device.isPending.value"
@@ -127,7 +124,6 @@ const bandsOpen = ref(false)
               </div>
 
               <div class="min-w-0 flex-1">
-                <h1 class="text-xl font-semibold tracking-tight">{{ title }}</h1>
                 <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
                   {{ detail.vendor ?? detail.manufacturer ?? t('screens.devices.unknownManufacturer') }}
                   <template v-if="detail.deviceType"> · {{ detail.deviceType }}</template>
@@ -138,7 +134,7 @@ const bandsOpen = ref(false)
                   <span
                     class="tabular rounded-[var(--radius-sm)] bg-[var(--c-surface-sunken)] px-2 py-0.5 text-xs"
                   >
-                    {{ t('risk.columns.tac') }} {{ detail.tac }}
+                    {{ t('risk.columns.tac') }} <IdentifierText :value="detail.tac" />
                   </span>
                   <span
                     class="rounded-[var(--radius-sm)] bg-[var(--c-surface-sunken)] px-2 py-0.5 text-2xs text-[var(--c-text-muted)]"

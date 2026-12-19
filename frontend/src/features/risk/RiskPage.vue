@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { CHECK_LABELS, RULE_TITLES, riskDescription, riskReadiness, riskWarning, useRiskDaily, useRiskOverview, useRiskStatus, type RiskListKind, type RiskRule } from '@/api/risk'
@@ -6,11 +8,11 @@ import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import SplitView from '@/design-system/SplitView.vue'
 import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
-import SegmentedControl, { tabId } from '@/design-system/SegmentedControl.vue'
+import { useRoute } from 'vue-router'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import EntityPanel from '@/features/explorer/EntityPanel.vue'
 import TimelineView from '@/features/timeline/TimelineView.vue'
-import { formatDateTimeBoth, formatFull } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import ColumnHeading from './ColumnHeading.vue'
 import RiskLevelBadge from './RiskLevelBadge.vue'
 import RiskListView from './RiskListView.vue'
@@ -34,41 +36,34 @@ const daily = useRiskDaily(() => data.value?.ready === true)
 
 type Tab = 'overview' | 'imei' | 'sim' | 'number' | 'rules'
 
-const LISTS: Record<Exclude<Tab, 'overview' | 'rules'>, { label: string; lists: RiskListKind[]; permission: string; kind: string }> = {
-  imei: { get label() { return t('dashboard.titles.sharedImeis') }, lists: ['ImeiWindow', 'ImeiLifetime'], permission: Permission.LookupImei, get kind() { return t('risk.rules.HighDeviceCount30.unit') } },
-  sim: { get label() { return t('dashboard.titles.simsOnManyImeis') }, lists: ['Sims'], permission: Permission.LookupImsi, get kind() { return t('dashboard.cards.risk.deviceTypes.unit.sims') } },
-  number: { get label() { return t('charts.simChanges') }, lists: ['Numbers'], permission: Permission.LookupSubscriber, get kind() { return t('service.numberPlural') } },
+const LISTS: Record<Exclude<Tab, 'overview' | 'rules'>, { label: string; lists: RiskListKind[]; permission: string }> = {
+  imei: { get label() { return t('dashboard.titles.sharedImeis') }, lists: ['ImeiWindow', 'ImeiLifetime'], permission: Permission.LookupImei },
+  sim: { get label() { return t('dashboard.titles.simsOnManyImeis') }, lists: ['Sims'], permission: Permission.LookupImsi },
+  number: { get label() { return t('charts.simChanges') }, lists: ['Numbers'], permission: Permission.LookupSubscriber },
 }
 
-const tab = ref<Tab>('overview')
-const focus = ref<string | null>(null)
-
+const route = useRoute()
+type ListTab = keyof typeof LISTS
+const lists = computed(() => (Object.keys(LISTS) as ListTab[]).filter(key => can(LISTS[key].permission)))
 const tabs = computed(() => [
-  { id: 'overview' as Tab, get label() { return t('screens.risk.overview') }, disabled: null as string | null },
-  ...(Object.entries(LISTS) as [Exclude<Tab, 'overview' | 'rules'>, (typeof LISTS)['imei']][]).map(([id, l]) => ({
-    id: id as Tab,
-    label: l.label,
-    disabled: !can(l.permission as never)
-      ? t('screens.risk.listsByIdentifierWhichNeedsThePermission', { v0: l.kind, v1: l.permission })
-      : data.value && !data.value.ready
-        ? riskReadiness(data.value)
-        : null,
-  })),
-  { id: 'rules' as Tab, get label() { return t('dashboard.widget.labels.rules') }, disabled: null as string | null },
-])
+  { id: 'overview', label: t('screens.risk.overview') },
+  ...lists.value.map(id => ({ id, label: LISTS[id].label, quiet: !data.value?.ready })),
+  { id: 'rules', label: t('dashboard.widget.labels.rules') },
+].map(item => ({ ...item, to: { query: { tab: item.id } } })))
+const tab = computed<Tab>(() => {
+  const target = route.query['tab']
+  return target === 'rules' ? target : lists.value.find(id => id === target) ?? 'overview'
+})
+const focus = computed(() => rulesOf(tab.value).find(r => r.rule === route.query['rule'])?.rule ?? null)
 
 function rulesOf(t: Tab): RiskRule[] {
   if (t === 'overview' || t === 'rules') return []
   return (data.value?.rules ?? []).filter((r) => LISTS[t].lists.includes(r.list))
 }
 
-function open(rule: string) {
-  const r = data.value?.rules.find((x) => x.rule === rule)
-  if (!r) return
-  const t = (Object.keys(LISTS) as Exclude<Tab, 'overview' | 'rules'>[]).find((k) => LISTS[k].lists.includes(r.list))
-  if (!t || tabs.value.find((x) => x.id === t)?.disabled) return
-  focus.value = rule
-  tab.value = t
+function targetFor(rule: RiskRule) {
+  const id = lists.value.find(key => LISTS[key].lists.includes(rule.list))
+  return id ? { query: { tab: id, rule: rule.rule } } : undefined
 }
 
 const counts = computed(() => new Map((overview.data.value?.rules ?? []).map((c) => [c.rule, c])))
@@ -89,39 +84,9 @@ function drill(identifier: string) {
 
 <template>
   <div class="flex flex-col gap-5">
-    <header class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 class="text-xl font-semibold tracking-tight">{{ t('nav.risk') }}</h1>
-        <p class="mt-0.5 max-w-3xl text-sm text-[var(--c-text-secondary)]">
-          {{ t('screens.risk.numbersSIMsAndIMEIsWhoseObservedChanges') }}
-        </p>
-      </div>
-
-      <div v-if="data" class="flex flex-wrap gap-2 text-xs text-[var(--c-text-secondary)]">
-        <span v-if="data.dataThrough" class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1">
-          <span>{{ t('dashboard.cards.freshness.dataThrough') }} <DateText :value="data.dataThrough" /></span>
-        </span>
-        <span
-          v-if="data.run"
-          class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1"
-          :title="t('screens.risk.published', { v0: formatDateTimeBoth(data.run.publishedAt) })"
-        >
-          <span
-            class="size-1.5 rounded-full"
-            :class="data.run.stale ? 'bg-[var(--c-warning)]' : 'bg-[var(--c-success)]'"
-            aria-hidden="true"
-          />
-          <span>
-  <I18nT keypath="screens.risk.asOfDay" scope="global">
-    <template #day><DateText :value="data.run.asOf" /></template>
-  </I18nT>
-</span>
-        </span>
-        <span class="tabular inline-flex items-center rounded-full border px-2.5 py-1" :title="t('dashboard.cards.risk.status.rulesTitle')">
-          {{ t('dashboard.widget.labels.rules') }} {{ data.ruleSetVersion }}
-        </span>
-      </div>
-    </header>
+    <PageHeader fresh :title="t('nav.risk')" :help="t('screens.risk.numbersSIMsAndIMEIsWhoseObservedChanges')"
+      :tabs="tabs" :tab="tab" />
+    <Notice v-if="tab === 'overview'">{{ t('shell.riskObservation') }}</Notice>
 
     <AsyncBoundary
       :is-loading="status.isPending.value"
@@ -139,32 +104,17 @@ function drill(identifier: string) {
           {{ riskReadiness(data) }}
         </p>
         <p
-          v-if="data.run?.stale"
+          v-if="data.run && (data.run.stale || data.run.asOf !== data.dataThrough)"
           class="rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] px-4 py-3 text-sm text-[var(--c-text)]"
           role="status"
         >
-          {{ riskWarning(data.run) }}{{ ' ' }}
+          <template v-if="data.run.stale">{{ riskWarning(data.run) }}{{ ' ' }}</template>
           <I18nT keypath="screens.risk.asOfUntilRefresh" scope="global">
             <template #day><DateText :value="data.run.asOf" /></template>
           </I18nT>
         </p>
 
-        <SegmentedControl
-          :model-value="tab"
-          class="w-fit"
-          tabs
-          panel-id="risk-panel"
-          :options="tabs.map((t) => ({ value: t.id, label: t.label, disabled: t.disabled }))"
-          :label="t('nav.risk')"
-          @update:model-value="(next) => { focus = null; tab = next }"
-        />
-
-        <SplitView
-          id="risk-panel"
-          role="tabpanel"
-          :aria-labelledby="tabId('risk-panel', tabs.findIndex((t) => t.id === tab))"
-          :aside="!!current"
-        >
+        <SplitView v-if="data.ready || tab === 'overview' || tab === 'rules'" :aside="!!current">
           <div class="min-w-0">
             <!-- Overview: counts only, naming nobody. -->
             <div v-if="tab === 'overview'" class="flex flex-col gap-3">
@@ -179,9 +129,9 @@ function drill(identifier: string) {
                         {{ t('screens.risk.qualityCount', { n: formatFull(counts.get(r.rule)!.dataQuality) }) }}
                       </span>
                     </div>
-                    <button type="button" class="w-fit text-xs text-[var(--c-accent)] hover:underline" @click="open(r.rule)">
+                    <RouterLink v-if="targetFor(r)" :to="targetFor(r)!" class="inline-flex min-h-[1.5rem] w-fit items-center text-xs text-[var(--c-accent)] hover:underline">
                       {{ t('screens.risk.openList') }}
-                    </button>
+                    </RouterLink>
                   </template>
                   <p v-else class="text-[var(--c-text-muted)]">
                     {{
@@ -296,6 +246,14 @@ function drill(identifier: string) {
 
         <p class="text-2xs text-[var(--c-text-muted)]">
           {{ t('screens.risk.observedNotProvenThisDataHasNo') }}
+        </p>
+        <p class="tabular text-xs text-[var(--c-text-secondary)]">
+          {{ t('dashboard.widget.labels.rules') }} <bdi dir="ltr">{{ data.ruleSetVersion }}</bdi>
+          <template v-if="data.run">
+            · <I18nT keypath="screens.risk.published" scope="global">
+              <template #v0><DateText :value="data.run.publishedAt" as="datetime" /></template>
+            </I18nT>
+          </template>
         </p>
       </template>
     </AsyncBoundary>

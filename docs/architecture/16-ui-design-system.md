@@ -67,20 +67,23 @@ places follows the roadmap, and does not add to what is about to go.
 
 ## Page frame and spacing rhythm
 
-- `main` is `max-w-[1600px]` with `px-5`. Every page root is `flex flex-col gap-5`. No page centres
-  or caps its own root: Subscriber lookup did, and its heading started 332px right of every other
-  page's at 1900px. A form that should not stretch caps the *form*, left-aligned (`max-w-4xl`).
-- Page header: `h1` `text-xl font-semibold`, subtitle `mt-0.5 text-sm text-[var(--c-text-secondary)]`.
-- **20px between page blocks**, everywhere. Use the page's `gap`, never margins between siblings.
+- A signed-in page sends one `PageHeader` to the sticky host in `main`, across the full width beside
+  the sidebar. The name occupies the only `h1`. Account entry screens and `ReportView` supply their
+  own heading. Settings and Help name the open page.
+- The row is 56 px high. A second row of links brings the total to 96 px. Put an optional parent
+  first, then the name, help and badges. Upload progress, a permitted data date and commands follow.
+  Give each action its own slot child. The last actions that do not fit move into the overflow menu.
+- The page body and header rows share `max-w-[1600px] px-5`. Give the body 20 px above and 32 px
+  below. Keep 20 px between page blocks. Cap a narrower form on the form itself.
+- The router opens a new page or tab at its top and leaves filter changes in place. Back and Forward
+  restore the saved position as soon as the content is tall enough, for up to one second. A parent
+  link returns to the preceding list entry when it matches, otherwise it opens the plain list.
 
 ### Section menus: Settings and Help
 
-A section of several pages lists them beside the page from the large breakpoint up, sticky, and above the page
-below it. There Settings' seven scroll in one row; Help's four guides wrap instead, because a row that scrolls
-can hide the page being read: Help's hid the API reference past its edge at 375 px - 11 px out even once
-scrolled to, when the page's scrollbar arrived with the document (2026-11-26). A Help page opens at its top:
-with the menu sticky, a guide is often chosen from the end of another, and the router keeps the scroll position
-(`docs/backlog.md`, for the rest of the app).
+The menu keeps its navigation label and its groups beside the current page. It sticks 16 px below
+the measured header. Below the large breakpoint it stays above the content. All guides use the same
+router scroll behavior as the rest of the application.
 
 ### AsyncBoundary lays out what it loads
 
@@ -131,8 +134,8 @@ Explorer's results and entity panel, the Risk page's lists and entity card.
 - **Everything about the selection stacks in the main column**, the timeline included. Placed after
   the two columns, the timeline landed full-width under the taller one and left the space beside
   short results empty (the reported Explorer bug).
-- **The aside is sticky and never taller than the window** (`xl:sticky xl:top-20
-  xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto`), so its lower half is always reachable.
+- The aside sticks at `calc(var(--header-h) + 1rem)` from the extra-large breakpoint and has a
+  maximum height of `calc(100dvh - var(--header-h) - 2rem)`. Its contents can scroll.
 - The Explorer keeps its last result on screen while the next page or sort runs (it used to unmount
   and empty the column), clears it when a run is refused, and ignores paging/sorting of the old grid
   while a new run is pending.
@@ -258,15 +261,12 @@ see ADR-011's amendment.
   `aria-disabled` so that its reason still shows on hover (`SegmentedControl`).
 - **A label that names a control operates it.** `Toggle`'s label is `for` the switch, so the
   words toggle it, not only the 36×20px track.
-- **A two-to-five-way choice is `SegmentedControl`**, never hand-written. One look (joined,
-  the chosen option on the accent-subtle ground) and the WAI-ARIA
-  keyboard contract: one
-  Tab stop on the chosen option; arrows, Home and End move between enabled options and wrap; in
-  a radio group the arrows also choose, in a tab row (`tabs`) they only move focus and Enter or
-  Space opens the tab, because several panels behind tabs run a query. A tab row's panel carries
-  `role="tabpanel"`, the `panel-id` it was given and `aria-labelledby` from `tabId()`. Modifier
-  keys are left to the browser. A choice the arrows can reach must be cheap to undo: the Explorer
-  parks each dataset's query rather than discarding it when the other is chosen.
+- **Use `SegmentedControl` for a choice** within a form or view. Its radio group has one Tab stop.
+  Arrows, Home and End focus and choose an enabled option. Explorer keeps a draft for each dataset.
+- **Use `Tabs` for parts of a page**. Links have addresses, an `aria-current` marker on the selected
+  part and separate history entries. Omit links that need a permission the reader lacks. A tab with
+  no data opens and explains why. Simple Explorer results alone use local buttons to keep identifiers
+  out of addresses. Arrows move focus in reading order. Enter or Space opens the focused panel.
 - **A menu of links, buttons and choices is a disclosure**, not `role="menu"` (the account menu):
   `aria-expanded` and `aria-controls`; Escape closes it and returns focus to its button; tabbing
   past the last item closes it. A menu role promises arrow keys and roving focus. A choice inside it
@@ -393,7 +393,8 @@ linear sRGB → WCAG luminance, against every ground the text is placed on. Neve
 - **A name cut to fit its box is `truncate-name` on a `<bdi>`** (`tokens.css`), so it is cut at its own end in
   either language. `truncate` cuts at the end of the page's line: on a Persian page that is where an English name
   begins, and "Top vendors by movement" showed as "…by movement". `truncate` stays right for words in the page's own
-  language. A heading's name is never cut: it wraps (the dashboard's switcher).
+  language. The page heading can be cut at the name's own end. Keep the whole name available
+  when cut and show it in the dashboard switcher.
 - **A grid that gets its columns at a breakpoint starts with `grid-cols-1`** where it holds a table. Without it the one
   column of a phone grows to the table's width: the device page scrolled 140 px sideways until 2026-12-03.
 - **Signed decimals** use `formatSignedDecimal` (grouped, never "-0.00"); their colour is chosen
@@ -498,7 +499,9 @@ Under reduced motion it is a faint full-width band, because a still third would 
   truncates (every label) - measured, nothing drawn past the edge in any frame of the widening.
 - A table with sticky cells gets `isolate` on its scroll wrapper, so its `z-10` ranks only within the
   table (the permission matrix's first column slid over the top bar).
-- In-page sticky toolbars (the image review selection bar) use `top-16` and an opaque surface.
+- The header host uses `z-30`. A separate 90% surface layer behind its contents holds the blur so
+  fixed panels stay positioned against the viewport. The header measures itself into `--header-h`.
+  The image selection bar sticks at that offset. Document scroll padding adds another 16 px for focus.
 
 ## How a UI fix is proven here
 

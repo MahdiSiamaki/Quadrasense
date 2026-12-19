@@ -36,11 +36,8 @@ const format = (n: number | null) => n == null ? '—' : ratio.value ? formatPer
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <h2 class="text-lg font-semibold">{{ t('monitor.analysis') }}</h2>
-    <RefreshControls v-model="interval" :busy="isFetching" :manual-only="!refreshes(period)"
+  <RefreshControls v-model="interval" :busy="isFetching" :manual-only="!refreshes(period)"
       :at="dataUpdatedAt ? new Date(dataUpdatedAt).toISOString() : undefined" @refresh="refetch()" />
-  </div>
   <Card>
     <PeriodPicker v-model="period" />
     <div class="mt-3 flex flex-wrap items-end gap-3 border-t pt-3">

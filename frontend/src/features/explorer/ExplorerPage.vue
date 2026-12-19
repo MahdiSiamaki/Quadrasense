@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { useI18n } from 'vue-i18n'
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
@@ -39,9 +40,20 @@ const mode = computed<Mode>({
   },
   set: (value) => {
     // Replace, not push: switching mode is a choice within the page, and Back leaves the page.
-    void router.replace({ query: { ...route.query, mode: value === 'advanced' ? 'advanced' : undefined } })
+    void router.replace({ query: { ...route.query, mode: value === 'advanced' ? 'advanced' : undefined, part: value === 'advanced' ? 'build' : undefined } })
   },
 })
+
+const advanced = useTemplateRef<{ savedCount?: number }>('advanced')
+const part = computed(() => {
+  const value = route.query['part']
+  return value === 'templates' || value === 'saved' ? value : 'build'
+})
+const tabs = computed(() => mode.value === 'simple' ? undefined : [
+  { id: 'build', label: t('screens.explorer.build') },
+  { id: 'templates', label: t('dashboard.switcher.templates') },
+  { id: 'saved', label: t('screens.explorer.myQueries'), count: advanced.value?.savedCount },
+].map(item => ({ ...item, to: { query: { mode: 'advanced', part: item.id } } })))
 
 const modes = [
   { value: 'simple' as const, get label() { return t('screens.explorer.simple') }, get title() { return t('screens.explorer.searchForOneNumberSIMOrHandset') } },
@@ -51,21 +63,14 @@ const modes = [
 
 <template>
   <div class="flex flex-col gap-5">
-    <header class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 class="text-xl font-semibold tracking-tight">{{ t('nav.explorer') }}</h1>
-        <p v-if="mode === 'simple'" class="mt-0.5 max-w-3xl text-sm text-[var(--c-text-secondary)]">
-          {{ t('screens.explorer.findOneSubscriberNumberSIMOrHandset') }}
-        </p>
-        <p v-else class="mt-0.5 max-w-3xl text-sm text-[var(--c-text-secondary)]">
-          {{ t('screens.explorer.askQuestionsOfCurrentBindingsAndThe') }}
-        </p>
-      </div>
-
-      <SegmentedControl v-if="canSimple && canAdvanced" v-model="mode" :options="modes" :label="t('screens.explorer.explorerMode')" />
-    </header>
+    <PageHeader fresh :title="t('nav.explorer')" :tabs="tabs" :tab="part"
+      :help="mode === 'simple' ? t('screens.explorer.findOneSubscriberNumberSIMOrHandset') : t('screens.explorer.askQuestionsOfCurrentBindingsAndThe')">
+      <template v-if="canSimple && canAdvanced" #actions>
+        <SegmentedControl v-model="mode" :options="modes" :label="t('screens.explorer.explorerMode')" />
+      </template>
+    </PageHeader>
 
     <SimpleExplorer v-if="mode === 'simple'" />
-    <AdvancedExplorer v-else />
+    <AdvancedExplorer v-else ref="advanced" :tab="part" @build="router.push({ query: { mode: 'advanced', part: 'build' } })" />
   </div>
 </template>

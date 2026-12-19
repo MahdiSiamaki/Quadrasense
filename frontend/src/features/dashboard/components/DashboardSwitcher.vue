@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '@/design-system/Icon.vue'
 /**
  * Choosing a dashboard: the person's own, those shared with them, and the templates. For someone
  * with dashboard.manage, everybody else's on request - an administrator needs to find a dashboard to
@@ -106,36 +107,19 @@ function level(d: DashboardSummary) {
 
 <template>
   <div ref="root" class="relative" @focusout="onFocusOut">
-    <!--
-      The page's heading holds the switcher's button, not the other way round: a button's children are
-      presentational, so an h1 inside it left the page without a level-1 heading.
-    -->
-    <!--
-      The hover box reaches 6px before the text so the text lines up with the description below. That
-      offset is the heading's margin, not the button's: on the button, the heading measured 6px narrower
-      than the name, the button's max-width took the 6px from the text, and every name lost its end to
-      an ellipsis ("Device populati…"). A name too long for the line wraps; it is never cut.
-    -->
-    <h1 class="-ms-1.5 min-w-0 text-xl font-semibold tracking-tight">
-      <button
-        ref="trigger"
-        type="button"
-        class="flex max-w-full items-center gap-2 rounded-[var(--radius-md)] px-1.5 py-0.5 text-start hover:bg-[var(--c-surface-hover)]"
-        :aria-expanded="open"
-        :aria-controls="panelId"
-        @click="toggle"
-      >
-        <bdi class="min-w-0 break-words">{{ label }}</bdi>
-        <span aria-hidden="true" class="text-sm font-normal text-[var(--c-text-muted)]">▾</span>
-        <span class="sr-only">{{ t('dashboard.switcher.switch') }}</span>
-      </button>
-    </h1>
+    <button
+      ref="trigger" type="button" class="grid size-[1.75rem] place-items-center rounded-[var(--radius-md)] hover:bg-[var(--c-surface-hover)]"
+      :aria-expanded="open" :aria-controls="panelId" :aria-label="t('shell.chooseDashboard')" :aria-description="label" @click="toggle"
+    >
+      <Icon name="down" />
+    </button>
 
     <div
       v-if="open"
       :id="panelId"
       class="absolute start-0 top-full z-40 mt-1.5 flex max-h-[min(70vh,36rem)] w-[min(26rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-[var(--radius-lg)] border bg-[var(--c-surface)] shadow-[var(--shadow-md)] ltr:origin-top-left rtl:origin-top-right transition-[opacity,scale] duration-(--duration-popover) ease-out starting:opacity-0 motion-safe:starting:scale-[0.97]"
     >
+      <p class="px-3 pt-2 text-sm font-medium wrap-anywhere"><bdi>{{ label }}</bdi></p>
       <div class="border-b p-2">
         <label :for="`${panelId}-search`" class="sr-only">{{ t('dashboard.switcher.find') }}</label>
         <input

@@ -20,10 +20,9 @@ import {
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
-import DateText from '@/design-system/DateText.vue'
 import SplitView from '@/design-system/SplitView.vue'
 import Modal from '@/design-system/Modal.vue'
-import SegmentedControl, { tabId } from '@/design-system/SegmentedControl.vue'
+import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import ConditionTree from './ConditionTree.vue'
 import EntityPanel from './EntityPanel.vue'
@@ -72,7 +71,9 @@ const saveQuery = useSaveQuery()
 const deleteQuery = useDeleteSavedQuery()
 
 type Tab = 'build' | 'templates' | 'saved'
-const tab = ref<Tab>('build')
+defineProps<{ tab: Tab }>()
+const emit = defineEmits<{ build: [] }>()
+defineExpose({ savedCount: computed(() => saved.data.value?.length) })
 
 const dataThrough = computed(() => catalogue.data.value?.dataThrough ?? null)
 const maxDepth = 6
@@ -127,12 +128,6 @@ watch(
   },
   { immediate: true },
 )
-
-const tabs = computed<Array<{ id: Tab; label: string }>>(() => [
-  { id: 'build', get label() { return t('screens.explorer.build') } },
-  { id: 'templates', get label() { return t('dashboard.switcher.templates') } },
-  { id: 'saved', get label() { return t('screens.explorer.myQueries2', { v0: saved.data.value ? ` (${saved.data.value.length})` : '' }) } },
-])
 
 /**
  * Each dataset keeps its own query while the other is shown.
@@ -283,7 +278,7 @@ function exportCsv() {
 /** Puts a query into the builder - from a template, a saved query or the summary panel - and runs it. */
 function load(request: ExplorerQueryRequest, andRun: boolean) {
   draft.value = fromRequest(request)
-  tab.value = 'build'
+  emit('build')
   clearFeedback()
   if (andRun) runDraft()
 }
@@ -406,31 +401,7 @@ const eventsNote = computed(() =>
 
 <template>
   <div class="flex flex-col gap-5">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <SegmentedControl
-        v-model="tab"
-        class="w-fit"
-        tabs
-        panel-id="explorer-panel"
-        :options="tabs.map((t) => ({ value: t.id, label: t.label }))"
-        :label="t('nav.explorer')"
-      />
-
-      <p
-        v-if="dataThrough"
-        class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-[var(--c-text-secondary)]"
-        :title="t('screens.explorer.theLatestDayInTheEventLog')"
-      >
-        <span class="size-1.5 rounded-full bg-[var(--c-success)]" aria-hidden="true" />
-        <span>{{ t('dashboard.cards.freshness.dataThrough') }} <DateText :value="dataThrough" /></span>
-      </p>
-    </div>
-
-    <!-- The tabs' panel: named by the chosen tab, as the tab names it through aria-controls. -->
     <AsyncBoundary
-      id="explorer-panel"
-      role="tabpanel"
-      :aria-labelledby="tabId('explorer-panel', tabs.findIndex((t) => t.id === tab))"
       :is-loading="catalogue.isPending.value"
       :is-error="catalogue.isError.value"
       :error="catalogue.error.value"
@@ -518,7 +489,6 @@ const eventsNote = computed(() =>
       <!-- Templates -->
       <Card
         v-if="ready && tab === 'templates'"
-        :title="t('dashboard.switcher.templates')"
         :subtitle="t('screens.explorer.commonQuestionsReadyToFillInEach')"
       >
         <TemplatesPanel :fields-by-dataset="fieldsByDataset" :data-through="dataThrough" :can="can" @use="useTemplate" />
@@ -527,7 +497,6 @@ const eventsNote = computed(() =>
       <!-- My Queries -->
       <Card
         v-if="ready && tab === 'saved'"
-        :title="t('screens.explorer.myQueries')"
         :subtitle="t('screens.explorer.savedDefinitionsPrivateToYouEachRuns')"
         flush
       >

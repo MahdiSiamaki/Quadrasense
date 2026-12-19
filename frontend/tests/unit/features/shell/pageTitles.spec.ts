@@ -80,3 +80,17 @@ describe('the name of a page', () => {
     expect(document.title).toBe('Sign in · Quadrasense')
   })
 })
+
+const componentSources = import.meta.glob('/src/**/*.vue', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+
+it('reserves the page heading for PageHeader, authentication and the exported report', () => {
+  const headings = Object.entries(componentSources)
+    .filter(([file, source]) => !file.startsWith('/src/features/auth/') && /<h1\b/.test(source))
+    .map(([file]) => file).sort()
+  expect(headings).toEqual(['/src/design-system/PageHeader.vue', '/src/features/dashboard/components/ReportView.vue'])
+})
+
+it('uses Tabs for navigation and leaves SegmentedControl as a radio group', () => {
+  expect(componentSources['/src/design-system/SegmentedControl.vue']).not.toMatch(/\btabs\s*\??:|role="tab(list)?"/)
+  expect(Object.values(componentSources).filter(source => /<SegmentedControl\b[^>]*\s(?:v-bind:|:)?tabs\b/.test(source))).toEqual([])
+})

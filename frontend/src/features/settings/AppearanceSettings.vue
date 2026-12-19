@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/design-system/PageHeader.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
@@ -65,23 +66,17 @@ const saveMessage = computed(
 
 <template>
   <div class="flex flex-col gap-5">
-    <header class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-      <div>
-        <h2 class="text-lg font-semibold tracking-tight">{{ t('appearance.title') }}</h2>
-        <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">{{ t('appearance.intro') }}</p>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <p
-          class="text-xs"
-          :class="saveState === 'failed' ? 'text-[var(--c-warning-text)]' : 'text-[var(--c-text-muted)]'"
-          role="status"
-        >
-          {{ saveMessage }}
-        </p>
-        <Button size="sm" :disabled="isDefault" @click="reset">{{ t('appearance.reset') }}</Button>
-      </div>
-    </header>
+    <PageHeader :title="t('appearance.title')" :help="t('appearance.intro')" />
+    <div class="flex items-center justify-end gap-3">
+      <p
+        class="text-xs"
+        :class="saveState === 'failed' ? 'text-[var(--c-warning-text)]' : 'text-[var(--c-text-muted)]'"
+        role="status"
+      >
+        {{ saveMessage }}
+      </p>
+      <Button size="sm" :disabled="isDefault" @click="reset">{{ t('appearance.reset') }}</Button>
+    </div>
 
     <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_23rem]">
       <div class="flex min-w-0 flex-col gap-6">
