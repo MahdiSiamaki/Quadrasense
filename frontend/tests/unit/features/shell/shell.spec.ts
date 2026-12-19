@@ -12,7 +12,7 @@ import { groupsFor, isCurrent } from '@/features/shell/navigation'
 
 /*
   The sidebar and the slim bar above the page (ADR-034), mounted with a real router and query layer and only
-  the network replaced: what a person can open, where they are, the rail, the drawer, and the breadcrumbs, in
+  the network replaced: what a person can open, where they are, the rail, the drawer, and which pages name a parent, in
   both languages.
 */
 
@@ -269,29 +269,49 @@ describe('the account menu', () => {
   })
 })
 
-describe('the breadcrumbs', () => {
-  const crumbs = (w: VueWrapper) => w.findAll('nav[aria-label] li').map((li) => li.text().trim())
+describe('the parent link', () => {
+  /*
+    W5 took the breadcrumbs out of the bar: a page names its parent in its own header (R2-R4), and PageHeader.spec.ts
+    draws that link in both languages and leads it back to the list. Here, which pages name one and in which words: the
+    thing a list leads to names that list, and a section's own pages - the Dashboard, a saved dashboard, a settings
+    section - name no parent above themselves.
+  */
+  const headers = Object.fromEntries(
+    Object.entries(import.meta.glob('/src/features/**/*.vue', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)
+      .filter(([, source]) => source.includes('<PageHeader'))
+      .map(([file, source]) => [
+        file.slice('/src/features/'.length),
+        /:parent="\{ label: t\('([\w.]+)'\), to: '([^']+)' \}"/.exec(source)?.slice(1) ?? null,
+      ]),
+  )
 
-  it('name the section alone when the person is at its start', async () => {
-    expect(crumbs(await mountShell(AppTopBar, '/', EVERYTHING))).toEqual(['Dashboard'])
+  it('name the section alone when the person is at its start, and on a saved dashboard, which is still the Dashboard', () => {
+    expect(Object.keys(headers).length).toBeGreaterThan(20)
+    expect(headers['dashboard/DashboardPage.vue']).toBeNull()
+    expect(headers['devices/DevicesHeader.vue']).toBeNull()
+    expect(headers['imports/ImportCenterPage.vue']).toBeNull()
   })
 
-  it('name the section and the page when the page is deeper', async () => {
-    const w = await mountShell(AppTopBar, '/devices/35123456', EVERYTHING)
-    expect(crumbs(w)).toEqual(['Devices', 'Device'])
-    expect(w.find('nav[aria-label] a').attributes('href')).toBe('/devices')
+  it('name the section and lead back to it when the page is deeper, and nowhere else', () => {
+    expect(Object.fromEntries(Object.entries(headers).filter(([, parent]) => parent))).toEqual({
+      'admin/roles/PermissionMatrixPage.vue': ['settings.sections.roles', '/settings/roles'],
+      'admin/roles/RoleDetailPage.vue': ['settings.sections.roles', '/settings/roles'],
+      'admin/users/UserDetailPage.vue': ['settings.sections.users', '/settings/users'],
+      'devices/DeviceDetailPage.vue': ['nav.devices', '/devices'],
+      'imports/ImportDetailPage.vue': ['pages.importCenter', '/imports'],
+    })
   })
 
-  it('do not repeat a saved dashboard, which is still the Dashboard', async () => {
-    i18n.global.locale.value = 'fa'
-    expect(crumbs(await mountShell(AppTopBar, '/dashboards/12', EVERYTHING))).toEqual(['داشبورد'])
-  })
-
-  it('take a settings section\'s own name, and speak Persian', async () => {
-    expect(crumbs(await mountShell(AppTopBar, '/settings/users', EVERYTHING))).toEqual(['Settings', 'Users'])
-    wrapper?.unmount()
-    i18n.global.locale.value = 'fa'
-    expect(crumbs(await mountShell(AppTopBar, '/devices/35123456', EVERYTHING))).toEqual(['دستگاه‌ها', 'دستگاه'])
+  it("take a settings section's own name, and speak Persian", () => {
+    expect(headers['admin/users/UsersPage.vue']).toBeNull()
+    const named = (key: string, language: 'en' | 'fa') => {
+      i18n.global.locale.value = language
+      return i18n.global.t(key)
+    }
+    expect(named('settings.sections.users', 'en')).toBe('Users')
+    expect(named('settings.sections.users', 'fa')).toBe('کاربران')
+    expect(named('nav.devices', 'en')).toBe('Devices')
+    expect(named('nav.devices', 'fa')).toBe('دستگاه‌ها')
   })
 })
 
