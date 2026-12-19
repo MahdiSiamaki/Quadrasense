@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { RouterView, useRoute } from 'vue-router'
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '@/features/auth/useAuth'
 import { adoptAppearance, releaseAppearance } from '@/lib/appearance'
 import AppSidebar from '@/features/shell/AppSidebar.vue'
 import AppTopBar from '@/features/shell/AppTopBar.vue'
 import { useSidebar } from '@/features/shell/useSidebar'
+import { reading, closeArticle } from '@/features/help/articles'
+
+const HelpPanel = defineAsyncComponent(() => import('@/design-system/HelpPanel.vue'))
 
 const route = useRoute()
+watch(() => route.path, () => closeArticle(false))
 const { t } = useI18n()
 const { user } = useAuth()
 const { rail, drawerOpen, closeDrawer } = useSidebar()
@@ -109,5 +113,6 @@ function onDrawerClick(event: MouseEvent) {
         </RouterView>
       </main>
     </div>
+    <HelpPanel v-if="reading" />
   </div>
 </template>

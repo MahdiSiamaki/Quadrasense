@@ -20,8 +20,7 @@ them rather than rediscovering them.
 
 ## Foundations
 
-- **Stack.** Vue 3 + TypeScript, Tailwind CSS v4, ECharts 6, TanStack Query. `reka-ui` is installed
-  and unused.
+- **Stack.** Vue 3 + TypeScript, Tailwind CSS v4, ECharts 6, TanStack Query. The shared controls use native browser elements. W4 removed the unused `reka-ui` dependency.
 - **Direction, references, approvals.** `21-design-governance.md` is the rulebook for interface work: who
   decides, the steps, the review, the inventory that is never changed without the owner, and the register of
   what is settled. Every visible change needs the owner's approval first; what is approved and waits to be built is in
@@ -56,16 +55,13 @@ places follows the roadmap, and does not add to what is about to go.
 
 | Here | What comes in its place | Package |
 |---|---|---|
-| Foundations: `reka-ui` | It leaves `package.json` | W4 |
 | Page frame: each page writes its own `h1` and subtitle under the slim bar | `PageHeader`: one line of 56 px with the name once, and tabs on a second line | W5 |
 | Section menus: the menu's title is a heading, and Help scrolls by itself | The header names the page, and the router keeps scroll positions | W5 |
 | Side-by-side panels, rule 2: a long list beside a chart scrolls inside a cap | It shows whole rows and then "Show all (n)", and cards of one row end together | W8 |
 | SplitView and sticky toolbars: `top-16`, `top-20`, `100dvh-6rem` | The header's measured height, `--header-h` | W5 |
 | Tables that scroll sideways | `DataTable`: fewer columns, and a row that opens. Only tables whose columns come from the data or the person still scroll (R33) | W4, W9 |
 | Controls: `SegmentedControl` as a tab row (`tabs`) | `Tabs`, which are links | W5 |
-| Controls: each control has a height of its own | `--control-h` and `--control-h-sm`, which follow density | W4 |
 | Dialogs: Cancel with an edge or without, and focus where no field is | Cancel is a `ghost` button, and the focus starts on it | W2 |
-| What exists only in a `title`, and the "i" of a KPI card | `HelpTip`, one mark for every explanation | W4 |
 | Figures and words: `DateField` | `DateInput` and `PeriodField`, one picker for both calendars | W6 |
 | "A heading's name is never cut" | In the page header it is cut at its own end | W5 |
 
@@ -201,13 +197,23 @@ took the list to its end with the page still, and the second moved the page.
 
 ## Tables
 
+- **Use `DataTable` for new tables.** Monitoring uses its heading and foot slots, 16 px inline cell padding,
+  12 px medium column headings and rows of 40 px or 48 px for two lines. Use the same padding for headings
+  and cells. Set `numeric` to align the heading and values at the inline end. A sortable column reports
+  `aria-sort` and emits the proposed direction so the page can apply the correct order.
+- **Open details in place.** Give the arrow an accessible name specific to its row. Enter or Space toggles
+  it and keeps focus there. A click on a cell also opens the row unless it targets an interactive element or
+  selects text. Several rows can stay open. Rows have stable keys. Changing a filter can clear the open set.
+- **Keep status in the table.** Loading uses pulsing row placeholders. An empty table gives the reason and
+  can offer an action. A failed request uses `AsyncBoundary` with a retry inside the affected block.
+- When columns do not fit, put secondary facts in the details. Only the permission matrix, advanced Explorer
+  results, uploaded-file preview and binding timeline have data-dependent columns that allow horizontal scrolling.
 - **Headings are two-tier when the label has a window or a unit.** The measure on one unwrapped
   line, the window or unit beneath it, smaller; the row top-aligned so every title sits on one line.
   `features/risk/ColumnHeading.vue` splits a server label at its first comma or its parenthesis
   ("Days with a SIM change, 7 days" → "Days with a SIM change" over "7 days"); the whole label stays
   the tooltip, and the CSV export keeps it whole. Shown whole, the risk lists' headings wrapped to
   one, two or three lines at random column widths.
-- Number columns are right-aligned, heading and figures alike.
 - **A table that scrolls sideways has a positioned scroll box** (`relative overflow-x-auto`). A
   visually hidden "Actions" header is `sr-only`, which is `position: absolute`, and an overflow box
   clips an absolutely positioned element only when the box is its containing block. Unpositioned,
@@ -236,16 +242,24 @@ see ADR-011's amendment.
 
 ## Controls
 
-- **One button.** `Button.vue`'s four variants are the same height: primary and ghost carry a
-  transparent 1px border, as secondary and danger carry a visible one (30.56px against 32.16px
-  before). A hand-rolled button is a smell; `AsyncBoundary`'s "Try again" was one.
+- **Heights follow density.** In compact, normal and comfortable layouts, `--control-h` gives 28, 32 and
+  36 px at normal text size. `--control-h-sm` gives 24, 28 and 32 px. Both grow with the text preference.
+  Adjacent controls take the same size. `Button` has primary, secondary, danger, ghost and link variants.
+  A link-style button performs an action. Use a real link for navigation.
+- **Fields share a label.** `Field` gives its slotted control the label's id, the current description and
+  invalid state. The hint and the alert are mutually exclusive. Both gaps measure 6 px. `TextField`,
+  the native `Select` and `Search` use the `control` utility with 14 px text and a 1 px `--c-control` edge.
+  Search has a named clear button. A checkbox has a 16 px mark and a 24 px target. The switch has a
+  24 px target around its 20 px track. Name every `IconButton` and use `Icon` for the shared drawings.
+- **A state has words and a dot.** `StatusBadge` takes one of five tones. Set `dot` to false for a category.
+  `Notice` has room for one action. Information and warnings use `status`, danger uses `alert`.
 - **A disabled control does not answer the pointer.** Hover backgrounds are `enabled:hover:`
   (Button, the pager), or `not-aria-disabled:hover:` where a control is disabled through
   `aria-disabled` so that its reason still shows on hover (`SegmentedControl`).
 - **A label that names a control operates it.** `Toggle`'s label is `for` the switch, so the
   words toggle it, not only the 36×20px track.
 - **A two-to-five-way choice is `SegmentedControl`**, never hand-written. One look (joined,
-  26px - 38px with `tall`, for a finger - the chosen option on the accent-subtle ground) and the WAI-ARIA
+  the chosen option on the accent-subtle ground) and the WAI-ARIA
   keyboard contract: one
   Tab stop on the chosen option; arrows, Home and End move between enabled options and wrap; in
   a radio group the arrows also choose, in a tab row (`tabs`) they only move focus and Enter or
@@ -274,11 +288,24 @@ see ADR-011's amendment.
   or the first. Fields are off while a request runs, and a browser takes the focus from a field that is turned off,
   so on three forms the next key went nowhere until 2026-12-03. happy-dom leaves the focus there:
   `refocus.spec.ts` says how a test stands in for a browser.
-- **What exists only in a `title` is out of reach of a phone and a keyboard.** A KPI card's
-  definition and exact figure are also behind a small "i" button, in a popover over the card -
-  over, not inside, because a card that grows stretches its whole row.
 - **A focus ring inside a clipping frame is drawn inside** (`focus-visible:-outline-offset-2`):
   segmented controls, the account menu's items.
+
+## Explanations
+
+The page keeps the data date, units, counted entity, estimates, risk qualification, warnings, flagged days,
+omissions and reasons for empty results or refusals. Record each decision on longer messages in the
+[register](../design/help-texts.md) before shortening or moving it. Add the destination text in the same change.
+
+Use `HelpTip` beside a label, figure or heading. `Card` and `WidgetFrame` offer the `help` slot. A click, Enter
+or Space opens the short explanation. Hovering alone has no effect. `KpiCard` includes the precise number.
+Browser `title` is reserved for an alternate calendar date and the full form of a clipped name.
+
+`usePopover` keeps the tip 6 px from its trigger where space permits and 8 px inside the window. It positions
+the panel within the closest open native dialog. Tab stays in the active popover. Escape closes that layer
+and restores focus. When an article exists, **Read more** opens the nonmodal `HelpPanel` at the page's inline
+end. The article has its own address under `/help/`. Inside a dialog it opens in another tab to keep the
+dialog and its fields intact. English and Persian articles share topic and section ids and load on demand.
 
 ## What a person can change
 

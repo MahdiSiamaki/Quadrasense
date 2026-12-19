@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
+import Select from '@/design-system/Select.vue'
+import Notice from '@/design-system/Notice.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Card from '@/design-system/Card.vue'
@@ -39,18 +43,17 @@ const format = (n: number | null) => n == null ? '—' : ratio.value ? formatPer
   </div>
   <Card>
     <PeriodPicker v-model="period" />
-    <div class="mt-3 flex flex-wrap items-center gap-3 border-t pt-3">
-      <label class="flex items-center gap-2 text-sm font-medium">
-        {{ t('analysis.metric') }}
-        <select v-model="metric" class="rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-3 py-2">
+    <div class="mt-3 flex flex-wrap items-end gap-3 border-t pt-3">
+      <Field v-slot="{ control }" :label="t('analysis.metric')">
+        <Select v-bind="control" v-model="metric" size="sm">
           <option v-for="key in metrics" :key="key" :value="key">{{ label(key) }}</option>
-        </select>
-      </label>
+        </Select>
+      </Field>
       <RecordingState v-if="data" :recording="data.recording" :range="data.request.range" />
       <LogDownload history class="ms-auto" :count="result?.points.length ?? 0" :query="data?.request" :disabled="isFetching || isError" />
     </div>
   </Card>
-  <p v-if="data && isError" role="alert" class="text-sm text-[var(--c-danger-text)]">{{ t('monitor.stale') }}</p>
+  <Notice v-if="data && isError" tone="danger">{{ t('monitor.stale') }}</Notice>
   <AsyncBoundary :is-loading="isPending" :is-error="isError && !data" :error="error"
     :is-empty="!summary?.count" :empty-message="t('archive.noData')" @retry="refetch()">
     <Card v-if="data && result && summary" :title="label(metric)" :subtitle="hint">
@@ -61,8 +64,9 @@ const format = (n: number | null) => n == null ? '—' : ratio.value ? formatPer
       </template>
       <dl class="mb-5 grid grid-cols-5 gap-3">
         <div v-for="key in (['min','mean','p95','max','previousMean'] as const)" :key="key">
-          <dt class="text-xs text-[var(--c-text-secondary)]" :title="key === 'previousMean' ? t('archive.compare') : undefined">
+          <dt class="text-xs text-[var(--c-text-secondary)]">
             {{ key === 'previousMean' ? t('archive.previous') : t(`analysis.${key}`) }}
+            <HelpTip v-if="key === 'previousMean'" :label="t('archive.previous')" :text="t('archive.compare')" />
           </dt>
           <dd class="tabular mt-1 text-lg font-semibold"><bdi>{{ format(summary[key]) }}</bdi></dd>
         </div>

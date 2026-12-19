@@ -33,9 +33,13 @@ withDefaults(
       class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b px-4 py-3"
     >
       <div class="min-w-0 flex-[1_1_10rem]">
-        <h2 v-if="title" class="text-sm font-semibold text-[var(--c-text)]">
-          <bdi class="line-clamp-2 wrap-anywhere">{{ title }}</bdi>
-        </h2>
+        <!-- Up to two lines, cut at the name's own end in either language. -->
+        <div :class="{ 'flex min-w-0 items-center gap-2': $slots.help }">
+          <h2 v-if="title" class="min-w-0 text-sm font-semibold text-[var(--c-text)]">
+            <bdi class="line-clamp-2 wrap-anywhere">{{ title }}</bdi>
+          </h2>
+          <slot name="help" />
+        </div>
         <!-- The slot is for a subtitle that holds more than words, such as a date with its hover. -->
         <p v-if="subtitle || $slots.subtitle" class="mt-0.5 text-pretty break-words text-xs text-[var(--c-text-muted)]">
           <slot name="subtitle">{{ subtitle }}</slot>

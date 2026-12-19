@@ -1,0 +1,145 @@
+<script lang="ts">
+export interface DataColumn {
+  key: string
+  label: string
+  numeric?: boolean
+  sortable?: boolean
+  rowHeader?: boolean
+  nowrap?: boolean
+}
+export interface TableSort {
+  key: string
+  direction: 'ascending' | 'descending'
+}
+</script>
+
+<script setup lang="ts" generic="Row">
+import { reactive, watch } from 'vue'
+import AsyncBoundary from './AsyncBoundary.vue'
+import Icon from './Icon.vue'
+import IconButton from './IconButton.vue'
+
+const props = defineProps<{
+  label: string
+  columns: readonly DataColumn[]
+  rows: readonly Row[]
+  rowKey: (row: Row) => string | number
+  rowTone?: (row: Row) => 'warning' | 'danger' | undefined
+  detailLabel?: (row: Row) => string
+  sort?: TableSort
+  twoLines?: boolean
+  loading?: boolean
+  loadingRows?: number
+  failed?: boolean
+  error?: unknown
+  emptyMessage?: string
+  resetKey?: string | number
+}>()
+const emit = defineEmits<{ sort: [value: TableSort]; retry: [] }>()
+
+const rowSurfaces = { warning: 'bg-[var(--c-warning-subtle)]', danger: 'bg-[var(--c-danger-subtle)]' }
+function surface(row: Row) {
+  const tone = props.rowTone?.(row)
+  return tone ? rowSurfaces[tone] : 'hover:bg-[var(--c-surface-hover)]'
+}
+
+const open = reactive(new Set<string | number>())
+watch(() => props.resetKey, () => open.clear())
+watch(() => props.rows.map(props.rowKey), keys => {
+  const available = new Set(keys)
+  for (const id of open) if (!available.has(id)) open.delete(id)
+})
+
+function toggle(row: Row) {
+  const id = props.rowKey(row)
+  if (open.has(id)) open.delete(id)
+  else open.add(id)
+}
+
+function activate(event: MouseEvent, row: Row) {
+  if (!props.detailLabel || event.defaultPrevented) return
+  const interactive = 'a, button, input, select, textarea, label, summary, [contenteditable], [role="button"], [role="link"]'
+  if (event.target instanceof Element && event.target.closest(interactive)) return
+  if (window.getSelection()?.toString()) return
+  toggle(row)
+}
+
+function sortBy(key: string) {
+  const ascending = props.sort?.key === key && props.sort.direction === 'ascending'
+  emit('sort', { key, direction: ascending ? 'descending' : 'ascending' })
+}
+</script>
+
+<template>
+  <div class="min-w-0">
+    <slot name="heading" />
+    <AsyncBoundary
+      :is-loading="loading === true" :is-error="failed === true" :error="error"
+      :is-empty="!rows.length" :empty-message="emptyMessage" min-height="0" gap="none"
+      @retry="emit('retry')"
+    >
+      <template #skeleton>
+        <div class="h-[2.25rem] border-b" />
+        <div v-for="i in loadingRows ?? 5" :key="i" class="flex items-center gap-4 border-b px-4" :class="twoLines ? 'h-[3rem]' : 'h-[2.5rem]'">
+          <span v-for="column in columns" :key="column.key" class="h-3 flex-1 rounded-full bg-[var(--c-surface-sunken)]" />
+        </div>
+      </template>
+      <template #empty-action><slot name="empty-action" /></template>
+      <table :aria-label="label" class="w-full text-start text-base">
+        <thead class="border-b text-xs text-[var(--c-text-secondary)]">
+          <tr>
+            <th v-if="detailLabel" class="w-[2.25rem]" aria-hidden="true" />
+            <th
+              v-for="column in columns" :key="column.key"
+              scope="col" class="h-[2.25rem] px-[1rem] font-medium"
+              :class="column.numeric ? 'text-end' : 'text-start'"
+              :aria-sort="column.sortable ? sort?.key === column.key ? sort.direction : 'none' : undefined"
+            >
+              <button
+                v-if="column.sortable" type="button" class="inline-flex min-h-[1.5rem] items-center gap-1 text-inherit"
+                @click="sortBy(column.key)"
+              >
+                <slot name="heading-cell" :column="column">{{ column.label }}</slot>
+                <Icon name="down" :size="14" :class="{ 'rotate-180': sort?.key === column.key && sort.direction === 'ascending' }" />
+              </button>
+              <slot v-else name="heading-cell" :column="column">{{ column.label }}</slot>
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y">
+          <template v-for="row in rows" :key="rowKey(row)">
+            <tr
+              :class="[surface(row), twoLines ? 'h-[3rem]' : 'h-[2.5rem]', { 'cursor-pointer': detailLabel }]"
+              @click="activate($event, row)"
+            >
+              <td v-if="detailLabel" class="ps-[0.75rem]">
+                <IconButton
+                  icon="next" :size="28" :icon-size="15" :label="detailLabel(row)"
+                  :aria-expanded="open.has(rowKey(row))"
+                  class="transition-[rotate] duration-(--duration-popover)"
+                  :class="{ 'rotate-90 rtl:-rotate-90': open.has(rowKey(row)) }"
+                  @click.stop="toggle(row)"
+                />
+              </td>
+              <component
+                :is="column.rowHeader ? 'th' : 'td'"
+                v-for="column in columns" :key="column.key"
+                :scope="column.rowHeader ? 'row' : undefined"
+                class="px-[1rem] [overflow-wrap:anywhere]"
+                :class="[column.numeric ? 'tabular text-end' : 'text-start', { 'whitespace-nowrap': column.nowrap, 'font-medium': column.rowHeader }]"
+              >
+                <slot name="cell" :row="row" :column="column" />
+              </component>
+            </tr>
+            <tr v-if="detailLabel && open.has(rowKey(row))">
+              <td :colspan="columns.length + 1" class="bg-[var(--c-canvas)] px-[1rem] py-[0.75rem] text-xs [overflow-wrap:anywhere]">
+                <slot name="detail" :row="row" />
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <slot name="foot" />
+    </AsyncBoundary>
+  </div>
+</template>

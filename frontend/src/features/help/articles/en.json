@@ -1,0 +1,10 @@
+{
+  "logs": {
+    "title": "Operational logs",
+    "short": "Every request and service event the API recorded, across restarts.",
+    "parts": {
+      "use": "Choose a time range, then narrow it by severity, route or status. A row opens its details and the audit entries of the same request.",
+      "limits": "An export holds at most 10,000 events."
+    }
+  }
+}

@@ -76,22 +76,22 @@ const id = useId()
         :aria-checked="modelValue"
         :aria-labelledby="`${id}-label`"
         :disabled="disabled"
-        class="relative h-5 w-9 shrink-0 rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-        :style="{
-          backgroundColor: modelValue
-            ? tone === 'success'
-              ? 'var(--c-success)'
-              : 'var(--c-accent)'
-            : 'var(--c-surface-sunken)',
-          borderColor: modelValue ? 'transparent' : 'var(--c-border-strong)',
-        }"
+        class="relative inline-grid h-[1.5rem] w-[2.25rem] shrink-0 place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-50"
         @click="emit('update:modelValue', !modelValue)"
       >
         <span
-          class="absolute top-0.5 start-0.5 size-3.5 rounded-full bg-white shadow-[var(--shadow-xs)] transition-transform duration-150 ease-in-out motion-reduce:transition-none"
-          :class="modelValue ? 'translate-x-4 rtl:-translate-x-4' : 'translate-x-0'"
           aria-hidden="true"
-        />
+          class="relative h-[1.25rem] w-full rounded-full border transition-colors"
+          :style="{
+            backgroundColor: modelValue ? tone === 'success' ? 'var(--c-success)' : 'var(--c-accent)' : 'var(--c-surface-sunken)',
+            borderColor: modelValue ? 'transparent' : 'var(--c-control)',
+          }"
+        >
+          <span
+            class="absolute top-[0.125rem] start-[0.125rem] size-[0.875rem] rounded-full bg-white shadow-[var(--shadow-xs)] transition-transform duration-150 ease-in-out motion-reduce:transition-none"
+            :class="modelValue ? 'translate-x-[1rem] rtl:-translate-x-[1rem]' : 'translate-x-0'"
+          />
+        </span>
       </button>
     </div>
   </div>

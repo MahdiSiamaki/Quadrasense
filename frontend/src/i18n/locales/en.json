@@ -1,4 +1,14 @@
 {
+  "helpPanel": {
+    "label": "Help: {label}",
+    "more": "Read more",
+    "newTab": "Read more in a new tab",
+    "center": "Open in the Help Center",
+    "related": "Related",
+    "use": "How to use it",
+    "limits": "Limits",
+    "p95": "95 of every 100 requests were answered within this time."
+  },
   "language": {
     "en": "English",
     "fa": "فارسی"

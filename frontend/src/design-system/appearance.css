@@ -93,6 +93,16 @@
 
 /* ---------------------------------------------------------------- density */
 
+:root[data-density='compact'] {
+  --control-h: calc(1.75rem * var(--text-scale));
+  --control-h-sm: max(1.5rem, calc(1.5rem * var(--text-scale)));
+}
+
+:root[data-density='comfortable'] {
+  --control-h: calc(2.25rem * var(--text-scale));
+  --control-h-sm: calc(2rem * var(--text-scale));
+}
+
 /*
   Spacing utilities are calc(var(--spacing) * n), so changing the variable on an element changes
   every padding and gap inside it. Tables and forms take the setting; the page's own rhythm does not.

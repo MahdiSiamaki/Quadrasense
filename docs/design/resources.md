@@ -15,7 +15,7 @@ patterns, everything is rebuilt in Vue on our tokens, and React is never added.
 | Cloudflare's security audit skill | No | A security review of changes to sign-in, permissions or exports | Add it, for single changes. The full audit runs only when the owner asks |
 | microinteractions.dev | Not a library | Ideas for small feedback, with the reasons | Read it, install nothing |
 | Magic UI | Yes, as a tool for Claude Code | A rare effect with a purpose | Keep. Nothing in these proposals uses it |
-| `reka-ui` | Yes, in `package.json`, and no file uses it | Unstyled Vue parts: lists, dialogs, calendars | **It goes**, with package W4 (the owner, 2026-12-14); measured below |
+| `reka-ui` | Removed in W4 | Unstyled Vue parts: lists, dialogs, calendars | Use the native controls and shared Vue parts measured below |
 
 Updating and adding are installations. The approval of 2026-12-14 did not name them, so they still wait for the owner
 (`docs/backlog.md`).
@@ -70,7 +70,7 @@ Updating and adding are installations. The approval of 2026-12-14 did not name t
 
 ## `reka-ui`, measured
 
-It is the Vue counterpart of the parts Nili is drawn on, and the product already lists it (2.10.4, MIT), so it was tried
+It is the Vue counterpart of the parts Nili is drawn on, and the product used to list it (2.10.4, MIT), so it was tried
 before our own parts were proposed. A test page outside the repository held its two-month range calendar, its list, popover,
 tabs and check box.
 
@@ -84,7 +84,7 @@ tabs and check box.
 | Words for a screen reader in Persian | "Event Date", "Previous page" until each is replaced | Persian |
 
 **Decided** (the owner, 2026-12-14): we build the parts ourselves, on the browser's own list, popover and dialog, and `reka-ui`
-leaves `package.json` with package W4. The one place that might have needed its `Combobox`, vendor and model on Network
+left the manifest and lockfile in W4. The one place that might have needed its `Combobox`, vendor and model on Network
 planning, gets suggestions from the browser's own `<datalist>` (W7).
 
 ## What was decided from this
