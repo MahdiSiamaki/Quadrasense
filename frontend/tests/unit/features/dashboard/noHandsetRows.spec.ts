@@ -157,10 +157,12 @@ describe('rows with no handset, by default', () => {
     expect(lensFilters({ includeUnknownDevice: true }).includeUnknownDevice).toBe(true)
   })
 
-  it('offer the button that shows them', () => {
+  it('offer the check box that shows them', async () => {
     const wrapper = mount(ViewBar, { props: { widgets: [instance('device.top')], view: {}, defaults: {} } })
-    const toggle = wrapper.findAll('button').find((b) => b.text().includes('unknown devices'))!
-    expect(toggle.text()).toBe('Show unknown devices')
+    const box = wrapper.findAll('label').find((l) => l.text() === 'Unknown devices')!.get('input[type="checkbox"]')
+    expect((box.element as HTMLInputElement).checked).toBe(false)
+    await box.setValue(true)
+    expect(wrapper.emitted('includeUnknown')).toEqual([[true]])
   })
 })
 

@@ -30,21 +30,26 @@ function signIn(permissions: string[]) {
 it('explains the download limit quietly and announces only a failed download', async () => {
   signIn(['data.export'])
   const download = vi.spyOn(api, 'download').mockRejectedValue(new Error('offline'))
+  // W7: the button opens a panel that says the count and the limit before a format is chosen.
+  const panel = () => document.body.querySelector('[role=dialog]')!
+  const formats = () => [...panel().querySelectorAll('button')]
   try {
     const view = mount(LogDownload, {
       global: { plugins: [[VueQueryPlugin, { queryClient }]] },
       props: { count: 10001, disabled: false, query: {} },
+      attachTo: document.body,
     })
-    expect(view.text()).toContain(i18n.global.t('logs.limit'))
-    expect(view.get('button').attributes('disabled')).toBeDefined()
-    expect(view.find('[role=alert]').exists()).toBe(false)
+    await view.get('button').trigger('click')
+    expect(panel().textContent).toContain(i18n.global.t('filterBar.limit'))
+    expect(formats().map((b) => b.disabled)).toEqual([true, true])
+    expect(document.body.querySelector('[role=alert]')).toBeNull()
     expect(download).not.toHaveBeenCalled()
 
     await view.setProps({ count: 10000 })
-    await view.get('button').trigger('click')
+    formats()[0]!.click()
     await flushPromises()
     expect(download).toHaveBeenCalledTimes(1)
-    expect(view.get('[role=alert]').text()).toBe(i18n.global.t('logs.failed'))
+    expect(document.body.querySelector('[role=alert]')!.textContent!.trim()).toBe(i18n.global.t('logs.failed'))
     view.unmount()
   } finally {
     download.mockRestore()
