@@ -10,6 +10,7 @@ import Pagination from '@/design-system/Pagination.vue'
 import { formatFull, formatImei, formatMsisdn } from '@/lib/format'
 import type { SortDraft } from './model'
 import DerivedIccid from '@/features/lookup/DerivedIccid.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -102,15 +103,20 @@ function toggleSort(column: ExplorerColumn) {
         </span>
       </p>
 
-      <Button
-        size="sm"
-        :disabled="!canExport || result.total === 0"
-        :pending="exporting"
-        :title="canExport ? t('screens.explorer.upToTheFirstRowsAsCSV', { v0: formatFull(result.reachable) }) : t('screens.explorer.exportingNeedsTheDataExportPermission')"
-        @click="emit('export')"
-      >
-        {{ t('dashboard.cards.run.export') }}
-      </Button>
+      <span class="inline-flex items-center gap-1.5">
+        <Button
+          size="sm"
+          :disabled="!canExport || result.total === 0"
+          :pending="exporting"
+          @click="emit('export')"
+        >
+          {{ t('dashboard.cards.run.export') }}
+        </Button>
+        <HelpTip
+          :label="t('dashboard.cards.run.export')"
+          :text="canExport ? t('screens.explorer.upToTheFirstRowsAsCSV', { v0: formatFull(result.reachable) }) : t('screens.explorer.exportingNeedsTheDataExportPermission')"
+        />
+      </span>
     </div>
 
     <p

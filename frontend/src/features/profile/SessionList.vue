@@ -118,7 +118,7 @@ function describe(agent: string | null): string {
 
           <p class="tabular mt-0.5 text-2xs text-[var(--c-text-muted)]">
             <span v-if="session.ip"><bdi dir="ltr">{{ session.ip }}</bdi> · </span>
-            <span :title="formatDateTimeBoth(session.lastSeenAt)">
+            <span>
               <I18nT keypath="screens.profile.sessionLastUsed" scope="global">
                 <template #when><DateText :value="session.lastSeenAt" as="relative" /></template>
               </I18nT>

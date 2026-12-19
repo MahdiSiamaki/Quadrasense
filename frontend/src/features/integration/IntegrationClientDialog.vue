@@ -248,11 +248,11 @@ async function submit() {
           :description="t('screens.integration.aDeactivatedSystemCanObtainNoToken')"
           tone="success"
         />
-        <p v-if="deactivating" class="text-xs text-[var(--c-warning-text)]" role="status">
+        <Notice v-if="deactivating" tone="warning">
           <I18nT keypath="screens.integration.endTokens" scope="global">
             <template #system><bdi>{{ client?.displayName }}</bdi></template>
           </I18nT>
-        </p>
+        </Notice>
       </template>
 
       <Notice v-if="unexpected" tone="danger">

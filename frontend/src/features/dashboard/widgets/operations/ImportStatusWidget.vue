@@ -8,7 +8,7 @@ import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
 import { useFreshness, useWorkerHealth } from '@/features/imports/useImportQueries'
-import { formatDateTimeBoth, formatFull } from '@/lib/format'
+import { formatFull } from '@/lib/format'
 import type { ImportStatusConfig } from './config'
 
 /**
@@ -57,7 +57,7 @@ const headline = computed(() => {
           t('dashboard.cards.ops.failedDay', { n: formatFull(h.failedLast24Hours) })
         }}</span>
       </p>
-      <p v-if="sqm?.latestImportedAt" class="text-2xs text-[var(--c-text-muted)]" :title="formatDateTimeBoth(sqm.latestImportedAt)">
+      <p v-if="sqm?.latestImportedAt" class="text-2xs text-[var(--c-text-muted)]">
         <I18nT keypath="dashboard.cards.importStatus.lastFile" scope="global">
           <template #time><DateText :value="sqm.latestImportedAt" as="relative" /></template>
         </I18nT>

@@ -202,8 +202,9 @@ onMounted(() => {
         <p id="simple-identifier-help" class="text-2xs" role="status">
           <span v-if="problem" class="text-[var(--c-danger-text)]">
             {{ problem }}
+            <!-- R29: the link is the model's own name. -->
             <RouterLink v-if="tac" :to="`/devices/${tac}`" class="text-[var(--c-accent)] hover:underline">
-              {{ t('screens.explorer.openTheModel') }}
+              <I18nT keypath="screens.explorer.modelWithTac" scope="global"><template #tac><IdentifierText :value="tac" /></template></I18nT>
             </RouterLink>
           </span>
           <span v-else-if="reading.ok" class="text-[var(--c-text-secondary)]">{{ reading.note }}</span>

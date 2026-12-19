@@ -20,6 +20,7 @@ import EntityDialog from './EntityDialog.vue'
 import RiskNotice from './RiskNotice.vue'
 import { useRiskSource } from './shared'
 import { thresholdProblem } from './threshold'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 /**
  * Who a rule lists - a list of identifiers, so it runs only when a person presses Run, and every run
@@ -176,10 +177,12 @@ const thresholdKey = computed(() => {
             :label="t('nav.risk')"
             :rows="result.rows"
             :row-key="row => row.key"
+            :detail-label="row => t('riskTable.details', { id: row.key, row: formatFull((result?.rows.indexOf(row) ?? 0) + 1) })"
             compact
             two-lines
           >
             <template #headers>
+              <th class="w-[2.25rem]" aria-hidden="true" />
               <th scope="col" class="font-medium">
                 {{ t(result.view === 'risk' ? 'dashboard.cards.risk.list.column.level' : 'dashboard.cards.risk.list.column.status') }}
               </th>
@@ -206,15 +209,25 @@ const thresholdKey = computed(() => {
                 >
                   <IdentifierText :value="row.key" />
                 </Button>
-                <span v-else class="font-mono tabular" :title="row.drillable ? undefined : t('dashboard.cards.risk.list.maskedTitle')"><IdentifierText :value="row.key" /></span>
+                <span v-else class="inline-flex items-center gap-1">
+                  <span class="font-mono tabular"><IdentifierText :value="row.key" /></span>
+                  <HelpTip v-if="!row.drillable" :label="t('dashboard.cards.risk.list.maskedLabel')" :text="t('dashboard.cards.risk.list.maskedTitle')" />
+                </span>
               </td>
               <td v-for="c in columns" :key="c.name" class="wide-cell whitespace-nowrap" :class="c.type === 'Number' ? 'tabular text-end' : ''">
                 <RiskMeasure :value="row.values[c.name]" :type="c.type" />
               </td>
               <td class="text-[var(--c-text-secondary)]">
                 <!-- A reason is the API's own sentence, English until the API's words are translated (doc 22, step 5). -->
-                <p class="line-clamp-2" :title="row.reasons.map(riskReason).join('\n')">{{ riskReason(row.reasons[0]) }}</p>
+                <p class="line-clamp-2">{{ riskReason(row.reasons[0]) }}</p>
               </td>
+            </template>
+            <!-- Every reason, as on the Risk page (W9): the first stands in its cell. -->
+            <template #detail="{ row }">
+              <h3 class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('riskTable.why') }}</h3>
+              <ul class="mt-2 flex list-disc flex-col gap-1.5 ps-4 text-sm">
+                <li v-for="reason in row.reasons" :key="reason.rule">{{ riskReason(reason) }}</li>
+              </ul>
             </template>
             <template #summary v-if="result.rows.length === 0">
               <td :colspan="columns.length + 3" class="text-center text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.list.nothing') }}</td>

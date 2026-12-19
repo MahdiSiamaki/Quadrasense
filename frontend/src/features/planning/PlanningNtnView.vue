@@ -100,12 +100,13 @@ function modelPoints(points: PlanningModelTrendPoint[]) {
           ]"
           :key="block.title"
           :title="block.title"
+          :subtitle="t('screens.planning.numbersHoldingSuchAModelEstimated')"
           flush
         >
           <DataTable :label="block.title" :rows="block.rows" :row-key="r => r.key" compact>
             <template #cells="{ row: r }">
               <td>{{ serviceText(r.label) }}</td>
-              <td class="tabular text-end" :title="t('screens.planning.numbersHoldingSuchAModelEstimated')">{{ formatFull(r.numbers) }}</td>
+              <td class="tabular text-end">{{ formatFull(r.numbers) }}</td>
             </template>
             <template #summary v-if="!block.rows.length">
               <td class="text-[var(--c-text-muted)]">{{ t('screens.planning.noNTNModelOnTheNetwork') }}</td>

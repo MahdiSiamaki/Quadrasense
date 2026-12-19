@@ -25,6 +25,7 @@ import {
 } from '@/api/devices'
 import { formatCompact, formatFull } from '@/lib/format'
 import { recall, remember } from '@/lib/session-memory'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -347,15 +348,12 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
                 <td class="tabular text-end text-[var(--c-text-secondary)]">
                   {{ formatFull(d.subscribers) }}
                 </td>
-                <td
-                  class="tabular whitespace-nowrap text-end text-xs text-[var(--c-text-muted)]"
-                  :title="
-                    d.lastSeen
-                      ? undefined
-                      : t('screens.devices.noDailyFileHasEverNamedA2')
-                  "
-                >
-                  <DateText :value="d.lastSeen" :empty="t('screens.devices.dumpOnly')" />
+                <td class="tabular whitespace-nowrap text-end text-xs text-[var(--c-text-muted)]">
+                  <DateText v-if="d.lastSeen" :value="d.lastSeen" />
+                  <span v-else class="inline-flex items-center gap-1">
+                    <span>{{ t('screens.devices.dumpOnly') }}</span>
+                    <HelpTip :label="t('screens.devices.dumpOnly')" :text="t('screens.devices.noDailyFileHasEverNamedA2')" />
+                  </span>
                 </td>
               </template>
             </DataTable>

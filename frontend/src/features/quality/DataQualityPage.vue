@@ -12,6 +12,7 @@ import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
 import KpiCard from '@/design-system/KpiCard.vue'
 import { formatDateTimeBoth, formatFull, formatPercent } from '@/lib/format'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t, te } = useI18n()
 
@@ -85,7 +86,6 @@ function share(c: QualitySignal): string {
     <p
       v-if="data?.available"
       class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-[var(--c-text-secondary)]"
-      :title="t('screens.quality.measuresRunPublished', { v0: data.runId, v1: formatDateTimeBoth(data.publishedAt) })"
     >
       <span>
 <I18nT keypath="screens.quality.referenceDay" scope="global">
@@ -93,6 +93,10 @@ function share(c: QualitySignal): string {
   <template #when><DateText :value="data.publishedAt" as="relative" /></template>
 </I18nT>
 </span>
+      <HelpTip
+        :label="t('screens.quality.whichRun')"
+        :text="t('screens.quality.measuresRunPublished', { v0: data.runId, v1: formatDateTimeBoth(data.publishedAt) })"
+      />
     </p>
 
     <AsyncBoundary
@@ -208,7 +212,7 @@ function share(c: QualitySignal): string {
             </p>
             <dl class="mt-3 grid gap-2 border-t pt-3 text-xs sm:grid-cols-2">
               <div v-for="c in lifetimeOthers" :key="c.code">
-                <dt class="text-[var(--c-text-secondary)]" :title="c.meaning">{{ c.label }}</dt>
+                <dt class="flex items-center gap-1 text-[var(--c-text-secondary)]"><span>{{ c.label }}</span><HelpTip :label="c.label" :text="c.meaning" /></dt>
                 <dd class="tabular font-medium">
                   {{ formatFull(c.bindings) }}
                   <span class="font-normal text-[var(--c-text-muted)]">· {{ t(c.base === 'active' ? 'screens.quality.heldShare' : 'screens.quality.historyShare', { share: share(c) }) }}</span>

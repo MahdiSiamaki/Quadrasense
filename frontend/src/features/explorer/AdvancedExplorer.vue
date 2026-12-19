@@ -416,7 +416,7 @@ const eventsNote = computed(() =>
           <div class="flex flex-wrap items-center gap-3">
             <SegmentedControl
               :model-value="draft.dataset"
-              :options="(catalogue.data.value?.datasets ?? []).map((d) => ({ value: d.dataset, label: serviceText(d.label), title: serviceText(d.description) }))"
+              :options="(catalogue.data.value?.datasets ?? []).map((d) => ({ value: d.dataset, label: serviceText(d.label) }))"
               :label="t('dashboard.explorerSettings.dataset')"
               @update:model-value="chooseDataset"
             />
@@ -454,13 +454,11 @@ const eventsNote = computed(() =>
             />
           </section>
 
-          <ul
-            v-if="problems.general.length"
-            class="flex flex-col gap-0.5 rounded-[var(--radius-md)] border border-[var(--c-danger)] bg-[var(--c-danger-subtle)] px-3 py-2 text-xs text-[var(--c-danger-text)]"
-            role="alert"
-          >
-            <li v-for="(p, i) in problems.general" :key="i">{{ p }}</li>
-          </ul>
+          <Notice v-if="problems.general.length" tone="danger">
+            <ul class="flex flex-col gap-0.5">
+              <li v-for="(p, i) in problems.general" :key="i">{{ p }}</li>
+            </ul>
+          </Notice>
 
           <div class="flex flex-wrap items-center gap-2 border-t pt-4">
             <Button type="submit" variant="primary" :pending="run.isPending.value">{{ t('dashboard.cards.run.run') }}</Button>

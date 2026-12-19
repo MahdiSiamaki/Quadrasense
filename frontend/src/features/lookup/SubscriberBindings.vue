@@ -11,6 +11,8 @@ import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import DerivedIccid from './DerivedIccid.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
+import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 
 const { t } = useI18n()
 
@@ -66,7 +68,7 @@ function correlationId(e: unknown): string | null {
 
 <template>
   <div class="flex flex-col gap-5">
-    <p v-if="isLoading && !result" class="text-sm text-[var(--c-text-muted)]" role="status">{{ t('screens.lookup.lookingUp') }}</p>
+    <AsyncBoundary v-if="isLoading && !result" is-loading :is-error="false" min-height="12rem" />
 
     <Notice v-if="error" tone="danger">
       <p class="text-sm font-semibold">{{ errorMessage(error) }}</p>
@@ -125,12 +127,9 @@ function correlationId(e: unknown): string | null {
                 which is why one SIM can show more than one Active row. Saying so turns a row
                 that looks like broken data into one that is merely unconfirmed.
               -->
-              <span
-                v-if="b.isActive && !b.lastChangeDate"
-                class="mt-0.5 block text-2xs text-[var(--c-text-muted)]"
-                :title="t('screens.lookup.listedInTheInitialDump202512')"
-            >
-                {{ t('screens.lookup.fromInitialDumpUnconfirmed') }}
+              <span v-if="b.isActive && !b.lastChangeDate" class="mt-0.5 flex items-center gap-1 text-2xs text-[var(--c-text-muted)]">
+                <span>{{ t('screens.lookup.fromInitialDumpUnconfirmed') }}</span>
+                <HelpTip :label="t('screens.lookup.fromInitialDumpUnconfirmed')" :text="t('screens.lookup.listedInTheInitialDump202512')" />
               </span>
               <span
                 v-else-if="b.lastChangeDate"

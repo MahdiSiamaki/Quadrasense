@@ -41,14 +41,16 @@ const total = computed(() => blockages.data.value?.length ?? 0)
     >
       <ul class="min-h-0 flex-1 divide-y overflow-auto text-xs">
         <li v-for="b in rows" :key="`${b.sourceCode}:${b.businessDate}`" class="flex items-baseline gap-3 py-1.5">
-          <span class="tabular w-28 shrink-0 font-medium"><DateText :value="b.businessDate" /></span>
+          <!-- R29: the day leads to its job. -->
+          <RouterLink v-if="mode === 'view'" :to="`/imports/${b.jobId}`" class="tabular w-28 shrink-0 font-medium text-[var(--c-accent)] hover:underline">
+            <DateText :value="b.businessDate" />
+          </RouterLink>
+          <span v-else class="tabular w-28 shrink-0 font-medium"><DateText :value="b.businessDate" /></span>
           <span class="min-w-0 flex-1 text-[var(--c-text-secondary)]">
             <bdi>{{ b.sourceCode }}</bdi> · {{ t(b.status === 'FAILED' ? 'dashboard.cards.blockages.failed' : 'dashboard.cards.blockages.cancelled') }} ·
             <span class="text-[var(--c-warning-text)]">{{ t('dashboard.cards.blockages.waiting', { n: formatFull(b.waiting) }, b.waiting) }}</span>
           </span>
-          <RouterLink v-if="mode === 'view'" :to="`/imports/${b.jobId}`" class="shrink-0 text-[var(--c-accent)] hover:underline">{{
-            t('dashboard.cards.blockages.open')
-          }}</RouterLink>
+
         </li>
       </ul>
     </AsyncBoundary>

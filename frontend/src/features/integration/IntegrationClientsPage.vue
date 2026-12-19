@@ -21,7 +21,6 @@ import {
   type IntegrationClient,
   type IssuedSecret,
 } from '@/api/integration'
-import { formatDateTimeBoth } from '@/lib/format'
 
 const { t } = useI18n()
 
@@ -149,7 +148,7 @@ async function renew() {
                   />
                   {{ client.isActive ? t('screens.users.active2') : t('screens.users.deactivated') }}
                 </span>
-                <p class="mt-0.5 text-2xs text-[var(--c-text-muted)]" :title="formatDateTimeBoth(client.secretSetAt)">
+                <p class="mt-0.5 text-2xs text-[var(--c-text-muted)]">
                   <I18nT keypath="screens.integration.setAt" scope="global">
                     <template #when><DateText :value="client.secretSetAt" as="relative" /></template>
                   </I18nT>
@@ -158,7 +157,6 @@ async function renew() {
                   v-if="client.secretExpiresAt"
                   class="mt-0.5 text-2xs"
                   :class="expiry(client) === 'ok' ? 'text-[var(--c-text-muted)]' : 'font-medium text-[var(--c-warning-text)]'"
-                  :title="formatDateTimeBoth(client.secretExpiresAt)"
                   :data-testid="`expiry-${client.clientId}`"
               >
                   <I18nT :keypath="expiry(client) === 'expired' ? 'screens.integration.expiredAt' : 'screens.integration.expiresAt'" scope="global">
@@ -186,11 +184,15 @@ async function renew() {
                     size="sm"
                     :disabled="!client.isActive"
                     :aria-label="t('screens.integration.issueANewSecretFor', { v0: client.displayName })"
-                    :title="client.isActive ? undefined : t('screens.integration.activateItFirstADeactivatedSystemObtains')"
                     @click="(renewing = client), (renewProblem = null)"
               >
                     {{ t('screens.integration.newSecret') }}
                   </Button>
+                  <HelpTip
+                    v-if="!client.isActive"
+                    :label="t('screens.integration.newSecret')"
+                    :text="t('screens.integration.activateItFirstADeactivatedSystemObtains')"
+                  />
                 </div>
               </td>
             </template>

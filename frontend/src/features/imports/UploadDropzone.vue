@@ -100,6 +100,13 @@ const lineTone = {
 const ACCEPTED =
   '.csv,.gz,.zip,.rar,text/csv,application/gzip,application/zip,application/vnd.rar,application/x-rar-compressed'
 
+/** Where a file's date is asked for: the list at the top of the Import Center, which takes the focus. */
+function showDates() {
+  const list = document.getElementById('files-waiting-for-a-date')
+  list?.scrollIntoView({ block: 'start' })
+  list?.focus({ preventScroll: true })
+}
+
 const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status === 'uploading'
 </script>
 
@@ -169,7 +176,11 @@ const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status
     <ul v-if="items.length" class="space-y-2">
       <li v-for="item in items" :key="item.id" class="rounded-[var(--radius-md)] border px-3 py-2">
         <div class="flex items-center justify-between gap-3">
-          <bdi class="min-w-0 truncate-name text-xs font-medium" :title="item.file.name">
+          <!-- R29: a queued file's name leads to its job. -->
+          <RouterLink v-if="item.status === 'queued' && item.jobId" :to="`/imports/${item.jobId}`" class="min-w-0 text-[var(--c-accent)] hover:underline">
+            <bdi class="truncate-name text-xs font-medium" :title="item.file.name">{{ item.file.name }}</bdi>
+          </RouterLink>
+          <bdi v-else class="min-w-0 truncate-name text-xs font-medium" :title="item.file.name">
             {{ item.file.name }}
           </bdi>
           <span class="flex shrink-0 items-center gap-2">
@@ -210,37 +221,20 @@ const stoppable = (item: UploadItem) => item.status === 'waiting' || item.status
           <p class="mt-1 text-2xs wrap-anywhere" :style="{ color: tone[item.status] }">
             <UploadOutcome v-if="item.result" :result="item.result" />
             <template v-else>{{ item.message }}</template>
-            <RouterLink
-              v-if="item.status === 'queued' && item.jobId"
-              :to="`/imports/${item.jobId}`"
-              class="ms-1 underline hover:text-[var(--c-text)]"
-            >
-              {{ t('screens.imports.followIt') }}
-            </RouterLink>
-            <!-- Where its date is asked for: the list at the top of the Import Center. -->
-            <a
-              v-if="item.status === 'needsDate'"
-              href="#files-waiting-for-a-date"
-              class="ms-1 underline hover:text-[var(--c-text)]"
-            >
+            <!-- Where its date is asked for: the list at the top of the Import Center, which this button shows. -->
+            <Button v-if="item.status === 'needsDate'" class="ms-1" variant="link" size="sm" @click="showDates">
               {{ t('screens.imports.giveItsDate') }}
-            </a>
+            </Button>
           </p>
 
           <!-- An archive: what became of each file it held, and what was left out of it. -->
           <ul v-if="item.lines?.length" class="mt-1.5 space-y-1 border-s ps-2">
             <li v-for="(line, index) in item.lines" :key="line.name" class="text-2xs">
-              <span class="font-medium wrap-anywhere">{{ line.name }}</span>
+              <RouterLink v-if="line.jobId" :to="`/imports/${line.jobId}`" class="font-medium wrap-anywhere text-[var(--c-accent)] hover:underline">{{ line.name }}</RouterLink>
+              <span v-else class="font-medium wrap-anywhere">{{ line.name }}</span>
               <span class="wrap-anywhere" :style="{ color: lineTone[line.tone] }">
                 · <UploadOutcome v-if="item.result" :result="item.result" :index="index" />
                 <template v-else>{{ line.text }}</template>
-                <RouterLink
-                  v-if="line.jobId"
-                  :to="`/imports/${line.jobId}`"
-                  class="ms-1 underline hover:text-[var(--c-text)]"
-                >
-                  {{ t('screens.imports.followIt') }}
-                </RouterLink>
               </span>
             </li>
           </ul>

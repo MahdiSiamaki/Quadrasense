@@ -167,10 +167,7 @@ const tone: Record<string, 'success' | 'warning' | 'neutral' | 'danger' | 'accen
         </p>
 
         <!-- Confirmation is inline and states the consequence, not a generic "are you sure". -->
-        <div
-          v-if="confirming === version.id"
-          class="mt-3 rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] p-3"
-        >
+        <Notice v-if="confirming === version.id" class="mt-3" tone="warning">
           <p class="text-xs">
             <I18nT keypath="screens.imports.activateVersion" scope="global">
               <template #version><strong><IdentifierText :value="version.versionLabel" /></strong></template>
@@ -182,7 +179,7 @@ const tone: Record<string, 'success' | 'warning' | 'neutral' | 'danger' | 'accen
             </Button>
             <Button size="sm" :disabled="activate.isPending.value" @click="confirming = null">{{ t('actions.cancel') }}</Button>
           </div>
-        </div>
+        </Notice>
       </li>
     </ul>
 

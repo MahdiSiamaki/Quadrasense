@@ -13,6 +13,7 @@ import type { EvidenceQualityConfig } from './config'
 import RiskNotice from './RiskNotice.vue'
 import { useRiskSource } from './shared'
 import { useKept } from '../overview/shared/useKept'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 /**
  * How much of each rule's evidence is clean: entities over the threshold on clean evidence, against
@@ -95,9 +96,10 @@ function heldBy(r: (typeof rows.value)[number]) {
             </td>
             <td class="tabular text-end">{{ r.listed === null ? '—' : formatFull(r.listed) }}</td>
             <td class="tabular text-end">
-              <span v-if="!r.hasView" class="text-[var(--c-text-muted)]" :title="t('dashboard.cards.risk.evidenceQuality.naTitle')">{{
-                t('dashboard.cards.risk.evidenceQuality.na')
-              }}</span>
+              <span v-if="!r.hasView" class="inline-flex items-center gap-1 text-[var(--c-text-muted)]">
+                <span>{{ t('dashboard.cards.risk.evidenceQuality.na') }}</span>
+                <HelpTip :label="t('dashboard.cards.risk.evidenceQuality.na')" :text="t('dashboard.cards.risk.evidenceQuality.naTitle')" />
+              </span>
               <template v-else>{{ r.dataQuality === null ? '—' : formatFull(r.dataQuality) }}</template>
             </td>
             <td class="tabular text-end">

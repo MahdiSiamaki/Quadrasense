@@ -3,6 +3,7 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { ref } from 'vue'
 import type { UnqueuedFile, WorkerHealth } from '@/api/imports'
 import { ApiError } from '@/api/client'
+import Notice from '@/design-system/Notice.vue'
 
 /*
  * The waits the Import Center has to explain, because nothing else does. A queue held for a
@@ -101,7 +102,10 @@ const page = async () => {
   return wrapper
 }
 
-const alerts = (w: Awaited<ReturnType<typeof page>>) => w.findAll('[role="alert"]').map((a) => a.text())
+// What the page tells people, in its notices: since W9b every one of them is the shared Notice, whose
+// warnings are read out politely (role="status") and only its failures interrupt (role="alert").
+const alerts = (w: Awaited<ReturnType<typeof page>>) => w.findAllComponents(Notice).map((a) => a.text())
+const firstNoticeButton = (w: Awaited<ReturnType<typeof page>>) => w.findAllComponents(Notice)[0]!.get('button')
 
 beforeEach(() => {
   health.value = workers()
@@ -146,7 +150,7 @@ describe('Import Center', () => {
     expect(alerts(wrapper)[0]).toContain('daily_subs_device_sim_info_2026-10-26.csv')
     expect(alerts(wrapper)[0]).toContain('dated Oct 26, 2026')
 
-    await wrapper.find('[role="alert"] button').trigger('click')
+    await firstNoticeButton(wrapper).trigger('click')
 
     // Its name says its day: nobody is asked, and no date is sent.
     expect(queueFile.mutate.mock.calls[0]?.[0]).toEqual({ file: stranded, date: undefined })
@@ -159,7 +163,7 @@ describe('Import Center', () => {
     )
 
     const wrapper = await page()
-    await wrapper.find('[role="alert"] button').trigger('click')
+    await firstNoticeButton(wrapper).trigger('click')
 
     expect(alerts(wrapper)[0]).toContain('It is not where it was recorded.')
   })

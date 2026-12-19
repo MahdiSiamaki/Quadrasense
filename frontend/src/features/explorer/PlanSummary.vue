@@ -4,7 +4,7 @@ import { planNote } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import type { ExplorerPlan } from '@/api/explorer'
-import { formatCompact, formatFull } from '@/lib/format'
+import { formatCompact } from '@/lib/format'
 
 const { t, te } = useI18n()
 
@@ -42,7 +42,7 @@ const share = computed(() => Math.min(100, (props.plan.estimatedRows / Math.max(
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <StatusBadge compact :tone="tone">{{ verdict }}</StatusBadge>
 
-      <span class="tabular text-xs text-[var(--c-text-secondary)]" :title="t('screens.explorer.planRows', { n: formatFull(plan.estimatedRows) }, plan.estimatedRows)">
+      <span class="tabular text-xs text-[var(--c-text-secondary)]">
         {{ t('screens.explorer.budgetEstimate', { rows: formatCompact(plan.estimatedRows), budget: formatCompact(plan.budgetRows) }, plan.estimatedRows) }}
       </span>
 

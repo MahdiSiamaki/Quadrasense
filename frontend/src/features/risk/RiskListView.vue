@@ -218,14 +218,22 @@ function resetList() {
         </Select>
       </Field>
       <Field group :label="t('filterBar.show')">
-        <SegmentedControl v-model="view" :label="t('filterBar.show')" :options="[
-          { value: 'risk', label: t('dashboard.widget.options.risk') },
-          {
-            value: 'dataQuality',
-            label: t('dashboard.widget.options.dataQualityNotRisk'),
-            disabled: rule.hasDataQualityView ? null : t('dashboard.cards.risk.evidenceQuality.naTitle'),
-          },
-        ]" />
+        <span class="inline-flex items-center gap-1">
+          <SegmentedControl v-model="view" :label="t('filterBar.show')" :options="[
+            { value: 'risk', label: t('dashboard.widget.options.risk') },
+            {
+              value: 'dataQuality',
+              label: t('dashboard.widget.options.dataQualityNotRisk'),
+              disabled: rule.hasDataQualityView ? null : t('dashboard.cards.risk.evidenceQuality.naTitle'),
+            },
+          ]" />
+          <!-- Why data quality cannot be chosen, said where a keyboard reaches it too (R26). -->
+          <HelpTip
+            v-if="!rule.hasDataQualityView"
+            :label="t('dashboard.widget.options.dataQualityNotRisk')"
+            :text="t('dashboard.cards.risk.evidenceQuality.naTitle')"
+          />
+        </span>
       </Field>
     </FilterBar>
     <FilterResults :count="result?.total" :pending="list.isPending.value" :failed="!!error" :revision="list.submittedAt.value" />

@@ -13,6 +13,7 @@ import { useDeviceIdentifiers } from '@/api/devices'
 import { ApiError } from '@/api/client'
 import { formatFull } from '@/lib/format'
 import DerivedIccid from '@/features/lookup/DerivedIccid.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -179,11 +180,12 @@ const problem = computed(() => {
                 {{ row.isActive ? t('charts.tooltip.active') : t('charts.tooltip.removed') }}
               </span>
             </td>
-            <td
-              class="tabular text-end text-xs text-[var(--c-text-muted)]"
-              :title="row.lastChangeDate ? undefined : t('screens.devices.noDailyFileHasEverNamedThis')"
-            >
-              <DateText :value="row.lastChangeDate" :empty="t('screens.devices.dumpOnly')" />
+            <td class="tabular text-end text-xs text-[var(--c-text-muted)]">
+              <DateText v-if="row.lastChangeDate" :value="row.lastChangeDate" />
+              <span v-else class="inline-flex items-center gap-1">
+                <span>{{ t('screens.devices.dumpOnly') }}</span>
+                <HelpTip :label="t('screens.devices.dumpOnly')" :text="t('screens.devices.noDailyFileHasEverNamedThis')" />
+              </span>
             </td>
           </template>
         </DataTable>

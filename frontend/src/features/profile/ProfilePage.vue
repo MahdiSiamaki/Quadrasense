@@ -22,7 +22,8 @@ import {
   type ContactRouteName,
 } from '@/api/auth'
 import { ApiError } from '@/api/client'
-import { formatFull, formatDateTimeBoth } from '@/lib/format'
+import { formatFull } from '@/lib/format'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -213,11 +214,11 @@ function submit() {
                   v-else
                   size="sm"
                   :disabled="!contact.value || dirty"
-                  :title="dirty ? t('screens.profile.saveYourChangesFirst') : undefined"
                   @click="verifying = contact.channel"
                 >
                   {{ t('auth.secondStep.verify') }}
                 </Button>
+                <HelpTip v-if="!contact.verified && dirty" :label="t('auth.secondStep.verify')" :text="t('screens.profile.saveYourChangesFirst')" />
               </li>
             </ul>
           </Card>
@@ -271,7 +272,7 @@ function submit() {
               <div>
                 <dt class="text-xs text-[var(--c-text-muted)]">{{ t('screens.profile.sessionExpires') }}</dt>
                 <dd class="tabular mt-0.5 text-sm">
-                  <span v-if="user" :title="formatDateTimeBoth(user.sessionIdleExpiresAt)">
+                  <span v-if="user">
                     <I18nT keypath="screens.profile.idleExpiry" scope="global">
                       <template #when><DateText :value="user.sessionIdleExpiresAt" as="relative" /></template>
                     </I18nT>

@@ -119,11 +119,11 @@ async function submit() {
       </Notice>
     </div>
 
-    <div v-else class="flex flex-col gap-2 text-sm" role="status">
-      <p class="font-medium">
+    <Notice v-else>
+      <p class="text-sm font-medium">
         {{ t('screens.planning.decisionSize', { status: done.status === 'approved' ? t('screens.devices.approved') : t('screens.planning.waitingForASecondPerson'), n: formatFull(done.rowCount) }, done.rowCount) }}
       </p>
-      <p class="text-xs text-[var(--c-text-secondary)]">
+      <p class="mt-2 text-xs text-[var(--c-text-secondary)]">
         <template v-if="done.status === 'approved'">
   <I18nT keypath="screens.planning.expires" scope="global">
     <template #when><DateText :value="done.expiresAt" as="datetime" /></template>
@@ -131,10 +131,10 @@ async function submit() {
 </template>
         <template v-else>{{ t('screens.planning.someoneHoldingTheApprovalPermissionDecidesYou') }}</template>
       </p>
-      <RouterLink to="/settings/campaign-lists" class="w-fit text-xs text-[var(--c-accent)] hover:underline">
+      <RouterLink to="/settings/campaign-lists" class="mt-2 block w-fit text-xs text-[var(--c-accent)] hover:underline">
         {{ t('screens.planning.openCampaignLists') }}
       </RouterLink>
-    </div>
+    </Notice>
 
     <template #actions>
       <Button variant="ghost" v-if="!done" :disabled="ask.isPending.value" @click="emit('close')">{{ t('actions.cancel') }}</Button>

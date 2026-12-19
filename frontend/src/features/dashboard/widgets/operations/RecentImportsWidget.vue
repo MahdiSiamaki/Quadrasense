@@ -11,7 +11,7 @@ import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
 import { useImportHistory } from '@/features/imports/useImportQueries'
-import { formatDateTimeBoth, formatFull, isolated } from '@/lib/format'
+import { formatFull, isolated } from '@/lib/format'
 import type { RecentImportsConfig } from './config'
 import { useKept } from '../overview/shared/useKept'
 
@@ -97,7 +97,7 @@ const caption = computed(() => {
             <td class="tabular whitespace-nowrap"><DateText :value="row.businessDate" /></td>
             <td class="whitespace-nowrap"><StatusBadge :status="row.status" /></td>
             <td class="wide-cell tabular text-end">{{ formatFull(row.rowsInput) }}</td>
-            <td class="wide-cell tabular text-end whitespace-nowrap" :title="row.finishedAt ? formatDateTimeBoth(row.finishedAt) : undefined">
+            <td class="wide-cell tabular text-end whitespace-nowrap">
               <DateText :value="row.finishedAt" as="relative" empty="—" />
             </td>
           </template>

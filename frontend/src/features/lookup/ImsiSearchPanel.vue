@@ -26,6 +26,7 @@ import {
 import { useTopDimension, useDistribution } from '@/api/dashboard'
 import { ApiError } from '@/api/client'
 import { formatFull } from '@/lib/format'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -366,12 +367,9 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
                 <template v-if="match.lastChangeDate">
                   <DateText :value="match.lastChangeDate" />
                 </template>
-                <span
-                  v-else
-                  class="text-[var(--c-text-muted)]"
-                  :title="t('screens.lookup.noDailyFileHasEverMentionedThis')"
-              >
-                  {{ t('screens.devices.dumpOnly') }}
+                <span v-else class="inline-flex items-center gap-1 text-[var(--c-text-muted)]">
+                  <span>{{ t('screens.devices.dumpOnly') }}</span>
+                  <HelpTip :label="t('screens.devices.dumpOnly')" :text="t('screens.lookup.noDailyFileHasEverMentionedThis')" />
                 </span>
               </td>
             </template>

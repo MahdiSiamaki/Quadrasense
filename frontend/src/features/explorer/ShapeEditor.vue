@@ -7,7 +7,7 @@ import Checkbox from '@/design-system/Checkbox.vue'
 import Select from '@/design-system/Select.vue'
 import { serviceText } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { ExplorerAggregate, ExplorerField } from '@/api/explorer'
 import Button from '@/design-system/Button.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
@@ -47,6 +47,14 @@ const AGGREGATES: Array<{ value: ExplorerAggregate; label: string }> = [
 ]
 
 const groupable = computed(() => props.fields.filter((f) => f.groupable))
+
+/*
+  What a field holds, or why it is off: said in words under its chips for the one under the pointer or
+  the focus (R26), and to screen readers as each chip's description.
+*/
+const about = (f: ExplorerField) => (props.allowed(f) ? serviceText(f.description) : t('screens.explorer.needs3', { v0: f.permission }))
+const aboutColumn = ref('')
+const aboutGroup = ref('')
 const dates = computed(() => props.fields.filter((f) => f.type === 'Date'))
 const label = (name: string) => serviceText(props.fields.find((f) => f.name === name)?.label ?? name)
 
@@ -134,7 +142,7 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
           :aria-pressed="draft.columns.includes(f.name)"
           :aria-label="allowed(f) ? serviceText(f.label) : t('screens.explorer.needs2', { v0: serviceText(f.label), v1: f.permission })"
           :disabled="!allowed(f)"
-          :title="allowed(f) ? serviceText(f.description) : t('screens.explorer.needs3', { v0: f.permission })"
+          :aria-description="allowed(f) ? serviceText(f.description) : undefined"
           class="rounded-full border px-2.5 py-0.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40"
           :class="
             draft.columns.includes(f.name)
@@ -142,11 +150,14 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
               : 'bg-[var(--c-surface)] text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)]'
           "
           @click="toggle(draft.columns, f.name)"
+          @pointerenter="aboutColumn = about(f)"
+          @focus="aboutColumn = about(f)"
         >
           <span v-if="draft.columns.includes(f.name)" class="tabular me-1 font-semibold">{{ draft.columns.indexOf(f.name) + 1 }}</span>
           {{ serviceText(f.label) }}
         </button>
       </div>
+      <p class="min-h-[1rem] text-2xs text-[var(--c-text-muted)]" aria-hidden="true">{{ aboutColumn }}</p>
       <p v-if="draft.columns.length === 0" class="text-2xs text-[var(--c-text-muted)]">
         {{ t('screens.explorer.noneChosenTheDatasetSDefaultColumns') }}
       </p>
@@ -163,7 +174,7 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
             :aria-pressed="draft.groupBy.includes(f.name)"
             :aria-label="allowed(f) ? serviceText(f.label) : t('screens.explorer.needs2', { v0: serviceText(f.label), v1: f.permission })"
             :disabled="!allowed(f)"
-            :title="allowed(f) ? serviceText(f.description) : t('screens.explorer.needs3', { v0: f.permission })"
+            :aria-description="allowed(f) ? serviceText(f.description) : undefined"
             class="rounded-full border px-2.5 py-0.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40"
             :class="
               draft.groupBy.includes(f.name)
@@ -171,10 +182,13 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
                 : 'bg-[var(--c-surface)] text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)]'
             "
             @click="toggle(draft.groupBy, f.name)"
+            @pointerenter="aboutGroup = about(f)"
+            @focus="aboutGroup = about(f)"
           >
             {{ serviceText(f.label) }}
           </button>
         </div>
+        <p class="min-h-[1rem] text-2xs text-[var(--c-text-muted)]" aria-hidden="true">{{ aboutGroup }}</p>
         <p class="text-2xs text-[var(--c-text-muted)]">
           {{ t('screens.explorer.noGroupingOneRowOfMeasuresOver') }}
         </p>
@@ -186,7 +200,7 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
           <Select
             :model-value="m.aggregate"
             :aria-label="t('dashboard.widget.labels.measure')"
-            @change="change(m, { aggregate: ($event.target as HTMLSelectElement).value as ExplorerAggregate })"
+            @update:model-value="change(m, { aggregate: $event as ExplorerAggregate })"
           >
             <option v-for="a in AGGREGATES" :key="a.value" :value="a.value">{{ a.label }}</option>
           </Select>
@@ -195,7 +209,7 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
             v-if="m.aggregate !== 'Count'"
             :model-value="m.field ?? ''"
             :aria-label="t('screens.explorer.ofField')"
-            @change="change(m, { field: ($event.target as HTMLSelectElement).value })"
+            @update:model-value="change(m, { field: $event })"
           >
             <option v-for="f in m.aggregate === 'CountDistinct' ? fields : dates" :key="f.name" :value="f.name">
               {{ serviceText(f.label) }}

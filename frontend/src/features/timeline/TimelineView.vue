@@ -16,6 +16,7 @@ import { formatConjunction, formatFull, formatImei, formatMsisdn } from '@/lib/f
 import FirstSeen from './FirstSeen.vue'
 import HeldPeriods from './HeldPeriods.vue'
 import TimelineChart, { type ChartRow } from './TimelineChart.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -184,7 +185,10 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
             <dt class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.devices.lastChange') }}</dt>
             <dd class="text-sm font-medium">
               <template v-if="data.summary.lastChange"><DateText :value="data.summary.lastChange" /></template>
-              <span v-else class="text-[var(--c-text-muted)]" :title="t('screens.explorer.noDailyFileHasMentionedItOnly')">{{ t('screens.devices.dumpOnly') }}</span>
+              <span v-else class="inline-flex items-center gap-1 text-[var(--c-text-muted)]">
+                <span>{{ t('screens.devices.dumpOnly') }}</span>
+                <HelpTip :label="t('screens.devices.dumpOnly')" :text="t('screens.explorer.noDailyFileHasMentionedItOnly')" />
+              </span>
             </dd>
           </div>
           <div>

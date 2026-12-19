@@ -31,6 +31,7 @@ import {
 import { formatFull, formatBytes, plainDay } from '@/lib/format'
 import { ApiError } from '@/api/client'
 import type { ImportHistoryQuery, UnqueuedFile } from '@/api/imports'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -254,12 +255,7 @@ function refreshAfterUpload() {
       where it offers none, the date is typed. The server holds the answer to the same rule, so a
       date the name cannot mean is refused there and said here.
     -->
-    <div
-      v-if="waitingForDate.length"
-      id="files-waiting-for-a-date"
-      class="rounded-[var(--radius-md)] border border-[var(--c-warning)] p-4"
-      role="alert"
-    >
+    <Notice v-if="waitingForDate.length" id="files-waiting-for-a-date" tabindex="-1" tone="warning">
       <p class="text-sm font-semibold">
         {{ t('phrases.waitingDate', { n: formatFull(waitingForDate.length) }, waitingForDate.length) }}
       </p>
@@ -327,19 +323,16 @@ function refreshAfterUpload() {
           </form>
         </li>
       </ul>
-      <p v-if="queueProblem" class="mt-2 text-sm text-[var(--c-danger-text)]" role="status">{{ queueProblem }}</p>
-    </div>
+      <!-- Read out by the notice around it, which is a live region of its own. -->
+      <p v-if="queueProblem" class="mt-2 text-sm text-[var(--c-danger-text)]">{{ queueProblem }}</p>
+    </Notice>
 
     <!--
       The quietest of them. A file stored with no job blocks nothing and fails nothing, so its day
       simply never arrives: the file for 2026-10-26 sat like that for two days and was found by
       counting. Queued from the copy already stored, so nothing has to be sent again.
     -->
-    <div
-      v-if="leftBehind.length"
-      class="rounded-[var(--radius-md)] border border-[var(--c-warning)] p-4"
-      role="alert"
-    >
+    <Notice v-if="leftBehind.length" tone="warning">
       <p class="text-sm font-semibold">
         {{ t('screens.imports.notQueued', { n: formatFull(leftBehind.length) }, leftBehind.length) }}
       </p>
@@ -371,14 +364,10 @@ function refreshAfterUpload() {
           </Button>
         </li>
       </ul>
-      <p
-        v-if="queueProblem && !waitingForDate.length"
-        class="mt-2 text-sm text-[var(--c-danger-text)]"
-        role="status"
-      >
+      <p v-if="queueProblem && !waitingForDate.length" class="mt-2 text-sm text-[var(--c-danger-text)]">
         {{ queueProblem }}
       </p>
-    </div>
+    </Notice>
 
     <!-- Freshness, per source. Placed above the fold because "is the data current?" is the
          question this whole page exists to answer. -->
@@ -415,12 +404,12 @@ function refreshAfterUpload() {
             >
               {{ t(row.isSnapshot ? 'screens.imports.ageDays' : 'screens.imports.lagDays', { n: formatFull(row.daysBehind) }, row.daysBehind) }}
             </p>
-            <p
-              v-if="row.missingBusinessDates.length"
-              class="text-xs text-[var(--c-warning-text)]"
-              :title="row.missingBusinessDates.slice(0, 20).map(plainDay).join(', ')"
-            >
-              {{ t('screens.imports.missingDays', { n: formatFull(row.missingBusinessDates.length) }, row.missingBusinessDates.length) }}
+            <p v-if="row.missingBusinessDates.length" class="flex items-center gap-1 text-xs text-[var(--c-warning-text)]">
+              <span>{{ t('screens.imports.missingDays', { n: formatFull(row.missingBusinessDates.length) }, row.missingBusinessDates.length) }}</span>
+              <HelpTip
+                :label="t('screens.imports.missingDays', { n: formatFull(row.missingBusinessDates.length) }, row.missingBusinessDates.length)"
+                :text="row.missingBusinessDates.slice(0, 20).map(plainDay).join(', ')"
+              />
             </p>
             <p v-if="row.failedLast7Days" class="text-xs text-[var(--c-danger-text)]">
               {{ t('screens.imports.weekFailures', { n: formatFull(row.failedLast7Days) }) }}

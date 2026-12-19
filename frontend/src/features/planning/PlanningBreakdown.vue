@@ -10,6 +10,7 @@ import { usePlanningBreakdown, usePlanningBreakdownExport, type PlanningBy, type
 import Button from '@/design-system/Button.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import { formatFull } from '@/lib/format'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -74,11 +75,11 @@ const unknownKey = (key: string) => key.startsWith('(unknown')
       <DataTable :label="t('nav.planning')" :rows="rows" :row-key="r => r.key" compact>
         <template #headers>
           <th scope="col" class="font-medium">{{ BY.find((b) => b.value === by)?.label }}</th>
-          <th scope="col" class="text-end font-medium" :title="t('screens.planning.aNumberHoldingTwoOfTheseIs')">
-            {{ t('screens.planning.numbersHoldingIt') }}
+          <th scope="col" class="text-end font-medium">
+            <span class="inline-flex items-center gap-1"><span>{{ t('screens.planning.numbersHoldingItEstimated') }}</span><HelpTip :label="t('screens.planning.numbersHoldingItEstimated')" :text="t('screens.planning.aNumberHoldingTwoOfTheseIs')" /></span>
           </th>
           <th scope="col" class="text-end font-medium">{{ t('charts.activeBindings') }}</th>
-          <th scope="col" class="text-end font-medium" :title="t('screens.planning.distinctIMEIsEstimated')">{{ t('dashboard.lens.units.handsets') }}</th>
+          <th scope="col" class="text-end font-medium"><span class="inline-flex items-center gap-1"><span>{{ t('dashboard.widget.options.handsetsEstimated') }}</span><HelpTip :label="t('dashboard.widget.options.handsetsEstimated')" :text="t('screens.planning.distinctIMEIsEstimated')" /></span></th>
         </template>
         <template #cells="{ row: r }">
           <td>

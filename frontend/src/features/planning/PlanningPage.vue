@@ -29,6 +29,7 @@ import PlanningNumbers from './PlanningNumbers.vue'
 import DeliveryText from './DeliveryText.vue'
 import PlanningTrendChart from './PlanningTrendChart.vue'
 import { trendPoint, type TrendPoint } from './trend'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -367,8 +368,12 @@ const requestLabel = computed(() => {
                       <dt class="text-[var(--c-text-secondary)]">{{ t('screens.planning.holdingAnIoTM2MDevice') }}</dt>
                       <dd class="tabular text-end">{{ formatFull(sunset.data.value.exposedIot) }}</dd>
                       <template v-if="!sunset.data.value.filtered">
-                        <dt class="text-[var(--c-text-secondary)]" :title="t('screens.planning.sameTACAndASerialOneApart')">
-                          {{ t('screens.planning.handsetsAssessedThroughTheirDualSIMPartner') }}
+                        <dt class="flex items-center gap-1 text-[var(--c-text-secondary)]">
+                          <span>{{ t('screens.planning.handsetsAssessedThroughTheirDualSIMPartner') }}</span>
+                          <HelpTip
+                            :label="t('screens.planning.handsetsAssessedThroughTheirDualSIMPartner')"
+                            :text="t('screens.planning.sameTACAndASerialOneApart')"
+                          />
                         </dt>
                         <dd class="tabular text-end">{{ formatFull(sunset.data.value.paired) }}</dd>
                       </template>

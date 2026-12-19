@@ -11,6 +11,7 @@ import { useBands, type PlanningBandRow, type PlanningClass, type PlanningFilter
 import Card from '@/design-system/Card.vue'
 import { formatFull, formatPercent } from '@/lib/format'
 import PlanningBreakdown from './PlanningBreakdown.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -120,9 +121,9 @@ const blocks = computed(() => {
             <DataTable :label="list.title" :rows="list.rows" :row-key="b => b.band" compact>
               <template #headers>
                 <th scope="col" class="font-medium">{{ t('screens.planning.band') }}</th>
-                <th scope="col" class="text-end font-medium" :title="t('screens.planning.numbersHoldingAModelThatListsThe')">{{ t('dashboard.widget.options.numbers') }}</th>
+                <th scope="col" class="text-end font-medium"><span class="inline-flex items-center gap-1"><span>{{ t('screens.planning.numbersEstimated') }}</span><HelpTip :label="t('screens.planning.numbersEstimated')" :text="t('screens.planning.numbersHoldingAModelThatListsThe')" /></span></th>
                 <th scope="col" class="text-end font-medium">{{ t('common.share') }}</th>
-                <th scope="col" class="text-end font-medium" :title="t('screens.planning.distinctIMEIsEstimated')">{{ t('dashboard.lens.units.handsets') }}</th>
+                <th scope="col" class="text-end font-medium"><span class="inline-flex items-center gap-1"><span>{{ t('dashboard.widget.options.handsetsEstimated') }}</span><HelpTip :label="t('dashboard.widget.options.handsetsEstimated')" :text="t('screens.planning.distinctIMEIsEstimated')" /></span></th>
               </template>
               <template #cells="{ row: b }">
                 <td>

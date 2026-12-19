@@ -9,6 +9,7 @@ import { useRelationshipExplorer } from '@/api/relationships'
 import { ApiError } from '@/api/client'
 import { formatFull } from '@/lib/format'
 import DerivedIccid from './DerivedIccid.vue'
+import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 
 const { t } = useI18n()
 
@@ -70,9 +71,7 @@ function isWithheld(key: string): boolean {
 
 <template>
   <div class="space-y-5">
-    <p v-if="explorer.isPending.value && !graph" class="text-sm text-[var(--c-text-muted)]" role="status">
-      {{ t('screens.lookup.followingTheLinks') }}
-    </p>
+    <AsyncBoundary v-if="explorer.isPending.value && !graph" is-loading :is-error="false" min-height="12rem" />
 
     <Notice v-if="errorMessage" tone="danger">
       <p class="text-sm font-semibold">{{ errorMessage }}</p>
@@ -142,7 +141,7 @@ function isWithheld(key: string): boolean {
                 <span class="tabular block font-mono text-sm">
                   <IdentifierText :value="node.value" :kind="node.kind" />
                 </span>
-                <DerivedIccid v-if="node.kind === 'Imsi'" :imsi="node.value" />
+                <DerivedIccid v-if="node.kind === 'Imsi'" :imsi="node.value" plain />
 
                 <span class="mt-0.5 block text-2xs text-[var(--c-text-muted)]">
                   <template v-if="node.marketingName">

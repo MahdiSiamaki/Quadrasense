@@ -7,6 +7,7 @@ import { refocus } from './refocus'
 import { useChangePassword } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { formatFull } from '@/lib/format'
+import Notice from '@/design-system/Notice.vue'
 
 /**
  * Change your own password.
@@ -127,18 +128,7 @@ async function submit() {
       {{ t('auth.changePassword.signsOut') }}
     </p>
 
-    <p
-      v-if="unexpected"
-      class="rounded-[var(--radius-md)] border px-2.5 py-2 text-xs"
-      :style="{
-        borderColor: 'var(--c-danger)',
-        backgroundColor: 'var(--c-danger-subtle)',
-        color: 'var(--c-danger-text)',
-      }"
-      role="alert"
-    >
-      <bdi>{{ unexpected }}</bdi>
-    </p>
+    <Notice v-if="unexpected" tone="danger"><bdi>{{ unexpected }}</bdi></Notice>
 
     <p
       v-else-if="change.isSuccess.value"

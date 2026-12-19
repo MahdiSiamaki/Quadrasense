@@ -5,10 +5,11 @@ import { ref } from 'vue'
 export interface SegmentOption<V> {
   value: V
   label: string
-  /** Why it cannot be chosen; null or absent when it can. */
+  /**
+   * Why it cannot be chosen; null or absent when it can. Screen readers hear it with the option; the page says it beside
+   * the control, in words or a help tip - never in a note only a pointer finds (R26).
+   */
   disabled?: string | null
-  /** Hover text for an enabled option. */
-  title?: string
   /** The language of the label when it is not the page's: a language named in its own words. */
   lang?: string
 }
@@ -118,7 +119,7 @@ const key = (value: T): string => String(value)
       :aria-checked="isOn(option)"
       :aria-disabled="isDisabled(option) || undefined"
       :tabindex="tabStop(index) ? 0 : -1"
-      :title="option.disabled || option.title || undefined"
+      :aria-description="option.disabled || undefined"
       :lang="option.lang"
       class="rounded-none px-2.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--c-accent)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
       :class="[

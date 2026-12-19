@@ -148,7 +148,7 @@ function level(d: DashboardSummary) {
             @click="pickDashboard(d.id)"
           >
             <span class="min-w-0 flex-1"><bdi class="truncate-name">{{ d.name }}</bdi></span>
-            <span v-if="d.isFavorite" class="text-xs text-[var(--c-warning-text)]" :title="t('dashboard.page.favourite')">★<span class="sr-only"> {{ t('dashboard.switcher.favourite') }}</span></span>
+            <span v-if="d.isFavorite" class="text-xs text-[var(--c-warning-text)]">★<span class="sr-only"> {{ t('dashboard.switcher.favourite') }}</span></span>
             <span v-if="d.isDefault" class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.switcher.default') }}</span>
             <span v-if="d.isShared" class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.switcher.shared') }}</span>
           </button>
@@ -169,7 +169,7 @@ function level(d: DashboardSummary) {
               <span class="block"><bdi class="truncate-name">{{ d.name }}</bdi></span>
               <span class="block truncate text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.switcher.by', { owner: d.owner.displayName }) }} · {{ level(d) }}</span>
             </span>
-            <span v-if="d.isFavorite" class="text-xs text-[var(--c-warning-text)]" :title="t('dashboard.page.favourite')">★<span class="sr-only"> {{ t('dashboard.switcher.favourite') }}</span></span>
+            <span v-if="d.isFavorite" class="text-xs text-[var(--c-warning-text)]">★<span class="sr-only"> {{ t('dashboard.switcher.favourite') }}</span></span>
             <span v-if="d.isDefault" class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.switcher.default') }}</span>
           </button>
         </section>
