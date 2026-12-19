@@ -21,7 +21,7 @@ namespace Sqm.Integration.Tests;
 public sealed class PlanningEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncDisposable
 {
     private const ulong Number = 9121234567;
-    private static readonly PlanningRunInfo Run = new(1790000000000, 246, "2026-10-10", "2026-10-27T05:00:00Z", true, false);
+    private static readonly PlanningRunInfo Run = new(1790000000000, 246, "2026-10-10", "2026-10-27T05:00:00Z", true, false, 1);
 
     private readonly WebApplicationFactory<Program> _factory;
     private readonly List<AuditEntry> _audited = [];

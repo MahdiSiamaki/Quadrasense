@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useChartRevision } from '@/lib/appearance'
+import { barLabelColor, chartColor } from '@/lib/chart-colors'
 import { bucketLabel } from '@/lib/buckets'
 import { formatFull, formatPercent } from '@/lib/format'
 
@@ -24,15 +26,21 @@ const { t } = useI18n()
 /** Categories that mean "we do not know", drawn in grey rather than as a colour. */
 const UNKNOWN_KEYS = new Set(['Unknown device', 'Unregistered TAC', 'Other'])
 
-const segments = computed(() =>
-  props.data.map((d, i) => ({
-    ...d,
-    label: bucketLabel(d.key),
-    color: UNKNOWN_KEYS.has(d.key) ? 'var(--viz-null)' : `var(--viz-${(i % 8) + 1})`,
-    // Below roughly 2% a segment is too thin to label in place; the legend carries it.
-    showInlineLabel: d.percent >= 6,
-  })),
-)
+const revision = useChartRevision()
+const segments = computed(() => {
+  // The token name stays the same when the palette changes, but its luminance can change.
+  void revision.value
+  return props.data.map((d, i) => {
+    const token = UNKNOWN_KEYS.has(d.key) ? '--viz-null' : `--viz-${(i % 8) + 1}`
+    return {
+      ...d,
+      label: bucketLabel(d.key),
+      color: `var(${token})`,
+      ink: barLabelColor(chartColor(token)),
+      showInlineLabel: d.percent >= 6,
+    }
+  })
+})
 </script>
 
 <template>
@@ -51,7 +59,8 @@ const segments = computed(() =>
       >
         <span
           v-if="s.showInlineLabel"
-          class="px-1 text-2xs font-semibold text-white/95 drop-shadow-sm"
+          class="px-1 text-2xs font-semibold"
+          :style="{ color: s.ink }"
         >
           {{ formatPercent(s.percent, 0) }}
         </span>

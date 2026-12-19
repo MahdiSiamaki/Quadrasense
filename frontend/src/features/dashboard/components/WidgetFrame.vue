@@ -90,7 +90,7 @@ onBeforeUnmount(() => {
 
       <div class="min-w-0 flex-1">
         <div :class="{ 'flex min-w-0 items-center gap-2': $slots.help }">
-          <h2 :id="titleId" class="min-w-0 text-sm font-semibold text-[var(--c-text)]" :title="title"><bdi class="truncate-name">{{ title }}</bdi></h2>
+          <h2 :id="titleId" class="min-w-0 text-sm font-semibold text-[var(--c-text)]" :title="title"><bdi class="line-clamp-2 wrap-anywhere">{{ title }}</bdi></h2>
           <slot name="help" />
         </div>
         <p v-if="subtitle" class="mt-0.5 text-pretty break-words text-xs text-[var(--c-text-muted)]"><bdi>{{ subtitle }}</bdi></p>

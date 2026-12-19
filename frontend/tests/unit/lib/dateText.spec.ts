@@ -1,4 +1,25 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { setLanguage } from '@/i18n'
+import { allocationDay, axisDay, plainDay, plainRange } from '@/lib/format'
+
+describe('dates inside charts and the catalogue', () => {
+  afterEach(() => setLanguage('en'))
+
+  it('uses the same English spelling on the axis and in the tooltip', () => {
+    setLanguage('en')
+    expect(axisDay('2026-12-09')).toBe('Dec 9, 2026')
+    expect(plainDay('2026-12-09')).toBe('Dec 9, 2026')
+    expect(plainRange('2026-12-08', '2026-12-09')).toBe('Dec 8, 2026 – Dec 9, 2026')
+  })
+
+  it('reads both GSMA spellings and leaves other text for display as supplied', () => {
+    expect(allocationDay('29-Aug-2023')).toBe('2023-08-29')
+    expect(allocationDay('29-AUG-2023')).toBe('2023-08-29')
+    expect(allocationDay('not supplied')).toBeNull()
+    expect(allocationDay('31-Feb-2023')).toBeNull()
+    expect(allocationDay('29-XXX-2023')).toBeNull()
+  })
+})
 
 /*
   In Persian a date is Jalali and its Gregorian one is a hover away (the owner, 2026-12-02; ADR-033). That holds
@@ -21,7 +42,6 @@ const FORMATTER = /\b(?:formatDate|formatDateTime|formatDateRange|formatDayMonth
 const ALLOWED: Record<string, string> = {
   '/src/lib/format.ts': 'where they are',
   '/src/design-system/DateText.vue': 'the component that writes dates',
-  '/src/features/shell/AppTopBar.vue': 'a translated sentence with the date inside; the Gregorian one is in its own title',
   '/src/features/timeline/TimelineChart.vue': 'measures the width the end label will take; DateText draws it',
   '/src/features/devices/ModelArrivalsChart.vue': 'an axis label; the tooltip has both calendars',
   '/src/features/auth/failureWords.ts': '"in 14 minutes" inside a sentence, with no date in it',

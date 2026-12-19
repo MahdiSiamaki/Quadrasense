@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
+import { VueQueryPlugin } from '@tanstack/vue-query'
+import LogDownload from '@/features/monitoring/LogDownload.vue'
+import { api } from '@/api/client'
+import { i18n } from '@/i18n'
 import PeriodField from '@/design-system/PeriodField.vue'
 import { recentDays } from '@/lib/periods'
 import { addDays, today } from '@/lib/jalali'
@@ -22,6 +26,30 @@ function signIn(permissions: string[]) {
     id: 8, username: 'operator', permissions, roles: [], mustChangePassword: false, mustSetUpTwoStep: false,
   } as unknown as CurrentUser)
 }
+
+it('explains the download limit quietly and announces only a failed download', async () => {
+  signIn(['data.export'])
+  const download = vi.spyOn(api, 'download').mockRejectedValue(new Error('offline'))
+  try {
+    const view = mount(LogDownload, {
+      global: { plugins: [[VueQueryPlugin, { queryClient }]] },
+      props: { count: 10001, disabled: false, query: {} },
+    })
+    expect(view.text()).toContain(i18n.global.t('logs.limit'))
+    expect(view.get('button').attributes('disabled')).toBeDefined()
+    expect(view.find('[role=alert]').exists()).toBe(false)
+    expect(download).not.toHaveBeenCalled()
+
+    await view.setProps({ count: 10000 })
+    await view.get('button').trigger('click')
+    await flushPromises()
+    expect(download).toHaveBeenCalledTimes(1)
+    expect(view.get('[role=alert]').text()).toBe(i18n.global.t('logs.failed'))
+    view.unmount()
+  } finally {
+    download.mockRestore()
+  }
+})
 
 describe('monitoring navigation', () => {
   it('moves audit out of Settings without stranding readers or old bookmarks', async () => {

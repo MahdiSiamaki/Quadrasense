@@ -5,6 +5,7 @@ import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
+import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import Modal from '@/design-system/Modal.vue'
 import TextField from '@/design-system/TextField.vue'
 import { useSetUserPermissions, type PermissionResolution, type UserDetail } from '@/api/admin'
@@ -73,16 +74,16 @@ watch(editing, (open) => {
   save.reset()
 })
 
-/** Cycles a permission through no override -> grant -> deny -> no override. */
-function cycle(permission: PermissionResolution) {
-  const current = draft.value.get(permission.code)
-  const next = new Map(draft.value)
+type Choice = 'role' | 'grant' | 'deny'
+const choices = computed<{ value: Choice; label: string }[]>(() => [
+  { value: 'role', label: t('screens.users.fromRole') },
+  { value: 'grant', label: t('screens.users.grant') },
+  { value: 'deny', label: t('screens.users.deny') },
+])
 
-  if (current === undefined) next.set(permission.code, 'grant')
-  else if (current === 'grant') next.set(permission.code, 'deny')
-  else next.delete(permission.code)
-
-  draft.value = next
+function choose(code: string, value: Choice) {
+  if (value === 'role') draft.value.delete(code)
+  else draft.value.set(code, value)
 }
 
 /** What the effective answer would be if the draft were saved. */
@@ -237,22 +238,19 @@ async function submit() {
       @close="editing = false"
     >
       <p class="mb-3 text-xs text-[var(--c-text-muted)]">
-        {{ t('screens.users.clickAPermissionToCycleItNo') }}
+        {{ t('screens.users.overrideGuidance') }}
       </p>
 
       <div class="flex flex-col gap-3">
-        <div v-for="([category, permissions], categoryIndex) in categories" :key="category">
+        <div v-for="[category, permissions] in categories" :key="category">
           <h4 class="mb-1 text-2xs font-medium tracking-wide text-[var(--c-text-muted)] uppercase">
             {{ serviceText(category) }}
           </h4>
 
           <ul class="flex flex-col gap-1">
-            <li v-for="(permission, permissionIndex) in permissions" :key="permission.code">
-              <!-- Focus starts on the first permission, not the dialog's close button. -->
-              <button
-                type="button"
-                :autofocus="(categoryIndex === 0 && permissionIndex === 0) || undefined"
-                class="flex w-full items-center gap-2.5 rounded-[var(--radius-md)] border px-2.5 py-1.5 text-start hover:bg-[var(--c-surface-hover)]"
+            <li v-for="permission in permissions" :key="permission.code">
+              <div
+                class="flex items-center gap-2.5 rounded-[var(--radius-md)] border px-2.5 py-1.5"
                 :style="
                   draft.get(permission.code) === 'deny'
                     ? { borderColor: 'var(--c-danger)', backgroundColor: 'var(--c-danger-subtle)' }
@@ -260,22 +258,14 @@ async function submit() {
                       ? { borderColor: 'var(--c-accent)', backgroundColor: 'var(--c-accent-subtle)' }
                       : undefined
                 "
-                @click="cycle(permission)"
               >
-                <span
-                  class="w-14 shrink-0 text-center text-2xs font-medium"
-                  :style="{
-                    color:
-                      draft.get(permission.code) === 'deny'
-                        ? 'var(--c-danger-text)'
-                        : draft.get(permission.code) === 'grant'
-                          ? 'var(--c-accent)'
-                          : 'var(--c-text-muted)',
-                  }"
-                >
-                  {{ draft.get(permission.code) === 'grant' ? t('phrases.grant') : draft.get(permission.code) === 'deny' ? t('phrases.deny') : t('screens.roles.role') }}
-                </span>
-
+                <SegmentedControl
+                  :model-value="draft.get(permission.code) ?? 'role'"
+                  :options="choices"
+                  :label="serviceText(permission.displayName)"
+                  class="shrink-0"
+                  @update:model-value="choose(permission.code, $event)"
+                />
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-sm">
                     {{ serviceText(permission.displayName) }}
@@ -298,14 +288,14 @@ async function submit() {
                 >
                   {{ draftOutcome(permission) ? t('screens.users.allowed') : t('screens.users.blocked') }}
                 </span>
-              </button>
+              </div>
 
               <TextField
                 v-if="draft.get(permission.code)"
                 :model-value="reasons.get(permission.code) ?? ''"
                 :label="t('dashboard.cards.risk.list.column.reason')"
                 :optional-note="t('phrases.auditNote')"
-                class="mt-1 ms-16"
+                class="mt-1"
                 @update:model-value="
                   (v: string) => (reasons = new Map(reasons).set(permission.code, v))
                 "
@@ -329,7 +319,7 @@ async function submit() {
       </p>
 
       <template #actions>
-        <Button :disabled="save.isPending.value" @click="editing = false">{{ t('actions.cancel') }}</Button>
+        <Button variant="ghost" :disabled="save.isPending.value" @click="editing = false">{{ t('actions.cancel') }}</Button>
         <Button variant="primary" :pending="save.isPending.value" @click="submit">
           {{ t('screens.users.saveOverrides') }}
         </Button>

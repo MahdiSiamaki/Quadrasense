@@ -165,6 +165,8 @@ export interface StageDuration {
 
 export interface ImportJobDetail {
   summary: ImportJobSummary
+  /** Includes a replacement for this job on the same day. */
+  hasEffectiveDay: boolean
   fileId: number
   sha256: string
   storedPath: string

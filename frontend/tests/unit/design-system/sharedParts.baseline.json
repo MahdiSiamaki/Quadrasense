@@ -40,7 +40,6 @@
   "/src/features/admin/users/UserPermissionsPanel.vue": {
     "badges": 1,
     "titles": 1,
-    "buttons": 1,
     "banners": 1
   },
   "/src/features/admin/users/UsersPage.vue": {

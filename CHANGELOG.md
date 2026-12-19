@@ -12,6 +12,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Added
 
+- Shared parts and tokens - fields, lists, checkboxes, notices, status badges, a table with an opened row, help tips
+  and the article panel - first used by Monitoring ([#131])
 - Monitoring keeps its history for good in PostgreSQL: operational logs and resource readings for any period,
   compared with the one before, searched and exported ([#119])
 - Monitoring: the API's health, its last hour, recent requests and faults, the audit log with filters and exports,
@@ -31,12 +33,21 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Changed
 
+- One page header on every signed-in page in place of the slim bar: the name once, tabs with addresses, the parent
+  link back to the list as it was left, and the date of the data with missing days in words ([#132])
 - The audit log is under Monitoring, no longer under Settings; old links still open it ([#118])
 - The approved sidebar in place of the top bar, theme and language in the account menu, and Persian dates and
   digits ([#105])
 
 ### Fixed
 
+- Persian pages say every sentence in Persian, and none is built from pieces: what the API reports is translated from
+  a code it sends beside its text, and nothing stored is rewritten ([#130])
+- Corrections across the interface: dialogs start in their first field with a quiet Cancel, a file is imported again
+  only after a warning, a permission override is chosen directly, mixed Persian sentences keep their order, the page
+  no longer jumps sideways, and chart labels stay readable ([#129])
+- Network planning's eSIM and 2G/3G sunset trends no longer show a rise that only the counting made: each counting
+  method is a line of its own, marked where it changed, and the legend has its own room ([#128])
 - Network planning counts each delivery once: the trend added up every run of one, so 31 October read as 260 million
   numbers instead of 65. Its Delivery list names a delivery once, and the publishing time is right in every time zone
   ([#124])
@@ -250,6 +261,11 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#132]: https://github.com/MahdiSiamaki/Quadrasense/pull/132
+[#131]: https://github.com/MahdiSiamaki/Quadrasense/pull/131
+[#130]: https://github.com/MahdiSiamaki/Quadrasense/pull/130
+[#129]: https://github.com/MahdiSiamaki/Quadrasense/pull/129
+[#128]: https://github.com/MahdiSiamaki/Quadrasense/pull/128
 [#127]: https://github.com/MahdiSiamaki/Quadrasense/pull/127
 [#126]: https://github.com/MahdiSiamaki/Quadrasense/pull/126
 [#125]: https://github.com/MahdiSiamaki/Quadrasense/pull/125

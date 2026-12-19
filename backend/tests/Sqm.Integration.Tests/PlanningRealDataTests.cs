@@ -75,7 +75,8 @@ public sealed class PlanningRealDataTests
                 var last = points.Last();
                 Write($"{card.Class}, delivery {last.AsOfSequence}: trend {last.Numbers}/{last.Bindings}, card {card.Numbers}/{card.Bindings}");
                 Assert.Equal(run.AsOfSequence, last.AsOfSequence);
-                Assert.Single(points, p => p.AsOfSequence == run.AsOfSequence);
+                Assert.Equal(run.Method, last.Method);
+                Assert.Distinct(points.Select(p => (p.AsOfSequence, p.Method)));
                 Assert.Equal((card.Numbers, card.Bindings), (last.Numbers, last.Bindings));
             }
         }
