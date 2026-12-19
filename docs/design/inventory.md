@@ -8,7 +8,7 @@ python tools/design-audit/inventory.py frontend/src
 ```
 
 This page says what existed that day. What takes its place is approved and stands in [`roadmap.md`](roadmap.md), section 5. Package W9b
-counts again.
+counted again: see [Counted again after W9b](#counted-again-after-w9b).
 
 A **recipe** below is one set of height, padding, text size and corner classes written on an element. Width, margin and
 position are left out, so two copies count as different only where they look different.
@@ -100,3 +100,25 @@ both languages. It also has the most departures, because the parts it needed did
 (0 px on all 15), a check box out of line, a red sentence before anything is wrong, page names written three times, and
 route patterns shown as regular expressions. These are faults of the missing parts more than of that work. They show why
 the shared parts should come first.
+
+## Counted again after W9b
+
+**Measured** 2026-12-19 on `feature/ui-w9b-remaining-pages`, with the same script over the same folder, after packages W1b to W9b.
+
+| What | 2026-12-13 | 2026-12-19 | What is left |
+|---|---|---|---|
+| Lists (`select`) | 47 in 19 files | 0 | - |
+| Fields (`input`) | 58 in 39 files | 7 in 5 | Three file pickers, the captcha's field and the appearance cards' three choices |
+| Text boxes (`textarea`) | 7 in 7 files | 0 | - |
+| Labels | 98 | 7 in 5 | The captcha's, the appearance cards' and three inside the shared parts themselves |
+| Buttons | 81 in 43 files | 28 in 14 | Controls of their own kind: the captcha's keyboard, menus, the dashboard switcher, catalogue cards, Explorer's chips, Planning's tiles, the graph's nodes, the drop zone and the shell's own buttons |
+| Page titles (`h1`) | 25 | 11 in 8 | `PageHeader`'s own, the pages before sign-in and the exported report (R3) |
+| Warnings drawn by hand | 14 in 13 files | 2 in 2 | `AsyncBoundary`'s own, and a success line Notice has no tone for |
+| Status labels drawn by hand | 26 in 19 files | 12 in 10 | The account's initials, Explorer's chips, the step marks and the risk level's own badge (R41) |
+| `title=` anywhere | 225 in 94 files | 163 in 78 | The script counts the names of cards and dialogs too. Notes only a pointer finds are 17, each a cut name, a name the rail cuts, or a hand-drawn chart's figures |
+| Links inside a sentence | 16 in 14 files | 14 in 11 | Links on names, which R29 keeps, and the three guides W10 rewrites |
+| Boxes that can scroll | 80 in 67 files | 69 in 59 | Dialogs, dashboard cards and the tables R33 names |
+
+What stays by hand is named, file by file and with its reason, in `frontend/tests/unit/design-system/sharedParts.spec.ts`, and a copy
+of a shared part anywhere else fails it. The tables left are the five R33 and W9b name: the permission matrix, Explorer's advanced
+results, the preview of an uploaded file, the binding timeline and the quality signals' card, whose rows stand in groups.
