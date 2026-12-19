@@ -1,11 +1,16 @@
 <script setup lang="ts">
+import IconButton from '@/design-system/IconButton.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
+import Checkbox from '@/design-system/Checkbox.vue'
+import Select from '@/design-system/Select.vue'
 import { serviceText } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
 import { computed, useId } from 'vue'
 import type { ExplorerField, ExplorerOperator } from '@/api/explorer'
 import DateInput from '@/design-system/DateInput.vue'
 import { arity, blankValues, isList, operatorLabel, type ConditionDraft } from './model'
-import { control, DIGIT_TYPES, iconButton, mono } from './ui'
+import { DIGIT_TYPES, mono } from './ui'
 
 const { t } = useI18n()
 
@@ -71,85 +76,77 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${serviceText(field.va
     :class="problems?.length ? 'bg-[var(--c-danger-subtle)] px-2' : ''"
   >
     <div class="flex flex-wrap items-center gap-1.5">
-      <label
-        class="inline-flex items-center gap-1 text-2xs font-medium text-[var(--c-text-muted)]"
-        :title="t('screens.explorer.negatesThisCondition')"
-      >
-        <input v-model="node.not" type="checkbox" />
-        {{ t('screens.explorer.not') }}
-      </label>
+      <span class="inline-flex items-center gap-1">
+        <Checkbox v-model="node.not" :label="t('screens.explorer.not')" />
+        <HelpTip :label="t('screens.explorer.not')" :text="t('screens.explorer.negatesThisCondition')" />
+      </span>
 
-      <select
+      <Select
         :id="`${id}-field`"
-        :value="node.field"
-        :class="control"
-        class="min-w-36"
+        :model-value="node.field"
         :aria-label="t('screens.explorer.field')"
-        @change="setField(($event.target as HTMLSelectElement).value)"
+        @update:model-value="setField($event)"
+        outer-class="min-w-36"
       >
         <option value="" disabled>{{ t('screens.explorer.chooseAField') }}</option>
         <option v-for="f in fields" :key="f.name" :value="f.name" :disabled="!allowed(f)">
           {{ allowed(f) ? serviceText(f.label) : t('screens.explorer.fieldPermission', { field: serviceText(f.label), permission: f.permission }) }}
         </option>
-      </select>
+      </Select>
 
-      <select
+      <Select
         v-if="field"
-        :value="node.operator"
-        :class="control"
+        :model-value="node.operator"
         :aria-label="t('screens.explorer.comparison')"
-        @change="setOperator(($event.target as HTMLSelectElement).value as ExplorerOperator)"
+        @update:model-value="setOperator($event as ExplorerOperator)"
       >
         <option v-for="op in operators" :key="op" :value="op">{{ operatorLabel(op, field.type) }}</option>
-      </select>
+      </Select>
 
       <template v-if="field && bounds.max > 0">
         <!-- A list: typed or pasted, one per line or comma-separated. -->
-        <textarea
+        <FieldInput
           v-if="isList(node.operator)"
           v-model="node.values[0]"
-          rows="1"
+          :rows="1"
           :dir="digits ? 'ltr' : undefined"
-          :class="digits ? mono : control"
-          class="min-w-56 flex-1 resize-y"
           :aria-label="t('screens.explorer.valuesSeparatedByCommasOrNewLines')"
           :placeholder="t('screens.explorer.valuesSeparatedByCommasOrNewLines')"
+          :class="digits ? mono : undefined"
+          class="max-w-40"
         />
 
         <template v-else>
           <template v-for="(_, i) in bounds.min" :key="i">
             <span v-if="i > 0" class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.devices.and') }}</span>
 
-            <select
+            <Select
               v-if="field.type === 'Boolean'"
               v-model="node.values[i]"
-              :class="control"
               :aria-label="t('screens.explorer.value', { v0: serviceText(field.label) })"
             >
               <option value="true">{{ field.name === 'active' ? t('charts.tooltip.active') : t('screens.explorer.yes') }}</option>
               <option value="false">{{ field.name === 'active' ? t('screens.explorer.ended') : t('screens.explorer.no') }}</option>
-            </select>
+            </Select>
 
-            <select
+            <Select
               v-else-if="field.type === 'Label' && field.values"
               v-model="node.values[i]"
-              :class="control"
               :aria-label="t('screens.explorer.value', { v0: serviceText(field.label) })"
             >
               <option value="" disabled>{{ t('screens.explorer.choose') }}</option>
               <option v-for="v in field.values" :key="v" :value="v">{{ v }}</option>
-            </select>
+            </Select>
 
             <DateInput
               v-else-if="field.type === 'Date'"
               :model-value="node.values[i] ?? ''"
-              :class="control"
               class="w-40"
               :label="valueName(i)"
               @update:model-value="node.values[i] = $event"
             />
 
-            <input
+            <FieldInput
               v-else
               v-model="node.values[i]"
               :dir="digits ? 'ltr' : undefined"
@@ -158,17 +155,20 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${serviceText(field.va
               :min="field.type === 'Number' ? 0 : undefined"
               autocomplete="off"
               spellcheck="false"
-              :class="digits ? mono : control"
-              class="w-40"
               :aria-label="valueName(i)"
+              :class="digits ? mono : undefined"
+              class="max-w-40"
             />
           </template>
         </template>
       </template>
 
-      <button type="button" :class="iconButton" class="ms-auto" :aria-label="t('screens.explorer.removeCondition')" @click="$emit('remove')">
-        <span aria-hidden="true" class="text-lg leading-none">&times;</span>
-      </button>
+      <IconButton
+        icon="close"
+        :label="t('screens.explorer.removeCondition')"
+        @click="$emit('remove')"
+        class="ms-auto"
+      />
     </div>
 
     <p v-if="field?.description" class="text-2xs text-pretty text-[var(--c-text-muted)]">

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import StatusBadge from '@/design-system/StatusBadge.vue'
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
+import Checkbox from '@/design-system/Checkbox.vue'
 import StoredText from '@/i18n/StoredText.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, useId } from 'vue'
@@ -150,11 +154,11 @@ const STATUS_LABELS: Record<DeviceImageCandidate['status'], string> = {
   get failed() { return t('imports.status.Failed') },
 }
 
-const statusClass = computed(() => ({
-  needs_review: 'bg-[var(--c-surface-sunken)] text-[var(--c-text-secondary)]',
-  approved: 'bg-[var(--c-success-subtle)] text-[var(--c-text)]',
-  rejected: 'bg-[var(--c-danger-subtle)] text-[var(--c-text)]',
-  failed: 'bg-[var(--c-surface-sunken)] text-[var(--c-text-secondary)]',
+const statusTone = computed(() => ({
+  needs_review: 'neutral' as const,
+  approved: 'success' as const,
+  rejected: 'danger' as const,
+  failed: 'neutral' as const,
 }[props.candidate.status]))
 
 const rejectOpen = ref(false)
@@ -175,16 +179,14 @@ function onToggle(event: Event) {
   >
     <!-- Who, and how much of the network it is. -->
     <div class="flex items-start gap-2.5">
-      <label v-if="reviewable" class="-m-1 shrink-0 cursor-pointer p-1">
-        <input
-          type="checkbox"
-          class="size-4 cursor-pointer align-middle accent-[var(--c-accent)] disabled:cursor-not-allowed"
-          :checked="selected"
-          :disabled="locked || pending !== null || imageFailed"
-          :aria-label="t('screens.devices.select', { v0: title })"
-          @change="onToggle"
-        />
-      </label>
+      <Checkbox
+        v-if="reviewable"
+        class="shrink-0 px-1"
+        :model-value="selected"
+        :disabled="locked || pending !== null || imageFailed"
+        :aria-label="t('screens.devices.select', { v0: title })"
+        @change="onToggle"
+      />
 
       <div class="min-w-0 flex-1">
         <h3 :id="`${id}-title`" class="text-sm font-semibold break-words">{{ title }}</h3>
@@ -196,13 +198,7 @@ function onToggle(event: Event) {
         </p>
       </div>
 
-      <span
-        v-if="!reviewable"
-        class="shrink-0 rounded-full px-2 py-0.5 text-2xs font-medium"
-        :class="statusClass"
-      >
-        {{ STATUS_LABELS[candidate.status] }}
-      </span>
+      <StatusBadge v-if="!reviewable" compact :tone="statusTone">{{ STATUS_LABELS[candidate.status] }}</StatusBadge>
     </div>
 
     <!--
@@ -293,12 +289,7 @@ function onToggle(event: Event) {
           :key="`${warning.code}-${index}`"
           class="text-2xs leading-snug"
         >
-          <span
-            class="me-1.5 inline-flex items-center gap-1 rounded-full border px-1.5 py-px font-medium text-[var(--c-text)]"
-            :class="warning.severity === 'high'
-              ? 'border-[var(--c-danger)] bg-[var(--c-danger-subtle)]'
-              : 'border-[var(--c-warning)] bg-[var(--c-warning-subtle)]'"
-          >
+          <StatusBadge compact :tone="warning.severity === 'high' ? 'danger' : 'warning'" :dot="false" class="me-1.5">
             <!-- Shape as well as colour: a triangle for high, a dot for a note. -->
             <svg
               v-if="warning.severity === 'high'"
@@ -316,20 +307,21 @@ function onToggle(event: Event) {
             />
             <span class="sr-only">{{ warning.severity === 'high' ? t('screens.devices.highRisk') : t('screens.devices.note') }}</span>
             {{ warningLabel(warning) }}
-          </span>
+          </StatusBadge>
           <span class="text-[var(--c-text-secondary)]"><StoredText source="image" :text="warning.detail" /></span>
         </li>
       </ul>
-      <button
+      <Button
         v-if="hiddenWarnings > 0"
-        type="button"
-        class="mt-1 rounded-[var(--radius-sm)] text-2xs font-medium text-[var(--c-accent)] hover:underline"
         :aria-expanded="showAllWarnings"
         :aria-controls="`${id}-warnings`"
         @click="showAllWarnings = !showAllWarnings"
+        variant="link"
+        size="sm"
+        wrap
       >
         {{ showAllWarnings ? t('screens.devices.showFewer') : t('screens.devices.more', { v0: formatFull(hiddenWarnings) }) }}
-      </button>
+      </Button>
     </template>
     <p v-else class="mt-3 text-2xs text-[var(--c-text-muted)]">{{ t('screens.devices.noWarnings') }}</p>
 
@@ -415,17 +407,19 @@ function onToggle(event: Event) {
         class="mt-2 flex flex-wrap items-center gap-2 pb-0.5"
         @submit.prevent="submitReject"
       >
-        <label class="sr-only" :for="`${id}-reason`">
-  <I18nT keypath="screens.devices.rejectTitle" scope="global">
-    <template #title><bdi>{{ title }}</bdi></template>
-  </I18nT>
-</label>
-        <input
-          :id="`${id}-reason`"
-          v-model="reason"
-          :placeholder="t('screens.devices.whyEGShopShelfWrongColourway')"
-          class="min-w-0 flex-1 basis-40 rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-2 py-1 text-xs"
-        />
+        <Field label="" :control-id="`${id}-reason`" hide-label class="flex-1 basis-40">
+          <template #label>
+            <I18nT keypath="screens.devices.rejectTitle" scope="global">
+            <template #title><bdi>{{ title }}</bdi></template>
+            </I18nT>
+          </template>
+          <FieldInput
+            :id="`${id}-reason`"
+            v-model="reason"
+            :placeholder="t('screens.devices.whyEGShopShelfWrongColourway')"
+            data-size="sm"
+          />
+        </Field>
         <Button type="submit" variant="danger" size="sm" :pending="pending === 'reject'" :disabled="locked">
           {{ t('screens.devices.confirmReject') }}
         </Button>

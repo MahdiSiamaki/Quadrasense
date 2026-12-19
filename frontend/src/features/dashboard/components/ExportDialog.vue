@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import Checkbox from '@/design-system/Checkbox.vue'
 /**
  * Exporting a dashboard (ADR-016 §11): an image (PNG), a printout the browser can save as PDF, or the
  * data as CSV.
@@ -305,15 +307,14 @@ const words = computed(() => {
       <template v-if="phase === 'choose'">
         <fieldset class="flex flex-col gap-1">
           <legend class="mb-1 text-xs font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.exporting.widgets') }}</legend>
-          <label v-for="w in selectable" :key="w.id" class="inline-flex items-center gap-2">
-            <input
-              type="checkbox"
-              class="size-4 accent-[var(--c-accent)]"
-              :checked="chosen.includes(w.id)"
-              @change="toggle(w.id, ($event.target as HTMLInputElement).checked)"
-            />
+          <Checkbox
+            v-for="w in selectable"
+            :key="w.id"
+            :model-value="chosen.includes(w.id)"
+            @change="toggle(w.id, ($event.target as HTMLInputElement).checked)"
+          >
             <bdi>{{ title(w.id) }}</bdi>
-          </label>
+          </Checkbox>
           <p v-if="kind === 'csv' && selectable.length < widgets.length" class="mt-1 text-2xs text-[var(--c-text-muted)]">
             {{ t('dashboard.exporting.notInCsv') }}
           </p>
@@ -337,17 +338,14 @@ const words = computed(() => {
               <template v-else>{{ t('dashboard.exporting.reasons.other') }}</template>
             </li>
           </ul>
-          <label class="inline-flex items-center gap-2 text-xs">
-            <input v-model="showUnavailable" type="checkbox" class="size-4 accent-[var(--c-accent)]" />
-            {{ t('dashboard.exporting.showUnavailable') }}
-          </label>
+          <Checkbox v-model="showUnavailable" :label="t('dashboard.exporting.showUnavailable')" />
         </div>
       </template>
 
       <p v-else-if="phase === 'producing'" aria-live="polite">{{ words.producing }}</p>
 
-      <p v-if="message" class="text-xs text-[var(--c-success-text)]" role="status">{{ message() }}</p>
-      <p v-if="error" class="text-xs text-[var(--c-danger-text)]" role="alert"><bdi>{{ problemText(error) }}</bdi></p>
+      <Notice v-if="message">{{ message() }}</Notice>
+      <Notice v-if="error" tone="danger"><bdi>{{ problemText(error) }}</bdi></Notice>
     </div>
 
     <template #actions>

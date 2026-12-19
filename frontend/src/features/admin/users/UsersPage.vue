@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
+import DataTable from '@/design-system/DataTable.vue'
 import { param, useFilterAddress, useFilterText } from '@/lib/useFilterAddress'
 import Select from '@/design-system/Select.vue'
 import Search from '@/design-system/Search.vue'
@@ -97,17 +101,7 @@ const fewAdministrators = computed(() => {
       </template>
     </PageHeader>
 
-    <div
-      v-if="fewAdministrators !== null"
-      class="rounded-[var(--radius-md)] border px-3 py-2 text-sm"
-      :style="{
-        borderColor: 'var(--c-warning)',
-        backgroundColor: 'var(--c-warning-subtle)',
-        color: 'var(--c-warning-text)',
-      }"
-      role="status"
-      data-testid="few-administrators"
-    >
+    <Notice v-if="fewAdministrators !== null" data-testid="few-administrators" tone="warning">
       <p class="font-medium">
         {{
           fewAdministrators === 1
@@ -118,7 +112,7 @@ const fewAdministrators = computed(() => {
       <p class="mt-0.5">
         {{ t('screens.users.ifThatPersonLosesTheirPasswordOr') }}
       </p>
-    </div>
+    </Notice>
 
     <FilterBar :chips="chips">
       <Field v-slot="{ control }" control-id="user-search" :label="t('screens.users.searchUsers')">
@@ -167,93 +161,76 @@ const fewAdministrators = computed(() => {
         @retry="users.refetch()"
       >
         <div class="overflow-x-auto" :class="{ 'opacity-60': users.isPlaceholderData.value }">
-          <table class="w-full text-start text-sm">
-            <thead
-              class="border-b text-2xs tracking-wide text-[var(--c-text-muted)] uppercase"
-            >
-              <tr>
-                <th scope="col" class="px-4 py-2 font-medium">{{ t('pages.user') }}</th>
-                <th scope="col" class="px-4 py-2 font-medium">{{ t('settings.sections.roles') }}</th>
-                <th scope="col" class="px-4 py-2 font-medium">{{ t('dashboard.cards.risk.list.column.status') }}</th>
-                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.users.lastSignIn') }}</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y">
-              <tr
-                v-for="user in users.data.value?.items ?? []"
-                :key="user.id"
-                class="hover:bg-[var(--c-surface-hover)]"
+          <DataTable
+            :label="t('settings.sections.users')"
+            :rows="users.data.value?.items ?? []"
+            :row-key="user => user.id"
+            compact
+            two-lines
+          >
+            <template #headers>
+              <th scope="col" class="font-medium">{{ t('pages.user') }}</th>
+              <th scope="col" class="font-medium">{{ t('settings.sections.roles') }}</th>
+              <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.list.column.status') }}</th>
+              <th scope="col" class="font-medium">{{ t('screens.users.lastSignIn') }}</th>
+            </template>
+            <template #cells="{ row: user }">
+              <td>
+                <RouterLink
+                  :to="`/settings/users/${user.id}`"
+                  class="font-medium hover:text-[var(--c-accent)] hover:underline"
               >
-                <td class="px-4 py-2.5">
-                  <RouterLink
-                    :to="`/settings/users/${user.id}`"
-                    class="font-medium hover:text-[var(--c-accent)] hover:underline"
-                  >
-                    <bdi>{{ user.displayName }}</bdi>
-                  </RouterLink>
-                  <p class="text-2xs text-[var(--c-text-muted)]">
-                    <bdi dir="ltr">{{ user.username }}</bdi><template v-if="user.jobTitle"> · <bdi>{{ user.jobTitle }}</bdi></template>
-                  </p>
-                </td>
+                  <bdi>{{ user.displayName }}</bdi>
+                </RouterLink>
+                <p class="text-2xs text-[var(--c-text-muted)]">
+                  <bdi dir="ltr">{{ user.username }}</bdi><template v-if="user.jobTitle"> · <bdi>{{ user.jobTitle }}</bdi></template>
+                </p>
+              </td>
 
-                <td class="px-4 py-2.5">
-                  <!--
-                    Roles as chips, and "no role" spelled out. An empty cell reads as missing
-                    data; an account with no role is a real and slightly alarming state, because
-                    it can sign in and do nothing.
-                  -->
-                  <div v-if="user.roles.length" class="flex flex-wrap gap-1">
-                    <span
-                      v-for="role in user.roles"
-                      :key="role.id"
-                      class="rounded-full bg-[var(--c-surface-sunken)] px-1.5 py-0.5 text-2xs text-[var(--c-text-secondary)]"
-                    >
-                      <bdi>{{ roleName(role) }}</bdi>
-                    </span>
-                  </div>
-                  <span v-else class="text-2xs text-[var(--c-warning-text)]">
-                    {{ t('auth.noAccess.noRole') }}
-                  </span>
-                </td>
+              <td>
+                <!--
+                  Roles as chips, and "no role" spelled out. An empty cell reads as missing
+                  data; an account with no role is a real and slightly alarming state, because
+                  it can sign in and do nothing.
+                -->
+                <div v-if="user.roles.length" class="flex flex-wrap gap-1">
+                  <StatusBadge v-for="role in user.roles" :key="role.id" compact :dot="false"><bdi>{{ roleName(role) }}</bdi></StatusBadge>
+                </div>
+                <span v-else class="text-2xs text-[var(--c-warning-text)]">
+                  {{ t('auth.noAccess.noRole') }}
+                </span>
+              </td>
 
-                <td class="px-4 py-2.5">
+              <td>
+                <span
+                  class="inline-flex items-center gap-1.5 text-xs"
+                  :style="{
+                    color: user.isActive ? 'var(--c-text-secondary)' : 'var(--c-text-muted)',
+                  }"
+              >
                   <span
-                    class="inline-flex items-center gap-1.5 text-xs"
+                    class="size-1.5 rounded-full"
                     :style="{
-                      color: user.isActive ? 'var(--c-text-secondary)' : 'var(--c-text-muted)',
+                      backgroundColor: user.isActive
+                        ? 'var(--c-success)'
+                        : 'var(--c-text-muted)',
                     }"
-                  >
-                    <span
-                      class="size-1.5 rounded-full"
-                      :style="{
-                        backgroundColor: user.isActive
-                          ? 'var(--c-success)'
-                          : 'var(--c-text-muted)',
-                      }"
-                      aria-hidden="true"
-                    />
-                    {{ user.isActive ? t('screens.users.active2') : t('screens.users.deactivated') }}
-                  </span>
-                  <span
-                    v-if="user.isLocked"
-                    class="ms-1.5 rounded-full px-1.5 py-0.5 text-2xs font-medium"
-                    :style="{
-                      backgroundColor: 'var(--c-warning-subtle)',
-                      color: 'var(--c-warning-text)',
-                    }"
-                    :title="t('screens.users.temporarilyLockedByFailedSignInAttempts')"
-                  >
-                    {{ t('screens.users.locked2') }}
-                  </span>
-                </td>
+                    aria-hidden="true"
+                  />
+                  {{ user.isActive ? t('screens.users.active2') : t('screens.users.deactivated') }}
+                </span>
+                <span v-if="user.isLocked" class="inline-flex items-center gap-1">
+                  <StatusBadge compact tone="warning">{{ t('screens.users.locked2') }}</StatusBadge>
+                  <HelpTip :label="t('screens.users.locked2')" :text="t('screens.users.temporarilyLockedByFailedSignInAttempts')" />
+                </span>
+              </td>
 
-                <td class="tabular px-4 py-2.5 text-xs text-[var(--c-text-secondary)]">
-                  <DateText v-if="user.lastLoginAt" :value="user.lastLoginAt" as="relative" />
-                  <span v-else class="text-[var(--c-text-muted)]">{{ t('time.never') }}</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+              <td class="tabular text-xs text-[var(--c-text-secondary)]">
+                <DateText v-if="user.lastLoginAt" :value="user.lastLoginAt" as="relative" />
+                <span v-else class="text-[var(--c-text-muted)]">{{ t('time.never') }}</span>
+              </td>
+            </template>
+          </DataTable>
         </div>
 
         <Pagination

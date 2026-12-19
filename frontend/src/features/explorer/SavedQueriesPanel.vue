@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import { useI18n } from 'vue-i18n'
 import type { SavedQuery } from '@/api/explorer'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
@@ -43,45 +44,43 @@ const emit = defineEmits<{
   >
     <!-- relative: the hidden "Actions" label stays inside the scroll box (tests/unit/lib/scrollBoxes.spec.ts). -->
     <div class="relative overflow-x-auto">
-      <table class="w-full text-start text-sm">
-        <thead class="border-b text-2xs tracking-wide text-[var(--c-text-muted)] uppercase">
-          <tr>
-            <th scope="col" class="px-4 py-2 font-medium">{{ t('dashboard.naming.name') }}</th>
-            <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.explorer.reads') }}</th>
-            <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.explorer.changed') }}</th>
-            <th scope="col" class="px-4 py-2 font-medium"><span class="sr-only">{{ t('screens.explorer.actions') }}</span></th>
-          </tr>
-        </thead>
-        <tbody class="divide-y">
-          <tr
-            v-for="q in saved"
-            :key="q.id"
-            class="hover:bg-[var(--c-surface-hover)]"
-            :class="currentId === q.id ? 'bg-[var(--c-surface-sunken)]' : ''"
-          >
-            <td class="px-4 py-2">
-              <span class="block font-medium"><bdi>{{ q.name }}</bdi></span>
-              <span v-if="q.description" class="block text-xs text-[var(--c-text-muted)]"><bdi>{{ q.description }}</bdi></span>
-            </td>
-            <td class="px-4 py-2 text-xs text-[var(--c-text-secondary)]">
-              {{ q.query.dataset === 'Events' ? t('phrases.events') : t('dashboard.lens.units.bindings') }}
-              <template v-if="(q.query.groupBy?.length ?? 0) > 0 || (q.query.measures?.length ?? 0) > 0"> · {{ t('screens.explorer.grouped') }}</template>
-            </td>
-            <td class="tabular px-4 py-2 text-xs whitespace-nowrap text-[var(--c-text-secondary)]">
-              <DateText :value="q.updatedAt" as="datetime" />
-            </td>
-            <td class="px-4 py-2">
-              <div class="flex flex-wrap justify-end gap-1">
-                <Button size="sm" variant="primary" @click="emit('run', q)">{{ t('dashboard.cards.run.run') }}</Button>
-                <Button size="sm" @click="emit('edit', q)">{{ t('actions.edit') }}</Button>
-                <Button size="sm" variant="ghost" @click="emit('duplicate', q)">{{ t('actions.duplicate') }}</Button>
-                <Button size="sm" variant="ghost" @click="emit('rename', q)">{{ t('actions.rename') }}</Button>
-                <Button size="sm" variant="ghost" @click="emit('remove', q)">{{ t('screens.roles.delete') }}</Button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <DataTable
+        :label="t('screens.explorer.myQueries')"
+        :rows="saved ?? []"
+        :row-key="q => q.id"
+        compact
+        two-lines
+        :selected="q => currentId === q.id"
+      >
+        <template #headers>
+          <th scope="col" class="font-medium">{{ t('dashboard.naming.name') }}</th>
+          <th scope="col" class="font-medium">{{ t('screens.explorer.reads') }}</th>
+          <th scope="col" class="font-medium">{{ t('screens.explorer.changed') }}</th>
+          <th scope="col" class="font-medium"><span class="sr-only">{{ t('screens.explorer.actions') }}</span></th>
+        </template>
+        <template #cells="{ row: q }">
+          <td>
+            <span class="block font-medium"><bdi>{{ q.name }}</bdi></span>
+            <span v-if="q.description" class="block text-xs text-[var(--c-text-muted)]"><bdi>{{ q.description }}</bdi></span>
+          </td>
+          <td class="text-xs text-[var(--c-text-secondary)]">
+            {{ q.query.dataset === 'Events' ? t('phrases.events') : t('dashboard.lens.units.bindings') }}
+            <template v-if="(q.query.groupBy?.length ?? 0)> 0 || (q.query.measures?.length ?? 0)> 0"> · {{ t('screens.explorer.grouped') }}</template>
+          </td>
+          <td class="tabular text-xs whitespace-nowrap text-[var(--c-text-secondary)]">
+            <DateText :value="q.updatedAt" as="datetime" />
+          </td>
+          <td>
+            <div class="flex flex-wrap justify-end gap-1">
+              <Button size="sm" variant="primary" @click="emit('run', q)">{{ t('dashboard.cards.run.run') }}</Button>
+              <Button size="sm" @click="emit('edit', q)">{{ t('actions.edit') }}</Button>
+              <Button size="sm" variant="ghost" @click="emit('duplicate', q)">{{ t('actions.duplicate') }}</Button>
+              <Button size="sm" variant="ghost" @click="emit('rename', q)">{{ t('actions.rename') }}</Button>
+              <Button size="sm" variant="ghost" @click="emit('remove', q)">{{ t('screens.roles.delete') }}</Button>
+            </div>
+          </td>
+        </template>
+      </DataTable>
     </div>
   </AsyncBoundary>
 </template>

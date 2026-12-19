@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@/design-system/Button.vue'
 import { computed, ref } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
@@ -14,6 +15,7 @@ import { useTacVersions } from '@/features/imports/useTacVersions'
 import { dayRuns } from '@/lib/calendar'
 import { formatFull } from '@/lib/format'
 import type { FreshnessConfig } from './config'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 /**
  * How current the dashboard's data is - the old page's top card, unchanged in what it says.
@@ -98,10 +100,13 @@ const link = computed(() => props.mode === 'view')
           }}</template>
           <template v-else>{{ t('dashboard.cards.freshness.noImport') }}</template>
         </dd>
-        <dd v-if="martBehind" class="mt-1 text-xs text-[var(--c-warning-text)]" :title="t('dashboard.cards.freshness.rebuildingTitle')">
-          <I18nT keypath="dashboard.cards.freshness.figuresFrom" scope="global">
-            <template #date><DateText :value="martBehind.served" :empty="t('dashboard.cards.freshness.initialDump')" /></template>
-          </I18nT>
+        <dd v-if="martBehind" class="mt-1 flex items-center gap-1 text-xs text-[var(--c-warning-text)]">
+          <span>
+            <I18nT keypath="dashboard.cards.freshness.figuresFrom" scope="global">
+              <template #date><DateText :value="martBehind.served" :empty="t('dashboard.cards.freshness.initialDump')" /></template>
+            </I18nT>
+          </span>
+          <HelpTip :label="t('dashboard.cards.freshness.whyOlder')" :text="t('dashboard.cards.freshness.rebuildingTitle')" />
         </dd>
         <dd v-if="sqm?.dashboardPendingSince" class="mt-1 text-xs text-[var(--c-warning-text)]">
           {{ t('dashboard.cards.freshness.pending') }}
@@ -124,9 +129,9 @@ const link = computed(() => props.mode === 'view')
           >
             <template #runs><DayRuns :days="missing" :limit="showAllRuns ? undefined : RUNS_SHOWN" /></template>
             <template #more>
-              <button type="button" class="font-medium text-[var(--c-accent)] hover:underline" @click="showAllRuns = true">
+              <Button @click="showAllRuns = true" variant="link" size="sm" wrap>
                 {{ t('dashboard.cards.freshness.morePeriods', { n: formatFull(hiddenRuns) }, hiddenRuns) }}
-              </button>
+              </Button>
             </template>
           </I18nT>
           <template v-else>{{ t('dashboard.cards.freshness.allPresent') }}</template>

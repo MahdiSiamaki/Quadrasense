@@ -166,6 +166,19 @@ What the estate's figure v6 asks of PI and this API does not yet do. The full ga
 | **mTLS between Lodestone and PI** | Client credentials authenticate the caller; mTLS would also pin the network peer | An ingress setting and certificates from MCI's CA | MCI's platform; Lodestone |
 | **A list-sized target resolver for Skyconnect** (v6 E7) | The batch lookup takes 50 identifiers; a campaign is millions of cards, today an approved CSV carried by a person (`19-network-planning.md` §4) | A streamed, approved, audited export through the API | Keyset references and contract data, which PI does not hold |
 
+## Interface: what W9b left by hand (2026-12-19)
+
+Each is named, with its reason, in `frontend/tests/unit/design-system/sharedParts.spec.ts`. Each would change a shared part or a
+page's look, so each waits on the owner's yes (`docs/architecture/21-design-governance.md`).
+
+| What | Why, and the evidence | Cost | Waits on |
+|---|---|---|---|
+| **The two hand-drawn charts as shared charts** | A device's timeline chart and the binding timeline say each day's or period's figures in `title=`, a note only a pointer finds (R26). A shared chart would give a tooltip a keyboard reaches, report mode and the appearance settings | Two charts, their report mode and tests | The owner's yes |
+| **A success tone for `Notice`** | The password changed and an image approved are drawn by hand, because `Notice` has only info, warning and danger. The tokens exist (`--c-success-subtle`) | One tone and its test | The owner's yes |
+| **Groups in `DataTable`** | The quality signals' card writes its own table because its rows stand in groups under headings of their own (R33) | A group row in the shared table, its sorting and keyboard | The owner's yes |
+| **A shared inline confirmation** | "Copied" and "Saved" are each a live line drawn by hand beside their button | A small part and its test | The owner's yes |
+| **A fieldset in `Field`** | A group of check boxes writes its own error under its legend in two dialogs (new user, integration client) | A `group` field with a legend | The owner's yes |
+
 ## Identity and access (recorded as not built)
 
 | What | Status |

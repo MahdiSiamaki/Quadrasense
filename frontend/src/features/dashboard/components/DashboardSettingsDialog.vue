@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
 /**
  * Settings that belong to the dashboard rather than to one widget: its description, how often its
  * aggregate widgets refresh, and its default view.
@@ -88,15 +90,15 @@ function apply() {
   <Modal :open="open" :title="t('dashboard.settings.title')" @close="emit('close')" @submit="apply">
     <div class="flex flex-col gap-4 text-sm">
       <div class="flex flex-col gap-1">
-        <label for="dashboard-settings-description" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.naming.description') }}</label>
-        <textarea
-          id="dashboard-settings-description"
-          v-model="text"
-          rows="2"
-          :dir="text ? 'auto' : undefined"
-          maxlength="1000"
-          class="w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 text-sm"
-        />
+        <Field :label="t('dashboard.naming.description')" control-id="dashboard-settings-description">
+          <FieldInput
+            id="dashboard-settings-description"
+            v-model="text"
+            :rows="2"
+            :dir="text ? 'auto' : undefined"
+            maxlength="1000"
+          />
+        </Field>
       </div>
 
       <div class="flex flex-col gap-1.5">

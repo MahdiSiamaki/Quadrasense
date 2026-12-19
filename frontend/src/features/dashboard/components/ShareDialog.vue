@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import Field from '@/design-system/Field.vue'
+import Search from '@/design-system/Search.vue'
+import Select from '@/design-system/Select.vue'
 /**
  * Who a dashboard is shared with (ADR-016 §9). Shown only to whoever may share it - its owner with
  * dashboard.share, or dashboard.manage - and every change is checked again by the server.
@@ -123,21 +127,20 @@ const levels = computed(() => [
       </I18nT>
 
       <div class="flex flex-col gap-2">
-        <label for="share-search" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.sharing.add') }}</label>
-        <div class="flex flex-wrap items-center gap-2">
-          <input
-            id="share-search"
-            v-model="term"
-            type="search"
-            autocomplete="off"
-            :placeholder="t('dashboard.sharing.placeholder')"
-            :dir="term ? 'auto' : undefined"
-            class="min-w-[min(18rem,100%)] flex-1 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 text-sm"
-            :disabled="atLimit"
-            @keydown.enter.prevent
-          />
-          <SegmentedControl v-model="level" :options="levels" :label="t('dashboard.sharing.newLevel')" />
-        </div>
+        <Field :label="t('dashboard.sharing.add')" control-id="share-search">
+          <div class="flex flex-wrap items-center gap-2">
+            <Search
+              id="share-search"
+              v-model="term"
+              :placeholder="t('dashboard.sharing.placeholder')"
+              :dir="term ? 'auto' : undefined"
+              :disabled="atLimit"
+              @keydown.enter.prevent
+              outer-class="min-w-[min(18rem,100%)] flex-1"
+            />
+            <SegmentedControl v-model="level" :options="levels" :label="t('dashboard.sharing.newLevel')" />
+          </div>
+        </Field>
         <p v-if="atLimit" class="text-xs text-[var(--c-warning-text)]">
           {{ t('dashboard.sharing.full', { max: formatFull(grants.data.value?.maxGrants ?? 0) }) }}
         </p>
@@ -178,16 +181,21 @@ const levels = computed(() => [
                 </I18nT>
               </span>
             </span>
-            <label class="sr-only" :for="`grant-level-${g.id}`">{{ t('dashboard.sharing.levelFor', { name: g.subjectName }) }}</label>
-            <select
-              :id="`grant-level-${g.id}`"
-              class="h-7 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-xs"
-              :value="g.level"
-              :disabled="busy"
-              @change="changeLevel(g.id, ($event.target as HTMLSelectElement).value as 'viewer' | 'editor')"
+            <Field
+              :label="t('dashboard.sharing.levelFor', { name: g.subjectName })"
+              :control-id="`grant-level-${g.id}`"
+              hide-label
             >
-              <option v-for="l in levels" :key="l.value" :value="l.value">{{ l.label }}</option>
-            </select>
+              <Select
+                :id="`grant-level-${g.id}`"
+                :model-value="g.level"
+                :disabled="busy"
+                @update:model-value="changeLevel(g.id, $event as 'viewer' | 'editor')"
+                size="sm"
+              >
+                <option v-for="l in levels" :key="l.value" :value="l.value">{{ l.label }}</option>
+              </Select>
+            </Field>
             <Button size="sm" variant="ghost" :disabled="busy" @click="revoke(g.id)">{{ t('actions.remove') }}</Button>
           </li>
         </ul>
@@ -200,7 +208,7 @@ const levels = computed(() => [
         <Button size="sm" @click="copyLink">{{ copied ? t('dashboard.sharing.linkCopied') : t('dashboard.sharing.copyLink') }}</Button>
       </div>
 
-      <p v-if="error" class="text-xs text-[var(--c-danger-text)]" role="alert"><bdi>{{ problemText(error) }}</bdi></p>
+      <Notice v-if="error" tone="danger"><bdi>{{ problemText(error) }}</bdi></Notice>
     </div>
     <template #actions>
       <Button variant="primary" @click="emit('close')">{{ t('actions.done') }}</Button>

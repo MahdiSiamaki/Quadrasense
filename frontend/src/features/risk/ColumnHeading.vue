@@ -24,7 +24,7 @@ const parts = computed(() => splitHeading(props.label))
 </script>
 
 <template>
-  <span :title="label">
+  <span>
     <span class="block whitespace-nowrap">{{ parts.main }}</span>
     <span v-if="parts.detail" class="block whitespace-nowrap font-normal">{{ parts.detail }}</span>
   </span>

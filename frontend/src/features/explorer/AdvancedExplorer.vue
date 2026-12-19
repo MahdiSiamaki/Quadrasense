@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import { serviceText } from '@/i18n/service'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -414,20 +416,17 @@ const eventsNote = computed(() =>
           <div class="flex flex-wrap items-center gap-3">
             <SegmentedControl
               :model-value="draft.dataset"
-              :options="(catalogue.data.value?.datasets ?? []).map((d) => ({ value: d.dataset, label: serviceText(d.label), title: serviceText(d.description) }))"
+              :options="(catalogue.data.value?.datasets ?? []).map((d) => ({ value: d.dataset, label: serviceText(d.label) }))"
               :label="t('dashboard.explorerSettings.dataset')"
               @update:model-value="chooseDataset"
             />
             <p class="min-w-0 flex-1 text-xs text-[var(--c-text-muted)]">{{ serviceText(dataset?.description) }}</p>
 
-            <span
-              v-if="editing"
-              class="inline-flex items-center gap-1 rounded-full bg-[var(--c-accent-subtle)] px-2 py-0.5 text-2xs font-medium text-[var(--c-accent)]"
-            >
+            <StatusBadge v-if="editing" compact tone="accent">
               <I18nT keypath="screens.explorer.editingQuery" scope="global">
                 <template #name><bdi>{{ editing.name }}</bdi></template>
               </I18nT>
-            </span>
+            </StatusBadge>
             <Button size="sm" variant="ghost" @click="newQuery">{{ t('screens.explorer.newQuery') }}</Button>
           </div>
 
@@ -455,13 +454,11 @@ const eventsNote = computed(() =>
             />
           </section>
 
-          <ul
-            v-if="problems.general.length"
-            class="flex flex-col gap-0.5 rounded-[var(--radius-md)] border border-[var(--c-danger)] bg-[var(--c-danger-subtle)] px-3 py-2 text-xs text-[var(--c-danger-text)]"
-            role="alert"
-          >
-            <li v-for="(p, i) in problems.general" :key="i">{{ p }}</li>
-          </ul>
+          <Notice v-if="problems.general.length" tone="danger">
+            <ul class="flex flex-col gap-0.5">
+              <li v-for="(p, i) in problems.general" :key="i">{{ p }}</li>
+            </ul>
+          </Notice>
 
           <div class="flex flex-wrap items-center gap-2 border-t pt-4">
             <Button type="submit" variant="primary" :pending="run.isPending.value">{{ t('dashboard.cards.run.run') }}</Button>
@@ -469,18 +466,9 @@ const eventsNote = computed(() =>
             <Button variant="ghost" @click="openSave">{{ editing ? t('screens.explorer.save') : t('screens.explorer.saveToMyQueries') }}</Button>
           </div>
 
-          <p
-            v-if="message"
-            class="rounded-[var(--radius-md)] border px-3 py-2 text-xs"
-            :style="{
-              borderColor: `var(--c-${message.tone})`,
-              backgroundColor: `var(--c-${message.tone}-subtle)`,
-              color: `var(--c-${message.tone})`,
-            }"
-            role="alert"
-          >
+          <Notice v-if="message" :tone="message.tone">
             {{ message.text }}
-          </p>
+          </Notice>
 
           <PlanSummary v-if="shownPlan" :plan="shownPlan" />
         </form>
@@ -581,9 +569,9 @@ const eventsNote = computed(() =>
       :busy="deleteQuery.isPending.value"
       @close="confirmDelete = null"
     >
-      <p v-if="deleteQuery.isError.value" class="text-xs text-[var(--c-danger-text)]" role="alert">
+      <Notice v-if="deleteQuery.isError.value" tone="danger">
         {{ t('screens.explorer.couldNotDeleteItTryAgain') }}
-      </p>
+      </Notice>
       <p v-else class="text-xs text-[var(--c-text-secondary)]">
         {{ t('screens.explorer.onlyTheDefinitionIsDeletedNoData') }}
       </p>

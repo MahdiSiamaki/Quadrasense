@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
 /**
  * Names a dashboard: new, from a template, a copy, a rename. One dialog for all of them, so the
  * rules a name follows - 1 to 100 characters, one per owner whatever the case - are said in one
@@ -74,16 +77,16 @@ function submit() {
       <TextField v-model="name" :label="t('dashboard.naming.name')" required autofocus :error="name.length > 0 ? nameProblem : null" />
 
       <div v-if="withDescription" class="flex flex-col gap-1">
-        <label for="dashboard-description" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.naming.description') }}</label>
-        <textarea
-          id="dashboard-description"
-          v-model="text"
-          rows="3"
-          :dir="text ? 'auto' : undefined"
-          :maxlength="maxDescription"
-          class="w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 text-sm"
-          :placeholder="t('dashboard.naming.descriptionHint')"
-        />
+        <Field :label="t('dashboard.naming.description')" control-id="dashboard-description">
+          <FieldInput
+            id="dashboard-description"
+            v-model="text"
+            :rows="3"
+            :dir="text ? 'auto' : undefined"
+            :maxlength="maxDescription"
+            :placeholder="t('dashboard.naming.descriptionHint')"
+          />
+        </Field>
         <p v-if="textProblem" class="text-xs text-[var(--c-danger-text)]">{{ textProblem }}</p>
       </div>
 
@@ -91,7 +94,7 @@ function submit() {
         <li v-for="note in notes" :key="note">{{ note }}</li>
       </ul>
 
-      <p v-if="serverProblem" class="text-xs text-[var(--c-danger-text)]" role="alert"><bdi>{{ serverProblem }}</bdi></p>
+      <Notice v-if="serverProblem" tone="danger"><bdi>{{ serverProblem }}</bdi></Notice>
     </div>
 
     <template #actions>

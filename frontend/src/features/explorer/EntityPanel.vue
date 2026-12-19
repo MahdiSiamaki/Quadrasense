@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@/design-system/IconButton.vue'
 import { useI18n } from 'vue-i18n'
 import { computed, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -15,6 +16,7 @@ import { formatDateBoth, formatFull } from '@/lib/format'
 import { INITIAL_DUMP } from '@/lib/initial-dump'
 import { daysBefore } from './model'
 import PlanSummary from './PlanSummary.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -130,15 +132,7 @@ function history() {
     <template #actions>
       <div class="flex items-center gap-1">
         <Button v-if="depth > 1" size="sm" variant="ghost" @click="emit('back')">{{ t('screens.explorer.back') }}</Button>
-        <button
-          v-if="closable"
-          type="button"
-          class="grid size-7 place-items-center rounded-[var(--radius-md)] text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
-          :aria-label="t('screens.explorer.closeSummary')"
-          @click="emit('close')"
-        >
-          <span aria-hidden="true" class="text-lg leading-none">&times;</span>
-        </button>
+        <IconButton icon="close" :label="t('screens.explorer.closeSummary')" v-if="closable" @click="emit('close')" />
       </div>
     </template>
 
@@ -166,17 +160,21 @@ function history() {
             <dt class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.cards.newModels.headers.firstSeen') }}</dt>
             <dd class="tabular text-sm font-medium">
               <template v-if="data.firstSeenIsDumpWindow">
-                <span :title="t('screens.explorer.seenAtSomePointBetweenAnd', { v0: formatDateBoth(INITIAL_DUMP.start), v1: formatDateBoth(INITIAL_DUMP.end) })">
-                  {{ t('screens.explorer.initialDump') }}
+                <span class="inline-flex items-center gap-1">
+                  <span>{{ t('screens.explorer.initialDump') }}</span>
+                  <HelpTip
+                    :label="t('screens.explorer.initialDump')"
+                    :text="t('screens.explorer.seenAtSomePointBetweenAnd', { v0: formatDateBoth(INITIAL_DUMP.start), v1: formatDateBoth(INITIAL_DUMP.end) })"
+                  />
                 </span>
               </template>
               <template v-else><DateText :value="data.firstSeen" /></template>
-              <span
-                v-if="data.networkAgeDays !== null"
-                class="block text-2xs font-normal text-[var(--c-text-muted)]"
-                :title="t('screens.explorer.daysSinceFirstSeenInThisData')"
-              >
-                {{ t('screens.explorer.ageLabel', { age: networkAgeText(data.networkAgeDays, data.firstSeenIsDumpWindow) }) }}
+              <span v-if="data.networkAgeDays !== null" class="flex items-center gap-1 text-2xs font-normal text-[var(--c-text-muted)]">
+                <span>{{ t('screens.explorer.ageLabel', { age: networkAgeText(data.networkAgeDays, data.firstSeenIsDumpWindow) }) }}</span>
+                <HelpTip
+                  :label="t('screens.explorer.ageLabel', { age: networkAgeText(data.networkAgeDays, data.firstSeenIsDumpWindow) })"
+                  :text="t('screens.explorer.daysSinceFirstSeenInThisData')"
+                />
               </span>
             </dd>
           </div>
@@ -184,12 +182,9 @@ function history() {
             <dt class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.devices.lastChange') }}</dt>
             <dd class="tabular text-sm font-medium">
               <template v-if="data.lastChange"><DateText :value="data.lastChange" /></template>
-              <span
-                v-else
-                class="text-[var(--c-text-muted)]"
-                :title="t('screens.explorer.noDailyFileHasMentionedItOnly')"
-              >
-                {{ t('screens.devices.dumpOnly') }}
+              <span v-else class="inline-flex items-center gap-1 text-[var(--c-text-muted)]">
+                <span>{{ t('screens.devices.dumpOnly') }}</span>
+                <HelpTip :label="t('screens.devices.dumpOnly')" :text="t('screens.explorer.noDailyFileHasMentionedItOnly')" />
               </span>
             </dd>
           </div>

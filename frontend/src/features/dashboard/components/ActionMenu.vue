@@ -151,7 +151,6 @@ defineExpose({ close: () => (open.value = false) })
       :aria-expanded="open"
       :aria-controls="panelId"
       :aria-label="text ? undefined : label"
-      :title="text || $slots.content || size === 'md' ? undefined : label"
       @click="open = !open"
     >
       <template v-if="text">{{ text }}<Icon name="down" :size="14" /></template>

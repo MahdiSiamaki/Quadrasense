@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import DataTable from '@/design-system/DataTable.vue'
 import { computed, watch } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { ApiError, saveFile } from '@/api/client'
@@ -147,7 +149,7 @@ function verdict(code: PlanVerdict): string {
     </div>
 
     <!-- The API's refusal is its own sentence, English until the API's words are translated (doc 22, step 5). -->
-    <p v-if="error" class="rounded-[var(--radius-md)] border px-3 py-2 text-xs text-[var(--c-text-secondary)]" role="alert"><bdi>{{ error }}</bdi></p>
+    <Notice v-if="error" tone="danger"><bdi>{{ error }}</bdi></Notice>
     <p v-else-if="!result && !run.isPending.value && config.query" class="py-6 text-center text-xs text-[var(--c-text-muted)]">
       {{ t('dashboard.cards.explorer.prompt') }}
     </p>
@@ -157,28 +159,30 @@ function verdict(code: PlanVerdict): string {
         <WidgetBars :data="bars.rows" :unit="bars.unit" height="auto" :selectable="false" />
       </div>
       <div v-else-if="result" class="min-h-0 flex-1 overflow-auto rounded-[var(--radius-md)] border">
-        <table class="w-full text-xs" :aria-busy="run.isPending.value">
-          <thead class="sticky top-0 bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
-            <tr>
-              <!-- A column is a measure a person named or a field the catalogue names, in its own direction. -->
-              <th v-for="c in result.columns" :key="c.name" scope="col" class="px-2 py-1.5 font-medium" :class="measureNames.has(c.name) ? 'text-end' : ''">
-                <bdi>{{ c.label }}</bdi>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="result.rows.length === 0">
-              <td :colspan="result.columns.length" class="px-2 py-6 text-center text-[var(--c-text-muted)]">{{ t('dashboard.cards.explorer.nothing') }}</td>
-            </tr>
-            <tr v-for="(row, i) in result.rows" :key="i" class="border-t">
-              <td v-for="(c, j) in result.columns" :key="c.name" class="px-2 py-1.5" :class="measureNames.has(c.name) ? 'tabular text-end' : ''">
-                <DateText v-if="c.type === 'Date' && typeof row[j] === 'string'" :value="row[j] as string" />
-                <bdi v-else-if="typeof row[j] === 'string'">{{ cell(row[j] ?? null, c.type) }}</bdi>
-                <template v-else>{{ cell(row[j] ?? null, c.type) }}</template>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable
+          :busy="run.isPending.value"
+          :label="t('nav.explorer')"
+          :rows="result.rows"
+          :row-key="(_, index) => index"
+          compact
+        >
+          <template #headers>
+            <!-- A column is a measure a person named or a field the catalogue names, in its own direction. -->
+            <th v-for="c in result.columns" :key="c.name" scope="col" class="font-medium" :class="measureNames.has(c.name) ? 'text-end' : ''">
+              <bdi>{{ c.label }}</bdi>
+            </th>
+          </template>
+          <template #cells="{ row }">
+            <td v-for="(c, j) in result.columns" :key="c.name"  :class="measureNames.has(c.name) ? 'tabular text-end' : ''">
+              <DateText v-if="c.type === 'Date' && typeof row[j] === 'string'" :value="row[j] as string" />
+              <bdi v-else-if="typeof row[j] === 'string'">{{ cell(row[j] ?? null, c.type) }}</bdi>
+              <template v-else>{{ cell(row[j] ?? null, c.type) }}</template>
+            </td>
+          </template>
+          <template #summary v-if="result.rows.length === 0">
+            <td :colspan="result.columns.length" class="text-center text-[var(--c-text-muted)]">{{ t('dashboard.cards.explorer.nothing') }}</td>
+          </template>
+        </DataTable>
       </div>
     </AsyncBoundary>
 

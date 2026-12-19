@@ -8,6 +8,7 @@ import type { ImsiSummary } from '@/api/imsi'
 import { formatFull, formatDateBoth } from '@/lib/format'
 import { INITIAL_DUMP } from '@/lib/initial-dump'
 import DerivedIccid from './DerivedIccid.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -71,11 +72,12 @@ const renumbered = computed(() => props.summary.distinctSubscribers > 1)
           <dt class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.lookup.seen') }}</dt>
           <dd class="text-sm">
             <template v-if="summary.firstSeen">
-              <span
-                v-if="summary.firstSeenIsDumpWindow"
-                :title="t('screens.lookup.seenAtSomePointBetweenAndThe', { v0: formatDateBoth(INITIAL_DUMP.start), v1: formatDateBoth(INITIAL_DUMP.end) })"
-              >
-                {{ t('screens.lookup.initialDump') }}
+              <span v-if="summary.firstSeenIsDumpWindow" class="inline-flex items-center gap-1">
+                <span>{{ t('screens.lookup.initialDump') }}</span>
+                <HelpTip
+                  :label="t('screens.lookup.initialDump')"
+                  :text="t('screens.lookup.seenAtSomePointBetweenAndThe', { v0: formatDateBoth(INITIAL_DUMP.start), v1: formatDateBoth(INITIAL_DUMP.end) })"
+                />
               </span>
               <template v-else><DateText :value="summary.firstSeen" /></template>
               <!-- A SIM still bound has no end: its last change is not when it was last seen. -->

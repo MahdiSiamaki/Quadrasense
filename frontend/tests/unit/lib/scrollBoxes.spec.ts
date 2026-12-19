@@ -54,17 +54,13 @@ describe('a table that scrolls sideways', () => {
   })
 
   it('finds the tables it is about', () => {
-    // A guard that matches nothing guards nothing: these hold hidden header labels today.
+    // A guard that matches nothing guards nothing: this one holds hidden labels today. The three tables
+    // measured in 2026-11 (saved queries, API clients, Campaign lists) are DataTable since W9b, which
+    // does not scroll sideways (R33); the permission matrix still does, as R33 allows.
     const holding = Object.entries(vue)
       .filter(([, source]) => scrollBoxesWithTables(source).some((box) => /\bsr-only\b/.test(box.table)))
       .map(([file]) => file)
 
-    expect(holding).toEqual(
-      expect.arrayContaining([
-        '/src/features/explorer/SavedQueriesPanel.vue',
-        '/src/features/integration/IntegrationClientsPage.vue',
-        '/src/features/planning/CampaignListsPage.vue',
-      ]),
-    )
+    expect(holding).toEqual(expect.arrayContaining(['/src/features/admin/roles/PermissionMatrixPage.vue']))
   })
 })

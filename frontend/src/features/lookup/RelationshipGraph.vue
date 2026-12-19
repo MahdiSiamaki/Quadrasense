@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, watch } from 'vue'
 import Card from '@/design-system/Card.vue'
@@ -8,6 +9,7 @@ import { useRelationshipExplorer } from '@/api/relationships'
 import { ApiError } from '@/api/client'
 import { formatFull } from '@/lib/format'
 import DerivedIccid from './DerivedIccid.vue'
+import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 
 const { t } = useI18n()
 
@@ -69,17 +71,11 @@ function isWithheld(key: string): boolean {
 
 <template>
   <div class="space-y-5">
-    <p v-if="explorer.isPending.value && !graph" class="text-sm text-[var(--c-text-muted)]" role="status">
-      {{ t('screens.lookup.followingTheLinks') }}
-    </p>
+    <AsyncBoundary v-if="explorer.isPending.value && !graph" is-loading :is-error="false" min-height="12rem" />
 
-    <div
-      v-if="errorMessage"
-      class="rounded-[var(--radius-md)] border border-[var(--c-danger)] bg-[var(--c-danger-subtle)] p-4"
-      role="alert"
-    >
+    <Notice v-if="errorMessage" tone="danger">
       <p class="text-sm font-semibold">{{ errorMessage }}</p>
-    </div>
+    </Notice>
 
     <template v-if="graph">
       <Card>
@@ -145,7 +141,7 @@ function isWithheld(key: string): boolean {
                 <span class="tabular block font-mono text-sm">
                   <IdentifierText :value="node.value" :kind="node.kind" />
                 </span>
-                <DerivedIccid v-if="node.kind === 'Imsi'" :imsi="node.value" />
+                <DerivedIccid v-if="node.kind === 'Imsi'" :imsi="node.value" plain />
 
                 <span class="mt-0.5 block text-2xs text-[var(--c-text-muted)]">
                   <template v-if="node.marketingName">

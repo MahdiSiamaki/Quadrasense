@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
+import Search from '@/design-system/Search.vue'
+import Select from '@/design-system/Select.vue'
 /**
  * Add widget, and Configure: one dialog, two steps (ADR-016 §6).
  *
@@ -143,7 +146,7 @@ watch(
 
 // ------------------------------------------------------------------- select
 
-const searchInput = ref<HTMLInputElement | null>(null)
+const searchInput = ref<InstanceType<typeof Search> | null>(null)
 
 const searched = computed(() => entries.filter((e) => matchesSearch(query.value, e.searchText)))
 const visible = computed(() => searched.value.filter((e) => group.value === 'all' || e.group === group.value))
@@ -377,27 +380,25 @@ const noMatch = computed(() =>
 
       <div class="flex min-h-0 flex-col">
         <div class="flex flex-col gap-2 border-b p-3">
-          <label for="widget-catalog-search" class="sr-only">{{ t('dashboard.catalogue.search') }}</label>
-          <input
-            id="widget-catalog-search"
-            ref="searchInput"
-            v-model="query"
-            type="search"
-            autocomplete="off"
-            :placeholder="t('dashboard.catalogue.searchHint')"
-            :dir="query ? 'auto' : undefined"
-            class="w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 text-sm"
-            @keydown.enter.prevent
-          />
-          <select
-            class="h-8 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm md:hidden"
-            :value="group"
+          <Field :label="t('dashboard.catalogue.search')" control-id="widget-catalog-search" hide-label>
+            <Search
+              id="widget-catalog-search"
+              ref="searchInput"
+              v-model="query"
+              :placeholder="t('dashboard.catalogue.searchHint')"
+              :dir="query ? 'auto' : undefined"
+              @keydown.enter.prevent
+            />
+          </Field>
+          <Select
+            :model-value="group"
             :aria-label="t('dashboard.catalogue.group')"
-            @change="group = ($event.target as HTMLSelectElement).value as WidgetGroupId | 'all'"
+            @update:model-value="group = $event as WidgetGroupId | 'all'"
+            outer-class="md:hidden"
           >
             <option value="all">{{ t('dashboard.catalogue.option', { group: t('dashboard.catalogue.all'), n: formatFull(searched.length) }) }}</option>
             <option v-for="g in groups" :key="g.id" :value="g.id">{{ t('dashboard.catalogue.option', { group: g.name, n: formatFull(g.count) }) }}</option>
-          </select>
+          </Select>
           <p class="text-2xs text-[var(--c-text-muted)]" aria-live="polite">
             {{ shownCount }}
           </p>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
@@ -63,13 +65,13 @@ function versionStatus(status: string) {
   return te(key) ? t(key) : status
 }
 
-const tone: Record<string, string> = {
-  Active: 'var(--c-success-text)',
-  Ready: 'var(--c-warning-text)',
-  Superseded: 'var(--c-text-muted)',
-  Failed: 'var(--c-danger-text)',
-  Draft: 'var(--c-text-muted)',
-  Processing: 'var(--c-accent)',
+const tone: Record<string, 'success' | 'warning' | 'neutral' | 'danger' | 'accent'> = {
+  Active: 'success',
+  Ready: 'warning',
+  Superseded: 'neutral',
+  Failed: 'danger',
+  Draft: 'neutral',
+  Processing: 'accent',
 }
 </script>
 
@@ -79,11 +81,7 @@ const tone: Record<string, string> = {
     :subtitle="t('screens.imports.anUploadedGSMASnapshotNeverChangesThe')"
     flush
   >
-    <p
-      v-if="result"
-      class="mx-4 mt-3 rounded-[var(--radius-md)] bg-[var(--c-success-subtle)] px-3 py-2 text-xs text-[var(--c-success-text)]"
-      role="status"
-    >
+    <Notice v-if="result" tone="info" class="mx-4 mt-3">
       <I18nT v-if="result.messageCode === 'tac.activated'" keypath="screens.imports.tacActivated" scope="global">
         <template #version><IdentifierText :value="result.versionLabel" /></template>
       </I18nT>
@@ -92,14 +90,10 @@ const tone: Record<string, string> = {
         <template #previous><IdentifierText :value="result.replacedVersionLabel" /></template>
       </I18nT>
       <bdi v-else>{{ result.message }}</bdi>
-    </p>
-    <p
-      v-if="failure"
-      class="mx-4 mt-3 rounded-[var(--radius-md)] bg-[var(--c-danger-subtle)] px-3 py-2 text-xs text-[var(--c-danger-text)]"
-      role="alert"
-    >
+    </Notice>
+    <Notice v-if="failure" tone="danger" class="mx-4 mt-3">
       {{ failure }}
-    </p>
+    </Notice>
 
     <ul>
       <li v-for="version in rows" :key="version.id" class="border-b px-4 py-3 last:border-0">
@@ -107,12 +101,7 @@ const tone: Record<string, string> = {
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <span class="text-sm font-semibold">{{ version.versionLabel }}</span>
-              <span
-                class="rounded-full px-2 py-0.5 text-2xs font-medium"
-                :style="{ color: tone[version.status], backgroundColor: 'var(--c-surface-sunken)' }"
-              >
-                {{ versionStatus(version.status) }}
-              </span>
+              <StatusBadge compact :tone="tone[version.status]">{{ versionStatus(version.status) }}</StatusBadge>
             </div>
             <p class="mt-0.5 text-xs text-[var(--c-text-muted)]">
               {{ t('screens.imports.tacCount', { n: formatFull(version.rowCount ?? 0) }, version.rowCount ?? 0) }}
@@ -129,15 +118,16 @@ const tone: Record<string, string> = {
           </div>
 
           <div class="flex shrink-0 items-center gap-2">
-            <button
+            <Button
               v-if="version.status === 'Ready' || version.status === 'Superseded'"
-              type="button"
-              class="rounded-[var(--radius-md)] border px-3 py-1.5 text-xs font-medium hover:bg-[var(--c-surface-hover)] disabled:opacity-50"
               :disabled="activate.isPending.value"
               @click="confirming = version.id"
+              variant="secondary"
+              size="sm"
+              wrap
             >
               {{ version.status === 'Superseded' ? t('screens.imports.rollBackToThis') : t('screens.imports.activate') }}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -177,10 +167,7 @@ const tone: Record<string, string> = {
         </p>
 
         <!-- Confirmation is inline and states the consequence, not a generic "are you sure". -->
-        <div
-          v-if="confirming === version.id"
-          class="mt-3 rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] p-3"
-        >
+        <Notice v-if="confirming === version.id" class="mt-3" tone="warning">
           <p class="text-xs">
             <I18nT keypath="screens.imports.activateVersion" scope="global">
               <template #version><strong><IdentifierText :value="version.versionLabel" /></strong></template>
@@ -192,7 +179,7 @@ const tone: Record<string, string> = {
             </Button>
             <Button size="sm" :disabled="activate.isPending.value" @click="confirming = null">{{ t('actions.cancel') }}</Button>
           </div>
-        </div>
+        </Notice>
       </li>
     </ul>
 

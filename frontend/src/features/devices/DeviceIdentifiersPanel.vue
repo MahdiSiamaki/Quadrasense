@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
+import Checkbox from '@/design-system/Checkbox.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import Button from '@/design-system/Button.vue'
@@ -11,6 +13,7 @@ import { useDeviceIdentifiers } from '@/api/devices'
 import { ApiError } from '@/api/client'
 import { formatFull } from '@/lib/format'
 import DerivedIccid from '@/features/lookup/DerivedIccid.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -92,12 +95,11 @@ const problem = computed(() => {
   <Card :title="t('dashboard.widget.options.identifiers')" :subtitle="t('screens.devices.everyIMEISIMAndNumberBoundTo')">
     <template #actions>
       <div v-if="opened" class="flex flex-wrap items-end gap-2">
-        <label
-          class="flex items-center gap-1.5 text-xs text-[var(--c-text-secondary)]"
-        >
-          <input v-model="activeOnly" type="checkbox" />
-          {{ t('screens.devices.activeOnly') }}
-        </label>
+        <Checkbox
+          class="text-[var(--c-text-secondary)]"
+          v-model="activeOnly"
+          :label="t('screens.devices.activeOnly')"
+        />
         <DateInput
           v-model="from"
           :label="t('screens.devices.changedFrom')"
@@ -150,45 +152,43 @@ const problem = computed(() => {
       </div>
 
       <div v-else class="overflow-x-auto">
-        <table class="w-full border-collapse text-sm">
-          <thead class="border-b text-xs text-[var(--c-text-secondary)]">
-            <tr>
-              <th scope="col" class="px-2 py-1.5 text-start font-medium">{{ t('dashboard.cards.risk.list.kind.imei') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-start font-medium">{{ t('screens.devices.imsi') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-start font-medium">{{ t('screens.devices.number') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-start font-medium">{{ t('screens.security.state') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('screens.devices.lastChange') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="(row, i) in data.items"
-              :key="`${row.imei}-${row.imsi}-${row.msisdn}-${i}`"
-              class="border-b last:border-0"
+        <DataTable
+          :label="t('dashboard.widget.options.identifiers')"
+          :rows="data.items"
+          :row-key="(row, i) => `${row.imei}-${row.imsi}-${row.msisdn}-${i}`"
+          compact
+        >
+          <template #headers>
+            <th scope="col" class="text-start font-medium">{{ t('dashboard.cards.risk.list.kind.imei') }}</th>
+            <th scope="col" class="text-start font-medium">{{ t('screens.devices.imsi') }}</th>
+            <th scope="col" class="text-start font-medium">{{ t('screens.devices.number') }}</th>
+            <th scope="col" class="text-start font-medium">{{ t('screens.security.state') }}</th>
+            <th scope="col" class="text-end font-medium">{{ t('screens.devices.lastChange') }}</th>
+          </template>
+          <template #cells="{ row }">
+            <td class="tabular"><IdentifierText :value="row.imei" /></td>
+            <td class="tabular">
+              <IdentifierText :value="row.imsi" />
+              <DerivedIccid :imsi="row.imsi" />
+            </td>
+            <td class="tabular"><IdentifierText :value="row.msisdn" /></td>
+            <td>
+              <span
+                class="rounded-[var(--radius-sm)] px-1.5 py-0.5 text-2xs font-medium"
+                :style="{ color: row.isActive ? 'var(--viz-3)' : 'var(--c-text-muted)' }"
             >
-              <td class="tabular px-2 py-1.5"><IdentifierText :value="row.imei" /></td>
-              <td class="tabular px-2 py-1.5">
-                <IdentifierText :value="row.imsi" />
-                <DerivedIccid :imsi="row.imsi" />
-              </td>
-              <td class="tabular px-2 py-1.5"><IdentifierText :value="row.msisdn" /></td>
-              <td class="px-2 py-1.5">
-                <span
-                  class="rounded-[var(--radius-sm)] px-1.5 py-0.5 text-2xs font-medium"
-                  :style="{ color: row.isActive ? 'var(--viz-3)' : 'var(--c-text-muted)' }"
-                >
-                  {{ row.isActive ? t('charts.tooltip.active') : t('charts.tooltip.removed') }}
-                </span>
-              </td>
-              <td
-                class="tabular px-2 py-1.5 text-end text-xs text-[var(--c-text-muted)]"
-                :title="row.lastChangeDate ? undefined : t('screens.devices.noDailyFileHasEverNamedThis')"
-              >
-                <DateText :value="row.lastChangeDate" :empty="t('screens.devices.dumpOnly')" />
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                {{ row.isActive ? t('charts.tooltip.active') : t('charts.tooltip.removed') }}
+              </span>
+            </td>
+            <td class="tabular text-end text-xs text-[var(--c-text-muted)]">
+              <DateText v-if="row.lastChangeDate" :value="row.lastChangeDate" />
+              <span v-else class="inline-flex items-center gap-1">
+                <span>{{ t('screens.devices.dumpOnly') }}</span>
+                <HelpTip :label="t('screens.devices.dumpOnly')" :text="t('screens.devices.noDailyFileHasEverNamedThis')" />
+              </span>
+            </td>
+          </template>
+        </DataTable>
       </div>
 
       <Pagination

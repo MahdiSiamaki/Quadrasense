@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import DataTable from '@/design-system/DataTable.vue'
 import { useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
 import { usePlanningNumbers, type PlanningFilter, type PlanningNumberPage } from '@/api/planning'
@@ -48,9 +50,9 @@ watch(() => [props.view, props.planningClass, props.reason, props.run, props.fil
 
 <template>
   <div class="flex flex-col gap-2">
-    <p v-if="load.isError.value" class="text-xs text-[var(--c-danger-text)]" role="alert">
+    <Notice v-if="load.isError.value" tone="danger">
       {{ (load.error.value as Error | null)?.message ?? t('dashboard.cards.risk.overview.notAvailable') }}
-    </p>
+    </Notice>
 
     <template v-else-if="result">
       <p class="text-2xs text-[var(--c-text-muted)]">
@@ -58,26 +60,27 @@ watch(() => [props.view, props.planningClass, props.reason, props.run, props.fil
         {{ t('screens.planning.campaignLimit') }}
       </p>
       <div class="overflow-x-auto">
-        <table class="w-full text-xs">
-          <thead class="bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
-            <tr>
-              <th scope="col" class="px-3 py-2 font-medium">{{ t('screens.devices.number') }}</th>
-              <th v-if="planningClass === 'not-assessable'" scope="col" class="px-3 py-2 font-medium">{{ t('screens.planning.whyNotAssessable') }}</th>
-              <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('dashboard.lens.units.handsets') }}</th>
-              <th scope="col" class="px-3 py-2 text-end font-medium">{{ t('charts.activeBindings') }}</th>
-              <th scope="col" class="px-3 py-2 font-medium">{{ t('screens.planning.modelsHeld') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="r in result.rows" :key="r.msisdn" class="border-t align-top">
-              <td class="tabular px-3 py-1.5 whitespace-nowrap"><IdentifierText :value="r.msisdn" /></td>
-              <td v-if="planningClass === 'not-assessable'" class="px-3 py-1.5 text-[var(--c-text-secondary)]">{{ r.reason ?? '—' }}</td>
-              <td class="tabular px-3 py-1.5 text-end">{{ formatFull(r.handsets) }}</td>
-              <td class="tabular px-3 py-1.5 text-end">{{ formatFull(r.bindings) }}</td>
-              <td class="px-3 py-1.5 text-[var(--c-text-secondary)]">{{ r.models.length ? r.models.join(', ') : '—' }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable
+          :label="t('dashboard.widget.options.numbers')"
+          :rows="result.rows"
+          :row-key="r => r.msisdn"
+          compact
+        >
+          <template #headers>
+            <th scope="col" class="font-medium">{{ t('screens.devices.number') }}</th>
+            <th v-if="planningClass === 'not-assessable'" scope="col" class="font-medium">{{ t('screens.planning.whyNotAssessable') }}</th>
+            <th scope="col" class="text-end font-medium">{{ t('dashboard.lens.units.handsets') }}</th>
+            <th scope="col" class="text-end font-medium">{{ t('charts.activeBindings') }}</th>
+            <th scope="col" class="font-medium">{{ t('screens.planning.modelsHeld') }}</th>
+          </template>
+          <template #cells="{ row: r }">
+            <td class="tabular whitespace-nowrap"><IdentifierText :value="r.msisdn" /></td>
+            <td v-if="planningClass === 'not-assessable'" class="text-[var(--c-text-secondary)]">{{ r.reason ?? '—' }}</td>
+            <td class="tabular text-end">{{ formatFull(r.handsets) }}</td>
+            <td class="tabular text-end">{{ formatFull(r.bindings) }}</td>
+            <td class="text-[var(--c-text-secondary)]">{{ r.models.length ? r.models.join(', ') : '—' }}</td>
+          </template>
+        </DataTable>
       </div>
       <Pagination
         :page="page"

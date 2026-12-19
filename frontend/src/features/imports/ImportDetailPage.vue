@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
+import DataTable from '@/design-system/DataTable.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import StoredText from '@/i18n/StoredText.vue'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -114,12 +117,9 @@ function toggleRule(summaryId: number) {
     <PageHeader :title="summary?.originalFileName ?? '…'" :parent="{ label: t('pages.importCenter'), to: '/imports' }">
       <template v-if="detail.data.value && summary" #badge>
         <StatusBadge :status="summary.status" />
-        <span
-          v-if="summary.isEffective"
-          class="rounded-full bg-[var(--c-success-subtle)] px-2 py-0.5 text-2xs font-medium text-[var(--c-success-text)]"
-          :title="t('screens.imports.thisImportIsTheOneCurrentlyIn')"
-        >
-          {{ t('screens.imports.inEffect') }}
+        <span v-if="summary.isEffective" class="inline-flex items-center gap-1">
+          <StatusBadge compact tone="success">{{ t('screens.imports.inEffect') }}</StatusBadge>
+          <HelpTip :label="t('screens.imports.inEffect')" :text="t('screens.imports.thisImportIsTheOneCurrentlyIn')" />
         </span>
       </template>
       <template v-if="detail.data.value && summary" #actions>
@@ -169,13 +169,9 @@ function toggleRule(summaryId: number) {
               : t('screens.imports.thisImportHasLoadedItsDataAnd')
           }}
         </p>
-        <p
-          v-if="cancelError"
-          class="rounded-[var(--radius-md)] border border-[var(--c-danger)] bg-[var(--c-danger-subtle)] px-3 py-2 text-xs text-[var(--c-danger-text)]"
-          role="alert"
-        >
+        <Notice v-if="cancelError" tone="danger">
           {{ cancelError }}
-        </p>
+        </Notice>
 
         <Modal
           v-if="confirmingRepeat"
@@ -243,14 +239,10 @@ function toggleRule(summaryId: number) {
           />
         </Card>
 
-        <div
-          v-if="summary.errorSummary"
-          class="rounded-[var(--radius-md)] border border-[var(--c-danger)] bg-[var(--c-danger-subtle)] p-4"
-          role="alert"
-        >
+        <Notice v-if="summary.errorSummary" tone="danger">
           <p class="text-sm font-semibold">{{ t('screens.imports.whyItFailed') }}</p>
           <p class="mt-1 text-sm wrap-anywhere"><StoredText source="import" :text="summary.errorSummary" /></p>
-        </div>
+        </Notice>
 
         <!-- Counters -->
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -273,14 +265,15 @@ function toggleRule(summaryId: number) {
           <div class="min-w-0 space-y-5">
             <Card :title="t('screens.imports.theFileAsDelivered')" :subtitle="t('screens.imports.theFirstRowsExactlyAsTheyArrived')">
               <template #actions>
-                <button
-                  type="button"
-                  class="text-xs font-medium text-[var(--c-accent)] hover:underline"
+                <Button
                   :aria-expanded="showPreview"
                   @click="showPreview = !showPreview"
+                  variant="link"
+                  size="sm"
+                  wrap
                 >
                   {{ showPreview ? t('dashboard.form.hideUnknown') : t('screens.imports.showFirstRows') }}
-                </button>
+                </Button>
               </template>
               <FilePreview :job-id="jobId" :open="showPreview" />
               <p v-if="!showPreview" class="text-xs text-[var(--c-text-muted)]">
@@ -343,24 +336,26 @@ function toggleRule(summaryId: number) {
                     <!-- An error is not an absence: "no examples" would misreport a failed request. -->
                     <p v-else-if="samples.isError.value" class="text-xs text-[var(--c-danger-text)]">
                       {{ t('screens.imports.theExamplesCouldNotBeLoaded') }}
-                      <button type="button" class="underline" @click="samples.refetch()">{{ t('states.tryAgain') }}</button>
+                      <Button @click="samples.refetch()" variant="link" size="sm" wrap>{{ t('states.tryAgain') }}</Button>
                     </p>
-                    <table v-else-if="samples.data.value?.length" class="w-full text-2xs">
-                      <thead class="text-start text-[var(--c-text-muted)]">
-                        <tr>
-                          <th scope="col" class="py-1 pe-3 font-medium">{{ t('dashboard.widget.options.line') }}</th>
-                          <th scope="col" class="py-1 pe-3 font-medium">{{ t('screens.imports.rowAsDelivered') }}</th>
-                          <th scope="col" class="py-1 font-medium">{{ t('screens.imports.offendingValue') }}</th>
-                        </tr>
-                      </thead>
-                      <tbody class="font-mono">
-                        <tr v-for="sample in samples.data.value" :key="sample.rowNumber" class="border-t">
-                          <td class="tabular py-1 pe-3 align-top">{{ formatFull(sample.rowNumber) }}</td>
-                          <td class="py-1 pe-3 align-top wrap-anywhere"><bdi dir="ltr">{{ sample.rawLine }}</bdi></td>
-                          <td class="py-1 align-top wrap-anywhere"><bdi dir="ltr">{{ sample.offendingValue ?? '—' }}</bdi></td>
-                        </tr>
-                      </tbody>
-                    </table>
+                    <DataTable
+                      v-else-if="samples.data.value?.length"
+                      :label="t('screens.imports.quarantine')"
+                      :rows="samples.data.value"
+                      :row-key="sample => sample.rowNumber"
+                      compact
+                    >
+                      <template #headers>
+                        <th scope="col" class="font-medium">{{ t('dashboard.widget.options.line') }}</th>
+                        <th scope="col" class="font-medium">{{ t('screens.imports.rowAsDelivered') }}</th>
+                        <th scope="col" class="font-medium">{{ t('screens.imports.offendingValue') }}</th>
+                      </template>
+                      <template #cells="{ row: sample }">
+                        <td class="tabular align-top font-mono">{{ formatFull(sample.rowNumber) }}</td>
+                        <td class="align-top wrap-anywhere font-mono"><bdi dir="ltr">{{ sample.rawLine }}</bdi></td>
+                        <td class="align-top wrap-anywhere font-mono"><bdi dir="ltr">{{ sample.offendingValue ?? '—' }}</bdi></td>
+                      </template>
+                    </DataTable>
                     <p v-else class="text-xs text-[var(--c-text-muted)]">
                       {{ t('screens.imports.noExamplesWereRetainedForThisRule') }}
                     </p>

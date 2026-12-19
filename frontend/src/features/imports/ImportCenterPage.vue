@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import { param, useFilterAddress, useFilterText } from '@/lib/useFilterAddress'
 import Select from '@/design-system/Select.vue'
 import Search from '@/design-system/Search.vue'
@@ -30,6 +31,7 @@ import {
 import { formatFull, formatBytes, plainDay } from '@/lib/format'
 import { ApiError } from '@/api/client'
 import type { ImportHistoryQuery, UnqueuedFile } from '@/api/imports'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -190,11 +192,7 @@ function refreshAfterUpload() {
       This is the one combination worth interrupting the page for: work waiting, and nothing
       alive to take it.
     -->
-    <div
-      v-if="health.data.value?.stalled"
-      class="rounded-[var(--radius-md)] border border-[var(--c-warning)] p-4"
-      role="alert"
-    >
+    <Notice v-if="health.data.value?.stalled" tone="warning">
       <p class="text-sm font-semibold">
         {{ t('screens.imports.noWorkers', { n: formatFull(health.data.value.queued) }, health.data.value.queued) }}
       </p>
@@ -214,35 +212,26 @@ function refreshAfterUpload() {
           <template #when><DateText :value="health.data.value.oldestQueuedAt" as="datetime" /></template>
         </I18nT>
       </p>
-    </div>
+    </Notice>
 
     <!--
       The same silence with a worker running. On the laptop the file store is a USB disk: when it
       leaves, the worker holds rather than failing a day, and from here a hold looks like a broken
       worker unless the page says otherwise.
     -->
-    <div
-      v-if="health.data.value?.storeReachable === false"
-      class="rounded-[var(--radius-md)] border border-[var(--c-warning)] p-4"
-      role="alert"
-    >
+    <Notice v-if="health.data.value?.storeReachable === false" tone="warning">
       <p class="text-sm font-semibold">{{ t('screens.imports.importsArePausedTheFileStoreCannot') }}</p>
       <p class="mt-1 text-sm text-[var(--c-text-secondary)]">
         {{ t(health.data.value.queued > 0 ? 'screens.imports.diskQueued' : 'screens.imports.checkDisk', { n: formatFull(health.data.value.queued) }, health.data.value.queued) }}
       </p>
-    </div>
+    </Notice>
 
     <!--
       The other silent state. Five days were uploaded and sat at "Queued" with a worker running,
       because an earlier day had failed: days of a source import in order, so that none is folded
       over a gap. The rule is right; a wait nobody can see the reason for looks like a broken worker.
     -->
-    <div
-      v-for="b in blockages.data.value ?? []"
-      :key="`${b.sourceCode}:${b.businessDate}`"
-      class="rounded-[var(--radius-md)] border border-[var(--c-warning)] p-4"
-      role="alert"
-    >
+    <Notice v-for="b in blockages.data.value ?? []" :key="`${b.sourceCode}:${b.businessDate}`" tone="warning">
       <p class="text-sm font-semibold">
         <I18nT :keypath="b.status === 'CANCELLED' ? 'screens.imports.blockedCancelled' : 'screens.imports.blockedFailed'" scope="global" :plural="b.waiting">
           <template #n>{{ formatFull(b.waiting) }}</template>
@@ -258,7 +247,7 @@ function refreshAfterUpload() {
       <RouterLink :to="`/imports/${b.jobId}`" class="mt-2 inline-block text-sm font-medium text-[var(--c-accent)] hover:underline">
         {{ t('dashboard.cards.quickLookup.open') }} <DateText :value="b.businessDate" />
       </RouterLink>
-    </div>
+    </Notice>
 
     <!--
       A file whose name does not say its date (ADR-025). Nothing failed: it is stored, and it waits
@@ -266,12 +255,7 @@ function refreshAfterUpload() {
       where it offers none, the date is typed. The server holds the answer to the same rule, so a
       date the name cannot mean is refused there and said here.
     -->
-    <div
-      v-if="waitingForDate.length"
-      id="files-waiting-for-a-date"
-      class="rounded-[var(--radius-md)] border border-[var(--c-warning)] p-4"
-      role="alert"
-    >
+    <Notice v-if="waitingForDate.length" id="files-waiting-for-a-date" tabindex="-1" tone="warning">
       <p class="text-sm font-semibold">
         {{ t('phrases.waitingDate', { n: formatFull(waitingForDate.length) }, waitingForDate.length) }}
       </p>
@@ -339,19 +323,16 @@ function refreshAfterUpload() {
           </form>
         </li>
       </ul>
-      <p v-if="queueProblem" class="mt-2 text-sm text-[var(--c-danger-text)]" role="status">{{ queueProblem }}</p>
-    </div>
+      <!-- Read out by the notice around it, which is a live region of its own. -->
+      <p v-if="queueProblem" class="mt-2 text-sm text-[var(--c-danger-text)]">{{ queueProblem }}</p>
+    </Notice>
 
     <!--
       The quietest of them. A file stored with no job blocks nothing and fails nothing, so its day
       simply never arrives: the file for 2026-10-26 sat like that for two days and was found by
       counting. Queued from the copy already stored, so nothing has to be sent again.
     -->
-    <div
-      v-if="leftBehind.length"
-      class="rounded-[var(--radius-md)] border border-[var(--c-warning)] p-4"
-      role="alert"
-    >
+    <Notice v-if="leftBehind.length" tone="warning">
       <p class="text-sm font-semibold">
         {{ t('screens.imports.notQueued', { n: formatFull(leftBehind.length) }, leftBehind.length) }}
       </p>
@@ -383,14 +364,10 @@ function refreshAfterUpload() {
           </Button>
         </li>
       </ul>
-      <p
-        v-if="queueProblem && !waitingForDate.length"
-        class="mt-2 text-sm text-[var(--c-danger-text)]"
-        role="status"
-      >
+      <p v-if="queueProblem && !waitingForDate.length" class="mt-2 text-sm text-[var(--c-danger-text)]">
         {{ queueProblem }}
       </p>
-    </div>
+    </Notice>
 
     <!-- Freshness, per source. Placed above the fold because "is the data current?" is the
          question this whole page exists to answer. -->
@@ -427,12 +404,12 @@ function refreshAfterUpload() {
             >
               {{ t(row.isSnapshot ? 'screens.imports.ageDays' : 'screens.imports.lagDays', { n: formatFull(row.daysBehind) }, row.daysBehind) }}
             </p>
-            <p
-              v-if="row.missingBusinessDates.length"
-              class="text-xs text-[var(--c-warning-text)]"
-              :title="row.missingBusinessDates.slice(0, 20).map(plainDay).join(', ')"
-            >
-              {{ t('screens.imports.missingDays', { n: formatFull(row.missingBusinessDates.length) }, row.missingBusinessDates.length) }}
+            <p v-if="row.missingBusinessDates.length" class="flex items-center gap-1 text-xs text-[var(--c-warning-text)]">
+              <span>{{ t('screens.imports.missingDays', { n: formatFull(row.missingBusinessDates.length) }, row.missingBusinessDates.length) }}</span>
+              <HelpTip
+                :label="t('screens.imports.missingDays', { n: formatFull(row.missingBusinessDates.length) }, row.missingBusinessDates.length)"
+                :text="row.missingBusinessDates.slice(0, 20).map(plainDay).join(', ')"
+              />
             </p>
             <p v-if="row.failedLast7Days" class="text-xs text-[var(--c-danger-text)]">
               {{ t('screens.imports.weekFailures', { n: formatFull(row.failedLast7Days) }) }}

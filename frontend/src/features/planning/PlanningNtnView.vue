@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import DataTable from '@/design-system/DataTable.vue'
 import FilterResults from '@/design-system/FilterResults.vue'
 import { serviceText } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
@@ -58,7 +60,7 @@ function modelPoints(points: PlanningModelTrendPoint[]) {
 <template>
   <div class="flex flex-col gap-4" :class="{ 'opacity-60': ntn.isPlaceholderData?.value }">
     <FilterResults :count="data?.totalNumbers" :pending="ntn.isPlaceholderData?.value" :revision="ntn.dataUpdatedAt?.value" />
-    <p v-if="ntn.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
+    <Notice v-if="ntn.isError.value" tone="danger">{{ t('dashboard.cards.risk.overview.notAvailable') }}</Notice>
     <template v-else-if="data">
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <button
@@ -98,17 +100,18 @@ function modelPoints(points: PlanningModelTrendPoint[]) {
           ]"
           :key="block.title"
           :title="block.title"
+          :subtitle="t('screens.planning.numbersHoldingSuchAModelEstimated')"
           flush
         >
-          <table class="w-full text-xs">
-            <tbody>
-              <tr v-for="r in block.rows" :key="r.key" class="border-t first:border-t-0">
-                <td class="px-4 py-1.5">{{ serviceText(r.label) }}</td>
-                <td class="tabular px-4 py-1.5 text-end" :title="t('screens.planning.numbersHoldingSuchAModelEstimated')">{{ formatFull(r.numbers) }}</td>
-              </tr>
-              <tr v-if="!block.rows.length"><td class="px-4 py-3 text-[var(--c-text-muted)]">{{ t('screens.planning.noNTNModelOnTheNetwork') }}</td></tr>
-            </tbody>
-          </table>
+          <DataTable :label="block.title" :rows="block.rows" :row-key="r => r.key" compact>
+            <template #cells="{ row: r }">
+              <td>{{ serviceText(r.label) }}</td>
+              <td class="tabular text-end">{{ formatFull(r.numbers) }}</td>
+            </template>
+            <template #summary v-if="!block.rows.length">
+              <td class="text-[var(--c-text-muted)]">{{ t('screens.planning.noNTNModelOnTheNetwork') }}</td>
+            </template>
+          </DataTable>
         </Card>
       </div>
 

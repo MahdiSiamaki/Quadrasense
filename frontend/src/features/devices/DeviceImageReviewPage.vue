@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import { param, useFilterAddress } from '@/lib/useFilterAddress'
 import Checkbox from '@/design-system/Checkbox.vue'
 import Select from '@/design-system/Select.vue'
@@ -445,25 +446,21 @@ const emptyMessage = computed(() => {
         v-if="reviewable.length > 0"
         class="sticky top-[var(--header-h)] z-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-lg)] border bg-[var(--c-surface)] px-3 py-2 shadow-[var(--shadow-sm)]"
       >
-        <label class="inline-flex items-center gap-2 text-xs font-medium">
-          <input
-            type="checkbox"
-            class="size-4 accent-[var(--c-accent)]"
-            :checked="allSelected"
-            :indeterminate="someSelected"
-            :disabled="locked"
-            @change="toggleAll"
-          />
-          {{ t('screens.devices.selectAllOnThisPage') }}
-        </label>
+        <Checkbox
+          :model-value="allSelected"
+          :indeterminate="someSelected"
+          :disabled="locked"
+          @change="toggleAll"
+          :label="t('screens.devices.selectAllOnThisPage')"
+        />
 
         <p class="tabular text-xs text-[var(--c-text-secondary)]" aria-live="polite">
           {{ t('screens.devices.selection', { n: formatFull(selectedItems.length) }) }}
         </p>
 
-        <p v-if="duplicateModels.length" class="text-xs text-[var(--c-danger-text)]" role="alert">
+        <Notice v-if="duplicateModels.length" tone="danger">
           {{ t('screens.devices.duplicateSelection', { models: duplicateModels.join(t('lists.separator')) }) }}
-        </p>
+        </Notice>
         <p v-else-if="replacing.length" class="text-2xs text-[var(--c-text-muted)]">
           {{ t(replacingVerified ? 'screens.devices.replacesVerified' : 'screens.devices.replacesCurrent',
             { n: formatFull(replacing.length), verified: formatFull(replacingVerified) }, replacing.length) }}
@@ -582,7 +579,7 @@ const emptyMessage = computed(() => {
               />
             </div>
 
-            <p class="mt-2 text-sm font-semibold" :title="image.marketingName">
+            <p class="mt-2 text-sm font-semibold" :title="`${image.brand} ${image.marketingName}`">
               <bdi class="truncate-name">{{ image.brand }} {{ image.marketingName }}</bdi>
             </p>
 

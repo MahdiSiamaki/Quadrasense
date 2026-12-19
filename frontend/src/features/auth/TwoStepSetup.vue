@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Checkbox from '@/design-system/Checkbox.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
@@ -150,10 +151,7 @@ async function submitCode() {
       {{ t('auth.twoStep.save') }}
     </p>
     <RecoveryCodesList :codes="recoveryCodes" />
-    <label class="flex cursor-pointer items-center gap-2 text-xs text-[var(--c-text-secondary)]">
-      <input v-model="saved" type="checkbox" class="size-3.5 accent-[var(--c-accent)]" />
-      {{ t('auth.twoStep.saved') }}
-    </label>
+    <Checkbox class="text-[var(--c-text-secondary)]" v-model="saved" :label="t('auth.twoStep.saved')" />
     <div class="flex justify-end">
       <Button variant="primary" :disabled="!saved" @click="emit('finished')">{{ t('auth.twoStep.done') }}</Button>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -68,13 +69,9 @@ const saveMessage = computed(
   <div class="flex flex-col gap-5">
     <PageHeader :title="t('appearance.title')" :help="t('appearance.intro')" />
     <div class="flex items-center justify-end gap-3">
-      <p
-        class="text-xs"
-        :class="saveState === 'failed' ? 'text-[var(--c-warning-text)]' : 'text-[var(--c-text-muted)]'"
-        role="status"
-      >
+      <Notice :tone="saveState === 'failed' ? 'warning' : 'info'">
         {{ saveMessage }}
-      </p>
+      </Notice>
       <Button size="sm" :disabled="isDefault" @click="reset">{{ t('appearance.reset') }}</Button>
     </div>
 

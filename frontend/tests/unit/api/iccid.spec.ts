@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { iccidFromImsi, imsiFromIccid, looksLikeIccid } from '@/api/iccid'
+import HelpTip from '@/design-system/HelpTip.vue'
 import DerivedIccid from '@/features/lookup/DerivedIccid.vue'
 
 /*
@@ -38,8 +39,15 @@ describe('the ICCID derived from an IMSI', () => {
 
   it('is shown under an IMSI, said to be derived - and not at all for a masked one', () => {
     const shown = mount(DerivedIccid, { props: { imsi: '432110123456789' } })
-    expect(shown.text()).toBe('ICCID 8998110100023456789')
-    expect(shown.attributes('title')).toContain('Derived from the IMSI')
+    expect(shown.find('span > span').text()).toBe('ICCID 8998110100023456789')
+    // Said in a help tip beside it, which a keyboard opens too, and no longer in a note only a mouse finds (R26).
+    expect(shown.findComponent(HelpTip).props('text')).toContain('Derived from the IMSI')
+    expect(shown.find('[title]').exists()).toBe(false)
+
+    // Inside a button - the relationship graph's node - a second button may not stand: the words are the node's own.
+    const plain = mount(DerivedIccid, { props: { imsi: '432110123456789', plain: true } })
+    expect(plain.text()).toBe('ICCID 8998110100023456789')
+    expect(plain.findComponent(HelpTip).exists()).toBe(false)
 
     expect(mount(DerivedIccid, { props: { imsi: '43211******6789' } }).html()).toBe('<!--v-if-->')
   })

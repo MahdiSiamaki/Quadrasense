@@ -1,13 +1,13 @@
-<script setup lang="ts" generic="T extends string | number | boolean | null">
+<script setup lang="ts" generic="T extends string | number | boolean | null | undefined">
 import Icon from './Icon.vue'
 
 defineOptions({ inheritAttrs: false })
-defineProps<{ options?: readonly { value: T; label: string; disabled?: boolean }[]; size?: 'sm' | 'md' }>()
+defineProps<{ outerClass?: string; options?: readonly { value: T; label: string; disabled?: boolean }[]; size?: 'sm' | 'md' }>()
 const value = defineModel<T>({ required: true })
 </script>
 
 <template>
-  <span class="relative flex min-w-0">
+  <span class="relative flex min-w-0 max-w-full" :class="outerClass">
     <select
       v-bind="$attrs"
       v-model="value"

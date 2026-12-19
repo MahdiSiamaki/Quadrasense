@@ -16,9 +16,13 @@ describe('a column heading', () => {
     expect(splitHeading(label)).toEqual({ main, detail })
   })
 
-  it('keeps the whole label as its tooltip, so nothing the server says is lost', () => {
-    const w = mount(ColumnHeading, { props: { label: 'IMEIs added, 30 days, before screens' } })
-    expect(w.attributes('title')).toBe('IMEIs added, 30 days, before screens')
+  it('shows every word the server says on the page, and none only under a pointer (R26)', () => {
+    const label = 'IMEIs added, 30 days, before screens'
+    const w = mount(ColumnHeading, { props: { label } })
     expect(w.findAll('span span').map((s) => s.text())).toEqual(['IMEIs added', '30 days, before screens'])
+    // Nothing is lost: the two lines hold the label whole, and neither is ever cut.
+    expect(w.findAll('span span').map((s) => s.text()).join(', ')).toBe(label)
+    expect(w.findAll('span span').every((s) => s.classes('whitespace-nowrap') && !s.classes('truncate'))).toBe(true)
+    expect(w.attributes('title')).toBeUndefined()
   })
 })

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Button from '@/design-system/Button.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
@@ -106,28 +109,16 @@ function describe(agent: string | null): string {
               aria-hidden="true"
             />
             <bdi class="truncate-name">{{ describe(session.userAgent) }}</bdi>
-            <span
-              v-if="session.isCurrent"
-              class="shrink-0 rounded-full px-1.5 py-0.5 text-2xs font-medium"
-              :style="{
-                backgroundColor: 'var(--c-accent-subtle)',
-                color: 'var(--c-accent)',
-              }"
-            >
-              {{ t('screens.profile.thisBrowser') }}
-            </span>
-            <span
-              v-if="session.remembered && isLive(session)"
-              class="shrink-0 rounded-full border px-1.5 py-0.5 text-2xs text-[var(--c-text-muted)]"
-              :title="t('screens.profile.staysSignedInUntil', { v0: formatDateTimeBoth(session.absoluteExpiresAt) })"
-            >
-              {{ t('screens.profile.remembered') }}
+            <StatusBadge v-if="session.isCurrent" compact tone="accent">{{ t('screens.profile.thisBrowser') }}</StatusBadge>
+            <span v-if="session.remembered && isLive(session)" class="inline-flex items-center gap-1">
+              <StatusBadge compact :dot="false">{{ t('screens.profile.remembered') }}</StatusBadge>
+              <HelpTip :label="t('screens.profile.remembered')" :text="t('screens.profile.staysSignedInUntil', { v0: formatDateTimeBoth(session.absoluteExpiresAt) })" />
             </span>
           </p>
 
           <p class="tabular mt-0.5 text-2xs text-[var(--c-text-muted)]">
             <span v-if="session.ip"><bdi dir="ltr">{{ session.ip }}</bdi> · </span>
-            <span :title="formatDateTimeBoth(session.lastSeenAt)">
+            <span>
               <I18nT keypath="screens.profile.sessionLastUsed" scope="global">
                 <template #when><DateText :value="session.lastSeenAt" as="relative" /></template>
               </I18nT>
@@ -142,15 +133,16 @@ function describe(agent: string | null): string {
           </p>
         </div>
 
-        <button
+        <Button
           v-if="!readonly && isLive(session) && !session.isCurrent"
-          type="button"
-          class="shrink-0 rounded-[var(--radius-md)] border px-2 py-1 text-2xs font-medium text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)] disabled:opacity-40"
           :disabled="revoking"
           @click="$emit('revoke', session.id)"
+          variant="danger"
+          size="sm"
+          wrap
         >
           {{ t('userMenu.signOut') }}
-        </button>
+        </Button>
       </li>
     </ul>
   </AsyncBoundary>

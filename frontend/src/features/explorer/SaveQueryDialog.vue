@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
 import { formatFull } from '@/lib/format'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -87,20 +90,19 @@ function save(asNew: boolean) {
       />
 
       <div class="flex flex-col gap-1">
-        <label for="saved-query-notes" class="text-xs font-medium text-[var(--c-text-secondary)]">
-          {{ t('screens.explorer.notes') }}
-        </label>
-        <textarea dir="auto"
-          id="saved-query-notes"
-          v-model="description"
-          rows="3"
-          maxlength="1000"
-          class="w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 text-sm"
-          :placeholder="t('dashboard.naming.descriptionHint')"
-        />
+        <Field :label="t('screens.explorer.notes')" control-id="saved-query-notes">
+          <FieldInput
+            dir="auto"
+            id="saved-query-notes"
+            v-model="description"
+            :rows="3"
+            maxlength="1000"
+            :placeholder="t('dashboard.naming.descriptionHint')"
+          />
+        </Field>
       </div>
 
-      <p v-if="serverProblem" class="text-xs text-[var(--c-danger-text)]" role="alert">{{ serverProblem }}</p>
+      <Notice v-if="serverProblem" tone="danger">{{ serverProblem }}</Notice>
     </div>
 
     <template #actions>

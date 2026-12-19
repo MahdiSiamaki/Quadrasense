@@ -10,6 +10,7 @@ import Pagination from '@/design-system/Pagination.vue'
 import { formatFull, formatImei, formatMsisdn } from '@/lib/format'
 import type { SortDraft } from './model'
 import DerivedIccid from '@/features/lookup/DerivedIccid.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -102,15 +103,20 @@ function toggleSort(column: ExplorerColumn) {
         </span>
       </p>
 
-      <Button
-        size="sm"
-        :disabled="!canExport || result.total === 0"
-        :pending="exporting"
-        :title="canExport ? t('screens.explorer.upToTheFirstRowsAsCSV', { v0: formatFull(result.reachable) }) : t('screens.explorer.exportingNeedsTheDataExportPermission')"
-        @click="emit('export')"
-      >
-        {{ t('dashboard.cards.run.export') }}
-      </Button>
+      <span class="inline-flex items-center gap-1.5">
+        <Button
+          size="sm"
+          :disabled="!canExport || result.total === 0"
+          :pending="exporting"
+          @click="emit('export')"
+        >
+          {{ t('dashboard.cards.run.export') }}
+        </Button>
+        <HelpTip
+          :label="t('dashboard.cards.run.export')"
+          :text="canExport ? t('screens.explorer.upToTheFirstRowsAsCSV', { v0: formatFull(result.reachable) }) : t('screens.explorer.exportingNeedsTheDataExportPermission')"
+        />
+      </span>
     </div>
 
     <p
@@ -145,18 +151,18 @@ function toggleSort(column: ExplorerColumn) {
               :class="numeric(column) ? 'text-end' : ''"
               :aria-sort="sortState(column.name)"
             >
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 uppercase hover:text-[var(--c-text)]"
-                :title="t('screens.explorer.sortBy', { v0: serviceText(column.label) })"
+              <Button
                 :aria-label="t('screens.explorer.sortBy', { v0: serviceText(column.label) })"
                 @click="toggleSort(column)"
+                class="px-0"
+                variant="ghost"
+                size="sm"
               >
                 {{ serviceText(column.label) }}
                 <span aria-hidden="true" class="w-2">
                   {{ sortState(column.name) === 'ascending' ? '↑' : sortState(column.name) === 'descending' ? '↓' : '' }}
                 </span>
-              </button>
+              </Button>
             </th>
           </tr>
         </thead>
@@ -172,16 +178,16 @@ function toggleSort(column: ExplorerColumn) {
                 digits(column) ? 'tabular font-mono text-xs' : '',
               ]"
             >
-              <button
+              <Button
                 v-if="drillable(row[c] ?? null, column)"
-                type="button"
-                class="hover:text-[var(--c-accent)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
-                :title="t('screens.explorer.openThis', { v0: serviceText(column.label).toLowerCase() })"
                 :aria-label="t('screens.explorer.open', { v0: serviceText(column.label).toLowerCase(), v1: display(row[c] ?? null, column) })"
                 @click="emit('drill', row[c] as string)"
+                class="tabular font-mono px-0"
+                variant="link"
+                size="sm"
               >
                 <IdentifierText :value="String(row[c])" :kind="column.type" />
-              </button>
+              </Button>
               <span
                 v-else-if="(row[c] ?? null) === null && emptyReason(column)"
                 class="text-xs text-[var(--c-text-muted)]"

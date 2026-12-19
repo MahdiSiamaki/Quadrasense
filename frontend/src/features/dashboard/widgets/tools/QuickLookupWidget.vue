@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Button from '@/design-system/Button.vue'
-import { control } from '@/features/explorer/ui'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
 import { handOver } from '@/lib/prefill'
 import type { QuickLookupConfig } from './config'
@@ -56,23 +57,24 @@ function open() {
 
 <template>
   <form class="flex h-full flex-col justify-center gap-1.5" @submit.prevent="open">
-    <label :for="id" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ words.label }}</label>
-    <div class="flex gap-2">
-      <input
-        :id="id"
-        v-model="value"
-        dir="ltr"
-        type="text"
-        inputmode="numeric"
-        autocomplete="off"
-        spellcheck="false"
-        :placeholder="words.placeholder"
-        :disabled="!live"
-        :aria-invalid="value !== '' && !valid"
-        :class="[control, 'tabular min-w-0 flex-1 font-mono']"
-      />
-      <Button type="submit" size="sm" :disabled="!live || !valid">{{ t('dashboard.cards.quickLookup.open') }}</Button>
-    </div>
+    <Field :label="words.label" :control-id="id">
+      <div class="flex gap-2">
+        <FieldInput
+          :id="id"
+          v-model="value"
+          dir="ltr"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          spellcheck="false"
+          :placeholder="words.placeholder"
+          :disabled="!live"
+          :aria-invalid="value !== '' && !valid"
+          class="tabular min-w-0 flex-1 font-mono"
+        />
+        <Button type="submit" :disabled="!live || !valid">{{ t('dashboard.cards.quickLookup.open') }}</Button>
+      </div>
+    </Field>
     <p class="text-2xs text-[var(--c-text-muted)]">
       <template v-if="!live">{{ t('dashboard.cards.quickLookup.notLive') }}</template>
       <template v-else-if="value !== '' && !valid">{{ words.hint }}</template>

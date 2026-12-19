@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HelpTip from '@/design-system/HelpTip.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { apiUrl } from '@/api/client'
@@ -136,12 +138,9 @@ const box = computed(() => ({
     />
 
     <!-- Says the picture has not been checked, where a reader can do something about it. -->
-    <span
-      v-if="showPhoto && imageStatus === 'needs_review'"
-      class="absolute top-1 end-1 rounded-full bg-[var(--c-warning)] px-1.5 py-0.5 text-2xs font-medium text-white"
-      :title="t('screens.devices.thisImageWasSourcedAutomaticallyAndNobody')"
-    >
-      {{ t('screens.devices.unverified') }}
+    <span v-if="showPhoto && imageStatus === 'needs_review'" class="inline-flex items-center gap-1 absolute top-1 end-1">
+      <StatusBadge compact tone="warning">{{ t('screens.devices.unverified') }}</StatusBadge>
+      <HelpTip :label="t('screens.devices.unverified')" :text="t('screens.devices.thisImageWasSourcedAutomaticallyAndNobody')" />
     </span>
 
     <!--

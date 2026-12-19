@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
@@ -77,38 +78,30 @@ const NOT_READ = [
         {{ t('screens.help.aDailyFileSDayIsIn') }}
       </p>
       <div class="relative mt-2 overflow-x-auto rounded-[var(--radius-md)] border">
-        <table class="w-full text-start text-xs">
-          <thead class="border-b bg-[var(--c-surface-sunken)] text-2xs tracking-wide whitespace-nowrap text-[var(--c-text-muted)] uppercase">
-            <tr>
-              <th scope="col" class="px-3 py-1.5 font-medium">{{ t('screens.help.fileName') }}</th>
-              <th scope="col" class="px-3 py-1.5 font-medium">{{ t('screens.help.readAs') }}</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y">
-            <tr v-for="row in READ" :key="row.name">
-              <td class="px-3 py-1.5 font-mono wrap-anywhere">{{ row.name }}</td>
-              <td class="px-3 py-1.5">{{ row.date }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable :label="t('screens.help.readAs')" :rows="READ" :row-key="row => row.name" compact>
+          <template #headers>
+            <th scope="col" class="font-medium">{{ t('screens.help.fileName') }}</th>
+            <th scope="col" class="font-medium">{{ t('screens.help.readAs') }}</th>
+          </template>
+          <template #cells="{ row }">
+            <td class="font-mono wrap-anywhere">{{ row.name }}</td>
+            <td>{{ row.date }}</td>
+          </template>
+        </DataTable>
       </div>
 
       <p class="mt-3">{{ t('screens.help.theseAreNotAndTheFileWaits') }}</p>
       <div class="relative mt-2 overflow-x-auto rounded-[var(--radius-md)] border">
-        <table class="w-full text-start text-xs">
-          <thead class="border-b bg-[var(--c-surface-sunken)] text-2xs tracking-wide whitespace-nowrap text-[var(--c-text-muted)] uppercase">
-            <tr>
-              <th scope="col" class="px-3 py-1.5 font-medium">{{ t('screens.help.fileName') }}</th>
-              <th scope="col" class="px-3 py-1.5 font-medium">{{ t('screens.help.why') }}</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y">
-            <tr v-for="row in NOT_READ" :key="row.name">
-              <td class="px-3 py-1.5 font-mono wrap-anywhere">{{ row.name }}</td>
-              <td class="px-3 py-1.5">{{ row.why }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable :label="t('screens.help.why')" :rows="NOT_READ" :row-key="row => row.name" compact>
+          <template #headers>
+            <th scope="col" class="font-medium">{{ t('screens.help.fileName') }}</th>
+            <th scope="col" class="font-medium">{{ t('screens.help.why') }}</th>
+          </template>
+          <template #cells="{ row }">
+            <td class="font-mono wrap-anywhere">{{ row.name }}</td>
+            <td>{{ row.why }}</td>
+          </template>
+        </DataTable>
       </div>
 
       <ul class="mt-3 list-disc space-y-1 ps-5">

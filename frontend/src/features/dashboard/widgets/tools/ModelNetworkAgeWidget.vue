@@ -53,7 +53,11 @@ const name = computed(() => {
         would cut an English name's start on a Persian page.
       -->
       <p v-if="config.showDetail" class="flex min-w-0 items-baseline gap-1 text-[var(--c-text-secondary)]" :title="name ?? undefined">
-        <bdi class="truncate-name min-w-0">{{ name ?? (device.isPending.value ? '…' : t('dashboard.cards.modelNetworkAge.notInGsma')) }}</bdi>
+        <!-- R29: the model's name leads to its page. -->
+        <RouterLink v-if="mode === 'view'" :to="`/devices/${a.tac}`" class="min-w-0 text-[var(--c-accent)] hover:underline">
+          <bdi class="truncate-name">{{ name ?? (device.isPending.value ? '…' : t('dashboard.cards.modelNetworkAge.notInGsma')) }}</bdi>
+        </RouterLink>
+        <bdi v-else class="truncate-name min-w-0">{{ name ?? (device.isPending.value ? '…' : t('dashboard.cards.modelNetworkAge.notInGsma')) }}</bdi>
         <!-- The gap draws the space; the space in the text keeps it when the line is copied or read aloud. -->
         <span class="tabular shrink-0 font-mono text-[var(--c-text-muted)]">{{ ' · ' }}<IdentifierText :value="a.tac" /></span>
       </p>
@@ -72,9 +76,10 @@ const name = computed(() => {
       </p>
       <p class="text-2xs text-[var(--c-text-muted)]">
         {{ t('dashboard.cards.modelNetworkAge.note') }}
-        <RouterLink v-if="mode === 'view'" :to="`/devices/${a.tac}`" class="text-[var(--c-accent)] hover:underline">{{
-          t('dashboard.cards.modelNetworkAge.open')
-        }}</RouterLink>
+      </p>
+      <!-- Without the name's line, the way to the model stands on a line of its own. -->
+      <p v-if="mode === 'view' && !config.showDetail">
+        <RouterLink :to="`/devices/${a.tac}`" class="text-[var(--c-accent)] hover:underline">{{ t('dashboard.cards.modelNetworkAge.open') }}</RouterLink>
       </p>
     </div>
   </AsyncBoundary>

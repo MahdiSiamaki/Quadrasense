@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
 import { useI18n } from 'vue-i18n'
 import { computed, reactive, ref, useId } from 'vue'
 import type { ExplorerField, ExplorerQueryRequest } from '@/api/explorer'
@@ -6,7 +8,7 @@ import Button from '@/design-system/Button.vue'
 import DateInput from '@/design-system/DateInput.vue'
 import { permissionsNeeded } from './model'
 import { TEMPLATES, type ExplorerTemplate, type TemplateCategory } from './templates'
-import { control, miniLabel, mono } from './ui'
+import { mono } from './ui'
 
 const { t } = useI18n()
 
@@ -106,26 +108,26 @@ const numeric = (kind: string) => ['msisdn', 'imsi', 'imei', 'prefix', 'count'].
         <p class="text-sm font-semibold">{{ openTemplate.title }}</p>
         <div class="flex flex-wrap gap-2">
           <div v-for="p in openTemplate.params" :key="p.key" class="flex min-w-32 flex-1 flex-col gap-0.5 sm:max-w-xs">
-            <label :for="`${formId}-${p.key}`" :class="miniLabel">{{ p.label }}</label>
-            <DateInput
-              v-if="p.kind === 'date'"
-              :id="`${formId}-${p.key}`"
-              :model-value="values[openTemplate.id]![p.key] ?? ''"
-              :class="control"
-              @update:model-value="values[openTemplate.id]![p.key] = $event"
-            />
-            <input
-              v-else
-              :id="`${formId}-${p.key}`"
-              v-model="values[openTemplate.id]![p.key]"
-              :type="p.kind === 'count' ? 'number' : 'text'"
-              :inputmode="numeric(p.kind) ? 'numeric' : undefined"
-              :min="p.kind === 'count' ? 0 : undefined"
-              :placeholder="p.placeholder"
-              autocomplete="off"
-              spellcheck="false"
-              :class="numeric(p.kind) && p.kind !== 'count' ? mono : control"
-            />
+            <Field :label="p.label" :control-id="`${formId}-${p.key}`">
+              <DateInput
+                v-if="p.kind === 'date'"
+                :id="`${formId}-${p.key}`"
+                :model-value="values[openTemplate.id]![p.key] ?? ''"
+                @update:model-value="values[openTemplate.id]![p.key] = $event"
+              />
+              <FieldInput
+                v-else
+                :id="`${formId}-${p.key}`"
+                v-model="values[openTemplate.id]![p.key]"
+                :type="p.kind === 'count' ? 'number' : 'text'"
+                :inputmode="numeric(p.kind) ? 'numeric' : undefined"
+                :min="p.kind === 'count' ? 0 : undefined"
+                :placeholder="p.placeholder"
+                autocomplete="off"
+                spellcheck="false"
+                :class="numeric(p.kind) && p.kind !== 'count' ? mono : undefined"
+              />
+            </Field>
           </div>
         </div>
 

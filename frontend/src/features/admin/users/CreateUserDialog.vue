@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import Checkbox from '@/design-system/Checkbox.vue'
 import { roleDescription, roleName } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
@@ -165,29 +167,26 @@ async function submit() {
         </p>
 
         <div class="mt-2 flex flex-col gap-1.5">
-          <label
+          <Checkbox
             v-for="role in roles.data.value ?? []"
             :key="role.code"
-            class="flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-md)] border px-2.5 py-2 hover:bg-[var(--c-surface-hover)]"
             :style="
               selectedRoles.includes(role.code)
                 ? { borderColor: 'var(--c-accent)', backgroundColor: 'var(--c-accent-subtle)' }
                 : undefined
             "
+            card
+            class="rounded-[var(--radius-md)] border px-2.5 py-2 hover:bg-[var(--c-surface-hover)]"
+            :model-value="selectedRoles.includes(role.code)"
+            @change="toggleRole(role.code)"
           >
-            <input
-              type="checkbox"
-              class="mt-0.5"
-              :checked="selectedRoles.includes(role.code)"
-              @change="toggleRole(role.code)"
-            />
             <span class="min-w-0">
               <span class="block text-sm font-medium"><bdi>{{ roleName(role) }}</bdi></span>
               <span class="block text-xs text-[var(--c-text-muted)]">
                 <bdi>{{ roleDescription(role) }}</bdi>
               </span>
             </span>
-          </label>
+          </Checkbox>
         </div>
 
         <p
@@ -198,18 +197,9 @@ async function submit() {
         </p>
       </fieldset>
 
-      <p
-        v-if="unexpected"
-        class="rounded-[var(--radius-md)] border px-2.5 py-2 text-xs"
-        :style="{
-          borderColor: 'var(--c-danger)',
-          backgroundColor: 'var(--c-danger-subtle)',
-          color: 'var(--c-danger-text)',
-        }"
-        role="alert"
-      >
+      <Notice v-if="unexpected" tone="danger">
         {{ unexpected }}
-      </p>
+      </Notice>
     </div>
 
     <template #actions>

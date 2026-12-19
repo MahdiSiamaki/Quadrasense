@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -179,30 +181,30 @@ onMounted(() => {
 
         <div class="flex flex-wrap items-end gap-3">
           <div class="min-w-[min(18rem,100%)] flex-1">
-            <label for="simple-identifier" class="block text-xs font-medium text-[var(--c-text-secondary)]">
-              {{ t('screens.explorer.subscriberNumberIMSIICCIDOrIMEI') }}
-            </label>
-            <input
-              id="simple-identifier"
-              v-model="input"
-              dir="ltr"
-              inputmode="tel"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="0913 123 4567 · 43211… · 8998… · 35004012…"
-              aria-describedby="simple-identifier-help"
-              :aria-invalid="input.trim() && problem ? 'true' : undefined"
-              class="tabular mt-1.5 w-full rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-3 py-2 font-mono text-sm placeholder:font-sans placeholder:text-[var(--c-text-muted)]"
-            />
+            <Field :label="t('screens.explorer.subscriberNumberIMSIICCIDOrIMEI')" control-id="simple-identifier">
+              <FieldInput
+                id="simple-identifier"
+                v-model="input"
+                dir="ltr"
+                inputmode="tel"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="0913 123 4567 · 43211… · 8998… · 35004012…"
+                aria-describedby="simple-identifier-help"
+                :aria-invalid="input.trim() && problem ? 'true' : undefined"
+                class="tabular font-mono"
+              />
+            </Field>
           </div>
-          <Button type="submit" variant="primary" size="lg" :disabled="!reading.ok || !!problem">{{ t('screens.audit.search') }}</Button>
+          <Button type="submit" variant="primary" :disabled="!reading.ok || !!problem">{{ t('screens.audit.search') }}</Button>
         </div>
 
         <p id="simple-identifier-help" class="text-2xs" role="status">
           <span v-if="problem" class="text-[var(--c-danger-text)]">
             {{ problem }}
+            <!-- R29: the link is the model's own name. -->
             <RouterLink v-if="tac" :to="`/devices/${tac}`" class="text-[var(--c-accent)] hover:underline">
-              {{ t('screens.explorer.openTheModel') }}
+              <I18nT keypath="screens.explorer.modelWithTac" scope="global"><template #tac><IdentifierText :value="tac" /></template></I18nT>
             </RouterLink>
           </span>
           <span v-else-if="reading.ok" class="text-[var(--c-text-secondary)]">{{ reading.note }}</span>

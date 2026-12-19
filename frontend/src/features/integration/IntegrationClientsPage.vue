@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import { serviceText } from '@/i18n/service'
+import HelpTip from '@/design-system/HelpTip.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
+import DataTable from '@/design-system/DataTable.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
@@ -16,7 +21,6 @@ import {
   type IntegrationClient,
   type IssuedSecret,
 } from '@/api/integration'
-import { formatDateTimeBoth } from '@/lib/format'
 
 const { t } = useI18n()
 
@@ -100,98 +104,99 @@ async function renew() {
           the whole page by 81px (measured, 2026-11-12).
         -->
         <div class="relative overflow-x-auto">
-          <table class="w-full text-start text-sm">
-            <thead class="border-b text-2xs tracking-wide whitespace-nowrap text-[var(--c-text-muted)] uppercase">
-              <tr>
-                <th scope="col" class="px-4 py-2 font-medium">{{ t('appearance.theme.system') }}</th>
-                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.integration.mayAskFor') }}</th>
-                <th scope="col" class="px-4 py-2 font-medium">{{ t('dashboard.cards.risk.list.column.status') }}</th>
-                <th scope="col" class="px-4 py-2 font-medium">{{ t('screens.integration.lastToken') }}</th>
-                <th scope="col" class="px-4 py-2 font-medium"><span class="sr-only">{{ t('screens.explorer.actions') }}</span></th>
-              </tr>
-            </thead>
-            <tbody class="divide-y">
-              <tr v-for="client in list" :key="client.id" class="align-top hover:bg-[var(--c-surface-hover)]">
-                <td class="px-4 py-2.5">
-                  <p class="font-medium"><bdi>{{ client.displayName }}</bdi></p>
-                  <p class="font-mono text-2xs text-[var(--c-text-muted)]"><bdi>{{ client.clientId }}</bdi></p>
-                  <p v-if="client.description" class="mt-0.5 max-w-prose text-2xs text-[var(--c-text-secondary)]">
-                    <bdi>{{ client.description }}</bdi>
-                  </p>
-                </td>
+          <DataTable
+            :label="t('settings.sections.apiClients')"
+            :rows="list"
+            :row-key="client => client.id"
+            compact
+            two-lines
+          >
+            <template #headers>
+              <th scope="col" class="font-medium">{{ t('appearance.theme.system') }}</th>
+              <th scope="col" class="font-medium">{{ t('screens.integration.mayAskFor') }}</th>
+              <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.list.column.status') }}</th>
+              <th scope="col" class="font-medium">{{ t('screens.integration.lastToken') }}</th>
+              <th scope="col" class="font-medium"><span class="sr-only">{{ t('screens.explorer.actions') }}</span></th>
+            </template>
+            <template #cells="{ row: client }">
+              <td>
+                <p class="font-medium"><bdi>{{ client.displayName }}</bdi></p>
+                <p class="font-mono text-2xs text-[var(--c-text-muted)]"><bdi>{{ client.clientId }}</bdi></p>
+                <p v-if="client.description" class="mt-0.5 max-w-prose text-2xs text-[var(--c-text-secondary)]">
+                  <bdi>{{ client.description }}</bdi>
+                </p>
+              </td>
 
-                <td class="px-4 py-2.5">
-                  <div class="flex flex-wrap gap-1">
-                    <span
-                      v-for="scope in client.scopes"
-                      :key="scope"
-                      class="rounded-full bg-[var(--c-surface-sunken)] px-1.5 py-0.5 font-mono text-2xs text-[var(--c-text-secondary)]"
-                      :title="scopes.find((s) => s.scope === scope)?.description"
-                    >
-                      {{ scope }}
-                    </span>
-                  </div>
-                </td>
-
-                <td class="px-4 py-2.5">
-                  <span
-                    class="inline-flex items-center gap-1.5 text-xs"
-                    :style="{ color: client.isActive ? 'var(--c-text-secondary)' : 'var(--c-text-muted)' }"
-                  >
-                    <span
-                      class="size-1.5 rounded-full"
-                      :style="{ backgroundColor: client.isActive ? 'var(--c-success)' : 'var(--c-text-muted)' }"
-                      aria-hidden="true"
-                    />
-                    {{ client.isActive ? t('screens.users.active2') : t('screens.users.deactivated') }}
+              <td>
+                <div class="flex flex-wrap gap-1">
+                  <span v-for="scope in client.scopes" :key="scope" class="inline-flex items-center gap-1">
+                    <StatusBadge compact :dot="false" class="font-mono">{{ scope }}</StatusBadge>
+                    <HelpTip v-if="scopes.find((s) => s.scope === scope)?.description" :label="scope" :text="serviceText(scopes.find((s) => s.scope === scope)?.description ?? '')" />
                   </span>
-                  <p class="mt-0.5 text-2xs text-[var(--c-text-muted)]" :title="formatDateTimeBoth(client.secretSetAt)">
-                    <I18nT keypath="screens.integration.setAt" scope="global">
-                      <template #when><DateText :value="client.secretSetAt" as="relative" /></template>
-                    </I18nT>
-                  </p>
-                  <p
-                    v-if="client.secretExpiresAt"
-                    class="mt-0.5 text-2xs"
-                    :class="expiry(client) === 'ok' ? 'text-[var(--c-text-muted)]' : 'font-medium text-[var(--c-warning-text)]'"
-                    :title="formatDateTimeBoth(client.secretExpiresAt)"
-                    :data-testid="`expiry-${client.clientId}`"
-                  >
-                    <I18nT :keypath="expiry(client) === 'expired' ? 'screens.integration.expiredAt' : 'screens.integration.expiresAt'" scope="global">
-                      <template #when><DateText :value="client.secretExpiresAt" as="relative" /></template>
-                    </I18nT>
-                  </p>
-                  <p v-if="client.allowedNetworks.length" class="mt-0.5 font-mono text-2xs text-[var(--c-text-muted)]">
-                    <I18nT keypath="screens.integration.fromNetworks" scope="global">
-                      <template #networks><bdi dir="ltr">{{ client.allowedNetworks.join(', ') }}</bdi></template>
-                    </I18nT>
-                  </p>
-                </td>
+                </div>
+              </td>
 
-                <td class="tabular px-4 py-2.5 text-xs text-[var(--c-text-secondary)]">
-                  <DateText v-if="client.lastTokenAt" :value="client.lastTokenAt" as="relative" />
-                  <span v-else class="text-[var(--c-text-muted)]">{{ t('time.never') }}</span>
-                </td>
+              <td>
+                <span
+                  class="inline-flex items-center gap-1.5 text-xs"
+                  :style="{ color: client.isActive ? 'var(--c-text-secondary)' : 'var(--c-text-muted)' }"
+              >
+                  <span
+                    class="size-1.5 rounded-full"
+                    :style="{ backgroundColor: client.isActive ? 'var(--c-success)' : 'var(--c-text-muted)' }"
+                    aria-hidden="true"
+                  />
+                  {{ client.isActive ? t('screens.users.active2') : t('screens.users.deactivated') }}
+                </span>
+                <p class="mt-0.5 text-2xs text-[var(--c-text-muted)]">
+                  <I18nT keypath="screens.integration.setAt" scope="global">
+                    <template #when><DateText :value="client.secretSetAt" as="relative" /></template>
+                  </I18nT>
+                </p>
+                <p
+                  v-if="client.secretExpiresAt"
+                  class="mt-0.5 text-2xs"
+                  :class="expiry(client) === 'ok' ? 'text-[var(--c-text-muted)]' : 'font-medium text-[var(--c-warning-text)]'"
+                  :data-testid="`expiry-${client.clientId}`"
+              >
+                  <I18nT :keypath="expiry(client) === 'expired' ? 'screens.integration.expiredAt' : 'screens.integration.expiresAt'" scope="global">
+                    <template #when><DateText :value="client.secretExpiresAt" as="relative" /></template>
+                  </I18nT>
+                </p>
+                <p v-if="client.allowedNetworks.length" class="mt-0.5 font-mono text-2xs text-[var(--c-text-muted)]">
+                  <I18nT keypath="screens.integration.fromNetworks" scope="global">
+                    <template #networks><bdi dir="ltr">{{ client.allowedNetworks.join(', ') }}</bdi></template>
+                  </I18nT>
+                </p>
+              </td>
 
-                <td class="px-4 py-2.5">
-                  <div class="flex justify-end gap-1.5">
-                    <Button size="sm" :aria-label="t('screens.integration.change', { v0: client.displayName })" @click="editing = client">
-                      {{ t('dashboard.cards.vendorMovement.column.change') }}
-                    </Button>
-                    <Button
-                      size="sm"
-                      :disabled="!client.isActive"
-                      :aria-label="t('screens.integration.issueANewSecretFor', { v0: client.displayName })"
-                      :title="client.isActive ? undefined : t('screens.integration.activateItFirstADeactivatedSystemObtains')"
-                      @click="(renewing = client), (renewProblem = null)"
-                    >
-                      {{ t('screens.integration.newSecret') }}
-                    </Button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+              <td class="tabular text-xs text-[var(--c-text-secondary)]">
+                <DateText v-if="client.lastTokenAt" :value="client.lastTokenAt" as="relative" />
+                <span v-else class="text-[var(--c-text-muted)]">{{ t('time.never') }}</span>
+              </td>
+
+              <td>
+                <div class="flex justify-end gap-1.5">
+                  <Button size="sm" :aria-label="t('screens.integration.change', { v0: client.displayName })" @click="editing = client">
+                    {{ t('dashboard.cards.vendorMovement.column.change') }}
+                  </Button>
+                  <Button
+                    size="sm"
+                    :disabled="!client.isActive"
+                    :aria-label="t('screens.integration.issueANewSecretFor', { v0: client.displayName })"
+                    @click="(renewing = client), (renewProblem = null)"
+              >
+                    {{ t('screens.integration.newSecret') }}
+                  </Button>
+                  <HelpTip
+                    v-if="!client.isActive"
+                    :label="t('screens.integration.newSecret')"
+                    :text="t('screens.integration.activateItFirstADeactivatedSystemObtains')"
+                  />
+                </div>
+              </td>
+            </template>
+          </DataTable>
         </div>
       </AsyncBoundary>
     </Card>
@@ -214,7 +219,7 @@ async function renew() {
       @close="renewing = null"
       @submit="renew"
     >
-      <p v-if="renewProblem" class="text-xs text-[var(--c-danger-text)]" role="alert">{{ renewProblem }}</p>
+      <Notice v-if="renewProblem" tone="danger">{{ renewProblem }}</Notice>
       <template #actions>
         <Button variant="ghost" :disabled="rotate.isPending.value" @click="renewing = null">{{ t('actions.cancel') }}</Button>
         <Button type="submit" variant="danger" :pending="rotate.isPending.value">{{ t('screens.integration.issueANewSecret') }}</Button>

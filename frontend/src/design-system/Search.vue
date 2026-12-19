@@ -5,11 +5,13 @@ import Icon from './Icon.vue'
 import IconButton from './IconButton.vue'
 
 defineOptions({ inheritAttrs: false })
-defineProps<{ disabled?: boolean }>()
+defineProps<{ disabled?: boolean; outerClass?: string }>()
 const emit = defineEmits<{ clear: [] }>()
 const value = defineModel<string>({ required: true })
 const input = ref<HTMLInputElement>()
 const { t } = useI18n()
+
+defineExpose({ focus: () => input.value?.focus() })
 
 function clear() {
   value.value = ''
@@ -26,7 +28,7 @@ function escape(event: KeyboardEvent) {
 </script>
 
 <template>
-  <span class="relative flex min-w-0">
+  <span class="relative flex min-w-0" :class="outerClass">
     <Icon name="search" :size="15" class="pointer-events-none absolute start-[0.625rem] top-1/2 -translate-y-1/2 text-[var(--c-text-muted)]" />
     <input
       v-bind="$attrs"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
 import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { useQualitySignals, type QualitySignal } from '@/api/quality'
@@ -71,13 +72,9 @@ const bars = computed(() =>
       gap="none"
       @retry="signals.refetch()"
     >
-      <p
-        v-if="data && !data.available"
-        class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-3 py-2 text-xs text-[var(--c-text-secondary)]"
-        role="status"
-      >
+      <Notice v-if="data && !data.available">
         <bdi>{{ data.reason }}</bdi>
-      </p>
+      </Notice>
       <div v-else-if="config.display === 'bar'" class="relative">
         <WidgetBars :data="bars" :unit="t(`dashboard.cards.signals.unit.${config.unit}`)" height="auto" :selectable="false" />
       </div>

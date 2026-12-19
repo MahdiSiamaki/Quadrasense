@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import { computed, inject } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
@@ -104,12 +105,7 @@ const failed = computed(() => (wantFlagged.value && feed.isError.value ? feed : 
         <li v-for="e in shown" :key="`${e.kind}:${e.date}`" class="flex gap-3 py-1.5">
           <span class="tabular w-28 shrink-0"><DateText :value="e.date" /></span>
           <span class="min-w-0 flex-1">
-            <span
-              class="me-1.5 inline-flex rounded-full px-1.5 text-2xs font-medium"
-              :class="e.kind === 'flagged' ? 'bg-[var(--c-warning-subtle)] text-[var(--c-warning-text)]' : 'bg-[var(--c-surface-sunken)] text-[var(--c-text-secondary)]'"
-            >
-              {{ t(e.kind === 'flagged' ? 'dashboard.cards.flaggedDays.outOfLine' : 'dashboard.cards.flaggedDays.missing') }}
-            </span>
+            <StatusBadge compact :tone="e.kind === 'flagged' ? 'warning' : 'neutral'">{{ t(e.kind === 'flagged' ? 'dashboard.cards.flaggedDays.outOfLine' : 'dashboard.cards.flaggedDays.missing') }}</StatusBadge>
             <span v-for="w in e.what" :key="w" class="block text-[var(--c-text-secondary)]">{{ w }}</span>
           </span>
           <span v-if="e.rows !== null" class="tabular shrink-0 text-2xs text-[var(--c-text-muted)]">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import { classifyTerm, useDeviceFacets, useDeviceSearch } from '@/api/devices'
 import { param, useFilterAddress, useFilterText } from '@/lib/useFilterAddress'
 import Notice from '@/design-system/Notice.vue'
@@ -28,6 +29,7 @@ import PlanningNumbers from './PlanningNumbers.vue'
 import DeliveryText from './DeliveryText.vue'
 import PlanningTrendChart from './PlanningTrendChart.vue'
 import { trendPoint, type TrendPoint } from './trend'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -238,11 +240,7 @@ const requestLabel = computed(() => {
       @retry="status.refetch()"
     >
       <template v-if="data">
-        <p
-          v-if="!data.deployed || !run"
-          class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-sm text-[var(--c-text-secondary)]"
-          role="status"
-        >
+        <Notice v-if="!data.deployed || !run">
           <template v-if="!data.deployed">{{ t('screens.planning.thePlanningTablesAreNotInstalledYet') }}</template>
           <template v-else-if="data.running">
             <I18nT keypath="screens.planning.firstRun" scope="global">
@@ -252,7 +250,7 @@ const requestLabel = computed(() => {
             </I18nT>
           </template>
           <template v-else>{{ t('screens.planning.noPlanningRunIsPublishedYetThe') }}</template>
-        </p>
+        </Notice>
 
         <template v-if="run">
           <Notice v-if="data.stale" tone="warning">
@@ -312,7 +310,7 @@ const requestLabel = computed(() => {
             </Notice>
             <!-- ====================================================== N1 -->
             <template v-if="tab === 'sunset'">
-              <p v-if="sunset.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
+              <Notice v-if="sunset.isError.value" tone="danger">{{ t('dashboard.cards.risk.overview.notAvailable') }}</Notice>
               <template v-else-if="sunset.data.value">
                 <p v-if="sunset.data.value.filtered" class="text-xs text-[var(--c-text-secondary)]">
                   {{ t('screens.planning.narrowedToNumbersHoldingSuchAHandset') }}
@@ -340,24 +338,28 @@ const requestLabel = computed(() => {
 
                 <div class="grid gap-3 lg:grid-cols-2">
                   <Card :title="t('screens.planning.notAssessableByReason')" :subtitle="t('screens.planning.theFirstReasonThatAppliesToEach')">
-                    <table class="w-full text-xs">
-                      <tbody>
-                        <tr v-for="r in sunset.data.value.notAssessable" :key="r.class" class="border-t first:border-t-0">
-                          <td class="py-1.5 pe-2">
-                            <button
-                              type="button"
-                              class="text-start hover:underline"
-                              :class="reason === r.class ? 'font-medium text-[var(--c-accent)]' : ''"
-                              @click="chosen.sunset = 'not-assessable'; reason = r.class"
-                            >
-                              {{ serviceText(r.label) }}
-                            </button>
-                          </td>
-                          <td class="tabular py-1.5 text-end">{{ formatFull(r.numbers) }}</td>
-                          <td class="tabular py-1.5 ps-2 text-end text-[var(--c-text-muted)]">{{ formatPercent(r.sharePercent) }}</td>
-                        </tr>
-                      </tbody>
-                    </table>
+                    <DataTable
+                      :label="t('screens.planning.notAssessableByReason')"
+                      :rows="sunset.data.value.notAssessable"
+                      :row-key="r => r.class"
+                      compact
+                    >
+                      <template #cells="{ row: r }">
+                        <td>
+                          <Button
+                            :class="reason === r.class ? 'font-medium text-[var(--c-accent)]' : ''"
+                            @click="chosen.sunset = 'not-assessable'; reason = r.class"
+                            variant="link"
+                            size="sm"
+                            wrap
+                          >
+                            {{ serviceText(r.label) }}
+                          </Button>
+                        </td>
+                        <td class="tabular text-end">{{ formatFull(r.numbers) }}</td>
+                        <td class="tabular text-end text-[var(--c-text-muted)]">{{ formatPercent(r.sharePercent) }}</td>
+                      </template>
+                    </DataTable>
                   </Card>
                   <Card :title="t('screens.planning.insideTheExposedClass')">
                     <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-xs">
@@ -366,8 +368,12 @@ const requestLabel = computed(() => {
                       <dt class="text-[var(--c-text-secondary)]">{{ t('screens.planning.holdingAnIoTM2MDevice') }}</dt>
                       <dd class="tabular text-end">{{ formatFull(sunset.data.value.exposedIot) }}</dd>
                       <template v-if="!sunset.data.value.filtered">
-                        <dt class="text-[var(--c-text-secondary)]" :title="t('screens.planning.sameTACAndASerialOneApart')">
-                          {{ t('screens.planning.handsetsAssessedThroughTheirDualSIMPartner') }}
+                        <dt class="flex items-center gap-1 text-[var(--c-text-secondary)]">
+                          <span>{{ t('screens.planning.handsetsAssessedThroughTheirDualSIMPartner') }}</span>
+                          <HelpTip
+                            :label="t('screens.planning.handsetsAssessedThroughTheirDualSIMPartner')"
+                            :text="t('screens.planning.sameTACAndASerialOneApart')"
+                          />
                         </dt>
                         <dd class="tabular text-end">{{ formatFull(sunset.data.value.paired) }}</dd>
                       </template>
@@ -430,7 +436,7 @@ const requestLabel = computed(() => {
 
             <!-- ====================================================== N3 -->
             <template v-else-if="tab === 'esim'">
-              <p v-if="esim.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
+              <Notice v-if="esim.isError.value" tone="danger">{{ t('dashboard.cards.risk.overview.notAvailable') }}</Notice>
               <template v-else-if="esim.data.value">
                 <div class="grid gap-3 sm:grid-cols-3">
                   <button
@@ -535,7 +541,7 @@ const requestLabel = computed(() => {
 
             <!-- ====================================================== N5 -->
             <template v-else>
-              <p v-if="iot.isError.value" class="text-sm text-[var(--c-danger-text)]" role="alert">{{ t('dashboard.cards.risk.overview.notAvailable') }}</p>
+              <Notice v-if="iot.isError.value" tone="danger">{{ t('dashboard.cards.risk.overview.notAvailable') }}</Notice>
               <template v-else-if="iot.data.value">
                 <div class="grid gap-3 sm:grid-cols-2">
                   <Card :title="serviceText(iot.data.value.devices.label)" :subtitle="t('screens.planning.modulesModemsDonglesRoutersIoTDevicesAnd')">
@@ -556,17 +562,17 @@ const requestLabel = computed(() => {
                     { title: t('phrases.iotExposure'), rows: iot.data.value.exposure, count: 'handsets', stored: false },
                     { title: t('phrases.iotSims'), rows: iot.data.value.simRotation, count: 'numbers', stored: false },
                   ]" :key="block.title" :title="block.title" flush>
-                    <table class="w-full text-xs">
-                      <tbody>
-                        <tr v-for="r in block.rows" :key="r.key" class="border-t first:border-t-0">
-                          <td class="px-4 py-1.5">{{ block.stored ? r.label : serviceText(r.label) }}</td>
-                          <td class="tabular px-4 py-1.5 text-end">
-                            {{ formatFull(block.count === 'numbers' ? r.numbers : r.handsets) }}
-                          </td>
-                        </tr>
-                        <tr v-if="!block.rows.length"><td class="px-4 py-3 text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.overview.notAvailable') }}</td></tr>
-                      </tbody>
-                    </table>
+                    <DataTable :label="block.title" :rows="block.rows" :row-key="r => r.key" compact>
+                      <template #cells="{ row: r }">
+                        <td>{{ block.stored ? r.label : serviceText(r.label) }}</td>
+                        <td class="tabular text-end">
+                          {{ formatFull(block.count === 'numbers' ? r.numbers : r.handsets) }}
+                        </td>
+                      </template>
+                      <template #summary v-if="!block.rows.length">
+                        <td class="text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.overview.notAvailable') }}</td>
+                      </template>
+                    </DataTable>
                   </Card>
                 </div>
                 <p class="text-2xs text-[var(--c-text-muted)]">

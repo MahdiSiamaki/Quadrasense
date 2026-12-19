@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
+import Checkbox from '@/design-system/Checkbox.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { roleDescription, roleName } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
@@ -172,20 +175,8 @@ const resetError = computed(() => message(resetPassword.error.value))
   <div class="flex flex-col gap-5">
     <PageHeader :title="user.data.value?.displayName ?? '…'" :parent="{ label: t('settings.sections.users'), to: '/settings/users' }">
       <template v-if="user.data.value" #badge>
-        <span
-          v-if="!user.data.value.isActive"
-          class="rounded-full px-2 py-0.5 text-xs font-medium"
-          :style="{ backgroundColor: 'var(--c-surface-sunken)', color: 'var(--c-text-muted)' }"
-        >
-          {{ t('screens.users.deactivated') }}
-        </span>
-        <span
-          v-else-if="locked"
-          class="rounded-full px-2 py-0.5 text-xs font-medium"
-          :style="{ backgroundColor: 'var(--c-warning-subtle)', color: 'var(--c-warning-text)' }"
-        >
-          {{ t('screens.users.locked') }}
-        </span>
+        <StatusBadge v-if="!user.data.value.isActive" compact :dot="false">{{ t('screens.users.deactivated') }}</StatusBadge>
+        <StatusBadge v-else-if="locked" compact tone="warning">{{ t('screens.users.locked') }}</StatusBadge>
       </template>
       <template v-if="user.data.value && manage" #actions>
         <Button
@@ -261,18 +252,9 @@ const resetError = computed(() => message(resetPassword.error.value))
           </span>
         </p>
 
-        <p
-          v-if="activationError"
-          class="rounded-[var(--radius-md)] border px-3 py-2 text-sm"
-          :style="{
-            borderColor: 'var(--c-danger)',
-            backgroundColor: 'var(--c-danger-subtle)',
-            color: 'var(--c-danger-text)',
-          }"
-          role="alert"
-        >
+        <Notice v-if="activationError" tone="danger">
           {{ activationError }}
-        </p>
+        </Notice>
 
         <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div class="flex flex-col gap-5">
@@ -430,44 +412,32 @@ const resetError = computed(() => message(resetPassword.error.value))
       @close="editingRoles = false"
     >
       <div class="flex flex-col gap-1.5">
-        <label
+        <Checkbox
           v-for="(role, index) in roles.data.value ?? []"
           :key="role.code"
-          class="flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-md)] border px-2.5 py-2 hover:bg-[var(--c-surface-hover)]"
           :style="
             draftRoles.includes(role.code)
               ? { borderColor: 'var(--c-accent)', backgroundColor: 'var(--c-accent-subtle)' }
               : undefined
           "
+          card
+          class="rounded-[var(--radius-md)] border px-2.5 py-2 hover:bg-[var(--c-surface-hover)]"
+          :autofocus="index === 0 || undefined"
+          :model-value="draftRoles.includes(role.code)"
+          @change="toggleRole(role.code)"
         >
-          <input
-            type="checkbox"
-            class="mt-0.5"
-            :autofocus="index === 0 || undefined"
-            :checked="draftRoles.includes(role.code)"
-            @change="toggleRole(role.code)"
-          />
           <span class="min-w-0">
             <span class="block text-sm font-medium"><bdi>{{ roleName(role) }}</bdi></span>
             <span class="block text-xs text-[var(--c-text-muted)]">
               <bdi>{{ roleDescription(role) }}</bdi>
             </span>
           </span>
-        </label>
+        </Checkbox>
       </div>
 
-      <p
-        v-if="roleError"
-        class="mt-3 rounded-[var(--radius-md)] border px-2.5 py-2 text-xs"
-        :style="{
-          borderColor: 'var(--c-danger)',
-          backgroundColor: 'var(--c-danger-subtle)',
-          color: 'var(--c-danger-text)',
-        }"
-        role="alert"
-      >
+      <Notice v-if="roleError" tone="danger" class="mt-3">
         {{ roleError }}
-      </p>
+      </Notice>
 
       <template #actions>
         <Button variant="ghost" :disabled="setRoles.isPending.value" @click="editingRoles = false">{{ t('actions.cancel') }}</Button>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import DataTable from '@/design-system/DataTable.vue'
 import { computed, ref, watch } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { ApiError, saveFile } from '@/api/client'
@@ -18,6 +20,7 @@ import EntityDialog from './EntityDialog.vue'
 import RiskNotice from './RiskNotice.vue'
 import { useRiskSource } from './shared'
 import { thresholdProblem } from './threshold'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 /**
  * Who a rule lists - a list of identifiers, so it runs only when a person presses Run, and every run
@@ -158,62 +161,78 @@ const thresholdKey = computed(() => {
         </div>
       </div>
 
-      <p v-if="problem" class="text-xs text-[var(--c-danger-text)]" role="alert">{{ problem }}</p>
+      <Notice v-if="problem" tone="danger">{{ problem }}</Notice>
       <!-- The API's refusal is its own sentence, English until the API's words are translated (doc 22, step 5). -->
-      <p v-else-if="error" class="rounded-[var(--radius-md)] border px-3 py-2 text-xs text-[var(--c-text-secondary)]" role="alert">
+      <Notice v-else-if="error" tone="danger">
         <bdi>{{ error }}</bdi>
-      </p>
+      </Notice>
       <p v-else-if="!result && !list.isPending.value" class="py-6 text-center text-xs text-[var(--c-text-muted)]">
         {{ t('dashboard.cards.risk.list.prompt') }}
       </p>
 
       <div v-if="result" class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-md)] border">
         <div class="min-h-0 flex-1">
-          <table class="w-full text-xs" :aria-busy="list.isPending.value">
-            <thead class="bg-[var(--c-surface-sunken)] text-start text-xs text-[var(--c-text-muted)]">
-              <tr>
-                <th scope="col" class="px-2 py-1.5 font-medium">
-                  {{ t(result.view === 'risk' ? 'dashboard.cards.risk.list.column.level' : 'dashboard.cards.risk.list.column.status') }}
-                </th>
-                <th scope="col" class="px-2 py-1.5 font-medium">{{ kindLabel }}</th>
-                <th v-for="c in columns" :key="c.name" scope="col" class="wide-cell px-2 py-1.5 font-medium" :class="c.type === 'Number' ? 'text-end' : ''">
-                  {{ columnLabel(c) }}
-                </th>
-                <th scope="col" class="min-w-[16rem] px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.list.column.reason') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="result.rows.length === 0">
-                <td :colspan="columns.length + 3" class="px-2 py-6 text-center text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.list.nothing') }}</td>
-              </tr>
-              <tr v-for="row in result.rows" :key="row.key" class="border-t align-top">
-                <td class="px-2 py-1.5">
-                  <RiskLevelBadge v-if="result.view === 'risk'" :level="row.level" compact />
-                  <span v-else class="text-xs text-[var(--c-text-secondary)]">{{
-                    t(row.assessable ? 'dashboard.cards.risk.list.overBeforeScreens' : 'dashboard.cards.risk.list.mostlySetAside')
-                  }}</span>
-                </td>
-                <td class="px-2 py-1.5">
-                  <button
-                    v-if="row.drillable && mode === 'view'"
-                    type="button"
-                    class="font-mono tabular text-[var(--c-accent)] hover:underline"
-                    @click="opened = row.key"
-                  >
-                    <IdentifierText :value="row.key" />
-                  </button>
-                  <span v-else class="font-mono tabular" :title="row.drillable ? undefined : t('dashboard.cards.risk.list.maskedTitle')"><IdentifierText :value="row.key" /></span>
-                </td>
-                <td v-for="c in columns" :key="c.name" class="wide-cell px-2 py-1.5 whitespace-nowrap" :class="c.type === 'Number' ? 'tabular text-end' : ''">
-                  <RiskMeasure :value="row.values[c.name]" :type="c.type" />
-                </td>
-                <td class="px-2 py-1.5 text-[var(--c-text-secondary)]">
-                  <!-- A reason is the API's own sentence, English until the API's words are translated (doc 22, step 5). -->
-                  <p class="line-clamp-2" :title="row.reasons.map(riskReason).join('\n')">{{ riskReason(row.reasons[0]) }}</p>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <DataTable
+            :busy="list.isPending.value"
+            :label="t('nav.risk')"
+            :rows="result.rows"
+            :row-key="row => row.key"
+            :detail-label="row => t('riskTable.details', { id: row.key, row: formatFull((result?.rows.indexOf(row) ?? 0) + 1) })"
+            compact
+            two-lines
+          >
+            <template #headers>
+              <th class="w-[2.25rem]" aria-hidden="true" />
+              <th scope="col" class="font-medium">
+                {{ t(result.view === 'risk' ? 'dashboard.cards.risk.list.column.level' : 'dashboard.cards.risk.list.column.status') }}
+              </th>
+              <th scope="col" class="font-medium">{{ kindLabel }}</th>
+              <th v-for="c in columns" :key="c.name" scope="col" class="wide-cell font-medium" :class="c.type === 'Number' ? 'text-end' : ''">
+                {{ columnLabel(c) }}
+              </th>
+              <th scope="col" class="min-w-[16rem] font-medium">{{ t('dashboard.cards.risk.list.column.reason') }}</th>
+            </template>
+            <template #cells="{ row }">
+              <td>
+                <RiskLevelBadge v-if="result.view === 'risk'" :level="row.level" compact />
+                <span v-else class="text-xs text-[var(--c-text-secondary)]">{{
+                  t(row.assessable ? 'dashboard.cards.risk.list.overBeforeScreens' : 'dashboard.cards.risk.list.mostlySetAside')
+                }}</span>
+              </td>
+              <td>
+                <Button
+                  v-if="row.drillable && mode === 'view'"
+                  @click="opened = row.key"
+                  class="tabular font-mono px-0"
+                  variant="link"
+                  size="sm"
+                >
+                  <IdentifierText :value="row.key" />
+                </Button>
+                <span v-else class="inline-flex items-center gap-1">
+                  <span class="font-mono tabular"><IdentifierText :value="row.key" /></span>
+                  <HelpTip v-if="!row.drillable" :label="t('dashboard.cards.risk.list.maskedLabel')" :text="t('dashboard.cards.risk.list.maskedTitle')" />
+                </span>
+              </td>
+              <td v-for="c in columns" :key="c.name" class="wide-cell whitespace-nowrap" :class="c.type === 'Number' ? 'tabular text-end' : ''">
+                <RiskMeasure :value="row.values[c.name]" :type="c.type" />
+              </td>
+              <td class="text-[var(--c-text-secondary)]">
+                <!-- A reason is the API's own sentence, English until the API's words are translated (doc 22, step 5). -->
+                <p class="line-clamp-2">{{ riskReason(row.reasons[0]) }}</p>
+              </td>
+            </template>
+            <!-- Every reason, as on the Risk page (W9): the first stands in its cell. -->
+            <template #detail="{ row }">
+              <h3 class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('riskTable.why') }}</h3>
+              <ul class="mt-2 flex list-disc flex-col gap-1.5 ps-4 text-sm">
+                <li v-for="reason in row.reasons" :key="reason.rule">{{ riskReason(reason) }}</li>
+              </ul>
+            </template>
+            <template #summary v-if="result.rows.length === 0">
+              <td :colspan="columns.length + 3" class="text-center text-[var(--c-text-muted)]">{{ t('dashboard.cards.risk.list.nothing') }}</td>
+            </template>
+          </DataTable>
         </div>
         <Pagination
           :page="result.page"

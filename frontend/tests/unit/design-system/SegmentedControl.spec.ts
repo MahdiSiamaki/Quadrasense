@@ -65,4 +65,22 @@ describe('the segmented control', () => {
     })
     expect(plain.find('button').attributes('lang')).toBeUndefined()
   })
+
+  it('gives a screen reader why an option cannot be chosen, and leaves no note only a pointer finds (R26)', () => {
+    const w = mount(SegmentedControl, {
+      props: {
+        modelValue: 'risk',
+        options: [
+          { value: 'risk', label: 'Risk' },
+          { value: 'quality', label: 'Data quality', disabled: 'An all-time count has no raw count.' },
+        ],
+        label: 'Show',
+      },
+    })
+    const [risk, quality] = w.findAll('button')
+    expect(quality!.attributes('aria-disabled')).toBe('true')
+    expect(quality!.attributes('aria-description')).toBe('An all-time count has no raw count.')
+    expect(risk!.attributes('aria-description')).toBeUndefined()
+    expect(w.find('[title]').exists()).toBe(false)
+  })
 })

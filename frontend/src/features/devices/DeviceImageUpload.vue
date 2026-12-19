@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import Button from '@/design-system/Button.vue'
@@ -119,18 +121,14 @@ async function remove() {
         @change="pick"
       />
 
-      <label class="mt-2 block">
-        <span class="text-2xs text-[var(--c-text-muted)]">
-          {{ t('screens.devices.whereItCameFromKeptForProvenance') }}
-        </span>
-        <input
+      <Field :label="t('screens.devices.whereItCameFromKeptForProvenance')" v-slot="{ control }">
+        <FieldInput v-bind="control"
           v-model="note"
           type="text"
           maxlength="200"
           :placeholder="t('screens.devices.eGManufacturerPressKit')"
-          class="mt-0.5 w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 py-1 text-xs"
         />
-      </label>
+      </Field>
 
       <p
         v-if="problem"

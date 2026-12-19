@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import IconButton from '@/design-system/IconButton.vue'
+import Notice from '@/design-system/Notice.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { ApiError } from '@/api/client'
@@ -14,6 +16,7 @@ import { formatConjunction, formatFull, formatImei, formatMsisdn } from '@/lib/f
 import FirstSeen from './FirstSeen.vue'
 import HeldPeriods from './HeldPeriods.vue'
 import TimelineChart, { type ChartRow } from './TimelineChart.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
 
@@ -147,27 +150,20 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
           :options="views.map((v) => ({ value: v.id, label: v.label }))"
           :label="t('dashboard.catalogue.show')"
         />
-        <button
+        <IconButton
+          icon="close"
+          :label="t('screens.timeline.closeTimeline')"
           v-if="closable"
-          type="button"
-          class="grid size-7 place-items-center rounded-[var(--radius-md)] text-[var(--c-text-muted)] hover:bg-[var(--c-surface-hover)] hover:text-[var(--c-text)]"
-          :aria-label="t('screens.timeline.closeTimeline')"
           @click="emit('close')"
-        >
-          <span aria-hidden="true" class="text-lg leading-none">&times;</span>
-        </button>
+        />
       </div>
     </template>
 
     <!-- A history that is missing or still being built answers 503, and the reason is the message. -->
-    <div
-      v-if="problem && problem.status === 503"
-      class="rounded-[var(--radius-md)] border border-[var(--c-warning)] bg-[var(--c-warning-subtle)] px-3 py-2 text-xs"
-      role="status"
-    >
+    <Notice v-if="problem && problem.status === 503" tone="warning">
       <p class="font-semibold text-[var(--c-warning-text)]">{{ problem.title }}</p>
       <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ problem.detail }}</p>
-    </div>
+    </Notice>
 
     <AsyncBoundary
       v-else
@@ -189,7 +185,10 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
             <dt class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.devices.lastChange') }}</dt>
             <dd class="text-sm font-medium">
               <template v-if="data.summary.lastChange"><DateText :value="data.summary.lastChange" /></template>
-              <span v-else class="text-[var(--c-text-muted)]" :title="t('screens.explorer.noDailyFileHasMentionedItOnly')">{{ t('screens.devices.dumpOnly') }}</span>
+              <span v-else class="inline-flex items-center gap-1 text-[var(--c-text-muted)]">
+                <span>{{ t('screens.devices.dumpOnly') }}</span>
+                <HelpTip :label="t('screens.devices.dumpOnly')" :text="t('screens.explorer.noDailyFileHasMentionedItOnly')" />
+              </span>
             </dd>
           </div>
           <div>

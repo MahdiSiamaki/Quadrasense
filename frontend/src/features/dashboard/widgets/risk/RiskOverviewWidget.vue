@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import { listTab } from '../../composables/riskLink'
 import { computed } from 'vue'
@@ -74,34 +75,30 @@ const bars = computed(() => {
         <WidgetBars :data="bars" :unit="t('dashboard.cards.risk.overview.unit')" height="auto" :selectable="false" />
       </div>
       <div v-else class="min-h-0 flex-1">
-        <table class="w-full text-xs">
-          <thead class="bg-[var(--c-surface-sunken)] text-start text-xs text-[var(--c-text-muted)]">
-            <tr>
-              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.overview.column.rule') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.risk.overview.column.listed') }}</th>
-              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.risk.overview.column.level') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.risk.overview.column.dataQuality') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="r in rules" :key="r.rule" class="border-t">
-              <td class="px-2 py-1.5">
-                <RouterLink v-if="destination(r)" :to="destination(r)!" class="inline-flex min-h-6 items-center text-[var(--c-accent)] hover:underline">
-                  {{ RULE_TITLES[r.rule] ?? r.rule }}
-                </RouterLink>
-                <template v-else>{{ RULE_TITLES[r.rule] ?? r.rule }}</template>
-              </td>
-              <template v-if="counts.get(r.rule)">
-                <td class="tabular px-2 py-1.5 text-end font-medium">{{ formatFull(counts.get(r.rule)!.listed) }}</td>
-                <td class="px-2 py-1.5"><RiskLevelBadge :level="counts.get(r.rule)!.level" :capped="counts.get(r.rule)!.capped" compact /></td>
-                <td class="tabular px-2 py-1.5 text-end text-[var(--c-text-secondary)]">{{ formatFull(counts.get(r.rule)!.dataQuality) }}</td>
-              </template>
-              <td v-else colspan="3" class="px-2 py-1.5 text-[var(--c-text-muted)]">
-                {{ t(r.threshold === null ? 'dashboard.cards.risk.overview.notCalibrated' : 'dashboard.cards.risk.overview.notAvailable') }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable :label="t('dashboard.titles.overviewPerRule')" :rows="rules" :row-key="r => r.rule" compact>
+          <template #headers>
+            <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.overview.column.rule') }}</th>
+            <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.risk.overview.column.listed') }}</th>
+            <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.overview.column.level') }}</th>
+            <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.risk.overview.column.dataQuality') }}</th>
+          </template>
+          <template #cells="{ row: r }">
+            <td>
+              <RouterLink v-if="destination(r)" :to="destination(r)!" class="inline-flex min-h-6 items-center text-[var(--c-accent)] hover:underline">
+                {{ RULE_TITLES[r.rule] ?? r.rule }}
+              </RouterLink>
+              <template v-else>{{ RULE_TITLES[r.rule] ?? r.rule }}</template>
+            </td>
+            <template v-if="counts.get(r.rule)">
+              <td class="tabular text-end font-medium">{{ formatFull(counts.get(r.rule)!.listed) }}</td>
+              <td><RiskLevelBadge :level="counts.get(r.rule)!.level" :capped="counts.get(r.rule)!.capped" compact /></td>
+              <td class="tabular text-end text-[var(--c-text-secondary)]">{{ formatFull(counts.get(r.rule)!.dataQuality) }}</td>
+            </template>
+            <td v-else colspan="3" class="text-[var(--c-text-muted)]">
+              {{ t(r.threshold === null ? 'dashboard.cards.risk.overview.notCalibrated' : 'dashboard.cards.risk.overview.notAvailable') }}
+            </td>
+          </template>
+        </DataTable>
       </div>
     </AsyncBoundary>
     <footer class="-mx-4 flex min-h-10 shrink-0 flex-wrap items-center gap-1 border-t px-4 text-xs text-[var(--c-text-secondary)]">

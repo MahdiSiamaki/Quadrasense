@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
+import Checkbox from '@/design-system/Checkbox.vue'
+import Select from '@/design-system/Select.vue'
 /**
  * Every widget's settings, drawn from two sources: the contract says what a field is - its kind,
  * bounds and allowed values, the same ones the server enforces - and the widget's definition says
@@ -212,15 +216,14 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
               :label="widgetWords.label(row.presentation.label)"
               @update:model-value="set(row.name, $event)"
             />
-            <select
+            <Select
               v-else
               :aria-labelledby="`${formId}-${row.name}`"
-              class="h-8 max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
-              :value="config[row.name]"
-              @change="set(row.name, ($event.target as HTMLSelectElement).value)"
+              :model-value="config[row.name] as string"
+              @update:model-value="set(row.name, $event)"
             >
               <option v-for="o in options(row)" :key="o.value" :value="o.value">{{ o.label }}</option>
-            </select>
+            </Select>
           </template>
 
           <!-- enumList: checkboxes -->
@@ -228,35 +231,34 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
             <fieldset class="flex flex-col gap-1">
               <legend class="text-xs font-medium text-[var(--c-text-secondary)]">{{ widgetWords.label(row.presentation.label) }}</legend>
               <div class="flex flex-wrap gap-x-4 gap-y-1">
-                <label v-for="o in options(row)" :key="o.value" class="inline-flex items-center gap-1.5 text-sm">
-                  <input
-                    type="checkbox"
-                    class="size-4 accent-[var(--c-accent)]"
-                    :checked="Array.isArray(config[row.name]) && (config[row.name] as string[]).includes(o.value)"
-                    @change="toggleListValue(row, o.value, ($event.target as HTMLInputElement).checked)"
-                  />
-                  {{ o.label }}
-                </label>
+                <Checkbox
+                  v-for="o in options(row)"
+                  :key="o.value"
+                  :model-value="Array.isArray(config[row.name]) && (config[row.name] as string[]).includes(o.value)"
+                  @change="toggleListValue(row, o.value, ($event.target as HTMLInputElement).checked)"
+                  :label="o.label"
+                />
               </div>
             </fieldset>
           </template>
 
           <!-- int -->
           <template v-else-if="row.field.kind === 'int'">
-            <label :for="`${formId}-${row.name}`" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ widgetWords.label(row.presentation.label) }}</label>
-            <input
-              :id="`${formId}-${row.name}`"
-              type="number"
-              inputmode="numeric"
-              :min="row.field.min"
-              :max="row.field.max"
-              step="1"
-              class="h-8 w-32 max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm tabular"
-              :value="config[row.name] ?? ''"
-              :aria-invalid="!!errorFor(row.name)"
-              :placeholder="row.field.nullable ? t('dashboard.form.notSet') : undefined"
-              @input="onInt(row, ($event.target as HTMLInputElement).value)"
-            />
+            <Field :label="widgetWords.label(row.presentation.label)" :control-id="`${formId}-${row.name}`">
+              <FieldInput
+                :id="`${formId}-${row.name}`"
+                type="number"
+                inputmode="numeric"
+                :min="row.field.min"
+                :max="row.field.max"
+                step="1"
+                :model-value="(config[row.name] as number | undefined) ?? ''"
+                :aria-invalid="!!errorFor(row.name)"
+                :placeholder="row.field.nullable ? t('dashboard.form.notSet') : undefined"
+                @input="onInt(row, ($event.target as HTMLInputElement).value)"
+                class="tabular max-w-32"
+              />
+            </Field>
           </template>
 
           <!-- bool -->
@@ -288,26 +290,27 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
 
           <!-- date -->
           <template v-else-if="row.field.kind === 'date'">
-            <label :for="`${formId}-${row.name}`" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ widgetWords.label(row.presentation.label) }}</label>
-            <DateInput
-              :id="`${formId}-${row.name}`"
-              class="h-8 w-44 max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
-              :model-value="String(config[row.name] ?? '')"
-              @update:model-value="set(row.name, $event || null)"
-            />
+            <Field :label="widgetWords.label(row.presentation.label)" :control-id="`${formId}-${row.name}`">
+              <DateInput
+                :id="`${formId}-${row.name}`"
+                class="max-w-44"
+                :model-value="String(config[row.name] ?? '')"
+                @update:model-value="set(row.name, $event || null)"
+              />
+            </Field>
           </template>
 
           <!-- range -->
           <template v-else-if="row.field.kind === 'range'">
-            <label :for="`${formId}-${row.name}`" class="text-xs font-medium text-[var(--c-text-secondary)]">{{ widgetWords.label(row.presentation.label) }}</label>
-            <select
-              :id="`${formId}-${row.name}`"
-              class="h-8 max-w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
-              :value="config[row.name]"
-              @change="set(row.name, ($event.target as HTMLSelectElement).value)"
-            >
-              <option v-for="r in CONTRACT.lens.ranges" :key="r" :value="r">{{ rangeLabel(r) }}</option>
-            </select>
+            <Field :label="widgetWords.label(row.presentation.label)" :control-id="`${formId}-${row.name}`">
+              <Select
+                :id="`${formId}-${row.name}`"
+                :model-value="config[row.name] as string"
+                @update:model-value="set(row.name, $event)"
+              >
+                <option v-for="r in CONTRACT.lens.ranges" :key="r" :value="r">{{ rangeLabel(r) }}</option>
+              </Select>
+            </Field>
           </template>
 
           <p v-if="row.presentation.help" class="text-2xs text-[var(--c-text-muted)]">{{ widgetWords.help(row.presentation.help) }}</p>
@@ -332,42 +335,36 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
           <p class="text-xs font-medium text-[var(--c-text-secondary)]">{{ t('dashboard.form.view') }}</p>
           <p class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.form.viewNote') }}</p>
 
-          <label v-if="countBy" class="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span>{{ t('dashboard.form.countBy') }}</span>
-            <select
-              class="h-8 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
-              :value="overrides.countBy ?? ''"
-              @change="onOverrideSelect('countBy', ($event.target as HTMLSelectElement).value)"
+          <Field v-if="countBy" :label="t('dashboard.form.countBy')" v-slot="{ control }">
+            <Select v-bind="control"
+              :model-value="overrides.countBy ?? ''"
+              @update:model-value="onOverrideSelect('countBy', $event)"
             >
               <option value="">{{ t('dashboard.form.dashboardsValue', { value: t(`dashboard.form.units.${dashboardView.countBy ?? DEFAULT_COUNT_BY}`) }) }}</option>
               <option v-for="m in spec.measures" :key="m" :value="m">{{ t(`dashboard.form.units.${m}`) }}</option>
-            </select>
-          </label>
+            </Select>
+          </Field>
 
-          <label v-if="range" class="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span>{{ t('dashboard.lens.range') }}</span>
-            <select
-              class="h-8 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
-              :value="overrides.range ?? ''"
-              @change="onOverrideSelect('range', ($event.target as HTMLSelectElement).value)"
+          <Field v-if="range" :label="t('dashboard.lens.range')" v-slot="{ control }">
+            <Select v-bind="control"
+              :model-value="overrides.range ?? ''"
+              @update:model-value="onOverrideSelect('range', $event)"
             >
               <option value="">{{ t('dashboard.form.dashboardsValue', { value: rangeLabel(dashboardView.range) }) }}</option>
               <option v-for="r in CONTRACT.lens.ranges" :key="r" :value="r">{{ rangeLabel(r) }}</option>
-            </select>
-          </label>
+            </Select>
+          </Field>
 
-          <label v-if="unknown" class="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span>{{ t('dashboard.form.unknownDevices') }}</span>
-            <select
-              class="h-8 rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2 text-sm"
-              :value="overrides.includeUnknownDevice === undefined ? '' : overrides.includeUnknownDevice ? 'show' : 'hide'"
-              @change="onOverrideSelect('includeUnknownDevice', ($event.target as HTMLSelectElement).value)"
+          <Field v-if="unknown" :label="t('dashboard.form.unknownDevices')" v-slot="{ control }">
+            <Select v-bind="control"
+              :model-value="overrides.includeUnknownDevice === undefined ? '' : overrides.includeUnknownDevice ? 'show' : 'hide'"
+              @update:model-value="onOverrideSelect('includeUnknownDevice', $event)"
             >
               <option value="">{{ t('dashboard.form.dashboards') }}</option>
               <option value="show">{{ t('dashboard.form.showUnknown') }}</option>
               <option value="hide">{{ t('dashboard.form.hideUnknown') }}</option>
-            </select>
-          </label>
+            </Select>
+          </Field>
 
           <TextField
             v-for="key in textFilters"

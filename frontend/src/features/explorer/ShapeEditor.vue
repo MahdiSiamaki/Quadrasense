@@ -1,13 +1,19 @@
 <script setup lang="ts">
+import IconButton from '@/design-system/IconButton.vue'
+import Field from '@/design-system/Field.vue'
+import FieldInput from '@/design-system/FieldInput.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
+import Checkbox from '@/design-system/Checkbox.vue'
+import Select from '@/design-system/Select.vue'
 import { serviceText } from '@/i18n/service'
 import { useI18n } from 'vue-i18n'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { ExplorerAggregate, ExplorerField } from '@/api/explorer'
 import Button from '@/design-system/Button.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import ConditionTree from './ConditionTree.vue'
 import { MEASURE_OPERATORS, nextId, suggestMeasureName, type MeasureDraft, type QueryDraft } from './model'
-import { control, iconButton, miniLabel, mono } from './ui'
+import { miniLabel, mono } from './ui'
 
 const { t } = useI18n()
 
@@ -41,6 +47,14 @@ const AGGREGATES: Array<{ value: ExplorerAggregate; label: string }> = [
 ]
 
 const groupable = computed(() => props.fields.filter((f) => f.groupable))
+
+/*
+  What a field holds, or why it is off: said in words under its chips for the one under the pointer or
+  the focus (R26), and to screen readers as each chip's description.
+*/
+const about = (f: ExplorerField) => (props.allowed(f) ? serviceText(f.description) : t('screens.explorer.needs3', { v0: f.permission }))
+const aboutColumn = ref('')
+const aboutGroup = ref('')
 const dates = computed(() => props.fields.filter((f) => f.type === 'Date'))
 const label = (name: string) => serviceText(props.fields.find((f) => f.name === name)?.label ?? name)
 
@@ -128,7 +142,7 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
           :aria-pressed="draft.columns.includes(f.name)"
           :aria-label="allowed(f) ? serviceText(f.label) : t('screens.explorer.needs2', { v0: serviceText(f.label), v1: f.permission })"
           :disabled="!allowed(f)"
-          :title="allowed(f) ? serviceText(f.description) : t('screens.explorer.needs3', { v0: f.permission })"
+          :aria-description="allowed(f) ? serviceText(f.description) : undefined"
           class="rounded-full border px-2.5 py-0.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40"
           :class="
             draft.columns.includes(f.name)
@@ -136,11 +150,14 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
               : 'bg-[var(--c-surface)] text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)]'
           "
           @click="toggle(draft.columns, f.name)"
+          @pointerenter="aboutColumn = about(f)"
+          @focus="aboutColumn = about(f)"
         >
           <span v-if="draft.columns.includes(f.name)" class="tabular me-1 font-semibold">{{ draft.columns.indexOf(f.name) + 1 }}</span>
           {{ serviceText(f.label) }}
         </button>
       </div>
+      <p class="min-h-[1rem] text-2xs text-[var(--c-text-muted)]" aria-hidden="true">{{ aboutColumn }}</p>
       <p v-if="draft.columns.length === 0" class="text-2xs text-[var(--c-text-muted)]">
         {{ t('screens.explorer.noneChosenTheDatasetSDefaultColumns') }}
       </p>
@@ -157,7 +174,7 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
             :aria-pressed="draft.groupBy.includes(f.name)"
             :aria-label="allowed(f) ? serviceText(f.label) : t('screens.explorer.needs2', { v0: serviceText(f.label), v1: f.permission })"
             :disabled="!allowed(f)"
-            :title="allowed(f) ? serviceText(f.description) : t('screens.explorer.needs3', { v0: f.permission })"
+            :aria-description="allowed(f) ? serviceText(f.description) : undefined"
             class="rounded-full border px-2.5 py-0.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40"
             :class="
               draft.groupBy.includes(f.name)
@@ -165,10 +182,13 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
                 : 'bg-[var(--c-surface)] text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)]'
             "
             @click="toggle(draft.groupBy, f.name)"
+            @pointerenter="aboutGroup = about(f)"
+            @focus="aboutGroup = about(f)"
           >
             {{ serviceText(f.label) }}
           </button>
         </div>
+        <p class="min-h-[1rem] text-2xs text-[var(--c-text-muted)]" aria-hidden="true">{{ aboutGroup }}</p>
         <p class="text-2xs text-[var(--c-text-muted)]">
           {{ t('screens.explorer.noGroupingOneRowOfMeasuresOver') }}
         </p>
@@ -177,51 +197,49 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
       <fieldset class="flex flex-col gap-1.5">
         <legend :class="miniLabel" class="mb-1">{{ t('screens.explorer.measures') }}</legend>
         <div v-for="m in draft.measures" :key="m.id" class="flex flex-wrap items-center gap-1.5">
-          <select
-            :value="m.aggregate"
-            :class="control"
+          <Select
+            :model-value="m.aggregate"
             :aria-label="t('dashboard.widget.labels.measure')"
-            @change="change(m, { aggregate: ($event.target as HTMLSelectElement).value as ExplorerAggregate })"
+            @update:model-value="change(m, { aggregate: $event as ExplorerAggregate })"
           >
             <option v-for="a in AGGREGATES" :key="a.value" :value="a.value">{{ a.label }}</option>
-          </select>
+          </Select>
 
-          <select
+          <Select
             v-if="m.aggregate !== 'Count'"
-            :value="m.field ?? ''"
-            :class="control"
+            :model-value="m.field ?? ''"
             :aria-label="t('screens.explorer.ofField')"
-            @change="change(m, { field: ($event.target as HTMLSelectElement).value })"
+            @update:model-value="change(m, { field: $event })"
           >
             <option v-for="f in m.aggregate === 'CountDistinct' ? fields : dates" :key="f.name" :value="f.name">
               {{ serviceText(f.label) }}
             </option>
-          </select>
+          </Select>
 
-          <label
-            v-if="draft.dataset === 'Bindings'"
-            class="inline-flex items-center gap-1 text-2xs text-[var(--c-text-secondary)]"
-            :title="t('screens.explorer.countOnlyBindingsTheFeedHasNot')"
-          >
-            <input
-              type="checkbox"
-              :checked="m.activeOnly"
+          <span v-if="draft.dataset === 'Bindings'" class="inline-flex items-center gap-1">
+            <Checkbox
+              class="text-[var(--c-text-secondary)]"
+              :model-value="m.activeOnly"
               @change="change(m, { activeOnly: ($event.target as HTMLInputElement).checked })"
+              :label="t('screens.devices.activeOnly')"
             />
-            {{ t('screens.devices.activeOnly') }}
-          </label>
+            <HelpTip :label="t('screens.devices.activeOnly')" :text="t('screens.explorer.countOnlyBindingsTheFeedHasNot')" />
+          </span>
 
           <span class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.explorer.as') }}</span>
-          <input v-model="m.name" :class="mono" class="w-36" :aria-label="t('screens.explorer.measureName')" spellcheck="false" />
+          <FieldInput
+            v-model="m.name"
+            :aria-label="t('screens.explorer.measureName')"
+            spellcheck="false"
+            :class="mono"
+            class="max-w-36"
+          />
 
-          <button
-            type="button"
-            :class="iconButton"
-            :aria-label="t('screens.explorer.removeMeasure')"
+          <IconButton
+            icon="close"
+            :label="t('screens.explorer.removeMeasure')"
             @click="draft.measures.splice(draft.measures.indexOf(m), 1)"
-          >
-            <span aria-hidden="true" class="text-lg leading-none">&times;</span>
-          </button>
+          />
         </div>
         <Button size="sm" variant="ghost" class="w-fit" :disabled="draft.measures.length >= 10" @click="addMeasure">
           {{ t('screens.explorer.addMeasure') }}
@@ -247,16 +265,14 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
       <fieldset class="flex flex-col gap-1.5">
         <legend :class="miniLabel" class="mb-1">{{ t('dashboard.widget.labels.order') }}</legend>
         <div v-for="(s, i) in draft.sort" :key="i" class="flex items-center gap-1.5">
-          <select v-model="s.field" :class="control" :aria-label="t('screens.explorer.orderBy')">
+          <Select v-model="s.field" :aria-label="t('screens.explorer.orderBy')">
             <option v-for="o in sortable" :key="o.name" :value="o.name">{{ o.label }}</option>
-          </select>
-          <select v-model="s.descending" :class="control" :aria-label="t('screens.explorer.direction')">
+          </Select>
+          <Select v-model="s.descending" :aria-label="t('screens.explorer.direction')">
             <option :value="false">{{ t('screens.explorer.ascending') }}</option>
             <option :value="true">{{ t('screens.explorer.descending') }}</option>
-          </select>
-          <button type="button" :class="iconButton" :aria-label="t('screens.explorer.removeOrdering')" @click="draft.sort.splice(i, 1)">
-            <span aria-hidden="true" class="text-lg leading-none">&times;</span>
-          </button>
+          </Select>
+          <IconButton icon="close" :label="t('screens.explorer.removeOrdering')" @click="draft.sort.splice(i, 1)" />
         </div>
         <Button
           size="sm"
@@ -269,12 +285,11 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
         </Button>
       </fieldset>
 
-      <label v-if="!groupsOnly" class="flex flex-col gap-1">
-        <span :class="miniLabel">{{ t('dashboard.widget.labels.rowsPerPage') }}</span>
-        <select v-model.number="draft.pageSize" :class="control">
+      <Field v-if="!groupsOnly" :label="t('dashboard.widget.labels.rowsPerPage')" v-slot="{ control }">
+        <Select v-bind="control" v-model.number="draft.pageSize">
           <option v-for="n in PAGE_SIZES" :key="n" :value="n">{{ n }}</option>
-        </select>
-      </label>
+        </Select>
+      </Field>
     </div>
   </div>
 </template>

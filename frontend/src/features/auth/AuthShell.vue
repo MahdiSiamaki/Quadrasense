@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@/design-system/Button.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BrandMark from '@/design-system/BrandMark.vue'
@@ -74,15 +75,16 @@ const other = computed<Language>(() => (locale.value === 'fa' ? 'en' : 'fa'))
 
       <section class="flex min-w-0 flex-col gap-4 px-6 py-6 sm:px-10 sm:py-8">
         <div class="flex justify-end">
-          <button
-            type="button"
-            class="-m-1 rounded-[var(--radius-sm)] p-1 text-sm font-medium text-[var(--c-accent)] hover:underline"
+          <Button
             :lang="other"
             :dir="directionOf(other)"
             @click="set('language', other)"
+            variant="link"
+            size="sm"
+            wrap
           >
             {{ t(`language.${other}`, {}, { locale: other }) }}
-          </button>
+          </Button>
         </div>
         <div class="flex flex-1 flex-col justify-center gap-5">
           <slot />

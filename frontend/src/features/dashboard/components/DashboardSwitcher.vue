@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Button from '@/design-system/Button.vue'
+import Field from '@/design-system/Field.vue'
+import Search from '@/design-system/Search.vue'
 import Icon from '@/design-system/Icon.vue'
 /**
  * Choosing a dashboard: the person's own, those shared with them, and the templates. For someone
@@ -36,7 +39,7 @@ const open = ref(false)
 const query = ref('')
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
-const search = ref<HTMLInputElement | null>(null)
+const search = ref<InstanceType<typeof Search> | null>(null)
 const panelId = useId()
 
 const mine = computed(() => (props.list?.mine ?? []).filter((d) => matchesSearch(query.value, d.name, d.description)))
@@ -121,17 +124,15 @@ function level(d: DashboardSummary) {
     >
       <p class="px-3 pt-2 text-sm font-medium wrap-anywhere"><bdi>{{ label }}</bdi></p>
       <div class="border-b p-2">
-        <label :for="`${panelId}-search`" class="sr-only">{{ t('dashboard.switcher.find') }}</label>
-        <input
-          :id="`${panelId}-search`"
-          ref="search"
-          v-model="query"
-          type="search"
-          autocomplete="off"
-          :placeholder="t('dashboard.switcher.find')"
-          class="w-full rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-2.5 py-1.5 text-sm"
-          @keydown.enter.prevent
-        />
+        <Field :label="t('dashboard.switcher.find')" :control-id="`${panelId}-search`" hide-label>
+          <Search
+            :id="`${panelId}-search`"
+            ref="search"
+            v-model="query"
+            :placeholder="t('dashboard.switcher.find')"
+            @keydown.enter.prevent
+          />
+        </Field>
       </div>
 
       <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1">
@@ -147,7 +148,7 @@ function level(d: DashboardSummary) {
             @click="pickDashboard(d.id)"
           >
             <span class="min-w-0 flex-1"><bdi class="truncate-name">{{ d.name }}</bdi></span>
-            <span v-if="d.isFavorite" class="text-xs text-[var(--c-warning-text)]" :title="t('dashboard.page.favourite')">★<span class="sr-only"> {{ t('dashboard.switcher.favourite') }}</span></span>
+            <span v-if="d.isFavorite" class="text-xs text-[var(--c-warning-text)]">★<span class="sr-only"> {{ t('dashboard.switcher.favourite') }}</span></span>
             <span v-if="d.isDefault" class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.switcher.default') }}</span>
             <span v-if="d.isShared" class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.switcher.shared') }}</span>
           </button>
@@ -168,7 +169,7 @@ function level(d: DashboardSummary) {
               <span class="block"><bdi class="truncate-name">{{ d.name }}</bdi></span>
               <span class="block truncate text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.switcher.by', { owner: d.owner.displayName }) }} · {{ level(d) }}</span>
             </span>
-            <span v-if="d.isFavorite" class="text-xs text-[var(--c-warning-text)]" :title="t('dashboard.page.favourite')">★<span class="sr-only"> {{ t('dashboard.switcher.favourite') }}</span></span>
+            <span v-if="d.isFavorite" class="text-xs text-[var(--c-warning-text)]">★<span class="sr-only"> {{ t('dashboard.switcher.favourite') }}</span></span>
             <span v-if="d.isDefault" class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.switcher.default') }}</span>
           </button>
         </section>
@@ -215,7 +216,7 @@ function level(d: DashboardSummary) {
 
         <p v-if="nothing" class="px-3 py-4 text-center text-xs text-[var(--c-text-muted)]">
           {{ t('dashboard.switcher.nothing', { query }) }}
-          <button type="button" class="font-medium text-[var(--c-accent)] underline-offset-2 hover:underline" @click="query = ''">{{ t('actions.clearSearch') }}</button>
+          <Button @click="query = ''" variant="link" size="sm" wrap>{{ t('actions.clearSearch') }}</Button>
         </p>
       </div>
     </div>

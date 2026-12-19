@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HelpTip from '@/design-system/HelpTip.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { roleName, serviceText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
@@ -141,16 +143,9 @@ const orphaned = computed(() =>
                   >
                     <span class="flex items-center gap-1.5">
                       <span class="text-sm">{{ serviceText(permission.displayName) }}</span>
-                      <span
-                        v-if="permission.isDangerous"
-                        class="rounded-full px-1.5 text-2xs font-medium"
-                        :style="{
-                          backgroundColor: 'var(--c-warning-subtle)',
-                          color: 'var(--c-warning-text)',
-                        }"
-                        :title="t('screens.roles.sensitive')"
-                      >
-                        !
+                      <span v-if="permission.isDangerous" class="inline-flex items-center gap-1">
+                        <StatusBadge compact tone="warning">{{ t('screens.roles.sensitive2') }}</StatusBadge>
+                        <HelpTip :label="t('screens.roles.sensitive2')" :text="t('screens.roles.sensitive')" />
                       </span>
                     </span>
                     <code dir="ltr" class="block text-2xs text-[var(--c-text-muted)]">

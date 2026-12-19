@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Notice from '@/design-system/Notice.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
+import Checkbox from '@/design-system/Checkbox.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { roleDescription, roleName, serviceText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
@@ -195,12 +198,7 @@ const deleteError = computed(() => message(remove.error.value))
   <div class="flex flex-col gap-5">
     <PageHeader :title="role.data.value ? roleName(role.data.value) : '…'" :parent="{ label: t('settings.sections.roles'), to: '/settings/roles' }">
       <template v-if="role.data.value" #badge>
-        <span
-          v-if="role.data.value.isSystem"
-          class="rounded-full bg-[var(--c-surface-sunken)] px-2 py-0.5 text-xs text-[var(--c-text-muted)]"
-        >
-          {{ t('screens.roles.builtIn') }}
-        </span>
+        <StatusBadge v-if="role.data.value.isSystem" compact :dot="false">{{ t('screens.roles.builtIn') }}</StatusBadge>
       </template>
       <template v-if="role.data.value && manage" #actions>
         <Button size="sm" @click="editingDetails = true">{{ t('actions.rename') }}</Button>
@@ -270,14 +268,9 @@ const deleteError = computed(() => message(remove.error.value))
               }}
             </p>
 
-            <p
-              v-if="permissionError"
-              class="border-b px-4 py-2 text-xs"
-              :style="{ backgroundColor: 'var(--c-danger-subtle)', color: 'var(--c-danger-text)' }"
-              role="alert"
-            >
+            <Notice v-if="permissionError" tone="danger">
               {{ permissionError }}
-            </p>
+            </Notice>
 
             <div
               v-for="[category, permissions] in categories"
@@ -292,39 +285,27 @@ const deleteError = computed(() => message(remove.error.value))
 
               <ul class="divide-y">
                 <li v-for="permission in permissions" :key="permission.code">
-                  <label
-                    class="flex items-start gap-3 px-4 py-2.5"
+                  <Checkbox
                     :class="manage ? 'cursor-pointer hover:bg-[var(--c-surface-hover)]' : ''"
+                    card
+                    class="px-4 py-2.5"
+                    :model-value="draft.includes(permission.code)"
+                    :disabled="!manage"
+                    @change="toggle(permission.code)"
                   >
-                    <input
-                      type="checkbox"
-                      class="mt-1"
-                      :checked="draft.includes(permission.code)"
-                      :disabled="!manage"
-                      @change="toggle(permission.code)"
-                    />
                     <span class="min-w-0 flex-1">
                       <span class="flex flex-wrap items-center gap-1.5 text-sm">
                         <span class="font-medium">{{ serviceText(permission.displayName) }}</span>
                         <code dir="ltr" class="text-2xs text-[var(--c-text-muted)]">
                           {{ permission.code }}
                         </code>
-                        <span
-                          v-if="permission.isDangerous"
-                          class="rounded-full px-1.5 py-0.5 text-2xs font-medium"
-                          :style="{
-                            backgroundColor: 'var(--c-warning-subtle)',
-                            color: 'var(--c-warning-text)',
-                          }"
-                        >
-                          {{ t('screens.roles.sensitive2') }}
-                        </span>
+                        <StatusBadge v-if="permission.isDangerous" compact tone="warning">{{ t('screens.roles.sensitive2') }}</StatusBadge>
                       </span>
                       <span class="mt-0.5 block text-xs text-[var(--c-text-muted)]">
                         {{ serviceText(permission.description) }}
                       </span>
                     </span>
-                  </label>
+                  </Checkbox>
                 </li>
               </ul>
             </div>
@@ -467,18 +448,9 @@ const deleteError = computed(() => message(remove.error.value))
         <template v-else> {{ t('screens.roles.nobodyHoldsThisRoleSoNobodyLoses') }} </template>
       </p>
 
-      <p
-        v-if="deleteError"
-        class="mt-3 rounded-[var(--radius-md)] border px-2.5 py-2 text-xs"
-        :style="{
-          borderColor: 'var(--c-danger)',
-          backgroundColor: 'var(--c-danger-subtle)',
-          color: 'var(--c-danger-text)',
-        }"
-        role="alert"
-      >
+      <Notice v-if="deleteError" tone="danger" class="mt-3">
         {{ deleteError }}
-      </p>
+      </Notice>
 
       <template #actions>
         <Button variant="ghost" :disabled="remove.isPending.value" @click="deleting = false">{{ t('actions.cancel') }}</Button>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable from '@/design-system/DataTable.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
@@ -10,7 +11,7 @@ import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
 import { useImportHistory } from '@/features/imports/useImportQueries'
-import { formatDateTimeBoth, formatFull, isolated } from '@/lib/format'
+import { formatFull, isolated } from '@/lib/format'
 import type { RecentImportsConfig } from './config'
 import { useKept } from '../overview/shared/useKept'
 
@@ -62,42 +63,45 @@ const caption = computed(() => {
       @retry="history.refetch()"
     >
       <div class="min-h-0 flex-1">
-        <table class="w-full text-xs">
-          <thead class="bg-[var(--c-surface-sunken)] text-start text-xs text-[var(--c-text-muted)]">
-            <tr>
-              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.recentImports.column.file') }}</th>
-              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.recentImports.column.day') }}</th>
-              <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.recentImports.column.status') }}</th>
-              <th scope="col" class="wide-cell px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.recentImports.column.rowsIn') }}</th>
-              <th scope="col" class="wide-cell px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.recentImports.column.finished') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in page?.items ?? []" :key="row.jobId" class="border-t" :class="row.isEffective ? '' : 'text-[var(--c-text-muted)]'">
-              <td class="max-w-[16rem] px-2 py-1.5">
-                <RouterLink
-                  v-if="mode === 'view'"
-                  :to="`/imports/${row.jobId}`"
-                  class="block font-medium hover:text-[var(--c-accent)] hover:underline"
-                  :title="row.originalFileName"
-                >
-                  <bdi class="truncate-name">{{ row.originalFileName }}</bdi>
-                </RouterLink>
-                <bdi v-else class="truncate-name font-medium" :title="row.originalFileName">{{ row.originalFileName }}</bdi>
-                <span class="text-xs text-[var(--c-text-muted)]"
-                  ><bdi>{{ row.sourceCode }}</bdi
-                  ><template v-if="!row.isEffective && row.status === 'Completed'">{{ ' · ' + t('dashboard.cards.recentImports.superseded') }}</template></span
-                >
-              </td>
-              <td class="tabular px-2 py-1.5 whitespace-nowrap"><DateText :value="row.businessDate" /></td>
-              <td class="px-2 py-1.5 whitespace-nowrap"><StatusBadge :status="row.status" /></td>
-              <td class="wide-cell tabular px-2 py-1.5 text-end">{{ formatFull(row.rowsInput) }}</td>
-              <td class="wide-cell tabular px-2 py-1.5 text-end whitespace-nowrap" :title="row.finishedAt ? formatDateTimeBoth(row.finishedAt) : undefined">
-                <DateText :value="row.finishedAt" as="relative" empty="—" />
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable
+          :label="t('dashboard.titles.recentImports')"
+          :rows="page?.items ?? []"
+          :row-key="row => row.jobId"
+          compact
+          two-lines
+          :muted="row => !row.isEffective"
+        >
+          <template #headers>
+            <th scope="col" class="font-medium">{{ t('dashboard.cards.recentImports.column.file') }}</th>
+            <th scope="col" class="font-medium">{{ t('dashboard.cards.recentImports.column.day') }}</th>
+            <th scope="col" class="font-medium">{{ t('dashboard.cards.recentImports.column.status') }}</th>
+            <th scope="col" class="wide-cell text-end font-medium">{{ t('dashboard.cards.recentImports.column.rowsIn') }}</th>
+            <th scope="col" class="wide-cell text-end font-medium">{{ t('dashboard.cards.recentImports.column.finished') }}</th>
+          </template>
+          <template #cells="{ row }">
+            <td class="max-w-[16rem]">
+              <RouterLink
+                v-if="mode === 'view'"
+                :to="`/imports/${row.jobId}`"
+                class="block font-medium hover:text-[var(--c-accent)] hover:underline"
+                :title="row.originalFileName"
+            >
+                <bdi class="truncate-name">{{ row.originalFileName }}</bdi>
+              </RouterLink>
+              <bdi v-else class="truncate-name font-medium" :title="row.originalFileName">{{ row.originalFileName }}</bdi>
+              <span class="text-xs text-[var(--c-text-muted)]"
+            ><bdi>{{ row.sourceCode }}</bdi
+            ><template v-if="!row.isEffective && row.status === 'Completed'">{{ ' · ' + t('dashboard.cards.recentImports.superseded') }}</template></span
+            >
+            </td>
+            <td class="tabular whitespace-nowrap"><DateText :value="row.businessDate" /></td>
+            <td class="whitespace-nowrap"><StatusBadge :status="row.status" /></td>
+            <td class="wide-cell tabular text-end">{{ formatFull(row.rowsInput) }}</td>
+            <td class="wide-cell tabular text-end whitespace-nowrap">
+              <DateText :value="row.finishedAt" as="relative" empty="—" />
+            </td>
+          </template>
+        </DataTable>
       </div>
     </AsyncBoundary>
     <p v-if="page" class="shrink-0 text-xs text-[var(--c-text-muted)]">
