@@ -60,8 +60,16 @@ describe('the Import pages without "with warnings"', () => {
     expect(statusCell(job({}))).toBe('Completed')
   })
 
-  it('keeps the attempt', () => {
-    expect(statusCell(job({ attempt: 2 }))).toContain('attempt 2')
+  it('keeps the attempt', async () => {
+    // W9 moved it from under the status into the opened row (roadmap W9, item 7).
+    const view = mount(ImportHistoryTable, {
+      props: { rows: [job({ attempt: 2 })] },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    expect(view.findAll('tbody td').at(2)!.text()).toBe('Completed')
+    await view.get('button[aria-expanded]').trigger('click')
+    const attempt = view.findAll('dl > div').find((d) => d.get('dt').text() === 'Attempt')
+    expect(attempt?.get('dd').text()).toBe('2')
   })
 
   it('says it nowhere in the pages themselves', () => {
