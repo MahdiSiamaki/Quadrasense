@@ -371,6 +371,7 @@ html { scroll-padding-block-start: calc(var(--header-h) + 1rem); }
 }
 
 html {
+  scrollbar-gutter: stable;
   background-color: var(--c-canvas);
 }
 

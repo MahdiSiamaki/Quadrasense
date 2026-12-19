@@ -113,6 +113,18 @@ export function withAlpha(rgb: string, alpha: number): string {
   return match ? `rgba(${match[1]}, ${match[2]}, ${match[3]}, ${alpha})` : rgb
 }
 
+/** Choose the higher WCAG contrast against a solid fill resolved by chartColor. */
+export function barLabelColor(rgb: string): '#000' | '#fff' {
+  const match = /^rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/.exec(rgb)
+  if (!match) return '#000'
+  const linear = (channel: string) => {
+    const s = Number(channel) / 255
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  }
+  const luminance = 0.2126 * linear(match[1]!) + 0.7152 * linear(match[2]!) + 0.0722 * linear(match[3]!)
+  return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? '#000' : '#fff'
+}
+
 /** Clears the cache. Only needed if the tokens themselves are edited at runtime. */
 export function clearChartColorCache(): void {
   resolved.clear()

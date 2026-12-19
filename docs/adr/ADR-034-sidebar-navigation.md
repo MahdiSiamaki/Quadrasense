@@ -1,6 +1,7 @@
 # ADR-034: The sidebar in place of the top bar, with theme and language in the account menu
 
-- **Status:** Accepted
+- **Status:** Accepted. The slim bar of Decision 1 is superseded by
+  [ADR-036](ADR-036-one-page-header.md) (2026-12-19): one page header replaced it.
 - **Date:** 2026-12-02
 - **Decided by:** the product owner approved the sidebar on 2026-12-02 as the preview canvas showed it, with
   the rail below 1440 px (`docs/architecture/21-design-governance.md`, decisions log). On the same canvas the
@@ -40,7 +41,7 @@ well as left to right.
     guard and the server still check every page.
   - The current page is marked three ways: its ground, an accent icon, and a bar on the inline-start edge.
 - **The foot** holds Help, Settings (the gear keeps its 45° turn), the account, and Collapse.
-- **A slim bar above the page**, sticky and 52 px tall. Breadcrumbs sit on the reading side; the uploads and
+- **A slim bar above the page** (SUPERSEDED by ADR-036: one page header), sticky and 52 px tall. Breadcrumbs sit on the reading side; the uploads and
   "data through" sit on the far side. On a phone it is 56 px and also holds the button that opens the drawer,
   with its icon on the page's own edge.
 - **The lines meet.** The docked sidebar's head is 52 px too, so one line runs under it and the bar. Its name

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { withoutDisplayMarks } from '@/i18n'
 import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
 
@@ -28,7 +29,7 @@ async function copy() {
 function download() {
   const text = `${t('auth.recoveryCodes.fileTitle')}\n${t('auth.recoveryCodes.fileNote')}\n\n${props.codes.join('\n')}\n`
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
+  link.href = URL.createObjectURL(new Blob([withoutDisplayMarks(text)], { type: 'text/plain' }))
   link.download = 'quadrasense-recovery-codes.txt'
   link.click()
   URL.revokeObjectURL(link.href)

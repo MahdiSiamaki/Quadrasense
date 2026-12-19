@@ -5,6 +5,7 @@ import FilterResults from '@/design-system/FilterResults.vue'
 import FilterBar from '@/design-system/FilterBar.vue'
 import Search from '@/design-system/Search.vue'
 import { computed, ref } from 'vue'
+import { withoutDisplayMarks } from '@/i18n'
 import { useI18n } from 'vue-i18n'
 import Card from '@/design-system/Card.vue'
 import Button from '@/design-system/Button.vue'
@@ -82,7 +83,7 @@ function download(s: Snapshot, format: 'md' | 'json') {
       '## ' + escape(g.title), '| ' + t('inventory.field') + ' | ' + t('inventory.value') + ' |', '| --- | --- |',
       ...g.rows.map(([k, v]) => '| ' + escape(k) + ' | ' + escape(v || t('monitor.unknown')) + ' |'),
     ].join('\n'))].join('\n\n')
-  saveFile({ blob: new Blob([content], { type: format === 'json' ? 'application/json' : 'text/markdown;charset=utf-8' }),
+  saveFile({ blob: new Blob([withoutDisplayMarks(content)], { type: format === 'json' ? 'application/json' : 'text/markdown;charset=utf-8' }),
     filename: null }, 'system-' + at.slice(0, 10) + '.' + format)
 }
 </script>
