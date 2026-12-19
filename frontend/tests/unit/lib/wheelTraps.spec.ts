@@ -15,6 +15,8 @@ import { leaveWheelToPage } from '@/lib/chart-zoom'
 const vue = import.meta.glob('/src/**/*.vue', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
 const OVERLAYS = new Set([
+  // The article panel lies over the page's end; the page behind it must not move.
+  '/src/design-system/HelpPanel.vue',
   '/src/features/auth/UserMenu.vue',
   '/src/features/dashboard/components/ActionMenu.vue',
   '/src/features/dashboard/components/AddWidgetDialog.vue',

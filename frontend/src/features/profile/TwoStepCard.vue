@@ -160,7 +160,7 @@ async function turnOff() {
     <template #actions>
       <Button v-if="shownCodes.length > 0" variant="primary" @click="close">{{ t('actions.done') }}</Button>
       <template v-else>
-        <Button :disabled="newCodes.isPending.value" @click="close">{{ t('actions.cancel') }}</Button>
+        <Button variant="ghost" :disabled="newCodes.isPending.value" @click="close">{{ t('actions.cancel') }}</Button>
         <Button
           type="submit"
           variant="primary"
@@ -202,7 +202,7 @@ async function turnOff() {
     </div>
 
     <template #actions>
-      <Button :disabled="disable.isPending.value" @click="close">{{ t('actions.cancel') }}</Button>
+      <Button variant="ghost" :disabled="disable.isPending.value" @click="close">{{ t('actions.cancel') }}</Button>
       <Button
         type="submit"
         variant="danger"

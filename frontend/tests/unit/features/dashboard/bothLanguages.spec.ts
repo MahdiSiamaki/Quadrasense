@@ -10,6 +10,7 @@ import { i18n } from '@/i18n'
 import type { DashboardDetail, DashboardGrants, DashboardList, DashboardSnapshot, DashboardSummary } from '@/api/dashboards'
 import DashboardPage from '@/features/dashboard/DashboardPage.vue'
 import ActionMenu from '@/features/dashboard/components/ActionMenu.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
 import AddWidgetDialog from '@/features/dashboard/components/AddWidgetDialog.vue'
 import ConfigForm from '@/features/dashboard/components/ConfigForm.vue'
 import ConfirmDialog from '@/features/dashboard/components/ConfirmDialog.vue'
@@ -382,8 +383,10 @@ describe('the page, in Persian', () => {
     // a phone's width showed it until 2026-12-05.
     i18n.global.locale.value = 'fa'
     const w = await page('/dashboards/7')
-    const group = w.findAll('bdi[dir="ltr"]').find((b) => b.text() === 'MSISDN + IMSI + IMEI')
-    expect(group?.classes()).toContain('whitespace-nowrap')
+    // The sentence is the page header's help since W5, read on request.
+    await w.getComponent(HelpTip).get('button').trigger('click')
+    const group = [...document.body.querySelectorAll('bdi[dir="ltr"]')].find((b) => b.textContent === 'MSISDN + IMSI + IMEI')
+    expect(group?.classList.contains('whitespace-nowrap')).toBe(true)
   })
 
   it('exports a template under its English name, whatever the page calls it, and a dashboard under its own', async () => {
@@ -864,7 +867,8 @@ describe('the English that changed on purpose', () => {
     const w = await editing(await page('/dashboards/7'))
     w.findComponent({ name: 'AddWidgetDialog' }).vm.$emit('done', { id: null, type: 'device.top', config: defaultConfig('device.top'), title: null, subtitle: null, overrides: {} })
     await settle()
-    expect(w.find('[title^="Undo"]').attributes('title')).toBe('Undo Add Top values (Ctrl+Z)')
+    // R26: the change and the shortcut are the button's description, not a native title.
+    expect(w.get('button[aria-label="Undo"]').attributes('aria-description')).toBe('Undo Add Top values (Ctrl+Z)')
   })
 
   it('says in its own words that somebody saved first, not in the server\'s', async () => {

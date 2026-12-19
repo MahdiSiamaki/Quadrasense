@@ -48,12 +48,14 @@ describe('the dashboard switcher', () => {
     wrapper.unmount()
   })
 
-  it('keeps the page heading a heading: the h1 holds the button, never the reverse', () => {
+  it('leaves the heading to the page header: a button named for what it does, describing the dashboard', () => {
+    // Since W5 the page header's only h1 names the dashboard (R3) and the switcher is the button beside it, never around
+    // it: DashboardPage.spec.ts checks the two together.
     const wrapper = mount(DashboardSwitcher, { props: { ...props, others: null, canManage: false } })
-    const h1 = wrapper.get('h1')
-    expect(h1.text()).toContain('Device population')
-    expect(h1.element.closest('button')).toBeNull()
-    expect(h1.find('button[aria-expanded]').exists()).toBe(true)
+    expect(wrapper.find('h1').exists()).toBe(false)
+    const button = wrapper.get('button[aria-expanded]')
+    expect(button.attributes('aria-label')).toBe('Choose another dashboard')
+    expect(button.attributes('aria-description')).toBe('Device population')
   })
 })
 

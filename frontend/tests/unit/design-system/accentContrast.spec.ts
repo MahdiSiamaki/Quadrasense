@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { barLabelColor } from '@/lib/chart-colors'
 import contract from '@/lib/appearance-contract.json'
 
 /*
@@ -84,6 +85,34 @@ function accentTokens(accent: string, theme: 'light' | 'dark') {
 }
 
 const AA = 4.5
+
+describe.each(['light', 'dark'])('%s composition bars, movement and audit rows', (theme) => {
+  const base = theme === 'light' ? light : dark
+  const chart = block(tokens.slice(tokens.lastIndexOf(':root {', tokens.indexOf('--viz-base-1:'))),
+    theme === 'light' ? ':root' : ":root[data-theme='dark']")
+  const token = (key: string) => parse(base[key]!.replace(/var\((--[\w-]+)\)/, (_, name: string) => base[name]!))
+
+  it.each(['base-1', 'base-2', 'base-3', 'base-4', 'base-5', 'base-6', 'base-7', 'base-8', 'null'])(
+    'keeps the number on --viz-%s legible', (name) => {
+      const fill = parse(chart[`--viz-${name}`]!)
+      const rgb = linear(fill).map((c) => {
+        const s = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055
+        return Math.round(255 * Math.max(0, Math.min(1, s)))
+      })
+      const label = barLabelColor(`rgb(${rgb.join(', ')})`)
+      expect(contrast(fill, { l: label === '#000' ? 0 : 1, c: 0, h: 0 })).toBeGreaterThanOrEqual(4.58)
+    },
+  )
+
+  it('keeps gains, losses and the secondary text of both audit tints legible', () => {
+    for (const sign of ['success', 'danger']) {
+      expect(contrast(token(`--c-${sign}-text`), token('--c-surface'))).toBeGreaterThanOrEqual(AA)
+    }
+    for (const tint of ['warning', 'danger']) {
+      expect(contrast(token('--c-text-secondary'), token(`--c-${tint}-subtle`))).toBeGreaterThanOrEqual(AA)
+    }
+  })
+})
 
 describe.each(contract.accent.values)('the %s accent', (accent) => {
   describe('in the light theme', () => {

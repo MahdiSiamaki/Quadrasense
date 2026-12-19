@@ -173,6 +173,13 @@ took the list to its end with the page still, and the second moved the page.
 
 ## Charts (ECharts 6)
 
+- **A change in counting breaks the line.** The planning trends draw a separate line per class and method, with
+  one colour and one legend entry per class. Older points are rings and the latest are dots. A missing class on
+  a counted delivery is zero. A delivery the method never counted leaves a gap. Each dashed mark is independent
+  of the class lines so it survives a click in the legend.
+- **The legend has its own room.** Planning uses `legendLines` in `lib/chart-legend.ts` to fit names in reading
+  order at the selected typeface and size. It reverses each Persian row separately. The plot starts below the
+  last row and the label of any change in counting. Measure again when the chart's width or appearance changes.
 - Every chart sets `animation: false`.
 - **No `grid.containLabel`.** Under ECharts 6, without the legacy plugin, it keeps only axis
   *labels* inside the canvas; axis *names* were laid out at a fixed gap and drawn over rotated
@@ -292,8 +299,9 @@ see ADR-011's amendment.
   keeps its own keyboard: the account menu's theme and language are segmented controls.
 - **Dialogs.** A form dialog's primary button is `type="submit"` and the dialog listens for
   `submit`, so Enter submits; a destructive confirmation does not listen, so it needs its button.
-  Focus starts on the first field (`autofocus`, which the browser's dialog focusing steps
-  honour), never on the close button, which is 32×32.
+  `Modal` starts focus on the first enabled field, including a text area or the selected radio option.
+  With no field, put the safe action first in the footer. Cancel uses the `ghost` variant. A read-only
+  dialog with neither starts on its heading. Omit the body slot if the description says enough.
 - **A password field can be revealed** (`TextField`'s `revealable`): a real button in the tab order
   that says what it will do, back to hidden as soon as the field is cleared.
 - **A field for Latin letters says so** (`TextField`'s `latin`: a username, a key), so that on a Persian page it is
@@ -370,6 +378,11 @@ field and the words from its own messages (ADR-033, Decision 9).
 
 ## Colour for words
 
+On a composition bar, `barLabelColor` in `lib/chart-colors.ts` chooses the higher contrast of black and
+white against the resolved segment colour. Recalculate on `useChartRevision` because both theme and palette
+can change a fill. Gains and losses use the success and danger text tokens. Quiet words on a tinted audit
+row use `--c-text-secondary`.
+
 Status colours are light enough for a dot, a bar or a border, not for a word at 11-12px: warning
 text measured 2.42:1 on its own subtle ground, success 3.57:1, danger 4.40:1, under WCAG AA's
 4.5:1. So each has a text token at a reading weight, the same hue:
@@ -389,6 +402,11 @@ linear sRGB → WCAG luminance, against every ground the text is placed on. Neve
 `opacity` to de-emphasise it - it takes the row's status text below AA; quieten its name instead.
 
 ## Figures and words
+
+- **A date on an English axis or tooltip follows the page** (`Dec 9, 2026`). Use `axisDay` on a scale
+  and `plainDay` or `plainRange` in plain text. The Persian axis keeps its compact Jalali form and the
+  tooltip gives both calendars. A valid GSMA allocation day goes through `allocationDay` and `DateText`.
+  Leave unrecognised catalogue text as supplied.
 
 - **Every number goes through `lib/format.ts`**, fixed `en-US`. Never `toLocaleString()`: it uses
   the browser's locale, and a fa-IR browser printed Persian digits in the pager. On a Persian page the same

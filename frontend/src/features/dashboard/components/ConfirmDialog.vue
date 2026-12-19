@@ -25,7 +25,7 @@ const { t } = useI18n()
   <Modal :open="open" :title="title" size="sm" @close="emit('close')">
     <p class="text-sm">{{ message }}</p>
     <template #actions>
-      <Button autofocus @click="emit('close')">{{ cancelLabel ?? t('actions.keepEditing') }}</Button>
+      <Button variant="ghost" autofocus @click="emit('close')">{{ cancelLabel ?? t('actions.keepEditing') }}</Button>
       <Button :variant="danger ? 'danger' : 'primary'" @click="emit('confirm')">{{ confirmLabel }}</Button>
     </template>
   </Modal>
