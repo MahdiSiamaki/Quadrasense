@@ -3,6 +3,7 @@ import { notifyManager } from '@tanstack/vue-query'
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import type { LoginFailure } from '@/api/auth'
+import HelpTip from '@/design-system/HelpTip.vue'
 import AuthShell from '@/features/auth/AuthShell.vue'
 import ForcedPasswordChangePage from '@/features/auth/ForcedPasswordChangePage.vue'
 import ForcedTwoStepPage from '@/features/auth/ForcedTwoStepPage.vue'
@@ -175,11 +176,11 @@ describe('the sign-in page', () => {
     en: [
       'Welcome back',
       'Sign in to Quadrasense Primary Inventory.',
-      'Username *',
-      'Password *',
+      'Username*',
+      'Password*',
       '· Show password',
-      '· Stay signed in on this browser for 7 days',
       'Remember me for 7 days',
+      '· Help: Remember me for 7 days',
       'Forgot password?',
       'Sign in',
       'Need an account? Contact your administrator.',
@@ -187,11 +188,11 @@ describe('the sign-in page', () => {
     fa: [
       'خوش آمدید',
       'وارد موجودی مرجع Quadrasense شوید.',
-      'نام کاربری *',
-      'رمز عبور *',
+      'نام کاربری*',
+      'رمز عبور*',
       '· نمایش رمز عبور',
-      '· تا ۷ روز در این مرورگر نیازی به ورود دوباره نیست',
       'تا ۷ روز مرا به خاطر بسپار',
+      '· راهنما: تا ۷ روز مرا به خاطر بسپار',
       'رمز عبور را فراموش کرده‌اید؟',
       'ورود',
       'حساب ندارید؟ با مدیر سامانه تماس بگیرید.',
@@ -205,8 +206,8 @@ describe('the sign-in page', () => {
       en: [
         'Welcome back',
         'Sign in to Quadrasense Primary Inventory.',
-        'Username *',
-        'Password *',
+        'Username*',
+        'Password*',
         '· Show password',
         'Sign in',
         'Contact your administrator for access, or to reset a password.',
@@ -214,12 +215,24 @@ describe('the sign-in page', () => {
       fa: [
         'خوش آمدید',
         'وارد موجودی مرجع Quadrasense شوید.',
-        'نام کاربری *',
-        'رمز عبور *',
+        'نام کاربری*',
+        'رمز عبور*',
         '· نمایش رمز عبور',
         'ورود',
         'برای دریافت دسترسی یا بازنشانی رمز عبور با مدیر سامانه تماس بگیرید.',
       ],
+    },
+  )
+
+  // Since W9b (R26) the meaning of remembering is behind the ? beside it, not a note under the pointer.
+  inBoth(
+    'says what remembering means behind its help',
+    { en: 'Stay signed in on this browser for 7 days', fa: 'تا ۷ روز در این مرورگر نیازی به ورود دوباره نیست' },
+    async (words) => {
+      const page = await signInPage()
+      await page.getComponent(HelpTip).get('button').trigger('click')
+      await nextTick()
+      expect(read(document.body.textContent)).toContain(words)
     },
   )
 
@@ -619,7 +632,7 @@ describe('recovery', () => {
     en: [
       'Forgot your password?',
       'We will send a code to the email address or phone number you verified on your profile.',
-      'Username, email or phone *',
+      'Username, email or phone*',
       'Send the code by',
       '· Send the code by',
       'Email',
@@ -630,7 +643,7 @@ describe('recovery', () => {
     fa: [
       'رمز عبور خود را فراموش کرده‌اید؟',
       'کدی به نشانی ایمیل یا شماره تلفنی می‌فرستیم که در نمایه خود تأیید کرده‌اید.',
-      'نام کاربری، ایمیل یا تلفن *',
+      'نام کاربری، ایمیل یا تلفن*',
       'روش ارسال کد',
       '· روش ارسال کد',
       'ایمیل',
@@ -644,11 +657,11 @@ describe('recovery', () => {
     en: [
       'Enter your code',
       'If that account has a verified email address, a code is on its way. It works for 10 minutes.',
-      'Code *',
-      'New password *',
+      'Code*',
+      'New password*',
       '· Show password',
       'At least 12 characters. A few unrelated words work well.',
-      'Repeat the new password *',
+      'Repeat the new password*',
       '· Show password',
       'Set new password',
       'Send another code in 60s',
@@ -657,11 +670,11 @@ describe('recovery', () => {
     fa: [
       'کد خود را وارد کنید',
       'اگر آن حساب نشانی ایمیل تأییدشده داشته باشد، کد در راه است و تا ۱۰ دقیقه معتبر است.',
-      'کد *',
-      'رمز عبور جدید *',
+      'کد*',
+      'رمز عبور جدید*',
       '· نمایش رمز عبور',
       'حداقل ۱۲ نویسه. چند واژه بی‌ربط به هم انتخاب خوبی است.',
-      'تکرار رمز عبور جدید *',
+      'تکرار رمز عبور جدید*',
       '· نمایش رمز عبور',
       'ثبت رمز عبور جدید',
       'ارسال دوباره کد، ۶۰ ثانیه دیگر',
@@ -818,12 +831,12 @@ describe('a new password, before anything else', () => {
     en: [
       'Choose a new password',
       'Signed in as A Person. Your account was set up with a temporary password, or an administrator has reset it.',
-      'Current password *',
+      'Current password*',
       '· Show password',
-      'New password *',
+      'New password*',
       '· Show password',
       'At least 12 characters. A passphrase of a few words is ideal.',
-      'Confirm new password *',
+      'Confirm new password*',
       '· Show password',
       'Changing your password signs you out everywhere except this browser.',
       'Change password',
@@ -832,12 +845,12 @@ describe('a new password, before anything else', () => {
     fa: [
       'رمز عبور جدیدی انتخاب کنید',
       'با نام A Person وارد شده‌اید. حساب شما با رمز عبور موقت ساخته شده، یا مدیر سامانه آن را بازنشانی کرده است.',
-      'رمز عبور فعلی *',
+      'رمز عبور فعلی*',
       '· نمایش رمز عبور',
-      'رمز عبور جدید *',
+      'رمز عبور جدید*',
       '· نمایش رمز عبور',
       'حداقل ۱۲ نویسه. عبارتی از چند واژه بهترین انتخاب است.',
-      'تکرار رمز عبور جدید *',
+      'تکرار رمز عبور جدید*',
       '· نمایش رمز عبور',
       'با تغییر رمز عبور، از همه جا جز این مرورگر خارج می‌شوید.',
       'تغییر رمز عبور',
