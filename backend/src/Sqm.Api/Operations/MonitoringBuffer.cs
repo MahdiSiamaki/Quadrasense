@@ -38,6 +38,14 @@ public sealed class MonitoringBuffer : IDisposable
     internal volatile bool Retrying;
     private const int Slot = 4096;
 
+    // PostgreSQL timestamptz stores whole microseconds. Choose that precision at
+    // capture so a JSON replay cannot round a late tick into the next millisecond.
+    internal static DateTimeOffset Timestamp(TimeProvider clock)
+    {
+        var instant = clock.GetUtcNow();
+        return instant.AddTicks(-(instant.Ticks % TimeSpan.TicksPerMicrosecond));
+    }
+
     // A null directory is for hosts with recording disabled and in-process test doubles.
     public MonitoringBuffer(string? directory = null, long maxBytes = 1L << 30, bool disabled = false)
     {

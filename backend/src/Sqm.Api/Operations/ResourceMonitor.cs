@@ -92,7 +92,7 @@ public sealed partial class ResourceMonitor : BackgroundService
             : Math.Clamp(100 * (cpu - _cpu).TotalSeconds / elapsed / _runtime.Processors, 0, 100);
         (_stamp, _cpu) = (stamp, cpu);
         var (scope, memory) = SystemCapacity.Memory();
-        var point = new Sample(_clock.GetUtcNow(), percent, process.WorkingSet64, GC.GetTotalMemory(false),
+        var point = new Sample(MonitoringBuffer.Timestamp(_clock), percent, process.WorkingSet64, GC.GetTotalMemory(false),
             process.Threads.Count, scope, memory);
         var disks = SystemCapacity.Volumes(_originals).Where(v => v.Space != null)
             .Select(v => new DiskReading(v.Role, v.Drive, v.Space!.TotalBytes, v.Space.AvailableBytes)).ToArray();

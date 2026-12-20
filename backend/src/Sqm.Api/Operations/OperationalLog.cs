@@ -55,7 +55,7 @@ public sealed class OperationalLog(TimeProvider clock, MonitoringBuffer buffer) 
             if (Interlocked.Exchange(ref recorded, 1) != 0) return;
             if (http.RequestAborted.IsCancellationRequested) status = 499;
             var level = status >= 500 ? "error" : status >= 400 ? "warning" : "info";
-            if (!Append(new(Guid.NewGuid(), clock.GetUtcNow(), "http", level, route, http.Request.Method,
+            if (!Append(new(Guid.NewGuid(), MonitoringBuffer.Timestamp(clock), "http", level, route, http.Request.Method,
                 status, (long)clock.GetElapsedTime(started).TotalMilliseconds, http.TraceIdentifier,
                 http.Items[CorrelationIdMiddleware.HeaderName] as string), reserved: true))
             {
@@ -104,5 +104,5 @@ public sealed class OperationalLog(TimeProvider clock, MonitoringBuffer buffer) 
         }
     }
 
-    private DateTimeOffset Now => clock.GetUtcNow();
+    private DateTimeOffset Now => MonitoringBuffer.Timestamp(clock);
 }
