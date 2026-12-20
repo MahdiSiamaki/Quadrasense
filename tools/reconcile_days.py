@@ -14,7 +14,7 @@ def compare(committed, events, summary, history):
             or len(set(values)) != 1}
 
 
-# Compare with the chart at today's cutoff. An older delivery does not necessarily
+# Reproduce the retired raw-net chart at today's cutoff. An older delivery does not necessarily
 # include all earlier dates and may predate a replacement or a catalogue change.
 SERIES = """
 WITH
@@ -55,9 +55,23 @@ FROM (
         GROUP BY msisdn, imsi, imei
     )
 )
-WHERE change.1 != toDate(0)
 GROUP BY day ORDER BY day
 """
+
+
+def reconstruct(calendar, transitions):
+    """Use the opening state directly so the closing KPI check is independent."""
+    values = {row[0]: row for row in transitions}
+    if len(values) != len(transitions) or set(values) - set(calendar) - {"1970-01-01"}:
+        raise ValueError("Unexpected transition dates")
+    opening = values.pop("1970-01-01", None)
+    active = int(opening[2]) if opening else 0
+    levels = {}
+    for day in sorted(calendar):
+        if day in values:
+            active += int(values[day][1])
+        levels[day] = active
+    return levels
 
 
 def walk(series, transitions):
@@ -143,10 +157,29 @@ def main():
     series = read(ch + [SERIES])
     gaps = {d: int(chart)-int(measured) for d, chart, measured, *_ in series if int(measured)}
     anchor = max((int(seq), day) for day, _, measured, seq, *_ in series if int(measured))
-    print(f"dated measurements={len(gaps)} anchor gap={gaps[anchor[1]]} "
+    print(f"legacy raw-net comparison: dated measurements={len(gaps)} anchor gap={gaps[anchor[1]]} "
           f"largest historical gap={max(map(abs, gaps.values()))}")
     if args.deep:
-        differences, detail = explain(series, read(ch + [TRANSITIONS]))
+        transitions = read(ch + [TRANSITIONS])
+        levels = reconstruct(committed, transitions)
+        last = max(levels)
+        kpi = next(int(row[2]) for row in series if row[0] == last)
+        print(f"closing state={levels[last]} closing KPI={kpi}")
+        if last != anchor[1] or levels[last] != kpi:
+            return 1
+        if read(ch + ["EXISTS TABLE sqm.agg_binding_population"]) == [["1"]]:
+            published = counts("""
+                SELECT point.1, point.2 FROM
+                (SELECT arrayJoin(points) AS point FROM sqm.agg_binding_population FINAL)
+            """)
+            differences = {day for day in levels.keys() | published.keys() if levels.get(day) != published.get(day)}
+            print(f"stored population days={len(published)} mismatches={len(differences)}")
+            if differences:
+                return 1
+        else:
+            print("migration 038 absent, stored population not checked")
+        dated = [row for row in transitions if row[0] != "1970-01-01"]
+        differences, detail = explain(series, dated)
         print(" ".join(f"{key}={value}" for key, value in detail.items()))
         print(f"current-cutoff days={len(differences)} "
               f"largest raw vs state gap={max(map(abs, differences.values()))} "

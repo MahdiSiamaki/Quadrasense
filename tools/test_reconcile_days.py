@@ -1,9 +1,15 @@
 import unittest
 
-from reconcile_days import compare, explain, walk
+from reconcile_days import compare, explain, reconstruct, walk
 
 
 class Reconciliation(unittest.TestCase):
+    def test_opening_state_does_not_depend_on_the_kpi_or_the_file_net(self):
+        transitions = [("1970-01-01", "0", "7", "99"), ("b", "-2"), ("a", "1")]
+        self.assertEqual({"a": 8, "b": 6, "c": 6}, reconstruct(["c", "a", "b"], transitions))
+        with self.assertRaises(ValueError):
+            reconstruct(["a"], transitions)
+
     def test_partial_unexpected_and_missing_dates_fail_even_when_totals_match(self):
         days = {"a": 2, "b": 3}
         self.assertFalse(compare(days, days, days, days))
