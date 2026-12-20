@@ -69,7 +69,7 @@ RUN set -eu; \
     dotnet publish backend/src/Sqm.Migrator/Sqm.Migrator.csproj   -c Release --no-restore -r "$TARGET_RID" --self-contained false -o /out/migrator -p:UseAppHost=false; \
     mkdir -p /out/migrator/db/operational /out/migrator/db/analytics; \
     cp -r db/operational/migrations /out/migrator/db/operational/; \
-    cp -r db/analytics/migrations   /out/migrator/db/analytics/
+    cp -r db/analytics/migrations db/analytics/seed /out/migrator/db/analytics/
 
 # ------------------------------------------------------------------------------------ runtime
 FROM ${RUNTIME_IMAGE:-mcr.microsoft.com/dotnet/aspnet:10.0.11} AS runtime
