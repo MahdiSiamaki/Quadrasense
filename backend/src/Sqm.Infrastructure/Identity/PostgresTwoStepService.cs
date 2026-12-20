@@ -27,6 +27,7 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
     private readonly TwoStepOptions _options;
     private readonly ISignInPolicyStore _signInPolicy;
     private readonly SecretBox? _box;
+    private readonly SecretBox[] _previous;
     private readonly TimeProvider _clock;
     private readonly int _commandTimeout;
     private readonly ILogger<PostgresTwoStepService> _logger;
@@ -51,6 +52,8 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
         _options = auth.Value.TwoStep;
         _signInPolicy = signInPolicy ?? new FixedSignInPolicy(SignInPolicy.FromOptions(auth.Value));
         _box = SecretBox.FromConfiguration(_options.SecretKey);
+        _previous = [.. _options.PreviousSecretKeys.Select(k => SecretBox.FromConfiguration(k)
+            ?? throw new InvalidOperationException("Empty retired authenticator key."))];
         _clock = clock ?? TimeProvider.System;
         _commandTimeout = postgres.Value.CommandTimeoutSeconds;
         _logger = logger;
@@ -287,7 +290,7 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
             return null;
         }
 
-        var secret = _box?.Open(account.Secret, userId);
+        var secret = OpenSecret(account.Secret, userId, out var retired);
         var step = secret is null
             ? null
             : Totp.Match(secret, OneTimeCodes.Clean(code), _clock.GetUtcNow());
@@ -301,9 +304,10 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
 
         var turnedOn = await connection.ExecuteAsync(_db.Command("""
             UPDATE auth.user_two_step
-            SET confirmed_at = now(), last_step = @step
-            WHERE user_id = @userId AND confirmed_at IS NULL
-            """, new { userId, step }, ct, transaction)).ConfigureAwait(false);
+            SET confirmed_at = now(), last_step = @step, secret = @replacement
+            WHERE user_id = @userId AND confirmed_at IS NULL AND secret = @original
+            """, new { userId, step, original = account.Secret,
+                replacement = retired ? _box!.Seal(secret!, userId) : account.Secret }, ct, transaction)).ConfigureAwait(false);
 
         if (turnedOn == 0)
         {
@@ -523,7 +527,7 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
             return used == 1 ? "recovery_code" : null;
         }
 
-        var secret = account.Secret is null ? null : _box?.Open(account.Secret, account.Id);
+        var secret = OpenSecret(account.Secret, account.Id, out var retired);
 
         if (secret is null)
         {
@@ -541,11 +545,26 @@ public sealed partial class PostgresTwoStepService : ITwoStepService
         // In one statement, so a code cannot be used twice even by two requests at once.
         var accepted = await connection.ExecuteAsync(_db.Command("""
             UPDATE auth.user_two_step
-            SET last_step = @step
-            WHERE user_id = @userId AND last_step < @step
-            """, new { userId = account.Id, step }, ct)).ConfigureAwait(false);
+            SET last_step = @step, secret = @replacement
+            WHERE user_id = @userId AND last_step < @step AND secret = @original
+            """, new { userId = account.Id, step, original = account.Secret,
+                replacement = retired ? _box!.Seal(secret, account.Id) : account.Secret }, ct)).ConfigureAwait(false);
 
         return accepted == 1 ? "authenticator" : null;
+    }
+
+    private byte[]? OpenSecret(byte[]? ciphertext, long id, out bool retired)
+    {
+        retired = false;
+        if (_box == null || ciphertext == null) return null;
+        if (_box.Open(ciphertext, id) is { } current) return current;
+        foreach (var box in _previous)
+        {
+            if (box.Open(ciphertext, id) is not { } old) continue;
+            retired = true;
+            return old;
+        }
+        return null;
     }
 
     private async Task<IReadOnlyList<string>> ReplaceRecoveryCodesAsync(

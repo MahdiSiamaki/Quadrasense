@@ -68,7 +68,12 @@ internal static class AuthoriseRestore
             new PostgresOptions { ConnectionString = connection });
         var auth = Microsoft.Extensions.Options.Options.Create(new AuthOptions
         {
-            TwoStep = new TwoStepOptions { SecretKey = key },
+            TwoStep = new TwoStepOptions
+            {
+                SecretKey = key,
+                PreviousSecretKeys = Sqm.Infrastructure.SecretFiles.Read("SQM_PREVIOUS_TWO_STEP_KEYS")
+                    ?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [],
+            },
         });
 
         await using var dataSource = new IdentityDataSource(postgres);
