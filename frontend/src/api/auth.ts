@@ -104,6 +104,7 @@ export interface SignInOptions {
   recoverBySms: boolean
   twoStepAvailable: boolean
   rememberDays: number
+  passwordMinLength?: number
   codeMinutes: number
   /** Sign-ins from this address need the captcha now (ADR-026). */
   captchaRequired: boolean
@@ -215,7 +216,7 @@ export function useSecondStep() {
 }
 
 /**
- * What this deployment can offer. Asked once: it changes when the server's configuration does.
+ * What this deployment can offer. Refresh on entry because an administrator can change the policy.
  *
  * `retry: false`, and every reader treats no answer as "nothing to offer", so an API that cannot be
  * reached leaves the page saying who can help rather than offering what may not work.
@@ -225,7 +226,7 @@ export function useSignInOptions() {
     queryKey: ['auth', 'options'],
     queryFn: ({ signal }) => api.get<SignInOptions>('/api/v1/auth/options', undefined, signal),
     retry: false,
-    staleTime: Infinity,
+    staleTime: 0,
   })
 }
 

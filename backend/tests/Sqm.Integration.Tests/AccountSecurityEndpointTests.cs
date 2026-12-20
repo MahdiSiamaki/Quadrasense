@@ -128,6 +128,7 @@ public sealed class AccountSecurityEndpointTests
         Assert.True(options.GetProperty("recoverBySms").GetBoolean());
         Assert.True(options.GetProperty("twoStepAvailable").GetBoolean());
         Assert.Equal(7, options.GetProperty("rememberDays").GetInt32());
+        Assert.Equal(12, options.GetProperty("passwordMinLength").GetInt32());
         Assert.Equal(10, options.GetProperty("codeMinutes").GetInt32());
     }
 
