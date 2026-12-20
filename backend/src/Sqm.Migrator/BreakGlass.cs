@@ -52,7 +52,7 @@ internal static class BreakGlass
             }
         }
 
-        connection ??= Environment.GetEnvironmentVariable("SQM_POSTGRES_CONNECTION");
+        connection ??= Sqm.Infrastructure.SecretFiles.Read("SQM_POSTGRES_CONNECTION");
         var password = args.Contains("--reset-password");
 
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(connection)

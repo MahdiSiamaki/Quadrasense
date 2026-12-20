@@ -260,7 +260,7 @@ internal static class CommandLine
             ? "SQM_POSTGRES_CONNECTION"
             : "SQM_CLICKHOUSE_CONNECTION";
 
-        connection ??= Environment.GetEnvironmentVariable(variable);
+        connection ??= Sqm.Infrastructure.SecretFiles.Read(variable);
 
         if (string.IsNullOrWhiteSpace(connection))
         {

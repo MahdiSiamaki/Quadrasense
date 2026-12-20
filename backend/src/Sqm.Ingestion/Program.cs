@@ -5,6 +5,7 @@ using Sqm.Ingestion;
 using Sqm.Ingestion.Processing;
 
 var builder = Host.CreateApplicationBuilder(args);
+builder.Configuration.AddInMemoryCollection(Sqm.Infrastructure.SecretFiles.Settings());
 
 // JSON to stdout, like the API, so one log pipeline reads both.
 builder.Logging.ClearProviders();

@@ -47,8 +47,8 @@ internal static class AuthoriseRestore
             }
         }
 
-        connection ??= Environment.GetEnvironmentVariable("SQM_POSTGRES_CONNECTION");
-        var key = Environment.GetEnvironmentVariable("SQM_TWO_STEP_KEY");
+        connection ??= Sqm.Infrastructure.SecretFiles.Read("SQM_POSTGRES_CONNECTION");
+        var key = Sqm.Infrastructure.SecretFiles.Read("SQM_TWO_STEP_KEY");
 
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(file)
             || string.IsNullOrWhiteSpace(connection))

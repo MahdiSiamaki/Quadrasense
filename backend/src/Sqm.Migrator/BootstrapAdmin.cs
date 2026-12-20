@@ -67,7 +67,7 @@ internal static class BootstrapAdmin
             }
         }
 
-        connection ??= Environment.GetEnvironmentVariable("SQM_POSTGRES_CONNECTION");
+        connection ??= Sqm.Infrastructure.SecretFiles.Read("SQM_POSTGRES_CONNECTION");
 
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(connection))
         {
@@ -154,7 +154,7 @@ internal static class BootstrapAdmin
     /// <summary>Reads a password from the environment, or from stdin without echoing it.</summary>
     internal static string? ReadPassword(string variable)
     {
-        var fromEnvironment = Environment.GetEnvironmentVariable(variable);
+        var fromEnvironment = Sqm.Infrastructure.SecretFiles.Read(variable);
         if (!string.IsNullOrEmpty(fromEnvironment))
         {
             return fromEnvironment;

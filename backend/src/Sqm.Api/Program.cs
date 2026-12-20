@@ -20,6 +20,7 @@ using Sqm.Infrastructure.Identity.Delivery;
 using Sqm.Ingestion;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddInMemoryCollection(Sqm.Infrastructure.SecretFiles.Settings());
 
 // ---------------------------------------------------------------- logging
 // JSON to stdout so every line is machine-parsable. Scopes are enabled because
