@@ -82,8 +82,8 @@ from the `main` that holds the one before it. "Needs" names the packages it cann
 | **W8** | Dashboards. **Built 2026-12-19** | Proposal 7 | W5, W7 | Large | 5 |
 | **W9** | Risk lists and the Imports table. **Built 2026-12-19** | Proposal 8 | W7 | Medium | 5 |
 | **W9b** | Every page and dialog that is left, on the shared parts. **Built 2026-12-19** | Proposal 9 | W8, W9 | Medium | 5 |
-| **W10** | Help Center, and the explanations leave the pages | Proposal 5 | W9b | Large | 6 |
-| **W11** | The audit again, with the same scripts | - | All | Small | - |
+| **W10** | Help Center, and the explanations leave the pages. **Built 2026-12-20** | Proposal 5 | W9b | Large | 6 |
+| **W11** | The audit again, with the same scripts. **Built 2026-12-20** | - | All | Small | - |
 
 **Releases.** `main` goes to GitLab, and from there to the VM, once for each release and never for a package (the owner's rule of
 2026-12-09). A layer is on every page before it is released, so nobody works with two kinds of header in one week. Claude Code
@@ -1151,6 +1151,8 @@ form sends what it sent before, and no control on any page differs in height fro
 
 ### W10. Help Center
 
+**Built 2026-12-20** ([#138](https://github.com/MahdiSiamaki/Quadrasense/pull/138)).
+
 **Goal.** Method, definitions and how to use a page are one click away in every place, and no longer stand between a person and
 the work. **From:** proposal 5 in version A.
 
@@ -1198,6 +1200,8 @@ put back: a topic without one part in Persian; a **?** whose article is gone; a 
 ---
 
 ### W11. The audit again
+
+**Built 2026-12-20** ([#138](https://github.com/MahdiSiamaki/Quadrasense/pull/138)): the results are in [the audit](audit.md#the-audit-again-w11).
 
 **Claude Code's.** The scripts of the first audit run again on the same pages, widths, languages and themes. The new figures stand
 beside the old ones in `audit.md`. What was not reached is a new row in `docs/backlog.md`, or a proposal if a person would notice

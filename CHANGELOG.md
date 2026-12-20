@@ -12,6 +12,9 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Added
 
+- The Help Center: every help tip leads to an article that exists, opened beside the page at the part it names - twelve
+  topics, the terms, and an article for each of the 33 dashboard widgets with a worked example in rounded real figures,
+  in English and Persian, searched in both ([#138])
 - Shared parts and tokens - fields, lists, checkboxes, notices, status badges, a table with an opened row, help tips
   and the article panel - first used by Monitoring ([#131])
 - Monitoring keeps its history for good in PostgreSQL: operational logs and resource readings for any period,
@@ -51,6 +54,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Fixed
 
+- Seven pages no longer jump while they load; an old link with one end of a period reads as it was meant; an estimate
+  says "estimated" in words; campaign lists name a list's class in words, the right way round in Persian ([#138])
 - Persian pages say every sentence in Persian, and none is built from pieces: what the API reports is translated from
   a code it sends beside its text, and nothing stored is rewritten ([#130])
 - Corrections across the interface: dialogs start in their first field with a quiet Cancel, a file is imported again
@@ -67,6 +72,9 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Documentation
 
+- The interface audited again beside the first audit: no page moves by 0.1 while it loads, small targets 706 to 303, no
+  text under 4.5:1; what it could not reach is in the backlog, and the owner's four decisions of 2026-12-19 are in the
+  register ([#138])
 - Every proposal of the interface audit approved by the owner, and one roadmap to build from: rules for every page, shared
   parts, and a brief for each package with its criteria and tests; 36 places where the proposals disagreed are settled, and
   one message starts Codex on each package ([#127])
@@ -271,6 +279,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#138]: https://github.com/MahdiSiamaki/Quadrasense/pull/138
 [#137]: https://github.com/MahdiSiamaki/Quadrasense/pull/137
 [#136]: https://github.com/MahdiSiamaki/Quadrasense/pull/136
 [#135]: https://github.com/MahdiSiamaki/Quadrasense/pull/135
