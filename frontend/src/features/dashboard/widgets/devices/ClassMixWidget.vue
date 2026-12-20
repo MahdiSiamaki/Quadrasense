@@ -66,5 +66,9 @@ const named = computed(() =>
         <DimensionTable :rows="named" :header="t('dashboard.cards.classMix.header')" :unit="countUnit(countBy)" :selectable="false" />
       </div>
     </AsyncBoundary>
+    <!-- Under subscribers the classes overlap, and the shares are of the class counts, so they still make a whole (the owner, 2026-12-19). -->
+    <p v-if="countBy === 'subscribers'" class="shrink-0 text-2xs text-[var(--c-text-muted)]">
+      {{ t('dashboard.cards.classMix.overlap') }}
+    </p>
   </div>
 </template>

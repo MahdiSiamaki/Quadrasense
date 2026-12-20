@@ -1073,8 +1073,8 @@
       "blockedView": "Nothing was requested for it.",
       "networkWide": "Network-wide",
       "networkWideNote": "The dashboard's filters do not apply to this widget: its source has no breakdown to filter.",
-      "fixedWindow": "Fixed rule window",
-      "fixedWindowNote": "Each rule counts over its own window; the dashboard's range ({range}) does not apply.",
+      "queryDays": "Days set by its query",
+      "queryDaysNote": "Its query sets its days, the latest day or its own last days of data; the dashboard's range ({range}) does not apply.",
       "currentPopulation": "Current population",
       "currentPopulationNote": "A figure for the latest refreshed delivery; the dashboard's range ({range}) does not apply.",
       "ownView": "Own view",
@@ -1149,7 +1149,8 @@
         "range": "Follows the date range.",
         "fixedWindow": "Uses each rule's own fixed window; the date range does not apply.",
         "current": "A current-population figure; the date range does not apply.",
-        "explicit": "Runs only when you press Run: each run is audited."
+        "explicit": "Runs only when you press Run: each run is audited.",
+        "queryDays": "Its query sets its days; the date range does not apply."
       },
       "about": {
         "counts": "Counts",
@@ -1883,7 +1884,8 @@
           "tablet": "Tablet",
           "iotM2m": "IoT / M2M",
           "wearable": "Wearable"
-        }
+        },
+        "overlap": "Subscribers overlap across classes: someone with a phone and a tablet is counted in both, and the shares are of these counts, so they sum to 100%."
       },
       "capabilities": {
         "caption": "Counted by {measure}, from the GSMA band list and eUICC records.",

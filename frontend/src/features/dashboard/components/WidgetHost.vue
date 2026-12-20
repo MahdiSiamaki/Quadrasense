@@ -95,8 +95,12 @@ const badges = computed<FrameBadge[]>(() => {
   if (ignoresFilters) {
     list.push({ label: t('dashboard.card.networkWide'), description: t('dashboard.card.networkWideNote') })
   }
-  if (v.range && v.range !== 'all' && !supportsRange(s) && !props.widget.type.startsWith('risk.')) {
-    const words = s.time === 'fixedWindow' ? 'dashboard.card.fixedWindow' : 'dashboard.card.currentPopulation'
+  // Risk cards count over each rule's own window. Operations cards show the system's state, not the data's days, so the
+  // range does not concern them (the owner, 2026-12-19). What is left with a fixed window is an Explorer card: its query
+  // sets its days.
+  const type = props.widget.type
+  if (v.range && v.range !== 'all' && !supportsRange(s) && !type.startsWith('risk.') && !type.startsWith('ops.')) {
+    const words = s.time === 'fixedWindow' ? 'dashboard.card.queryDays' : 'dashboard.card.currentPopulation'
     list.push({ label: t(words), description: t(`${words}Note`, { range: rangeLabel(v.range) }) })
   }
   const overridden = Object.keys(props.widget.overrides ?? {})
