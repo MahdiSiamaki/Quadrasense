@@ -1,8 +1,8 @@
 /**
- * Active bindings over time, by day, ISO week or month, from the running total of /daily-changes.
+ * Active bindings over time, by day, ISO week or month, from the verified daily states of /daily-changes.
  *
  * A population is a stock, not a flow: a week's value is the stock at the end of the week, not a sum
- * of its days. So each bucket takes the cumulative of its **last delivered day**. A bucket in which no
+ * of its days. So each bucket takes the state on its **last delivered day**. A bucket in which no
  * day was delivered has no value - a gap, never a zero and never a carried-forward figure, because
  * either would draw a point the data does not have.
  *
@@ -13,13 +13,13 @@ import type { TrendGrain } from './config'
 
 export interface TrendRow {
   date: string
-  cumulative: number
+  activeBindings: number | null
 }
 
 export interface TrendBucket {
   /** The day itself, the week's Monday, or the month's first day. */
   key: string
-  /** The cumulative on the last delivered day in the bucket; null when none was delivered. */
+  /** The estimated population on the last delivered day in the bucket; null when none was delivered. */
   value: number | null
   /** That day, or null. */
   lastDelivered: string | null
@@ -90,7 +90,7 @@ export function bucketTrend(
       byKey.set(key, bucket)
     }
     // Ascending, so the last row seen is the bucket's last delivered day.
-    bucket.value = row.cumulative
+    bucket.value = row.activeBindings ?? null
     bucket.lastDelivered = row.date
     bucket.delivered++
     if (flagged.has(row.date)) bucket.flaggedDays.push(row.date)

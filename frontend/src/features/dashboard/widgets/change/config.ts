@@ -4,7 +4,7 @@
  */
 import type { VendorRanking } from '@/api/dashboard'
 
-export type ChangeSeries = 'added' | 'removed' | 'net' | 'cumulative'
+export type ChangeSeries = 'added' | 'removed' | 'net' | 'ineffective' | 'cumulative'
 
 /** change.daily */
 export type ChangeDailyConfig = {

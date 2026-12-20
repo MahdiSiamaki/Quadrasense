@@ -117,8 +117,8 @@ describe('ranked bars', () => {
 
 describe('the daily change', () => {
   const data = [
-    { date: '2026-02-27', added: 5, removed: 2, net: 3, cumulative: 100 },
-    { date: '2026-03-01', added: 1, removed: 4, net: -3, cumulative: 97 },
+    { date: '2026-02-27', added: 5, removed: 2, net: 3, cumulative: 100, activeBindings: 100, redundantAdds: 2, orphanRemoves: 1, ineffective: 3 },
+    { date: '2026-03-01', added: 1, removed: 4, net: -3, cumulative: 97, activeBindings: null, redundantAdds: null, orphanRemoves: null, ineffective: null },
   ] as DailyChange[]
   function change() {
     mount(ChangeTimeSeries, { props: { data } })
@@ -128,12 +128,14 @@ describe('the daily change', () => {
 
   it('names its series, axes and tooltip in English, its legend at the right', () => {
     const option = change()
-    expect(option.series.map((s: any) => s.name)).toEqual(['Added', 'Removed', 'Active bindings'])
-    expect(option.yAxis.map((a: any) => a.name)).toEqual(['daily change', 'active bindings'])
+    expect(option.series.map((s: any) => s.name)).toEqual(['Added', 'Removed', 'Net', 'No change'])
+    expect(option.yAxis.map((a: any) => a.name)).toEqual(['events'])
+    expect(option.series.map((s: any) => s.data)).toEqual([[5, null, 1], [-2, null, -4], [3, null, -3], [3, null, null]])
+    expect(tooltip(option, 2)).toContain('Awaiting verification')
     expect(option.legend).toMatchObject({ top: 0, right: 0 })
     expect(option.legend.data).toBeUndefined()
     expect(tooltip(option, 0)).toBe(
-      '<strong>Feb 27, 2026</strong><br/>added 5<br/>removed 2<br/>net <strong>+3</strong><br/>active 100',
+      '<strong>Feb 27, 2026</strong><br/>added 5<br/>removed 2<br/>net <strong>+3</strong><br/>No change 3<br/>Adds while active 2<br/>Removals while inactive 1',
     )
     expect(tooltip(option, 1)).toBe('<strong>Feb 28, 2026</strong><br/>not delivered - no data')
   })
@@ -141,12 +143,12 @@ describe('the daily change', () => {
   it('and in Persian, the legend at the left and read from the right, the axis of time unturned', () => {
     persian()
     const option = change()
-    expect(option.series.map((s: any) => s.name)).toEqual(['اضافه‌شده', 'حذف‌شده', 'پیوندهای فعال'])
-    expect(option.yAxis.map((a: any) => a.name)).toEqual(['تغییر روزانه', 'پیوندهای فعال'])
-    expect(option.legend).toMatchObject({ top: 0, left: 0, align: 'right', data: ['پیوندهای فعال', 'حذف‌شده', 'اضافه‌شده'] })
+    expect(option.series.map((s: any) => s.name)).toEqual(['اضافه‌شده', 'حذف‌شده', 'خالص', 'بی‌اثر'])
+    expect(option.yAxis.map((a: any) => a.name)).toEqual(['رویدادها'])
+    expect(option.legend).toMatchObject({ top: 0, left: 0, align: 'right', data: ['بی‌اثر', 'خالص', 'حذف‌شده', 'اضافه‌شده'] })
     expect(option.legend.right).toBeUndefined()
     expect(option.xAxis.inverse).toBeUndefined()
-    expect(tooltip(option, 0)).toMatch(/اضافه‌شده ۵<br\/>حذف‌شده ۲<br\/>خالص <strong>‎?\+۳<\/strong><br\/>فعال ۱۰۰$/)
+    expect(tooltip(option, 0)).toMatch(/اضافه‌شده ۵<br\/>حذف‌شده ۲<br\/>خالص <strong>‎?\+۳<\/strong><br\/>بی‌اثر ۳<br\/>افزودن پیوند فعال ۲<br\/>حذف پیوند غیرفعال ۱$/)
     expect(tooltip(option, 1)).toMatch(/تحویل نشده؛ داده‌ای نیست$/)
   })
 })

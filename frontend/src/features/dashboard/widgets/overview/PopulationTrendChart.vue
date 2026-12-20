@@ -26,8 +26,7 @@ echarts.use([LineChart, GridComponent, TooltipComponent, MarkAreaComponent, Canv
  * have no segment to draw, so it alone carries a dot.
  *
  * The axis does not start at zero, on purpose: the population moves by a fraction of a percent a
- * day, and a zero-based axis would draw that as a flat line (the same reason as the running-total
- * axis on the daily-change chart).
+ * day, and a zero-based axis would draw that as a flat line.
  *
  * No dataZoom: the dashboard's date range chooses the window, and an inside zoom would take the
  * mouse wheel from a page that scrolls.
@@ -110,10 +109,13 @@ function render() {
         formatter: (params: Array<{ dataIndex: number }>) => {
           const bucket = props.buckets[params[0]?.dataIndex ?? 0]
           if (!bucket) return ''
+          if (bucket.lastDelivered !== null && bucket.value === null) {
+            return `<strong>${heading(bucket)}</strong><br/>${t('charts.awaitingVerification')}`
+          }
           if (bucket.value === null || bucket.lastDelivered === null) {
             return `<strong>${heading(bucket)}</strong><br/>${t(props.grain === 'day' ? 'charts.notDelivered' : 'charts.noDayDelivered')}`
           }
-          const lines = [`<strong>${heading(bucket)}</strong>`, `${t('charts.axis.activeBindings')} &nbsp; ${formatFull(bucket.value)}`]
+          const lines = [`<strong>${heading(bucket)}</strong>`, `${t('charts.estimatedBindings')} &nbsp; ${formatFull(bucket.value)}`]
           if (props.grain !== 'day') {
             lines.push(
               t('charts.asOfLastDelivered', { day: plainDay(bucket.lastDelivered), n: formatFull(bucket.delivered) }, bucket.delivered),
@@ -131,7 +133,7 @@ function render() {
       },
       yAxis: {
         type: 'value',
-        name: t('charts.axis.activeBindings'),
+        name: t('charts.estimatedBindings'),
         nameTextStyle: { color: muted, fontSize: 10, align: 'left' },
         axisLabel: { color: muted, fontSize: 10, formatter: (v: number) => formatCompact(v) },
         splitLine: { lineStyle: { color: border, type: 'dashed' } },
@@ -139,7 +141,7 @@ function render() {
       },
       series: [
         {
-          name: t('charts.activeBindings'),
+          name: t('charts.estimatedBindings'),
           type: 'line',
           data,
           showSymbol: true,

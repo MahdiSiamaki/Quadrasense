@@ -536,10 +536,10 @@ describe('a card on the page', () => {
 
   it("redraws a chart's names in the new language", async () => {
     await draw('population.trend', { mode: 'view' })
-    expect((drawn.at(-1)!['series'] as { name: string }[])[0]!.name).toBe('Active bindings')
+    expect((drawn.at(-1)!['series'] as { name: string }[])[0]!.name).toBe('Estimated active bindings')
 
     useAppearance().set('language', 'fa')
     await nextTick()
-    expect((drawn.at(-1)!['series'] as { name: string }[])[0]!.name).toBe('پیوندهای فعال')
+    expect((drawn.at(-1)!['series'] as { name: string }[])[0]!.name).toBe('پیوندهای فعال (تخمینی)')
   })
 })

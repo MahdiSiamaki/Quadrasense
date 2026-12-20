@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { DailyChange, DailyChurn } from '@/api/dashboard'
+import { bucketTrend } from '@/features/dashboard/widgets/overview/populationTrend'
 import { comparePeriods, periodFigure, previousWindow } from '@/features/dashboard/widgets/change/periodComparison'
 import type { PeriodComparisonConfig } from '@/features/dashboard/widgets/change/config'
 
 function day(date: string, added: number, removed: number, cumulative: number): DailyChange {
-  return { date, added, removed, net: added - removed, cumulative, unknownDeviceRows: 0 } as DailyChange
+  return { date, added, removed, net: added - removed, cumulative, activeBindings: cumulative, unknownDeviceRows: 0 } as DailyChange
 }
 
 /** 2026-03-01 .. 2026-03-08, every day delivered except 03-06. */
@@ -18,6 +19,19 @@ const CHANGES: DailyChange[] = [
   day('2026-03-07', 70, 10, 1180),
   day('2026-03-08', 80, 11, 1249),
 ]
+
+it('uses only verified states for levels, never a legacy file total or a missing day', () => {
+  const rows = [
+    { ...CHANGES[0]!, cumulative: 999, activeBindings: 25 },
+    { ...CHANGES[2]!, cumulative: 1000, activeBindings: 25 },
+    { ...CHANGES[3]!, cumulative: 1001, activeBindings: null },
+  ]
+  expect(bucketTrend(rows, 'day').map(b => b.value)).toEqual([25, null, 25, null])
+  expect(bucketTrend(rows, 'month')[0]?.value).toBeNull()
+  const window = { from: '2026-03-04', to: '2026-03-04' }
+  expect(periodFigure(rows, window, 'population', 'total').value).toBeNull()
+  expect(periodFigure(rows, window, 'net', 'total').value).toBe(33)
+})
 
 const CHURN: DailyChurn[] = [
   { date: '2026-03-01', simChanges: 1, deviceChanges: 10 },

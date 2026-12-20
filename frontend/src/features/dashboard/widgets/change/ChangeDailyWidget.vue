@@ -15,11 +15,12 @@ import type { ChangeDailyConfig } from './config'
 import { cutToWindow, datesInWindow, lastDate, seriesGaps } from '../overview/shared/series'
 import FlaggedDaysNote from '../overview/shared/FlaggedDaysNote.vue'
 import { useFeedSources } from '../overview/shared/useFeedSources'
+import PopulationTrendChart from '../overview/PopulationTrendChart.vue'
+import { bucketTrend } from '../overview/populationTrend'
 import { useKept } from '../overview/shared/useKept'
 
 /**
- * Each day's adds and removes, and the running total - the dashboard's original daily chart, in the
- * dashboard's date range. Network-wide: the daily marts have no vendor or device breakdown.
+ * File events for the dashboard's date range. An existing population selection gets its own plot.
  *
  * The missing-day footnote comes from the platform's calendar of expected days when the reader has
  * import.view, and otherwise from the holes in the series itself - never "every day was delivered"
@@ -61,26 +62,16 @@ const missing = computed(() => {
 
 const flaggedShown = computed(() => shown.value.filter((r) => feed.flagged.value.has(r.date)).length)
 
-const drawsTotal = computed(() => config.value.series.includes('cumulative'))
-const drawsFlow = computed(() => config.value.series.some((s) => s !== 'cumulative'))
-
-const reading = computed(() =>
-  t(
-    drawsFlow.value && drawsTotal.value
-      ? `dashboard.cards.daily.reading.${config.value.chart === 'bar' ? 'bar' : 'line'}`
-      : drawsTotal.value
-        ? 'dashboard.cards.daily.reading.total'
-        : 'dashboard.cards.daily.reading.flow',
-  ),
-)
+const population = computed(() => config.value.series.includes('cumulative'))
+const activity = computed(() => config.value.series.filter((s) => s !== 'cumulative'))
+const buckets = computed(() => bucketTrend(shown.value, 'day', feed.flagged.value))
+const reading = computed(() => t(population.value
+  ? activity.value.length ? 'dashboard.cards.daily.reading.both' : 'dashboard.cards.trend.caption'
+  : 'dashboard.cards.daily.reading.flow'))
 </script>
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :aria-busy="updating">
-    <!--
-      The space after the dates' full stop is written out: one that opens the next fragment is lost, which printed
-      "2026-10-06.Bars are the day's flow".
-    -->
     <p v-if="instance.subtitle === null" class="text-xs text-[var(--c-text-muted)]">
       <template v-if="coverage"><I18nT keypath="dashboard.cards.daily.coverage" :plural="coverage.days" scope="global">
           <template #n>{{ formatFull(coverage.days) }}</template>
@@ -99,15 +90,27 @@ const reading = computed(() =>
       gap="none"
       @retry="changes.refetch()"
     >
-      <div data-card-plot class="relative min-h-0 flex-1 transition-opacity duration-150" :class="updating ? 'opacity-70' : ''">
-        <ChangeTimeSeries
-          :data="shown"
-          :flagged="feed.flagged.value"
-          :series="config.series"
-          :chart="config.chart"
-          :zoom-start="whole ? 66 : 0"
-          height="100%"
-        />
+      <div data-card-plot class="relative flex min-h-0 flex-1 gap-4 transition-opacity duration-150" :class="updating ? 'opacity-70' : ''">
+        <div v-if="activity.length" class="min-w-0 flex-1">
+          <ChangeTimeSeries
+            :data="shown"
+            :flagged="feed.flagged.value"
+            :series="activity"
+            :chart="config.chart"
+            :zoom-start="whole && !population ? 66 : 0"
+            height="100%"
+          />
+        </div>
+        <div v-if="population" class="min-w-0 flex-1">
+          <PopulationTrendChart
+            v-if="buckets.some((b) => b.value !== null)"
+            :buckets="buckets"
+            grain="day"
+            chart="line"
+            :flagged="feed.flagged.value"
+          />
+          <p v-else class="text-xs text-[var(--c-text-muted)]">{{ t('charts.awaitingVerification') }}</p>
+        </div>
       </div>
     </AsyncBoundary>
 

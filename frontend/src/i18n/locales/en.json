@@ -141,7 +141,7 @@
     "simChanges": "SIM changes",
     "handsetChanges": "Handset changes",
     "axis": {
-      "dailyChange": "daily change",
+      "dailyChange": "events",
       "activeBindings": "active bindings"
     },
     "tooltip": {
@@ -164,7 +164,7 @@
       "axis": "models first seen",
       "label": "Models first seen per period"
     },
-    "trendLabel": "Active bindings over time",
+    "trendLabel": "Estimated active bindings over time",
     "feedTrend": {
       "axisRate": "rate",
       "axisRows": "rows",
@@ -197,7 +197,13 @@
       "tooltipChanged": "numbers whose SIM changed",
       "axis": "numbers whose SIM changed",
       "label": "SIM changes per day, counted and set aside"
-    }
+    },
+    "estimatedBindings": "Estimated active bindings",
+    "activityLabel": "Daily network activity",
+    "ineffective": "No change",
+    "redundantAdds": "Adds while active",
+    "orphanRemoves": "Removals while inactive",
+    "awaitingVerification": "Awaiting verification of binding states."
   },
   "feedChecks": {
     "ShiftedImei": "IMEIs shifted by one digit",
@@ -1290,8 +1296,8 @@
       },
       "population": {
         "trend": {
-          "name": "Active population trend",
-          "description": "Active bindings over time, by day, week or month, from the running total of the daily files."
+          "name": "Active network population",
+          "description": "Estimated active bindings by day, week or month."
         }
       },
       "device": {
@@ -1331,8 +1337,8 @@
       },
       "change": {
         "daily": {
-          "name": "Daily change",
-          "description": "Each day’s adds and removes, and the running total of active bindings."
+          "name": "Daily network activity",
+          "description": "Daily adds, removals, net events and events without a state change."
         },
         "simHandset": {
           "name": "SIM and handset changes",
@@ -1447,7 +1453,7 @@
     "titles": {
       "activeBindings": "Active bindings",
       "blockedDays": "Blocked days",
-      "dailyChange": "Daily change",
+      "dailyChange": "Daily network activity",
       "dataFreshness": "Data freshness",
       "dataQualitySignals": "Data-quality signals",
       "deviceClassMix": "Device class mix",
@@ -1513,7 +1519,7 @@
     },
     "widget": {
       "units": {
-        "bindingsNumberSimHandset": "Bindings (number + SIM + handset) - add and remove events, and the running total.",
+        "bindingsNumberSimHandset": "File events per binding (number, SIM and handset).",
         "numbersMsisdnsPerDay": "Numbers (MSISDNs) per day, by the same-day definition.",
         "movementAddAndRemove": "Movement: add and remove events. Share and growth: active bindings.",
         "metricsOwnAddOr": "The metric’s own: add or remove events, numbers changing SIM or handset, or active bindings.",
@@ -1694,7 +1700,6 @@
         "added": "Added",
         "removed": "Removed",
         "netAddedMinusRemoved": "Net (added minus removed)",
-        "runningTotal": "Running total",
         "bars": "Bars",
         "lines": "Lines",
         "simChanges": "SIM changes",
@@ -1776,7 +1781,9 @@
         "subscriberLookupNumber": "Subscriber lookup (number)",
         "imsiSearch": "IMSI search",
         "relationshipExplorer": "Relationship explorer",
-        "deviceTac": "Device (TAC)"
+        "deviceTac": "Device (TAC)",
+        "ineffective": "No change",
+        "separatePopulation": "Separate population chart"
       }
     },
     "explorerSettings": {
@@ -1848,7 +1855,7 @@
         "noDay": "No delivered day in this date range."
       },
       "trend": {
-        "caption": "Active bindings - number + SIM + handset combinations, not subscribers. The line is the running total anchored to the population measured at the latest refreshed delivery and walked back by each day's net, so its last day matches the network-wide Active bindings figure.",
+        "caption": "Estimated active number, SIM and handset combinations at day’s end.",
         "coverage": {
           "day": "{n} day, {dates}, by day. | {n} days, {dates}, by day.",
           "week": "{n} day, {dates}, by ISO week (Monday to Sunday). | {n} days, {dates}, by ISO week (Monday to Sunday).",
@@ -1934,10 +1941,8 @@
       "daily": {
         "coverage": "{n} day, {dates}. | {n} days, {dates}.",
         "reading": {
-          "bar": "Bars are the day's flow; the line is the running total.",
-          "line": "The thin lines are the day's flow; the line is the running total.",
-          "total": "The running total of active bindings.",
-          "flow": "The day's flow of bindings."
+          "flow": "File events include repeated adds and removals.",
+          "both": "File events and estimated active bindings use separate charts."
         }
       },
       "simHandset": {
@@ -1977,16 +1982,16 @@
       "periodComparison": {
         "metric": {
           "added": {
-            "label": "Bindings added",
-            "unit": "add events"
+            "label": "Add events",
+            "unit": "events"
           },
           "removed": {
-            "label": "Bindings removed",
-            "unit": "remove events"
+            "label": "Remove events",
+            "unit": "events"
           },
           "net": {
-            "label": "Net change",
-            "unit": "bindings, added minus removed"
+            "label": "Net events",
+            "unit": "add events minus remove events"
           },
           "simChanges": {
             "label": "SIM changes",
@@ -1997,7 +2002,7 @@
             "unit": "numbers that moved to another handset (same-day definition)"
           },
           "population": {
-            "label": "Active bindings",
+            "label": "Estimated active bindings",
             "unit": "bindings - number + SIM + handset"
           }
         },

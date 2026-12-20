@@ -74,7 +74,7 @@ export const definitions = [
     aliases: ['bindings over time', 'active bindings trend', 'population history'],
     icon: 'trend',
     unit: 'bindingsNumberSimHandsetNever',
-    source: 'GET /api/v1/dashboard/daily-changes (the running total)',
+    source: 'GET /api/v1/dashboard/daily-changes',
     timeScope: 'everyDeliveredDayIn',
     caveats: [
       'networkWideDailyMartsHave',

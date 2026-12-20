@@ -44,6 +44,8 @@ export const CHANGES: DailyChange[] = CHANGE_DAYS.filter((date) => !MISSING_DAYS
   removed: 190_000 + (i % 5) * 11_000,
   net: 20_000 + (i % 7) * 9_000 - (i % 5) * 11_000,
   cumulative: 110_000_000 + i * 22_000,
+  activeBindings: 110_000_000 + i * 22_000,
+  ineffective: 3, redundantAdds: 2, orphanRemoves: 1,
   unknownDeviceRows: 5_398_819,
 }))
 
