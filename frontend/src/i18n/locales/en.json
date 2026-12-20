@@ -1709,10 +1709,10 @@
         "growthAgainstNetwork": "Growth (against the network)",
         "chart": "Chart",
         "table": "Table",
-        "netChange": "Net change",
-        "bindingsAdded": "Bindings added",
-        "bindingsRemoved": "Bindings removed",
-        "activeBindings": "Active bindings",
+        "netChange": "Net events",
+        "bindingsAdded": "Add events",
+        "bindingsRemoved": "Remove events",
+        "activeBindings": "Estimated active bindings",
         "totalPopulationLastDay": "Total (population: the last day)",
         "averagePerDeliveredDay": "Average per delivered day",
         "periodBefore": "The period before",
@@ -2003,7 +2003,7 @@
           },
           "population": {
             "label": "Estimated active bindings",
-            "unit": "bindings - number + SIM + handset"
+            "unit": "estimated bindings (number, SIM and handset)"
           }
         },
         "value": {

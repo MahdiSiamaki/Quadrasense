@@ -64,6 +64,8 @@ const flaggedShown = computed(() => shown.value.filter((r) => feed.flagged.value
 
 const population = computed(() => config.value.series.includes('cumulative'))
 const activity = computed(() => config.value.series.filter((s) => s !== 'cumulative'))
+const activityPending = computed(() => activity.value.length === 1 && activity.value[0] === 'ineffective'
+  && !shown.value.some((day) => day.ineffective != null))
 const buckets = computed(() => bucketTrend(shown.value, 'day', feed.flagged.value))
 const reading = computed(() => t(population.value
   ? activity.value.length ? 'dashboard.cards.daily.reading.both' : 'dashboard.cards.trend.caption'
@@ -92,7 +94,9 @@ const reading = computed(() => t(population.value
     >
       <div data-card-plot class="relative flex min-h-0 flex-1 gap-4 transition-opacity duration-150" :class="updating ? 'opacity-70' : ''">
         <div v-if="activity.length" class="min-w-0 flex-1">
+          <p v-if="activityPending" class="text-xs text-[var(--c-text-muted)]">{{ t('charts.awaitingVerification') }}</p>
           <ChangeTimeSeries
+            v-else
             :data="shown"
             :flagged="feed.flagged.value"
             :series="activity"

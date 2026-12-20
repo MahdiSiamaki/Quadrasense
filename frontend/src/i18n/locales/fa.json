@@ -1709,10 +1709,10 @@
         "growthAgainstNetwork": "رشد (در برابر شبکه)",
         "chart": "نمودار",
         "table": "جدول",
-        "netChange": "تغییر خالص",
-        "bindingsAdded": "پیوندهای اضافه‌شده",
-        "bindingsRemoved": "پیوندهای حذف‌شده",
-        "activeBindings": "پیوندهای فعال",
+        "netChange": "خالص رویدادها",
+        "bindingsAdded": "رویدادهای افزودن",
+        "bindingsRemoved": "رویدادهای حذف",
+        "activeBindings": "پیوندهای فعال (تخمینی)",
         "totalPopulationLastDay": "کل (جمعیت: آخرین روز)",
         "averagePerDeliveredDay": "میانگین هر روز تحویل‌شده",
         "periodBefore": "دوره پیش از آن",
@@ -2003,7 +2003,7 @@
           },
           "population": {
             "label": "پیوندهای فعال (تخمینی)",
-            "unit": "پیوند - شماره + سیم‌کارت + گوشی"
+            "unit": "پیوند تخمینی شماره، سیم‌کارت و گوشی"
           }
         },
         "value": {

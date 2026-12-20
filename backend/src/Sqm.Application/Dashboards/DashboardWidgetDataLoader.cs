@@ -455,8 +455,11 @@ public sealed partial class DashboardWidgetDataLoader : IWidgetDataLoader
             notes.Add("The two periods have different numbers of delivered days, so their totals are not like for like.");
         }
 
+        var heading = metric == "population"
+            ? c.Str("aggregate") == "dailyAverage" ? "Estimated active bindings (daily average)" : "Estimated active bindings (closing)"
+            : $"{metric} ({c.Str("aggregate")})";
         return Done(data, Iso(through), notes,
-            Table(["Period", "From", "To", "Delivered days", $"{metric} ({c.Str("aggregate")})"], rows, Visible, "The comparison the card shows."));
+            Table(["Period", "From", "To", "Delivered days", heading], rows, Visible, "The comparison the card shows."));
     }
 
     private static object?[] PeriodRow(string label, PeriodFigure f) =>
