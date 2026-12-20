@@ -142,6 +142,30 @@ Multi-number SIMs have not ended. They fell to 0.40% of SIMs on 21 October and r
 30th, about 114 times ordinary, so they are flagged on every day and every window that ends today stays
 capped at Anomaly (ADR-014). On the 30th they set aside 25,946 of 29,615 SIM changes.
 
+**Since then (measured 2026-12-20: the laptop's daily events through 31 October, the VM's daily counts
+through 28 November).** Multi-number SIMs have still not ended. They were 1.02-1.26% of SIMs from 30
+October to 7 November, 0.15-0.17% on 12-14 November, still 14-15 times ordinary, and 0.64-0.76% on 20-28
+November: every day stays flagged.
+
+They are no longer the multi-number SIMs of the reference. Of the rows of the 80,820 SIMs flagged on 30
+October, 74.5% were on devices whose GSMA type is Modem, cellular modules such as Quectel's EC200U-EU and
+EC25-EB and SIMCom's A7670SA, and 23.8% on smartphones; 95.4% of those SIMs had one IMEI under all their
+numbers. The SIMs flagged on 10 March and 16 June had 94.3% and 88.9% of their rows on smartphones, and
+those of 20 April, in the April-May episode, 95.9%.
+
+The same SIMs come back with new numbers. 24,127 SIMs were flagged on 7 or more of the 11 days from 21 to
+31 October. They gained 2.8 numbers a day each on average, and 99.6% of the 733,512 bindings they gained
+were added only once: new numbers, not the same ones sent again. On 31 October about three quarters of
+them held three or more active numbers at once (counted on one SIM in 24). Of the 380,673 numbers on
+flagged SIMs on 30 October, 14.5% were in the same file on another SIM too, against 0.95% of all numbers
+that day. A number on two SIMs has at most one true binding, so the bindings PI keeps for those numbers
+cannot all be true.
+
+The reference stays (the owner, 2026-12-20). Moved to 27 July - 31 October, its median would be 0.68% of
+SIMs and its threshold 3.4%, above every day measured since: the check would flag none of this. Which
+numbers the module SIMs really carry, which binding is true when a number is on two SIMs, and what changed
+on 27 July are questions for the operator. The days already delivered are not corrected.
+
 ## Where it shows
 
 - **On the import.** Each flagged check is a warning note on the job's timeline; an ordinary day gets one
