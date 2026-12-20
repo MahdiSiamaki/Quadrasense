@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { csvMessage, fitReport, measureRows, splitRows, verticalOverflow } from '@/features/dashboard/composables/reportFit'
+import { csvMessage, fitReport, imagePages, showImagePage, measureRows, splitRows, verticalOverflow } from '@/features/dashboard/composables/reportFit'
 
 /*
   happy-dom lays nothing out, so each test gives the elements the measurements a browser would: what the
@@ -17,6 +17,39 @@ function measured(element: HTMLElement, sizes: { scrollHeight?: number; clientHe
 
 afterEach(() => {
   document.body.innerHTML = ''
+})
+
+describe('an expanded list taller than a PNG', () => {
+  it('carries each visible row once across pages and leaves short neighbours behind', () => {
+    const report = document.createElement('div')
+    const grid = document.createElement('div')
+    grid.className = 'grid'
+    report.append(grid)
+    measured(report, { height: 10180 })
+    measured(grid, { height: 10080 })
+    for (const [id, count] of [['a', 247], ['b', 193], ['c', 3]] as const) {
+      const card = document.createElement('section')
+      card.dataset.widgetId = id
+      grid.append(measured(card, { height: 10080, top: 100 }))
+      card.innerHTML = '<div class="report-list"><table><tbody>' +
+        '<tr><td>value</td></tr>'.repeat(count) +
+        '<tr data-extra-row><td>hidden</td></tr></tbody></table><footer>1 more</footer></div>'
+      for (const tr of card.querySelectorAll('tr')) measured(tr, { height: 40 })
+    }
+
+    const pages = imagePages(report, 7000)
+    expect(pages.map(page => page.ids)).toEqual([['a', 'b', 'c'], ['a', 'b']])
+    for (const [id, total] of [['a', 247], ['b', 193]] as const) {
+      const first = pages[0]!.slices.get(id)!
+      expect(first.start).toBe(0)
+      expect(pages[1]!.slices.get(id)).toEqual({ start: first.end, end: total })
+      expect(first.end * 40 + (10080 - total * 40) + 148).toBeLessThanOrEqual(7000)
+    }
+    showImagePage(report, pages[0]!)
+    const card = grid.querySelector('section')!
+    expect(card.querySelectorAll('tr:not([data-extra-row]):not([style])')).toHaveLength(pages[0]!.slices.get('a')!.end)
+    expect(card.querySelector('footer')!.style.display).toBe('none')
+  })
 })
 
 describe('fitting a report for a copy that cannot scroll', () => {

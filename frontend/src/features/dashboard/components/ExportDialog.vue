@@ -28,7 +28,7 @@ import { EXPORT_PIXEL_RATIO } from '@/lib/report-mode'
 import { getWidget } from '../registry'
 import { cardTitle } from '../registry/words'
 import { readingOrder } from '../composables/layout'
-import { csvMessage, fitReport, measureRows, splitRows } from '../composables/reportFit'
+import { csvMessage, fitReport, imagePages, showImagePage } from '../composables/reportFit'
 import type { DashboardDefinition, DashboardLens } from '../types/definition'
 import { NAMED_BY_STATUS } from '../types/widget'
 import { problemText } from './apiProblem'
@@ -235,15 +235,22 @@ async function produce() {
         await fitAndSettle()
         const whole = host.value?.querySelector<HTMLElement>('.report-view')
         if (whole) {
-          const header = whole.querySelector<HTMLElement>('header')?.getBoundingClientRect().height ?? 0
-          const split = splitRows(measureRows(whole), header + 64 + 16, 16, MAX_PAGE_PX)
+          const split = imagePages(whole, MAX_PAGE_PX)
           if (split.length > 1) {
-            pages.value = split
+            pages.value = split.map(page => page.ids)
             await settled()
+            host.value?.querySelectorAll<HTMLElement>('.report-view').forEach((report, index) => {
+              showImagePage(report, split[index]!)
+            })
             await fitAndSettle()
           }
         }
         const nodes = [...(host.value?.querySelectorAll<HTMLElement>('.report-view') ?? [])]
+        // Refuse an indivisible oversize item before saving any part instead of blurring or
+        // truncating it silently. Leave some headroom above the planning limit for wrapping.
+        if (nodes.some(node => node.scrollHeight * EXPORT_PIXEL_RATIO > 16_384)) {
+          throw new Error(t('dashboard.exporting.noImage'))
+        }
         for (const [index, node] of nodes.entries()) {
           const blob = await toBlob(node, { pixelRatio: EXPORT_PIXEL_RATIO, backgroundColor: '#ffffff', cacheBust: true })
           if (!blob) throw new Error(t('dashboard.exporting.noImage'))

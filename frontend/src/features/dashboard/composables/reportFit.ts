@@ -109,6 +109,70 @@ export function splitRows(rows: ReportRow[], header: number, gap: number, max: n
   return pages
 }
 
+type Slice = { start: number; end: number }
+export interface ImagePage { ids: string[]; slices: Map<string, Slice> }
+
+function tableRows(card: HTMLElement) {
+  return [...card.querySelectorAll<HTMLElement>('.report-list tbody > tr:not([data-extra-row])')]
+    .filter(row => !row.closest('details') && row.querySelector('td'))
+}
+
+/**
+ * A single expanded table can exceed a canvas by itself. Use the measured heights of complete
+ * rows, reserving room for the card title, table header and notes on every continuation.
+ * Neighbours with fewer rows finish earlier and are never repeated.
+ */
+export function imagePages(report: HTMLElement, max: number): ImagePage[] {
+  const grid = report.querySelector<HTMLElement>('.grid')
+  const overhead = grid ? report.getBoundingClientRect().height - grid.getBoundingClientRect().height : 0
+  const head = Math.ceil(overhead) + 48 // page numbering can wrap the report caption
+  const cards = new Map([...report.querySelectorAll<HTMLElement>('[data-widget-id]')].map(card => [card.dataset.widgetId!, card]))
+  return splitRows(measureRows(report), head, 16, max).flatMap(ids => {
+    const pages: ImagePage[] = [{ ids: [], slices: new Map() }]
+    for (const id of ids) {
+      const card = cards.get(id)!
+      const height = card.getBoundingClientRect().height
+      const rows = height + head > max ? tableRows(card) : []
+      const heights = rows.map(row => row.getBoundingClientRect().height)
+      const room = max - head - height + heights.reduce((a, b) => a + b, 0)
+      let start = 0
+      let part = 0
+      do {
+        let end = start
+        let used = 0
+        while (end < heights.length && (end === start || used + heights[end]! <= room)) {
+          used += heights[end++]!
+        }
+        const page = pages[part] ??= { ids: [], slices: new Map() }
+        page.ids.push(id)
+        if (start || end < heights.length) page.slices.set(id, { start, end })
+        start = end
+        part++
+      } while (start < heights.length)
+    }
+    return pages
+  })
+}
+
+/** Only the offscreen copy is clipped. Keep the table headings and the actual omitted count. */
+export function showImagePage(report: HTMLElement, page: ImagePage) {
+  for (const card of report.querySelectorAll<HTMLElement>('[data-widget-id]')) {
+    const slice = page.slices.get(card.dataset.widgetId!)
+    if (!slice) continue
+    const rows = tableRows(card)
+    for (const [index, row] of rows.entries()) {
+      if (index < slice.start || index >= slice.end) row.style.display = 'none'
+    }
+    if (slice.end < rows.length) {
+      const footer = card.querySelector<HTMLElement>('.report-list > footer')
+      if (footer) footer.style.display = 'none'
+    }
+    for (const group of card.querySelectorAll<HTMLElement>('tbody:has([scope="rowgroup"])')) {
+      if (!rows.some(row => group.contains(row) && row.style.display !== 'none')) group.style.display = 'none'
+    }
+  }
+}
+
 /**
  * What a dashboard's CSV download held, said plainly: never "one CSV per widget" when some were left out -
  * a widget the person may not use, or one whose source was not ready (the server's X-Export-* headers).
