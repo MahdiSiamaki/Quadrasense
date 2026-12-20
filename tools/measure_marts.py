@@ -6,23 +6,23 @@ from reconcile_days import read
 
 
 def change_query(day, key):
-    """Apply the existing two-stage rule twice, excluding just the placeholder on the second pass."""
+    """Group in sorting-key order. An addition must be absent from the entire removal set."""
     table = {"imei": "agg_device_change_daily", "imsi": "agg_sim_change_daily"}[key]
     return f"""
     WITH toDate('{day.isoformat()}') AS d
     SELECT (SELECT msisdn_changed FROM sqm.{table} WHERE data_date=d),
            countIf(before), countIf(after), countIf(before AND NOT after), countIf(after AND NOT before)
     FROM (
-        SELECT msisdn,
-               countIf(r) > 0 AND countIf(a AND NOT r) > 0 AS before,
-               countIf(r1) > 0 AND countIf(a1 AND NOT r1) > 0 AS after
+        SELECT notEmpty(r) AND NOT hasAll(r, a) AS before,
+               notEmpty(r1) AND NOT hasAll(r1, a1) AS after
         FROM (
-            SELECT msisdn, {key},
-                   max(label='add') AS a, max(label='remove') AS r,
-                   max(label='add' AND imei!='000000') AS a1,
-                   max(label='remove' AND imei!='000000') AS r1
-            FROM sqm.binding_event WHERE data_date=d GROUP BY msisdn, {key}
-        ) GROUP BY msisdn
+            SELECT msisdn,
+                   groupArrayIf({key}, label='add') AS a,
+                   groupArrayIf({key}, label='remove') AS r,
+                   groupArrayIf({key}, label='add' AND imei!='000000') AS a1,
+                   groupArrayIf({key}, label='remove' AND imei!='000000') AS r1
+            FROM sqm.binding_event WHERE data_date=d GROUP BY msisdn
+        )
     )"""
 
 
