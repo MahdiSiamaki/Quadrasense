@@ -72,8 +72,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Documentation
 
-- Why the multi-number SIM check flags every day: since 27 July the flagged SIMs are mostly cellular modules given new
-  numbers daily, measured on both machines; the reference stays by the owner's decision, and the questions are the
+- Why the multi-number SIM check flags every day: the flagged SIMs are now mostly cellular modules given new numbers
+  daily, measured on both machines; the reference stays by the owner's decision, and the questions are the
   operator's ([#140])
 - The interface audited again beside the first audit: no page moves by 0.1 while it loads, small targets 706 to 303, no
   text under 4.5:1; what it could not reach is in the backlog, and the owner's four decisions of 2026-12-19 are in the
