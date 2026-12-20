@@ -70,6 +70,28 @@
     .map((element) => ({ name: short(element.textContent || element.getAttribute('aria-label'), 28), width: round(element.getBoundingClientRect().width), height: round(element.getBoundingClientRect().height) }))
     .filter((target) => target.width < 24 || target.height < 24)
 
+  // WCAG 2.2 SC 2.5.8, spacing exception. Retain the original size-only count above.
+  // A small target's 12px radius must clear both neighbouring boxes and other small
+  // targets' circles. A link inside a sentence can still be a neighbour. This is a
+  // geometry screen only. Equivalence, essential sizing and hit areas need review.
+  const targets = visible('a[href],button,input,select,textarea,summary,[role=tab],[role=radio],[role=switch],[role=button]', document.body)
+    .filter(element => !element.matches(':disabled,[aria-disabled=true]'))
+    .map(element => element.tagName === 'INPUT' && element.closest('label') || element)
+    .filter((element, index, list) => list.indexOf(element) === index)
+    .map(element => {
+      const r = element.getBoundingClientRect()
+      return { element, r, x: r.x + r.width / 2, y: r.y + r.height / 2, small: r.width < 24 || r.height < 24 }
+    })
+  const spacingConflicts = targets.filter(t => t.small && main.contains(t.element) && !inSentence(t.element))
+    .filter(t => targets.some(other => {
+      if (t === other) return false
+      const { left, right, top, bottom } = other.r
+      const dx = Math.max(left - t.x, 0, t.x - right)
+      const dy = Math.max(top - t.y, 0, t.y - bottom)
+      return dx * dx + dy * dy < 144 || (other.small && Math.hypot(t.x - other.x, t.y - other.y) < 24)
+    }))
+    .map(({ element, r }) => ({ tag: element.tagName, width: round(r.width), height: round(r.height) }))
+
   // ---- Text under 4.5:1, or 3:1 when large (WCAG 1.4.3), against the colours really painted under it.
   const pixel = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
   const known = {}
@@ -192,6 +214,7 @@
     headings: headings.map((h) => `${h.tagName} ${short(h.textContent)}`),
     layoutShift: shift,
     smallTargets: count(smallTargets),
+    spacingConflicts: count(spacingConflicts),
     lowContrast: count(lowContrast),
     scrollBoxes: count(scrollBoxes),
     holes: count(holes),
