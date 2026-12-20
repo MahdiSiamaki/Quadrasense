@@ -146,6 +146,66 @@ public sealed class MonitoringWriterTests
         Assert.Empty(Directory.GetFiles(dir.Path, "*.bad"));
     }
 
+    [Fact]
+    public async Task ObservationsKeptWhileTheWriterTakesTheirFilesAreEachStoredOnce()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var dir = new TemporaryJournal();
+        var ids = Enumerable.Range(0, 600).Select(_ => Guid.NewGuid()).ToArray();
+        var store = new Collected();
+        using (var buffer = new MonitoringBuffer(dir.Path))
+        {
+            using var writer = new MonitoringWriter(buffer, store, TimeProvider.System, NullLogger<MonitoringWriter>.Instance);
+            await writer.StartAsync(ct);
+            // In waves: the writer takes, flushes and deletes files while other requests write and flush.
+            // A file it took that is still open cannot be deleted on Windows, and stays pending.
+            foreach (var wave in ids.Chunk(60))
+            {
+                var kept = await Task.WhenAll(wave.Select(id => Task.Run(() => buffer.TryReserve() &&
+                    buffer.Add(new OperationalEvent(id, DateTimeOffset.UtcNow, "http", "info", "fixture"), reserved: true), ct)));
+                Assert.All(kept, Assert.True);
+            }
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(30));
+            while (buffer.Status().Pending != 0) await Task.Delay(20, timeout.Token);
+            await writer.StopAsync(ct);
+        }
+        Assert.Equal(ids.Order(), store.Ids.Order());
+        Assert.Empty(Directory.GetFiles(dir.Path, "*.wal"));
+        Assert.Empty(Directory.GetFiles(dir.Path, "*.bad"));
+    }
+
+    [Fact]
+    public void AFullFileIsClosedAtOnceSoAnOutageHoldsNoFilesOpen()
+    {
+        using var dir = new TemporaryJournal();
+        using var buffer = new MonitoringBuffer(dir.Path);
+        // Nothing drains the journal, as while PostgreSQL is down: one full file of 256 lines, and the next.
+        for (var i = 0; i < 300; i++)
+        {
+            Assert.True(buffer.TryReserve());
+            Assert.True(buffer.Add(new OperationalEvent(Guid.NewGuid(), DateTimeOffset.UtcNow, "http", "info", "fixture"),
+                reserved: true));
+        }
+        var files = Directory.GetFiles(dir.Path, "*.wal").Order(StringComparer.Ordinal).ToArray();
+        Assert.Equal(2, files.Length);
+        if (!HeldOpen(files[1])) Assert.Skip("This platform does not refuse exclusive access to a file held open.");
+        Assert.False(HeldOpen(files[0]));
+    }
+
+    private static bool HeldOpen(string path)
+    {
+        try
+        {
+            using var exclusive = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None);
+            return false;
+        }
+        catch (IOException)
+        {
+            return true;
+        }
+    }
+
     private sealed class Collected : IMonitoringWriter
     {
         public ConcurrentQueue<Guid> Ids { get; } = [];

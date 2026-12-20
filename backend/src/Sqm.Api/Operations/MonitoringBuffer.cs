@@ -235,7 +235,8 @@ public sealed class MonitoringBuffer : IDisposable
                 _bytes += size;
                 _pending++;
                 line = ++segment.Count;
-                if (line == 256) Seal(segment);
+                // A full segment takes no more lines. Its last request closes it once that line is on disk.
+                if (line == 256) _tail = null;
                 _signal.Writer.TryWrite(true);
             }
             catch (Exception ex) when (IsStorageError(ex))
@@ -252,6 +253,7 @@ public sealed class MonitoringBuffer : IDisposable
             }
         }
         if (!Flushed(segment, line)) return false;
+        if (line == 256) Release(segment);
         if (item.Event != null) lock (_gate) _blocked = false;
         return true;
     }
@@ -299,6 +301,16 @@ public sealed class MonitoringBuffer : IDisposable
             }
             Advance(ref segment.Durable, target);
             return true;
+        }
+    }
+
+    // Close a segment that takes no more lines, once they are on disk or the flush has failed.
+    private void Release(Batch segment)
+    {
+        lock (_gate)
+        {
+            segment.Handle?.Dispose();
+            segment.Handle = null;
         }
     }
 
@@ -354,16 +366,27 @@ public sealed class MonitoringBuffer : IDisposable
     {
         while (true)
         {
+            Batch? next = null;
             lock (_gate)
             {
                 Open();
                 if (_queue.TryPeek(out var batch))
                 {
-                    // The writer reads a closed file: everything in it is on disk first.
-                    if (batch == _tail) Close(batch);
-                    return batch;
+                    // New lines start another file. This one is flushed and closed outside the gate,
+                    // so requests do not wait for that flush, and the writer reads a closed file.
+                    if (batch == _tail) _tail = null;
+                    next = batch;
                 }
-                if (_closed) return null;
+                else if (_closed) return null;
+            }
+            if (next != null)
+            {
+                if (next.Handle != null)
+                {
+                    Flushed(next, next.Count);
+                    Release(next);
+                }
+                return next;
             }
             if (_root != null && _lease == null)
                 await Task.Delay(TimeSpan.FromSeconds(2), ct).ConfigureAwait(false);
@@ -437,7 +460,10 @@ public sealed class MonitoringBuffer : IDisposable
         Complete();
         lock (_gate)
         {
-            if (_tail != null) Close(_tail);
+            foreach (var batch in _queue)
+            {
+                if (batch.Handle != null) Close(batch);
+            }
         }
         _lease?.Dispose();
     }
