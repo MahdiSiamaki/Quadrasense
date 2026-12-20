@@ -98,7 +98,7 @@ function heldBy(r: (typeof rows.value)[number]) {
             <td class="tabular text-end">
               <span v-if="!r.hasView" class="inline-flex items-center gap-1 text-[var(--c-text-muted)]">
                 <span>{{ t('dashboard.cards.risk.evidenceQuality.na') }}</span>
-                <HelpTip :label="t('dashboard.cards.risk.evidenceQuality.na')" :text="t('dashboard.cards.risk.evidenceQuality.naTitle')" />
+                <HelpTip article="risk-evidence-quality" :label="t('dashboard.cards.risk.evidenceQuality.na')" :text="t('dashboard.cards.risk.evidenceQuality.naTitle')" />
               </span>
               <template v-else>{{ r.dataQuality === null ? '—' : formatFull(r.dataQuality) }}</template>
             </td>

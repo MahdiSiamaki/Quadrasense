@@ -203,7 +203,7 @@ function recover() {
               :disabled="login.isPending.value"
               :label="t('auth.signIn.remember', { n: formatFull(rememberDays) }, rememberDays)"
             />
-            <HelpTip :label="t('auth.signIn.remember', { n: formatFull(rememberDays) }, rememberDays)" :text="t('auth.signIn.rememberTitle', { n: formatFull(rememberDays) }, rememberDays)" />
+            <HelpTip article="account" :label="t('auth.signIn.remember', { n: formatFull(rememberDays) }, rememberDays)" :text="t('auth.signIn.rememberTitle', { n: formatFull(rememberDays) }, rememberDays)" />
           </span>
 
           <Button v-if="canRecover" @click="recover" variant="link" size="sm" wrap>

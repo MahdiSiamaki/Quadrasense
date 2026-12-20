@@ -54,7 +54,7 @@ const orphaned = computed(() =>
 
 <template>
   <div class="flex flex-col gap-5">
-    <PageHeader :title="t('pages.permissionMatrix')" :parent="{ label: t('settings.sections.roles'), to: '/settings/roles' }" :help="t('screens.roles.whatEveryRoleCanDoSideBy')" />
+    <PageHeader :title="t('pages.permissionMatrix')" article="administration" :parent="{ label: t('settings.sections.roles'), to: '/settings/roles' }" :help="t('screens.roles.whatEveryRoleCanDoSideBy')" />
 
     <AsyncBoundary
       :is-loading="roles.isPending.value || catalogue.isPending.value"
@@ -145,7 +145,7 @@ const orphaned = computed(() =>
                       <span class="text-sm">{{ serviceText(permission.displayName) }}</span>
                       <span v-if="permission.isDangerous" class="inline-flex items-center gap-1">
                         <StatusBadge compact tone="warning">{{ t('screens.roles.sensitive2') }}</StatusBadge>
-                        <HelpTip :label="t('screens.roles.sensitive2')" :text="t('screens.roles.sensitive')" />
+                        <HelpTip article="administration" :label="t('screens.roles.sensitive2')" :text="t('screens.roles.sensitive')" />
                       </span>
                     </span>
                     <code dir="ltr" class="block text-2xs text-[var(--c-text-muted)]">

@@ -26,14 +26,14 @@ watch(reading, async () => {
       <Icon name="book" class="text-[var(--c-text-muted)]" />
       <h2 class="min-w-0 flex-1 text-base font-semibold"><bdi class="truncate-name">{{ messages[reading.id].title }}</bdi></h2>
       <RouterLink
-        :to="'/help/' + reading.id" :aria-label="t('helpPanel.center')"
+        :to="'/help/' + reading.id + (reading.part ? '#' + reading.part : '')" :aria-label="t('helpPanel.center')"
         class="grid size-[2rem] place-items-center rounded-[var(--radius-md)] text-[var(--c-text-secondary)] hover:bg-[var(--c-surface-hover)]"
         @click="closeArticle(false)"
       ><Icon name="external" /></RouterLink>
       <IconButton icon="close" :label="t('common.close')" @click="closeArticle()" />
     </header>
-    <div :key="reading.id" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
-      <ArticleContent :id="reading.id" panel @related="reading = { id: $event, trigger: reading.trigger }" />
+    <div :key="reading.id + (reading.part ?? '')" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+      <ArticleContent :id="reading.id" panel :part="reading.part" @related="reading = { id: $event, trigger: reading.trigger }" />
     </div>
   </aside>
 </template>

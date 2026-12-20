@@ -175,7 +175,7 @@ async function submit() {
               </code>
               <span v-if="permission.isDangerous" class="inline-flex items-center gap-1">
                 <StatusBadge compact tone="warning">{{ t('screens.roles.sensitive2') }}</StatusBadge>
-                <HelpTip :label="t('screens.roles.sensitive2')" :text="t('screens.users.sensitiveGrantsAccessToRawIdentifiersIrreversible')" />
+                <HelpTip article="administration" :label="t('screens.roles.sensitive2')" :text="t('screens.users.sensitiveGrantsAccessToRawIdentifiersIrreversible')" />
               </span>
             </p>
 

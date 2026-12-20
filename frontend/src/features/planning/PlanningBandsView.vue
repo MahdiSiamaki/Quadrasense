@@ -102,7 +102,6 @@ const blocks = computed(() => {
         </Card>
       </div>
       <p class="text-2xs text-[var(--c-text-muted)]">
-        {{ t('screens.planning.aModelIs5GOnlyWhenIts') }}
         <Button
           :class="chosen === 'ambiguous' ? 'font-medium text-[var(--c-accent)]' : ''"
           @click="chosen = 'ambiguous'"
@@ -121,9 +120,9 @@ const blocks = computed(() => {
             <DataTable :label="list.title" :rows="list.rows" :row-key="b => b.band" compact>
               <template #headers>
                 <th scope="col" class="font-medium">{{ t('screens.planning.band') }}</th>
-                <th scope="col" class="text-end font-medium"><span class="inline-flex items-center gap-1"><span>{{ t('screens.planning.numbersEstimated') }}</span><HelpTip :label="t('screens.planning.numbersEstimated')" :text="t('screens.planning.numbersHoldingAModelThatListsThe')" /></span></th>
+                <th scope="col" class="text-end font-medium"><span class="inline-flex items-center gap-1"><span>{{ t('screens.planning.numbersEstimated') }}</span><HelpTip article="planning" :label="t('screens.planning.numbersEstimated')" :text="t('screens.planning.numbersHoldingAModelThatListsThe')" /></span></th>
                 <th scope="col" class="text-end font-medium">{{ t('common.share') }}</th>
-                <th scope="col" class="text-end font-medium"><span class="inline-flex items-center gap-1"><span>{{ t('dashboard.widget.options.handsetsEstimated') }}</span><HelpTip :label="t('dashboard.widget.options.handsetsEstimated')" :text="t('screens.planning.distinctIMEIsEstimated')" /></span></th>
+                <th scope="col" class="text-end font-medium"><span class="inline-flex items-center gap-1"><span>{{ t('dashboard.widget.options.handsetsEstimated') }}</span><HelpTip article="planning" :label="t('dashboard.widget.options.handsetsEstimated')" :text="t('screens.planning.distinctIMEIsEstimated')" /></span></th>
               </template>
               <template #cells="{ row: b }">
                 <td>

@@ -207,7 +207,6 @@ function drill(identifier: string) {
                 </DataTable>
               </div>
               <p class="border-t px-4 py-2 text-2xs text-[var(--c-text-muted)]">
-                {{ t('screens.risk.thresholdSource') }}
                 {{ data.maxDefectShare === null
                   ? t('screens.risk.allSetAside')
                   : t('screens.risk.shareSetAside', { share: formatFull(Math.round(data.maxDefectShare * 100)) }) }}

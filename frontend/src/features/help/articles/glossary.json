@@ -1,0 +1,146 @@
+[
+  {
+    "en": "Binding",
+    "fa": "پیوند",
+    "text": {
+      "en": "One number, one SIM and one handset seen together: an MSISDN, an IMSI and an IMEI. Most figures count these.",
+      "fa": "یک شماره، یک سیم‌کارت و یک گوشی که با هم دیده شده‌اند، یعنی یک MSISDN و یک IMSI و یک IMEI. بیشتر عددها همین را می‌شمارند."
+    }
+  },
+  {
+    "en": "Subscriber",
+    "fa": "مشترک",
+    "text": {
+      "en": "One number (MSISDN), however many SIMs and handsets it has used.",
+      "fa": "یک شماره (MSISDN)، با هر تعداد سیم‌کارت و گوشی که به کار برده باشد."
+    }
+  },
+  {
+    "en": "Handset",
+    "fa": "گوشی",
+    "text": {
+      "en": "One IMEI. A dual-SIM phone has two, so it is counted as two handsets.",
+      "fa": "یک IMEI. گوشی دوسیم‌کارته دو IMEI دارد و دو گوشی شمرده می‌شود."
+    }
+  },
+  {
+    "en": "TAC",
+    "fa": "کد TAC",
+    "text": {
+      "en": "The first eight digits of an IMEI, which name the model in GSMA's catalogue.",
+      "fa": "هشت رقم اول IMEI که مدل را در کاتالوگ GSMA مشخص می‌کند."
+    }
+  },
+  {
+    "en": "Estimated",
+    "fa": "تخمینی",
+    "text": {
+      "en": "A count of distinct subscribers or handsets, within about half a per cent of the exact one.",
+      "fa": "شمارش مشترکان یا گوشی‌های یکتا، با خطای حدود نیم درصد نسبت به عدد دقیق."
+    }
+  },
+  {
+    "en": "Data through",
+    "fa": "داده تا",
+    "text": {
+      "en": "The newest day imported. Figures describe the network as of that day, not as of today.",
+      "fa": "تازه‌ترین روز واردشده. عددها وضعیت شبکه را در آن روز نشان می‌دهند، نه امروز."
+    }
+  },
+  {
+    "en": "Delivery",
+    "fa": "تحویل",
+    "text": {
+      "en": "The daily file of one day, as the feed sends it. A day with no file is a day not delivered.",
+      "fa": "فایل روزانهٔ یک روز، همان‌طور که داده ورودی می‌فرستد. روزی که فایلی ندارد روز تحویل‌نشده است."
+    }
+  },
+  {
+    "en": "Unknown device",
+    "fa": "دستگاه ناشناس",
+    "text": {
+      "en": "A row with no handset, such as an IMEI of 000000. It is kept, and left out of every count.",
+      "fa": "ردیفی که گوشی ندارد، مثلاً با IMEI برابر 000000. نگه داشته می‌شود و در هیچ شمارشی نمی‌آید."
+    }
+  },
+  {
+    "en": "Not stated",
+    "fa": "ذکر نشده",
+    "text": {
+      "en": "A blank in GSMA's record of a model, kept apart from the values that are stated.",
+      "fa": "خانهٔ خالی در سابقهٔ یک مدل در GSMA که جدا از مقدارهای ذکرشده نگه داشته می‌شود."
+    }
+  },
+  {
+    "en": "Device class",
+    "fa": "رده دستگاه",
+    "text": {
+      "en": "PI's own grouping of models: smartphone, feature phone, tablet, IoT / M2M, wearable or other.",
+      "fa": "دسته‌بندی خود PI برای مدل‌ها: گوشی هوشمند، گوشی ساده، تبلت، IoT / M2M، پوشیدنی یا سایر."
+    }
+  },
+  {
+    "en": "Widget",
+    "fa": "ابزارک",
+    "text": {
+      "en": "One card of a dashboard: a figure, a chart or a list, with options of its own.",
+      "fa": "یک کارت از داشبورد، یعنی یک عدد یا نمودار یا فهرست، با تنظیمات خودش."
+    }
+  },
+  {
+    "en": "Network-wide",
+    "fa": "کل شبکه",
+    "text": {
+      "en": "A widget the dashboard's filters do not reach: it always counts the whole network.",
+      "fa": "ابزارکی که فیلترهای داشبورد به آن نمی‌رسند و همیشه کل شبکه را می‌شمارد."
+    }
+  },
+  {
+    "en": "Own view",
+    "fa": "نمای مستقل",
+    "text": {
+      "en": "A widget that sets its own count, range or filters instead of the dashboard's.",
+      "fa": "ابزارکی که به جای تنظیمات داشبورد، شمارش یا بازه یا فیلترهای خودش را دارد."
+    }
+  },
+  {
+    "en": "Current population",
+    "fa": "جمعیت فعلی",
+    "text": {
+      "en": "Counted on the newest day, whatever range the dashboard shows.",
+      "fa": "در تازه‌ترین روز شمرده می‌شود، هر بازه‌ای که داشبورد نشان دهد."
+    }
+  },
+  {
+    "en": "Threshold",
+    "fa": "آستانه",
+    "text": {
+      "en": "The count from which an identifier enters a risk rule's list, set from measured data.",
+      "fa": "عددی که از آن به بعد یک شناسه وارد فهرست یک قاعدهٔ ریسک می‌شود و از داده‌های سنجیده‌شده تعیین شده است."
+    }
+  },
+  {
+    "en": "Feed defect",
+    "fa": "نقص داده ورودی",
+    "text": {
+      "en": "A known fault in the daily files, set aside before any change is judged.",
+      "fa": "نقص شناخته‌شده در فایل‌های روزانه که پیش از ارزیابی هر تغییری کنار گذاشته می‌شود."
+    }
+  },
+  {
+    "en": "Evidence level",
+    "fa": "سطح شواهد",
+    "text": {
+      "en": "How strong the evidence is: observation, anomaly, risk signal or suspected pattern. Never a verdict.",
+      "fa": "میزان قوت شواهد: مشاهده، ناهنجاری، نشانه ریسک یا الگوی مشکوک. هرگز حکم نیست."
+    }
+  },
+  {
+    "en": "Integration client",
+    "fa": "کلاینت یکپارچه‌سازی",
+    "text": {
+      "en": "Another system registered to call PI's integration API, with the scopes it may use.",
+      "fa": "سامانه‌ای دیگر که برای فراخوانی API یکپارچه‌سازی PI ثبت شده است، با دامنه‌های دسترسی مجازش."
+    }
+  }
+]

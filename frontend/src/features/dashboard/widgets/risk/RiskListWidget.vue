@@ -211,7 +211,7 @@ const thresholdKey = computed(() => {
                 </Button>
                 <span v-else class="inline-flex items-center gap-1">
                   <span class="font-mono tabular"><IdentifierText :value="row.key" /></span>
-                  <HelpTip v-if="!row.drillable" :label="t('dashboard.cards.risk.list.maskedLabel')" :text="t('dashboard.cards.risk.list.maskedTitle')" />
+                  <HelpTip article="risk-list" v-if="!row.drillable" :label="t('dashboard.cards.risk.list.maskedLabel')" :text="t('dashboard.cards.risk.list.maskedTitle')" />
                 </span>
               </td>
               <td v-for="c in columns" :key="c.name" class="wide-cell whitespace-nowrap" :class="c.type === 'Number' ? 'tabular text-end' : ''">

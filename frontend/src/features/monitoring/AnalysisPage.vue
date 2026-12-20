@@ -79,7 +79,7 @@ const format = (n: number | null) => n == null ? '—' : ratio.value ? formatPer
         <div v-for="key in (['min','mean','p95','max','previousMean'] as const)" :key="key">
           <dt class="text-xs text-[var(--c-text-secondary)]">
             {{ key === 'previousMean' ? t('archive.previous') : t(`analysis.${key}`) }}
-            <HelpTip v-if="key === 'previousMean'" :label="t('archive.previous')" :text="t('archive.compare')" />
+            <HelpTip article="monitoring" v-if="key === 'previousMean'" :label="t('archive.previous')" :text="t('archive.compare')" />
           </dt>
           <dd class="tabular mt-1 text-lg font-semibold"><bdi>{{ format(summary[key]) }}</bdi></dd>
         </div>

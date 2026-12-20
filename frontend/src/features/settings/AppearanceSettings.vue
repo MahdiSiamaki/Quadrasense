@@ -67,7 +67,7 @@ const saveMessage = computed(
 
 <template>
   <div class="flex flex-col gap-5">
-    <PageHeader :title="t('appearance.title')" :help="t('appearance.intro')" />
+    <PageHeader :title="t('appearance.title')" article="account" :help="t('appearance.intro')" />
     <div class="flex items-center justify-end gap-3">
       <Notice :tone="saveState === 'failed' ? 'warning' : 'info'">
         {{ saveMessage }}

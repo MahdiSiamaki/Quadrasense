@@ -88,8 +88,7 @@ describe('every date is written by DateText', () => {
 
   it('prints no date as the API sent it', () => {
     const offenders = files.filter(([file, source]) => file.endsWith('.vue') && RAW_DATE.test(source)).map(([file]) => file)
-    // The help page's examples are prose: how a file's name is read, in words.
-    expect(offenders.filter((file) => file !== '/src/features/help/ImportingFilesGuide.vue')).toEqual([])
+    expect(offenders).toEqual([])
   })
 
   it('recognises what it is looking for', () => {

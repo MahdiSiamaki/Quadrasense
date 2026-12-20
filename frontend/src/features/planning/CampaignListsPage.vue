@@ -68,7 +68,7 @@ function what(r: CampaignExport) {
 
 <template>
   <div class="flex flex-col gap-5">
-    <PageHeader :title="t('settings.sections.campaignLists')" :help="t('screens.planning.listsOfNumbersTakenOutOfThe')" />
+    <PageHeader :title="t('settings.sections.campaignLists')" article="planning" :help="t('screens.planning.listsOfNumbersTakenOutOfThe')" />
 
     <AsyncBoundary
       :is-loading="list.isPending.value"

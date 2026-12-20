@@ -32,7 +32,7 @@ it('opens only by activation and closes before its dialog on Escape', async () =
 })
 
 it('positions the first tip opened on the page even when its teleport target stays the body', async () => {
-  const view = mount(HelpTip, { attachTo: document.body, props: { label: 'Time', text: 'Elapsed time' } })
+  const view = mount(HelpTip, { attachTo: document.body, props: { article: 'logs', label: 'Time', text: 'Elapsed time' } })
   try {
     // A real first press happens after the mounting task has finished.
     await flushPromises()
@@ -41,6 +41,24 @@ it('positions the first tip opened on the page even when its teleport target sta
     const tip = document.querySelector<HTMLElement>('[role=dialog][aria-label=Time]')!
     expect(tip.style.visibility).not.toBe('hidden')
     expect(tip.style.insetBlockStart).toBeTruthy()
-    expect(document.activeElement).toBe(tip)
+    // Every tip leads to its article (W10), so focus moves into the tip, onto that way out.
+    expect(tip.contains(document.activeElement)).toBe(true)
+    expect(document.activeElement?.tagName).toBe('BUTTON')
   } finally { view.unmount() }
+})
+
+it('leads to the part of the article it names, in a new tab from inside a dialog', async () => {
+  const parent = document.createElement('dialog')
+  document.body.append(parent)
+  parent.showModal()
+  const view = mount(HelpTip, { attachTo: parent, props: { article: 'threshold', part: 'how', label: 'Threshold', text: 'Where a count enters the list' } })
+  try {
+    await view.get('button').trigger('click')
+    await flushPromises()
+    expect(parent.querySelector('[role=dialog] a')?.getAttribute('href')).toBe('/help/threshold#how')
+  } finally {
+    view.unmount()
+    parent.close()
+    parent.remove()
+  }
 })

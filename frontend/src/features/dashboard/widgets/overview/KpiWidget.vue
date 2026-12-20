@@ -61,6 +61,7 @@ const actions = inject(FRAME_ACTIONS, null)
       </template>
 
       <KpiCard
+        article="metric-kpi"
         class="h-full transition-opacity duration-150"
         :class="updating ? 'opacity-70' : ''"
         :label="instance.title ? standardTitle(instance.title) : spec.label"

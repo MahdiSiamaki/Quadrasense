@@ -106,7 +106,7 @@ const link = computed(() => props.mode === 'view')
               <template #date><DateText :value="martBehind.served" :empty="t('dashboard.cards.freshness.initialDump')" /></template>
             </I18nT>
           </span>
-          <HelpTip :label="t('dashboard.cards.freshness.whyOlder')" :text="t('dashboard.cards.freshness.rebuildingTitle')" />
+          <HelpTip article="freshness" :label="t('dashboard.cards.freshness.whyOlder')" :text="t('dashboard.cards.freshness.rebuildingTitle')" />
         </dd>
         <dd v-if="sqm?.dashboardPendingSince" class="mt-1 text-xs text-[var(--c-warning-text)]">
           {{ t('dashboard.cards.freshness.pending') }}

@@ -107,7 +107,7 @@ function pct(value: number | null) {
               <th scope="col" class="font-medium">{{ t('screens.users.from') }}</th>
               <th scope="col" class="font-medium">{{ t('screens.devices.to') }}</th>
               <th scope="col" class="text-end font-medium">{{ t('screens.planning.changes') }}</th>
-              <th scope="col" class="text-end font-medium"><span class="inline-flex items-center gap-1"><span>{{ t('screens.planning.ofWhichUpgrades') }}</span><HelpTip :label="t('screens.planning.ofWhichUpgrades')" :text="t('screens.planning.toAModelWithALaterGSMA')" /></span></th>
+              <th scope="col" class="text-end font-medium"><span class="inline-flex items-center gap-1"><span>{{ t('screens.planning.ofWhichUpgrades') }}</span><HelpTip article="planning" :label="t('screens.planning.ofWhichUpgrades')" :text="t('screens.planning.toAModelWithALaterGSMA')" /></span></th>
             </template>
             <template #cells="{ row: m }">
               <td>{{ m.from }}</td>
@@ -145,7 +145,7 @@ function pct(value: number | null) {
               <th scope="col" class="text-end font-medium">{{ t('screens.planning.changedWithin30Days') }}</th>
               <th scope="col" class="text-end font-medium">{{ t('screens.planning.label90Days') }}</th>
               <th scope="col" class="text-end font-medium">{{ t('screens.planning.label180Days') }}</th>
-              <th scope="col" class="text-end font-medium"><span class="inline-flex items-center gap-1"><span>{{ t('screens.planning.upgradedWithin90Days') }}</span><HelpTip :label="t('screens.planning.upgradedWithin90Days')" :text="t('screens.planning.otherChangesCensored')" /></span></th>
+              <th scope="col" class="text-end font-medium"><span class="inline-flex items-center gap-1"><span>{{ t('screens.planning.upgradedWithin90Days') }}</span><HelpTip article="planning" :label="t('screens.planning.upgradedWithin90Days')" :text="t('screens.planning.otherChangesCensored')" /></span></th>
               <th scope="col" class="text-end font-medium">{{ t('screens.planning.medianDaysToAChange') }}</th>
             </template>
             <template #cells="{ row: c }">

@@ -66,7 +66,7 @@ const kindLabel: Record<string, string> = {
 
 <template>
   <div class="flex flex-col gap-5">
-    <PageHeader :title="t('settings.sections.security')" :help="t('screens.security.theAuditTrailAndWhereItGoes')" />
+    <PageHeader :title="t('settings.sections.security')" article="administration" :help="t('screens.security.theAuditTrailAndWhereItGoes')" />
 
     <AuditIntegrityBanner />
 

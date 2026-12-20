@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { listTab } from '../composables/riskLink'
-import { countsBindings } from '../composables/countsBindings'
 import HelpTip from '@/design-system/HelpTip.vue'
 import DateText from '@/design-system/DateText.vue'
 import { I18nT } from 'vue-i18n'
@@ -33,6 +32,7 @@ import type { WidgetMode, WidgetSnapshotData } from '../types/widget'
 import type { ActionMenuItem } from './ActionMenu.vue'
 import WidgetFrame, { type FrameBadge } from './WidgetFrame.vue'
 import WidgetErrorBoundary from './WidgetErrorBoundary.vue'
+import { isArticle, widgetArticle } from '@/features/help/articles'
 
 const props = withDefaults(
   defineProps<{
@@ -119,7 +119,7 @@ const tip = computed(() => {
   if (type === 'risk.simChangeEvidence' && !config.showFlagged) return typeDescription(type)
   return type.startsWith('risk.') && te(key) ? t(key) : typeDescription(type)
 })
-const binding = computed(() => countsBindings(props.widget, props.defaults, props.urlLens))
+const articleId = computed(() => widgetArticle(props.widget.type))
 const title = computed(() => cardTitle(props.widget))
 
 /** A view setting by name; one this build does not know, by its code. */
@@ -208,7 +208,8 @@ onBeforeUnmount(() => observer?.disconnect())
       @action="emit('action', $event)"
     >
       <template v-if="!blocked && tip && mode !== 'export'" #help>
-        <HelpTip :label="title" :text="tip" :article="binding ? 'binding' : 'dashboards'" />
+        <!-- The card's own article: what it counts, its options, how it is worked out and an example (W10). -->
+        <HelpTip :label="title" :text="tip" :article="isArticle(articleId) ? articleId : 'dashboards'" />
       </template>
       <template v-if="!blocked && (rule || overviewDate)" #window>
         <I18nT v-if="rule?.windowDays && rule.windowTo" keypath="dashboard.cards.risk.status.window" :plural="rule.windowDays" scope="global">

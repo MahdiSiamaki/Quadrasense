@@ -187,7 +187,7 @@ const centreIccid = computed(() => (data.value?.kind === 'imsi' ? iccidFromImsi(
               <template v-if="data.summary.lastChange"><DateText :value="data.summary.lastChange" /></template>
               <span v-else class="inline-flex items-center gap-1 text-[var(--c-text-muted)]">
                 <span>{{ t('screens.devices.dumpOnly') }}</span>
-                <HelpTip :label="t('screens.devices.dumpOnly')" :text="t('screens.explorer.noDailyFileHasMentionedItOnly')" />
+                <HelpTip article="explorer" :label="t('screens.devices.dumpOnly')" :text="t('screens.explorer.noDailyFileHasMentionedItOnly')" />
               </span>
             </dd>
           </div>

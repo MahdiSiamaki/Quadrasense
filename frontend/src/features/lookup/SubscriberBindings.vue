@@ -129,7 +129,7 @@ function correlationId(e: unknown): string | null {
               -->
               <span v-if="b.isActive && !b.lastChangeDate" class="mt-0.5 flex items-center gap-1 text-2xs text-[var(--c-text-muted)]">
                 <span>{{ t('screens.lookup.fromInitialDumpUnconfirmed') }}</span>
-                <HelpTip :label="t('screens.lookup.fromInitialDumpUnconfirmed')" :text="t('screens.lookup.listedInTheInitialDump202512')" />
+                <HelpTip article="explorer" :label="t('screens.lookup.fromInitialDumpUnconfirmed')" :text="t('screens.lookup.listedInTheInitialDump202512')" />
               </span>
               <span
                 v-else-if="b.lastChangeDate"

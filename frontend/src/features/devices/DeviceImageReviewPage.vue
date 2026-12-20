@@ -369,7 +369,7 @@ const emptyMessage = computed(() => {
 
 <template>
   <div class="space-y-5">
-    <PageHeader :title="t('settings.sections.deviceImages')" :help="t('screens.devices.imagesProposedByTheSourcingToolAnd')">
+    <PageHeader :title="t('settings.sections.deviceImages')" article="devices" :help="t('screens.devices.imagesProposedByTheSourcingToolAnd')">
       <template #actions>
         <SegmentedControl
           v-model="tab"

@@ -102,7 +102,7 @@ async function submit() {
 
 <template>
   <div class="flex flex-col gap-5">
-    <PageHeader :title="t('settings.sections.roles')" :help="t('screens.roles.aRoleIsANamedSetOf')">
+    <PageHeader :title="t('settings.sections.roles')" article="administration" :help="t('screens.roles.aRoleIsANamedSetOf')">
       <template #actions>
         <RouterLink
           to="/settings/roles/matrix"
@@ -138,7 +138,7 @@ async function submit() {
             </h2>
             <span v-if="role.isSystem" class="inline-flex items-center gap-1">
               <StatusBadge compact :dot="false">{{ t('screens.roles.builtIn') }}</StatusBadge>
-              <HelpTip :label="t('screens.roles.builtIn')" :text="t('screens.roles.builtInCannotBeDeletedOrRenamed')" />
+              <HelpTip article="administration" :label="t('screens.roles.builtIn')" :text="t('screens.roles.builtInCannotBeDeletedOrRenamed')" />
             </span>
           </div>
 

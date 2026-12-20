@@ -224,7 +224,7 @@ const requestLabel = computed(() => {
 
 <template>
   <div class="flex flex-col gap-5">
-    <PageHeader fresh :title="t('pages.planning')" :help="t('screens.planning.whatTheHandsetsOnTheNetworkCan')" :tabs="links" :tab="tab">
+    <PageHeader fresh :title="t('pages.planning')" article="planning" :help="t('screens.planning.whatTheHandsetsOnTheNetworkCan')" :tabs="links" :tab="tab">
       <template v-if="data?.catalogue" #actions>
         <span class="tabular text-xs whitespace-nowrap text-[var(--c-text-secondary)]">
           {{ t('shell.catalogueVersion', { n: formatFull(data.catalogue.tacVersionId) }) }}
@@ -370,7 +370,7 @@ const requestLabel = computed(() => {
                       <template v-if="!sunset.data.value.filtered">
                         <dt class="flex items-center gap-1 text-[var(--c-text-secondary)]">
                           <span>{{ t('screens.planning.handsetsAssessedThroughTheirDualSIMPartner') }}</span>
-                          <HelpTip
+                          <HelpTip article="planning"
                             :label="t('screens.planning.handsetsAssessedThroughTheirDualSIMPartner')"
                             :text="t('screens.planning.sameTACAndASerialOneApart')"
                           />

@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { reading, type ArticleId } from '@/features/help/articles'
+import { reading, type ArticleId, type PartId } from '@/features/help/articles'
 import { usePopover } from './usePopover'
 import Icon from './Icon.vue'
 import Button from './Button.vue'
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<{ label: string; text: string; article?: ArticleId; actionLabel?: string }>()
+/**
+ * Proposal 5: a word that needs explaining, explained beside it - by click, Enter or a finger, never by hover - in one or
+ * two sentences, and every one leads to the article that says the rest (W10: "every ? leads to an article that exists"),
+ * at the part it names.
+ */
+const props = defineProps<{ label: string; text: string; article: ArticleId; part?: PartId; actionLabel?: string }>()
 const { t } = useI18n()
 const trigger = ref<HTMLButtonElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
@@ -15,9 +20,9 @@ const id = useId()
 const { open, home, place, close } = usePopover(trigger, panel)
 
 function more() {
-  if (!props.article || !trigger.value) return
+  if (!trigger.value) return
   close(false)
-  reading.value = { id: props.article, trigger: trigger.value }
+  reading.value = { id: props.article, part: props.part, trigger: trigger.value }
 }
 </script>
 
@@ -41,7 +46,7 @@ function more() {
       <p :id="id + '-text'" class="mt-1 text-pretty whitespace-pre-line text-[var(--c-text-secondary)]"><slot>{{ text }}</slot></p>
       <template v-if="article">
         <a
-          v-if="home.matches('dialog')" :href="'/help/' + article" target="_blank" rel="noopener"
+          v-if="home.matches('dialog')" :href="'/help/' + article + (part ? '#' + part : '')" target="_blank" rel="noopener"
           class="mt-2 inline-flex min-h-[1.5rem] items-center gap-1 text-xs font-medium text-[var(--c-accent)] hover:underline"
         >{{ t('helpPanel.newTab') }}<Icon name="external" :size="13" /></a>
         <Button v-else variant="link" size="sm" class="mt-2 -ms-2" @click="more">

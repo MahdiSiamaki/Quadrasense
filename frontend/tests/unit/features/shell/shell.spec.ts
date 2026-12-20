@@ -298,6 +298,7 @@ describe('the parent link', () => {
       'admin/roles/RoleDetailPage.vue': ['settings.sections.roles', '/settings/roles'],
       'admin/users/UserDetailPage.vue': ['settings.sections.users', '/settings/users'],
       'devices/DeviceDetailPage.vue': ['nav.devices', '/devices'],
+      'help/HelpArticlePage.vue': ['pages.helpCenter', '/help'],
       'imports/ImportDetailPage.vue': ['pages.importCenter', '/imports'],
     })
   })

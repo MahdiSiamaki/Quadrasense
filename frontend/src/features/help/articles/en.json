@@ -4,7 +4,9 @@
     "short": "Every request and service event the API recorded, across restarts.",
     "parts": {
       "use": "Choose a time range, then narrow it by severity, route or status. A row opens its details and the audit entries of the same request.",
-      "limits": "An export holds at most 10,000 events."
+      "limits": "An export holds at most 10,000 events.",
+      "what": "Every request and service event the API recorded, kept across restarts, with its time, severity, route, status and duration.",
+      "misread": "A refused request in the log is the system working: the audit log says who was refused and why."
     }
   },
   "binding": {
@@ -13,15 +15,38 @@
     "parts": {
       "what": "Every figure names its unit: bindings, subscribers (numbers), SIMs or handsets. One vendor can have four different right answers.",
       "how": "Rows with no handset are left out of every count and shown only on Data quality. Distinct counts marked “estimated” are within about 0.5%.",
-      "misread": "Shares of subscribers can add up to more than 100%: one person may own two handsets."
+      "misread": "Shares of subscribers can add up to more than 100%: one person may own two handsets.",
+      "use": "Read the unit on every card before you compare two figures; choose it on a dashboard with Count by.",
+      "example": "On [[2026-10-31]] Samsung is 49.8M bindings, 37.9M subscribers and 36.3M handsets. Counted in subscribers, the top three vendors hold 50.5%, 29.9% and 10.6%, and the shares of all vendors add up to more than 100%."
     }
   },
   "dashboards": {
     "title": "Dashboards",
     "short": "Cards over the same data: ready templates, and the dashboards you make from them.",
     "parts": {
-      "use": "Make your own copy of a template to change it. Unit, range and filters stay in the address, so a link shows a colleague the same view.",
-      "limits": "The range counts back from the last day in the data, not from today."
+      "what": [
+        "Cards over the same data. Templates are ready-made dashboards; your own dashboards start as copies of them or as empty pages, seen only by you until you share them. Each card is a widget with its own article."
+      ],
+      "use": [
+        "Make your own copy of a template to change it. Unit, range and filters stay in the address, so a link shows a colleague the same view.",
+        "Edit adds, removes, moves and resizes cards; each card’s settings choose what it shows. A card’s ? names its unit and opens its article."
+      ],
+      "how": [
+        {
+          "list": [
+            "The dashboard’s unit, range and filters apply to every card that can take them.",
+            "A card that cannot take one says so with a badge: Network-wide when it ignores a filter, Current population when it ignores the range, Days set by its query on an Explorer card, and Own view when its own settings replace the dashboard’s. Risk cards count over each rule’s own window, and operations cards show the system’s state, not the data’s days, so neither carries a range badge.",
+            "Export makes a PNG, a printed PDF or a CSV of what the cards show."
+          ]
+        }
+      ],
+      "limits": [
+        "The range counts back from the last day in the data, not from today.",
+        "A card that lists identifiers, or runs a costly question, waits for you to press Run."
+      ],
+      "misread": [
+        "Two cards that disagree usually count different units or periods: read each one’s caption and badges before comparing them."
+      ]
     }
   },
   "risk": {
@@ -40,14 +65,3417 @@
     "short": "How strong the evidence is, from Observation to Suspected pattern. Never a verdict.",
     "parts": {
       "what": "An observation records a measure. An anomaly stands out. A risk signal needs clean evidence. A suspected pattern needs risk signals from at least two different families among linked numbers, SIMs and handsets.",
-      "limits": "Only a person can confirm. The system never sets “Confirmed” itself."
+      "limits": "Only a person can confirm. The system never sets “Confirmed” itself.",
+      "how": "A rule with a window gives Risk signal to what crosses its threshold on clean evidence. It gives Anomaly instead when most of the evidence was set aside as feed defects, or while a day of its window is flagged by a check that bears on it. An all-time rule gives Anomaly at most.",
+      "misread": "A level never says that anyone did anything: it says how strong the evidence is."
     }
   },
   "threshold": {
     "title": "Thresholds and the stored floor",
     "short": "The list holds what is above the threshold. Counts below the floor are not stored.",
     "parts": {
-      "how": "A threshold you type applies to your view only. The configured value is kept with the measurement it came from."
+      "how": [
+        "A threshold you type applies to your view only. The configured value is kept with the measurement it came from.",
+        "Thresholds are set in the server’s Risk configuration and recorded with their measurements in ADR-014. A value is out of line when it is more than its threshold."
+      ],
+      "what": "Each rule lists what is above its threshold. Each threshold is cut from the measured counts at the number of entities analysts can review, and versioned with the rule set.",
+      "limits": "Counts below a rule’s storage floor are not stored, so a threshold you type cannot go below it."
+    }
+  },
+  "importing-files": {
+    "title": "Importing files",
+    "short": "CSV, ZIP, RAR or GZ - and how a file gets its date.",
+    "sections": [
+      {
+        "id": "where",
+        "title": "",
+        "blocks": [
+          "Files are brought in on the [Import Center](/imports): drop them on the daily subscriber changes or the GSMA TAC database, or choose them. Several can go at once; they upload one after another, and a broken connection resumes where it stopped."
+        ]
+      },
+      {
+        "id": "what-can-be-sent",
+        "title": "What can be sent",
+        "blocks": [
+          "A CSV, or a CSV packed as **ZIP**, **RAR** or **GZ**. What a file is, is told from its contents, not its name: a ZIP called `.csv` is unpacked, and a CSV called `.zip` is read as the CSV it is.",
+          {
+            "list": [
+              "**What is kept is the file inside, not the archive.** So the same file sent bare and sent packed is one file, imported once: the second time it says **Already imported**.",
+              "From an archive, only `.csv` files are taken. Anything else in it - a readme, what a packing program adds - is listed as left out, with the reason.",
+              "An archive is taken **whole or not at all**: if one file in it is damaged, none is kept. Send it again once it is whole.",
+              "Refused, with the reason: an archive with a password, one part of an archive split into several, an archive inside an archive, and 7z, tar, xz or bzip2. At most 100 files from one archive, 10 GB each and 20 GB in all."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dates",
+        "title": "How a file gets its date",
+        "blocks": [
+          "A daily file's day is in its name and nowhere else, and a wrong day would be believed by every figure after it. So a name is read only where it can mean one date. These are read:",
+          {
+            "table": {
+              "head": [
+                "File name",
+                "Read as"
+              ],
+              "rows": [
+                [
+                  "`daily_subs_device_sim_info_2026-10-17.csv`",
+                  "17 October 2026"
+                ],
+                [
+                  "`subs_20261017.csv`",
+                  "17 October 2026"
+                ],
+                [
+                  "`subs_17-10-2026.csv`",
+                  "17 October 2026"
+                ],
+                [
+                  "`export_20261017235959.csv`",
+                  "17 October 2026: a timestamp's date"
+                ],
+                [
+                  "`DeviceDatabaseTAC09Nov2026.csv`",
+                  "9 November 2026"
+                ],
+                [
+                  "`TAC November 9, 2026.csv`",
+                  "9 November 2026"
+                ]
+              ]
+            }
+          },
+          "These are not, and the file waits for you instead:",
+          {
+            "table": {
+              "head": [
+                "File name",
+                "Why"
+              ],
+              "rows": [
+                [
+                  "`subs_03-04-2026.csv`",
+                  "3 April or 4 March: both are offered, and you choose."
+                ],
+                [
+                  "`dump_subs_device_sim_info_20251227_20260125.csv`",
+                  "Two dates: a range is not a day."
+                ],
+                [
+                  "`subs_17-10-26.csv`",
+                  "A two-digit year has more than one reading."
+                ],
+                [
+                  "`subs_1405-08-19.csv`",
+                  "Jalali dates are not read."
+                ],
+                [
+                  "`DeviceDatabase.csv`",
+                  "No date - unless it is the only file of an archive whose name has one."
+                ]
+              ]
+            }
+          },
+          {
+            "list": [
+              "**The archive's name counts** when the file is the only one in it. GSMA sends `DeviceDatabaseTAC09Nov2026.rar` holding `DeviceDatabase.csv`: the catalogue is dated 9 November 2026 from the archive.",
+              "No date after tomorrow is taken, from a name or from a person."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "waiting",
+        "title": "A file that waits for its date",
+        "blocks": [
+          "It is stored, so nothing has to be sent again, and it has no import yet. It is listed at the top of the Import Center: where its name can mean two dates they are two buttons, and where it has none you type the date. Choosing one imports it from the stored copy. Each import's page says what its date is and who gave it - its name, its archive's name, or a person."
+        ]
+      },
+      {
+        "id": "gsma",
+        "title": "The GSMA catalogue",
+        "blocks": [
+          "Upload GSMA's file as it arrives, `.rar` and all. It is loaded as a new version, compared with the active one, and labelled by its date. Nothing on any page changes until an administrator activates it, on the Import Center, after reading what it would change."
+        ]
+      },
+      {
+        "id": "server",
+        "title": "From the server",
+        "blocks": [
+          "A file too large to send over a slow connection can be carried to the server and handed over there - the same formats, the same checks, the same queue:",
+          {
+            "code": "--import-file <file> [--source SQM|TAC] [--date YYYY-MM-DD]"
+          },
+          "`--date` gives the date of a file whose name does not say it."
+        ]
+      }
+    ]
+  },
+  "reading-the-numbers": {
+    "title": "Reading the numbers",
+    "short": "Bindings, subscribers and handsets; estimates; what no count includes.",
+    "sections": [
+      {
+        "id": "units",
+        "title": "",
+        "blocks": [
+          "Each page says which of the three units it counts. A brand can have three different correct figures because each answers a different question."
+        ]
+      },
+      {
+        "id": "binding",
+        "title": "The unit: a binding",
+        "blocks": [
+          "**A binding** is a number, a SIM and a handset seen together - an MSISDN, an IMSI and an IMEI. It is what the daily files add and remove, and what PI keeps.",
+          {
+            "list": [
+              "**Bindings** - how many number, SIM and handset combinations.",
+              "**Subscribers** - how many numbers.",
+              "**Handsets** - how many IMEIs."
+            ]
+          },
+          "A number whose SIM moved to a new phone is one subscriber with two bindings in its history; a phone used with one SIM and then another is one handset in two bindings."
+        ]
+      },
+      {
+        "id": "estimated",
+        "title": "Estimated figures",
+        "blocks": [
+          "Counts of distinct subscribers or handsets on the dashboards are estimates, accurate to about half a per cent, and labelled **estimated**. Counting tens of millions of distinct values exactly on every page would cost far more than the figure's last digits are worth."
+        ]
+      },
+      {
+        "id": "no-handset",
+        "title": "What no count includes",
+        "blocks": [
+          "A row with **no handset** is kept and left out of every count: an IMEI of `000000`, an IMEI that is not fourteen digits, or fourteen digits no handset could carry - a zero TAC, a shifted IMEI, a reporting body GSMA never assigned. Such rows are shown on [Data quality](/quality), and in the Explorer when a search names an IMEI or a TAC.",
+          "A TAC that is only missing from the GSMA catalogue is a real handset whose model is not known yet. It is counted, under an unknown model."
+        ]
+      },
+      {
+        "id": "dual-sim",
+        "title": "Dual-SIM handsets",
+        "blocks": [
+          "A dual-SIM phone has two IMEIs, one for each radio, and handsets are counted by IMEI - so it counts as two. Nothing in the files says which two IMEIs belong to one phone. The Explorer's relationships view shows them as a pair when the same number has been seen on both and the makers' numbering links them: Xiaomi and Redmi give the second IMEI the next serial in the same TAC; Samsung gives it a twin TAC, one hundred higher, with the same serial."
+        ]
+      },
+      {
+        "id": "current",
+        "title": "How current it is",
+        "blocks": [
+          "On pages with figures, the header shows **data through** followed by the newest day imported. Figures describe the network as of that day, not as of today. A day missing from the files is listed on the Import Center."
+        ]
+      }
+    ]
+  },
+  "connecting-a-system": {
+    "title": "Connecting a system",
+    "short": "How a system is given access, gets a token and calls PI.",
+    "sections": [
+      {
+        "id": "systems",
+        "title": "",
+        "blocks": [
+          "CRM, BI and network quality tools use the PI integration API to read which number, SIM and handset go together, what changed and how reliable the data is. Page sign-ins work only on these pages and system tokens work only in the API."
+        ]
+      },
+      {
+        "id": "steps",
+        "title": "Three steps",
+        "blocks": [
+          {
+            "steps": [
+              [
+                "An administrator registers the system",
+                "In Settings > API clients, someone with the integration permission gives the system a client id and the scopes it may use. PI issues its secret and shows it once; it goes straight into the system's own secret store."
+              ],
+              [
+                "The system asks for a token",
+                "With its client id and secret it asks the token route for a bearer token (OAuth 2.0 client credentials). A token lasts fifteen minutes; the system asks again when it runs out."
+              ],
+              [
+                "It calls PI with the token",
+                "Every request carries `Authorization: Bearer` and the token. What it may read is what its scopes allow; anything else is refused, and the refusal is recorded."
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rules",
+        "title": "What every caller can rely on",
+        "blocks": [
+          {
+            "terms": [
+              [
+                "Base path",
+                "/api/integration/v1. A change that would break a caller becomes v2 beside it; v1 does not change under anyone."
+              ],
+              [
+                "Identifiers in the body",
+                "Numbers, SIMs and handsets travel in request bodies, never in URLs, so they never land in an address bar or a log line. Every read that names one is a POST."
+              ],
+              [
+                "Masked unless revealed",
+                "Without identifiers.reveal, every IMSI, ICCID, IMEI and number in an answer is masked - all but the identifier the system sent. Each answer says which it is."
+              ],
+              [
+                "Errors",
+                "Problem documents (RFC 7807), with each refused field named under errors. Every answer carries X-Correlation-Id: quote it when something needs looking into."
+              ],
+              [
+                "Limits",
+                "600 requests a minute for each system, then 429 with Retry-After; 30 token requests a minute from one address; up to 50 identifiers in one batch."
+              ],
+              [
+                "Repeating a request",
+                "Reads are safe to repeat. A declared event is taken once for its event id. The event feed may deliver an event twice: tell them apart by id."
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "next",
+        "title": "Where to go next",
+        "blocks": [
+          {
+            "list": [
+              "[The API reference](/help/api-reference) lists every route: the scope it needs, what it takes, what it answers, and a request to start from.",
+              "[Settings > API clients](/settings/api-clients) is where a system is registered, if you hold the integration permission."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "change-daily": {
+    "title": "Daily change",
+    "short": "Each delivered day's added and removed bindings, and the running total of active bindings.",
+    "parts": {
+      "what": [
+        "For every delivered day in the dashboard's range: how many bindings that day's file added, how many it removed, and how many active bindings there were after it. A binding is one number, one SIM and one handset together."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Bars above zero",
+              "The day's adds."
+            ],
+            [
+              "Bars below zero",
+              "The day's removes, drawn downwards. They are not negative numbers: the axis reads them without a minus."
+            ],
+            [
+              "Net",
+              "Added minus removed, when chosen. It stands beside the other bars, because it is their balance, not a third part."
+            ],
+            [
+              "The line",
+              "The running total: active bindings after the day, on its own axis on the other side, because it is a hundred times larger than a day's flow."
+            ],
+            [
+              "Shaded days",
+              "Days a feed check flagged: shifted or malformed IMEIs, SIMs carrying several numbers, or unknown-device rows above their line. Point at one for the reason. Their adds and removes are partly the feed, not people."
+            ],
+            [
+              "The note under the chart",
+              "How many days the range holds, the days the source never delivered, and how many shaded days are in sight."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Series",
+              "Any of Added, Removed, Net (added minus removed) and Running total. Added, Removed and Running total are drawn unless you choose otherwise."
+            ],
+            [
+              "The day's flow as",
+              "Bars, the default, or lines."
+            ],
+            [
+              "Shade days the feed looked wrong",
+              "On by default. It needs the `import.view` permission; without it the chart is drawn unshaded."
+            ],
+            [
+              "Name missing days",
+              "On by default: the note lists every day in the range the source never delivered."
+            ],
+            [
+              "Range",
+              "The dashboard's range sets the days. Over all available days the chart opens on its last third; drag the bar under it to see earlier days."
+            ]
+          ]
+        },
+        "The dashboard's filters do not apply: the daily figures have no vendor or device breakdown, so the card always counts the whole network."
+      ],
+      "how": [
+        {
+          "steps": [
+            "Each day's adds and removes are counted from that day's file. Rows with no handset are left out, as they are from every count.",
+            "Net = added − removed.",
+            "The running total is anchored to the newest measured population, the same figure as Active bindings among the key figures. Each earlier day is reached by taking away the nets after it; a day folded in after that measurement adds its net.",
+            "So the line's last point equals the Active bindings figure above it."
+          ]
+        },
+        "Starting from the initial dump and adding each day would be wrong by about 9.5 million: the dump lists every binding seen over 30 days, not the population of one day."
+      ],
+      "example": [
+        {
+          "steps": [
+            "On [[2026-10-31]] the file added 4.39 million bindings and removed 3.31 million.",
+            "Net: 4.39 million − 3.31 million = +1.08 million.",
+            "The running total was 109 million after [[2026-10-30]]. Adding the net gives 110 million after [[2026-10-31]]: the same figure as Active bindings.",
+            "The day is shaded. That day 1.21% of SIMs carried more than one number, against 0.0111% on ordinary days, so part of its movement is the feed."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Network-wide: the dashboard's filters do not apply.",
+            "A day the source never delivered is a gap in the chart: never a zero, never an estimate.",
+            "The series begins with the first daily file. The initial dump before it is not a day of flow."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A tall bar is not a day of many new or lost customers. Adds and removes are events: a SIM that moves between handsets ten times is ten adds and ten removes.",
+            "The running total counts bindings, not people: one person with two handsets holds two bindings."
+          ]
+        }
+      ]
+    }
+  },
+  "change-sim-handset": {
+    "title": "SIM and handset changes",
+    "short": "Numbers that moved to a different SIM, or to a different handset, on each delivered day.",
+    "parts": {
+      "what": [
+        "For every delivered day in the dashboard's range: how many numbers moved to a different SIM that day, and how many moved to a different handset."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "SIM changes",
+              "Numbers whose SIM changed that day."
+            ],
+            [
+              "Handset changes",
+              "Numbers whose handset changed that day."
+            ],
+            [
+              "Shaded days",
+              "Days a feed check flagged. On them the feed itself can produce changes that did not happen; point at one for the reason."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Series",
+              "SIM changes, Handset changes, or both (the default)."
+            ],
+            [
+              "Draw as",
+              "Lines, the default, or bars."
+            ],
+            [
+              "Shade days the feed looked wrong",
+              "On by default. It needs the `import.view` permission; without it the chart is drawn unshaded."
+            ],
+            [
+              "Range",
+              "The dashboard's range sets the days."
+            ]
+          ]
+        },
+        "The dashboard's filters do not apply: the daily figures have no vendor or device breakdown."
+      ],
+      "how": [
+        {
+          "steps": [
+            "For one day and one number, PI looks at the SIMs (IMSIs) in that day's adds and removes.",
+            "The number is a SIM change when a remove carried one SIM and an add carried a SIM that was not also removed that day.",
+            "A handset change is the same test on the IMEI.",
+            "A number counts once a day, however many SIMs or handsets it changed."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "On [[2026-10-31]], 36,000 numbers changed SIM and 200,000 changed handset.",
+            "On [[2026-10-25]], a week earlier, 13,900 numbers changed SIM.",
+            "Every day in between is shaded for SIMs carrying several numbers. The SIM-change evidence card shows that 30,400 of the 36,000 SIM changes of [[2026-10-31]] were set aside as feed defects."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Same-day definition: a change that spans midnight, a remove one day and the add the next, is not counted. The figures are a floor, not a total.",
+            "Network-wide: the dashboard's filters do not apply.",
+            "From [[2026-07-27]] SIMs carried several numbers a day, and from [[2026-09-15]] IMEIs arrived shifted by a digit. Both show as changes that did not happen."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A handset change is not a new phone bought. A shifted IMEI counts too, and so does a SIM moved to the second slot of the same dual-SIM phone, which has a second IMEI.",
+            "A SIM change is not a SIM-swap fraud: most are ordinary replacements. The risk rules judge repetition, not a single change."
+          ]
+        }
+      ]
+    }
+  },
+  "change-vendor-movement": {
+    "title": "Vendor movement",
+    "short": "Vendors by their add and remove events, their share of the network now, or their growth against the network.",
+    "parts": {
+      "what": [
+        "Vendors compared in one of three ways: by the add and remove events in the dashboard's range (movement), by their share of active bindings now (share), or by how their population changed since the first delivery, against the network (growth)."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Movement",
+              "Each vendor's adds and removes in the range, and the net between them. Both ends are listed: the vendors that gained most and those that lost most."
+            ],
+            [
+              "Share",
+              "Each vendor's active bindings now, as a share of the network. The figure for how big a vendor is."
+            ],
+            [
+              "Growth",
+              "The vendor's own change since the first delivery, minus the network's, in points. Positive means it held or gained share, even where its count fell. Both ends are listed."
+            ],
+            [
+              "The note under the card",
+              "The network's own change over the same span, and whether the starting point is the initial dump."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Measure",
+              "Movement (events in the range), the default; Share (population now); or Growth (against the network)."
+            ],
+            [
+              "How many vendors",
+              "From 3 to 20, 5 by default. For movement and growth, that many at each end."
+            ],
+            [
+              "Net movement as a % of the vendor's population",
+              "Movement only. Makes a vendor with fifty million bindings comparable to one with fifty thousand."
+            ],
+            [
+              "Show as",
+              "Chart, the default, or table."
+            ]
+          ]
+        },
+        "Movement follows the dashboard's range. Share always reads the newest delivery, and growth the first delivery against the newest. The dashboard's filters do not apply."
+      ],
+      "how": [
+        {
+          "terms": [
+            [
+              "Movement",
+              "The range's add and remove events, grouped by the vendor of each event's TAC. Net = adds − removes. As a percentage: net ÷ the vendor's active bindings now × 100."
+            ],
+            [
+              "Share",
+              "The vendor's active bindings on the newest delivery ÷ all active bindings × 100."
+            ],
+            [
+              "Growth",
+              "(Bindings now − bindings at the first delivery) ÷ bindings at the first delivery × 100, minus the network's own percentage change. Only vendors with at least 100,000 bindings at the start are ranked."
+            ]
+          ]
+        },
+        "Rows with no handset belong to no vendor. A TAC GSMA does not know is grouped as an unknown TAC."
+      ],
+      "example": [
+        {
+          "steps": [
+            "Movement in October 2026, [[2026-10-01]] to [[2026-10-31]]: Samsung had 38.9 million adds and 40.2 million removes, a net of −1.29 million.",
+            "As a share of its 49.8 million active bindings: −1.29 ÷ 49.8 × 100 = −2.59%.",
+            "Xiaomi: a net of −1.20 million on 27.2 million bindings, −4.40%. Fewer events than Samsung, and a larger loss for its size.",
+            "Growth: since the first delivery the network went from 117 million to 110 million bindings, −5.70%. Xiaomi went −3.07%, so it stands at −3.07 − (−5.70) = +2.63 points: it kept its share better than the network."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Movement counts events, not devices: a SIM moving between handsets thirty times is thirty adds and thirty removes.",
+            "Growth starts at the initial dump, which lists every binding seen over 30 days. Part of the network's fall since is that over-count resolving.",
+            "Share lists the largest vendors only; the long tail of small ones is left out."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A large movement is not a large vendor: it is churn of events. Use Share for size.",
+            "A falling count with a positive figure against the network is not a contradiction: the vendor shrank less than the network did."
+          ]
+        }
+      ]
+    }
+  },
+  "change-period-comparison": {
+    "title": "Period comparison",
+    "short": "One daily figure for the dashboard's range against the period before it, or against dates you choose.",
+    "parts": {
+      "what": [
+        "One figure for the dashboard's range against a baseline, the same number of days just before it or dates you choose, with the change between them."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "The figure",
+              "The chosen figure over the dashboard's range, and how many of its days were delivered."
+            ],
+            [
+              "Baseline",
+              "The same figure over the baseline, and its delivered days."
+            ],
+            [
+              "Change",
+              "The difference, the percentage, or both."
+            ],
+            [
+              "A warning",
+              "When totals are compared over periods with different numbers of delivered days: their totals are not like for like."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Figure",
+              "Net change, the default; Bindings added; Bindings removed; Active bindings; SIM changes; Handset changes."
+            ],
+            [
+              "Over each period",
+              "Total, the default (for Active bindings, the last delivered day), or Average per delivered day."
+            ],
+            [
+              "Compare with",
+              "The period before, the default, or Fixed dates. Fixed dates need both Baseline from and Baseline to."
+            ],
+            [
+              "Show the change as",
+              "Both, the default; A difference; A percentage."
+            ]
+          ]
+        },
+        "The dashboard's filters do not apply: the daily figures are network-wide."
+      ],
+      "how": [
+        {
+          "steps": [
+            "The range is the dashboard's range. The period before is the same number of calendar days, ending the day before the range starts.",
+            "A flow (added, removed, net, SIM or handset changes) is summed over the delivered days of each period, or averaged per delivered day.",
+            "Active bindings is a level: the running total on the period's last delivered day, or its average over the delivered days.",
+            "Change = the range − the baseline. Percentage = the change ÷ the baseline without its sign × 100. There is no percentage when the baseline is zero."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "Range: the last 7 days, [[2026-10-25]] to [[2026-10-31]]. Figure: net change, as a total. The range comes to −758,000, with 7 of 7 days delivered.",
+            "Baseline: the 7 days before, [[2026-10-18]] to [[2026-10-24]]: −3.17 million, 7 of 7 days.",
+            "Change: −758,000 − (−3.17 million) = +2.42 million.",
+            "Percentage: 2.42 million ÷ 3.17 million × 100 = +76.1%."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Network-wide: the dashboard's filters do not apply.",
+            "A missing day adds nothing and is never filled in. When the two periods have different numbers of delivered days, compare daily averages.",
+            "A baseline wholly before the first daily file has nothing to compare with, and the card says so."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "+76% here does not mean the network grew. Both weeks lost bindings; the second lost fewer. The percentage is taken against the size of the baseline, whatever its sign."
+          ]
+        }
+      ]
+    }
+  },
+  "device-top": {
+    "title": "Top values",
+    "short": "The largest vendors, manufacturers, models or TACs in the current population.",
+    "parts": {
+      "what": [
+        "The largest vendors, manufacturers, models or TACs in the current population, counted by the dashboard's Count by: bindings, subscribers or handsets."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Bars or rows",
+              "One per value, with its count and its share. Largest first, unless the order is alphabetical."
+            ],
+            [
+              "Share",
+              "The value's count as a share of the whole population, under the same filters and the same count."
+            ],
+            [
+              "The note under the card",
+              "What the count means. Bindings: a dual-SIM phone serving two numbers counts twice. Subscribers: someone with a Samsung and an Apple handset counts under both, so the shares add up to more than 100%. Handsets: distinct IMEIs, which never overlap."
+            ],
+            [
+              "Current population",
+              "A badge when the dashboard has a date range: this card always reads the latest refreshed delivery, so the range does not change it."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Rank by",
+              "Vendor, the default; Manufacturer, as GSMA names it; Model; or TAC, one variant of one model."
+            ],
+            [
+              "How many",
+              "From 3 to 50, 10 by default."
+            ],
+            [
+              "Leave out the unknown-device bucket",
+              "Off by default; the Top models preset turns it on. It matters only when the dashboard shows unknown devices: their bucket is larger than any real model."
+            ],
+            [
+              "Show as",
+              "Bar chart, the default, or Table."
+            ],
+            [
+              "Order",
+              "Largest first, the default, or Alphabetical."
+            ],
+            [
+              "Show counts and Show shares",
+              "Both on by default."
+            ],
+            [
+              "Click to filter the dashboard",
+              "On by default, for vendors and TACs: clicking one filters the whole dashboard to it. Manufacturers and models are not dashboard filters."
+            ]
+          ]
+        },
+        "The dashboard's filters (vendor, device type, operating system, TAC and unknown devices) and its Count by apply."
+      ],
+      "how": [
+        {
+          "steps": [
+            "The counts come from the summary tables of the latest refreshed delivery. Rows with no handset are left out, unless the dashboard shows unknown devices: then they form one bucket, (unknown device).",
+            "Subscribers and handsets are estimates (HyperLogLog, about 0.5% error); bindings are exact.",
+            "Share = the value's count ÷ the population's count of the same kind × 100: all active bindings, all subscribers or all handsets.",
+            "Only as many values as you chose are shown. The rest are not added up into an Other row."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "Rank by Vendor, Count by Bindings: Samsung has 49.8 million bindings. 49.8 million ÷ 110 million active bindings × 100 = 45.0%.",
+            "Xiaomi follows with 27.2 million (24.7%), then Apple with 9.02 million (8.17%).",
+            "Count by Subscribers: Samsung has 37.9 million subscribers, 50.5% of 75.0 million. Xiaomi has 29.9% and Apple 10.6%. The shares now add up to more than 100%, because people with handsets of two vendors are counted under both.",
+            "Rank by Model, with the unknown-device bucket left out: the Galaxy A12 leads with 2.88 million bindings, 2.61%."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Only the largest values are shown; the long tail is not summed.",
+            "Current population: the date range does not apply.",
+            "Manufacturers and models cannot filter the dashboard."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "Bindings are not customers: one dual-SIM phone with two numbers is two bindings. Count by Handsets to count devices.",
+            "A TAC is one variant of one model. A popular model has many TACs, so the top TACs are not the top models.",
+            "Subscriber shares that add up to more than 100% are not an error."
+          ]
+        }
+      ]
+    }
+  },
+  "device-distribution": {
+    "title": "Distribution",
+    "short": "How the current population splits over GSMA device types or operating systems.",
+    "parts": {
+      "what": [
+        "How the current population splits over device types or operating systems, as GSMA records them for each handset's TAC."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Rows or bars",
+              "One per type or system, with its count and, when shown, its share. Largest first."
+            ],
+            [
+              "Share",
+              "The count as a share of the whole population, under the same filters and the same count."
+            ],
+            [
+              "The overlap note",
+              "Under Subscribers: someone with a phone and a tablet is in both groups, so the shares can add up to more than 100%."
+            ],
+            [
+              "Current population",
+              "A badge when the dashboard has a date range: this card always reads the latest refreshed delivery, so the range does not change it."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Split by",
+              "Device type, the default, or Operating system."
+            ],
+            [
+              "How many",
+              "From 3 to 50, 10 by default."
+            ],
+            [
+              "Show as",
+              "Table, the default, or Bar chart."
+            ],
+            [
+              "Show shares",
+              "On by default."
+            ],
+            [
+              "Click to filter the dashboard",
+              "On by default: clicking a type or a system filters the whole dashboard to it."
+            ]
+          ]
+        },
+        "The dashboard's filters and its Count by apply."
+      ],
+      "how": [
+        {
+          "steps": [
+            "Each binding takes the device type and the operating system GSMA records for its handset's TAC.",
+            "Operating systems are normalised for case and spaces: `android` and `Android ` are one.",
+            "A TAC GSMA does not list is grouped as (unknown TAC). Rows with no handset are left out, unless the dashboard shows unknown devices.",
+            "Share = the group's count ÷ the population's count of the same kind × 100. Up to 50 groups are read, and as many as you chose are shown."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "Split by Device type, Count by Bindings: Smartphone has 91.0 million bindings, 82.4% of 110 million.",
+            "Mobile Phone/Feature phone follows with 6.91 million (6.25%), then Modem with 6.37 million (5.77%). GSMA's own names are shown as stored.",
+            "Split by Operating system: Android 83.4 million (75.5%), NONE 12.7 million (11.5%) and iOS 8.98 million (8.13%).",
+            "The 124,000 bindings whose TAC GSMA does not list form the (unknown TAC) group."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Only the largest groups are shown; the rest are not summed.",
+            "Current population: the date range does not apply.",
+            "GSMA's names are shown as GSMA writes them, in English, in both languages."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "NONE and Not Known are GSMA's own answers for those models, not data PI is missing.",
+            "The device type belongs to the handset model, not to the subscription: a SIM in a modem is counted under Modem whatever its plan."
+          ]
+        }
+      ]
+    }
+  },
+  "device-class-mix": {
+    "title": "Device class mix",
+    "short": "Smartphones, feature phones, tablets, IoT/M2M and the rest of the current population, on one bar.",
+    "parts": {
+      "what": [
+        "The current population split into device classes (smartphone, feature phone, tablet, IoT / M2M, wearable and other) on one bar whose parts make up the whole."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "The bar",
+              "One part per class, as wide as its share. A wide part carries its share inside it; the list below names every class with its share."
+            ],
+            [
+              "The line above it",
+              "What is counted, and a reminder that IoT / M2M is a real segment of this network, not tail noise."
+            ],
+            [
+              "Network-wide",
+              "A badge when the dashboard is filtered: these figures come from a table with no vendor or device breakdown, so the filters do not apply."
+            ],
+            [
+              "Current population",
+              "A badge when the dashboard has a date range: this card always reads the latest refreshed delivery, so the range does not change it."
+            ],
+            [
+              "The note under it",
+              "Under Subscribers only: someone with handsets of two classes is counted in each, and the shares are of those counts, so they still sum to 100%."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Show as",
+              "Composition bar, the default, or Table."
+            ]
+          ]
+        },
+        "The dashboard's Count by applies; its filters and date range do not."
+      ],
+      "how": [
+        "PI puts each of GSMA's device types into one class:",
+        {
+          "table": {
+            "head": [
+              "Class",
+              "GSMA's device types"
+            ],
+            "rows": [
+              [
+                "Smartphone",
+                "`Smartphone`"
+              ],
+              [
+                "Feature phone",
+                "`Mobile Phone/Feature phone`"
+              ],
+              [
+                "Tablet",
+                "`Tablet`, `e-Book`"
+              ],
+              [
+                "IoT / M2M",
+                "`Modem`, `Dongle`, `Module`, `WLAN Router`, `IoT Device`, `Vehicle`, `Vehicle TCU`, `Connected Computer`, `UAS/UAV`, `Satellite`"
+              ],
+              [
+                "Wearable",
+                "`Wearable`"
+              ],
+              [
+                "Other",
+                "Every other type, such as `Handheld`"
+              ],
+              [
+                "Unregistered TAC",
+                "A TAC GSMA does not list"
+              ]
+            ]
+          }
+        },
+        {
+          "steps": [
+            "Rows with no handset are left out.",
+            "Each share is the class's count ÷ the sum of all the classes × 100, so the parts always fill the bar.",
+            "Under Subscribers, someone with a smartphone and a tablet is in two classes. The sum of the classes is then larger than the number of subscribers, and each share is a share of that sum."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "Count by Bindings: Smartphone 91.0 million, 82.4% of the bar; IoT / M2M 9.60 million, 8.69%; Feature phone 6.91 million, 6.25%.",
+            "Then Other with 2.05 million (1.85%), Tablet with 759,000 (0.687%) and Unregistered TAC with 124,000 (0.112%). Wearable has 3,800, too few to see on the bar.",
+            "IoT / M2M is the second largest class, ahead of feature phones: modems, dongles and modules hold 8.69% of the network's bindings."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Network-wide: the dashboard's filters do not apply.",
+            "Current population: the date range does not apply.",
+            "The classes are PI's grouping of GSMA's types. A type GSMA adds later is counted under Other until PI names it."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "IoT / M2M is not tail noise: it is larger than feature phones.",
+            "Tablet includes e-readers, GSMA's `e-Book`.",
+            "Under Subscribers, smartphones are 77.7% here and 83.0% on Distribution on [[2026-10-31]]: here a share is of the sum of the classes, which counts a subscriber once in each class, and there of distinct subscribers."
+          ]
+        }
+      ]
+    }
+  },
+  "device-capabilities": {
+    "title": "Network & SIM capability",
+    "short": "How much of the current population supports LTE, 5G, eSIM and IMS emergency calling.",
+    "parts": {
+      "what": [
+        "For each capability, how much of the current population's handsets support it: LTE, 5G, eSIM and IMS emergency calling, each on a bar of its own."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "A bar",
+              "The share of handsets that support the capability, among those GSMA says either way about."
+            ],
+            [
+              "A muted bar",
+              "Less than half of the population can be assessed for this capability. The line under it says how much can: read the share as a hint, not as the whole."
+            ],
+            [
+              "The VoLTE note",
+              "Why VoLTE has no bar: GSMA's data does not contain it."
+            ],
+            [
+              "Network-wide",
+              "A badge when the dashboard is filtered: these figures come from a table with no vendor or device breakdown, so the filters do not apply."
+            ],
+            [
+              "Current population",
+              "A badge when the dashboard has a date range: this card always reads the latest refreshed delivery, so the range does not change it."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Capabilities",
+              "Any of LTE, 5G, eSIM and IMS emergency calling; all four by default."
+            ],
+            [
+              "Explain why VoLTE is missing",
+              "On by default. The size of the GSMA database in the note needs the `import.view` permission; without it the sentence leaves the number out."
+            ]
+          ]
+        },
+        "The dashboard's Count by applies; its filters and date range do not."
+      ],
+      "how": [
+        {
+          "steps": [
+            "For each handset's TAC, GSMA's records say a capability is supported, unsupported, or say nothing.",
+            "Assessable = supported + unsupported. The bar = supported ÷ assessable × 100.",
+            "Coverage = assessable ÷ the whole population × 100. Below 50% the bar is muted and the coverage is stated.",
+            "eSIM is supported when either of GSMA's two eUICC counts is one or more, and unsupported only when both are zero. `00` means the field was not filled, not zero."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "LTE: 95.8 million bindings supported and 14.5 million unsupported. 95.8 ÷ (95.8 + 14.5) × 100 = 86.8%.",
+            "eSIM: 6.99 million supported, 93.3 million unsupported and 10.2 million not stated. The bar reads 6.97%, and 90.8% of the bindings could be assessed.",
+            "IMS emergency calling reads 84.5%, but only 1.72% of the bindings could be assessed, so the bar is muted and the line under it says so.",
+            "The VoLTE note: the GSMA database activated on [[2026-11-24]] has 274,000 records, and 2 of them mention VoLTE."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "These are capabilities of the handset model, as GSMA records them: not whether the subscriber's plan or the network uses them.",
+            "Network-wide and current population: the filters and the date range do not apply.",
+            "VoLTE is never shown: a stand-in would look like an answer without being one."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "The bars do not add up: one handset supports several capabilities.",
+            "84.5% for IMS emergency calling does not mean most handsets have it: only 1.72% could be assessed.",
+            "A handset that supports eSIM may still use a plastic SIM: the bar is about the handset."
+          ]
+        }
+      ]
+    }
+  },
+  "device-new-models": {
+    "title": "New models",
+    "short": "Models the daily files named for the first time in the dashboard's date range.",
+    "parts": {
+      "what": [
+        "Device models (TACs) the daily files named for the first time within the dashboard's date range, newest first."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Model",
+              "GSMA's model name, or Model not in GSMA, with the brand and the TAC beneath it. On a dashboard in view, the name opens the model's page."
+            ],
+            [
+              "First seen",
+              "The day of the first daily file that named the TAC."
+            ],
+            [
+              "Network age",
+              "Days from first seen to the latest delivered day."
+            ],
+            [
+              "Handsets now, estimated",
+              "Estimated distinct IMEIs on the TAC in the latest refreshed delivery."
+            ],
+            [
+              "The line under the table",
+              "How many models were first seen in the period and how many are shown, with a link to the New models page that lists them all."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Brand contains",
+              "Part of a brand name, in any case; empty for every brand."
+            ],
+            [
+              "Device type",
+              "Exactly as GSMA names it, such as Smartphone; empty for all."
+            ],
+            [
+              "Known to GSMA only",
+              "On by default: leaves out TACs GSMA does not list."
+            ],
+            [
+              "How many",
+              "From 5 to 50, 10 by default."
+            ]
+          ]
+        },
+        "The dashboard's date range sets the period, counted back from the arrivals' own last day; all available days means since the first daily file. The dashboard's filters do not apply. The card needs the `device.view` permission."
+      ],
+      "how": [
+        {
+          "steps": [
+            "For every TAC, PI keeps the first daily file that named it. A TAC the initial dump already listed was seen before the data starts, and never counts as new.",
+            "The models first seen within the period are listed by their first day, newest first, then by handsets now, largest first.",
+            "Network age = the latest delivered day − first seen, in days."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "With a custom range from [[2026-08-01]] to [[2026-10-31]], Brand contains Samsung and Known to GSMA only, the card counts 933 Samsung models first seen in those three months.",
+            "One of them is a Galaxy A07 variant, first seen on [[2026-08-03]].",
+            "Its network age on [[2026-10-31]] is 89 days: 28 days of August, 30 of September and 31 of October.",
+            "It is on about 2,850 handsets now."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "First seen is not a launch date: it is the first time this network's daily files named the model.",
+            "The first weeks after [[2026-01-26]] are mostly models the initial dump's month happened to miss, not new arrivals.",
+            "Most new TACs are on a handful of handsets, and Handsets now is an estimate."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A model first seen this month may have been on sale for years: it is new to this network's files, not to the market.",
+            "Models here are TACs: one model sold in several variants appears once per variant."
+          ]
+        }
+      ]
+    }
+  },
+  "device-model-arrivals": {
+    "title": "Model arrivals",
+    "short": "How many models were first seen per month or week, since the first daily file.",
+    "parts": {
+      "what": [
+        "How many models (TACs) the daily files named for the first time in each month or week since the first daily file, and how many of them GSMA knows."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Models first seen",
+              "TACs named for the first time in the period."
+            ],
+            [
+              "Known to GSMA",
+              "Those of them GSMA lists."
+            ],
+            [
+              "The caption",
+              "The period, and the first daily file the series starts from."
+            ],
+            [
+              "The note",
+              "The first weeks after the first daily file are mostly models the initial dump's month happened to miss."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Period",
+              "Month, the default, or Week, from Monday."
+            ],
+            [
+              "Show as",
+              "Chart, the default, or Table."
+            ]
+          ]
+        },
+        "Every period since the first daily file is shown, as the caption says: the dashboard's date range and filters do not apply. The card needs the `device.view` permission."
+      ],
+      "how": [
+        {
+          "steps": [
+            "For every TAC, PI keeps the first daily file that named it; TACs the initial dump listed are left out.",
+            "Each TAC is counted in the month, or the week from Monday, of that first day.",
+            "Known to GSMA counts those of them in the GSMA database now."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "Month by month: October 2026 had 11,800 models first seen, 2,040 of them known to GSMA.",
+            "September had 12,500, 2,320 of them known.",
+            "February had 24,000, 7,490 of them known: the first full month after the dump, mostly models its month had missed.",
+            "January holds only six days, from [[2026-01-26]], and 5,430 models."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Not launch dates: a model counts in the period this network first named it.",
+            "Most models first seen are not in the GSMA database; Known to GSMA shows how many are.",
+            "The first and the last period may be partial."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A high February is not a wave of new phones: it is the initial dump's blind spot filling in."
+          ]
+        }
+      ]
+    }
+  },
+  "metric-kpi": {
+    "title": "Metric KPI",
+    "short": "One headline figure for the current population, with what it counts and what it leaves out.",
+    "parts": {
+      "what": [
+        "One headline figure for the current population: bindings, subscribers, SIM cards, handsets, rows with no handset, or how many bindings GSMA could name, with what it counts and what it leaves out."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "The figure",
+              "Compact, such as 110M, or full, with every digit."
+            ],
+            [
+              "The identifier",
+              "What the figure counts: MSISDN for subscribers, IMSI for SIM cards, IMEI for handsets, all three together for bindings, TAC for coverage."
+            ],
+            [
+              "The line under it",
+              "What to keep in mind: an estimate that includes dormant numbers or replaced handsets, or a share of bindings or of active rows."
+            ],
+            [
+              "The “i”",
+              "The figure's full definition, measured on this network."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Figure",
+              "One of the nine below; Active bindings by default."
+            ],
+            [
+              "Number format",
+              "Compact (12.6M), the default, or Full (12,612,345)."
+            ],
+            [
+              "Decimals of a percentage",
+              "From 0 to 3, 1 by default: for TAC coverage and the shares under the figures. Small shares need 2 or 3 to show anything but 0.0%."
+            ],
+            [
+              "Show the definition (the “i”)",
+              "On by default."
+            ],
+            [
+              "Show the qualifier under the figure",
+              "On by default."
+            ]
+          ]
+        },
+        {
+          "table": {
+            "head": [
+              "Figure",
+              "What it counts",
+              "Under it"
+            ],
+            "rows": [
+              [
+                "Active bindings",
+                "Rows in the current state: one per number, SIM and handset together.",
+                "-"
+              ],
+              [
+                "Subscribers (estimated)",
+                "Distinct numbers (MSISDN) with an active binding.",
+                "Estimated, including dormant numbers"
+              ],
+              [
+                "SIM cards (estimated)",
+                "Distinct SIMs (IMSI) with an active binding.",
+                "Estimated, including dormant SIMs"
+              ],
+              [
+                "Handsets (estimated)",
+                "Distinct 14-digit IMEIs with an active binding.",
+                "Estimated, including replaced handsets"
+              ],
+              [
+                "Unknown device (bindings)",
+                "Rows whose IMEI the source wrote as `000000`.",
+                "Share of active rows"
+              ],
+              [
+                "Malformed IMEI (bindings)",
+                "Rows whose IMEI is numeric but not 14 digits.",
+                "Share of active rows"
+              ],
+              [
+                "Enriched from GSMA (bindings)",
+                "Bindings whose TAC GSMA lists, so the model is known.",
+                "Share of bindings"
+              ],
+              [
+                "Unregistered TAC (bindings)",
+                "Bindings with a well-formed IMEI whose TAC GSMA does not list.",
+                "Share of bindings"
+              ],
+              [
+                "TAC coverage (% of bindings)",
+                "Enriched from GSMA as a share of active bindings.",
+                "Of bindings"
+              ]
+            ]
+          }
+        },
+        "The dashboard's filters apply. Its Count by does not: each figure has its own unit."
+      ],
+      "how": [
+        {
+          "steps": [
+            "Every figure reads the latest refreshed delivery.",
+            "Rows with no handset (an IMEI of `000000`, malformed, or one no handset could carry) are set aside: left out of every figure and counted only as themselves.",
+            "When the dashboard shows unknown devices, they are counted in, so Active bindings and TAC coverage change.",
+            "Subscribers, SIM cards and handsets are estimates (HyperLogLog, about 0.5% error).",
+            "Share of bindings = the count ÷ active bindings × 100. Share of active rows = the count ÷ (active bindings + the rows set aside) × 100."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "Active bindings, compact: 110M. Subscribers (estimated): 75.0M, marked as including dormant numbers.",
+            "Handsets (estimated): 81.9M, more than subscribers: a phone somebody replaced stays counted until the source removes its binding.",
+            "Unknown device: 5.40M, 4.6% of active rows. 5.40M ÷ (110M + 5.66M set aside) × 100 = 4.6%.",
+            "TAC coverage: 99.9%: GSMA names the model of 110.3M of the 110.5M bindings.",
+            "With the dashboard showing unknown devices, Active bindings becomes 116M and TAC coverage 95.0%, because the rows with no handset join the count."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Current population: the date range does not apply.",
+            "A binding stays active until the source removes it, so dormant numbers and replaced handsets are still counted."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "Active bindings is not a number of people: one dual-SIM phone with two numbers is two bindings.",
+            "Handsets is not phones in use today: it includes phones replaced but never removed by the source.",
+            "Unknown device is not subscribers with an unknown phone: almost all of those rows are leftovers of the initial dump."
+          ]
+        }
+      ]
+    }
+  },
+  "metric-kpi-summary": {
+    "title": "KPI summary",
+    "short": "Several headline figures in a row, from one request: the dashboard's classic row of key figures.",
+    "parts": {
+      "what": [
+        "Several headline figures side by side, from one request: the dashboard's classic row of key figures."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Each card",
+              "One figure with its identifier, the line under it, and the “i” with its definition, as on a single Metric KPI."
+            ],
+            [
+              "The row",
+              "As many cards as fit the width, wrapping onto a second line when they do not."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Figures",
+              "Any of the nine figures of the Metric KPI, in the order chosen. By default: Active bindings, Subscribers, SIM cards, Handsets, Unknown device and TAC coverage."
+            ],
+            [
+              "Number format",
+              "Compact, the default, or Full."
+            ],
+            [
+              "Decimals of a percentage",
+              "From 0 to 3, 1 by default."
+            ],
+            [
+              "Show definitions (the “i”)",
+              "On by default."
+            ]
+          ]
+        },
+        "The dashboard's filters apply; its Count by does not."
+      ],
+      "how": [
+        "Every figure is computed exactly as on the Metric KPI, from the same request: cards with the same filters on one dashboard share it."
+      ],
+      "example": [
+        {
+          "steps": [
+            "With the defaults: Active bindings 110M; Subscribers 75.0M; SIM cards 76.3M; Handsets 81.9M; Unknown device 5.40M, 4.6% of active rows; TAC coverage 99.9%.",
+            "SIM cards are a little above subscribers, because a number moved to a new SIM holds more than one IMSI until the old binding is removed."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Current population: the date range does not apply.",
+            "The same limits as each figure on its own: see Metric KPI."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "The cards are not parts of one total: they count different things, so they are not added up."
+          ]
+        }
+      ]
+    }
+  },
+  "population-trend": {
+    "title": "Active population trend",
+    "short": "Active bindings over time, by day, week or month, from the running total of the daily files.",
+    "parts": {
+      "what": [
+        "Active bindings over time, by day, ISO week or month: the running total of the daily files."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "The line",
+              "Active bindings after each delivered day, or, by week or month, after the last delivered day of each."
+            ],
+            [
+              "Shaded days",
+              "Days a feed check flagged: their step is partly the feed, not people. Point at one for the reason."
+            ],
+            [
+              "The note under the chart",
+              "The days the source never delivered, which are gaps in the line."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Grain",
+              "Day, the default; ISO week; or Month."
+            ],
+            [
+              "Chart",
+              "Line, the default, or Area."
+            ],
+            [
+              "Shade days the feed looked wrong",
+              "On by default. It needs the `import.view` permission; without it the chart is drawn unshaded."
+            ],
+            [
+              "Name missing days",
+              "On by default."
+            ]
+          ]
+        },
+        "The dashboard's date range applies; its filters do not, because the daily figures have no vendor or device breakdown."
+      ],
+      "how": [
+        {
+          "steps": [
+            "This is the running total of Daily change: anchored to the newest measured population and taken back day by day through each day’s net.",
+            "A week or a month shows the value after its last delivered day, never a sum of days.",
+            "Rows with no handset are left out, as from every count."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "By month: 115M at the end of August 2026, 116M at the end of September and 110M at the end of October.",
+            "The October point is the value after [[2026-10-31]], its last delivered day: 5.50M below September’s, because October’s daily nets added up to that fall.",
+            "Over all days, the note names the 11 days the source never delivered, such as [[2026-05-08]] and [[2026-08-16]]."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Network-wide: the dashboard's filters do not apply.",
+            "Bindings, never subscribers.",
+            "The line begins at the first daily file, [[2026-01-26]]."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A month’s point is not the month’s total: it is one day, the month’s last delivered one.",
+            "A fall in the line is not customers leaving until Daily change and the feed checks say so: a source clean-up removes bindings too."
+          ]
+        }
+      ]
+    }
+  },
+  "quality-enrichment": {
+    "title": "Enrichment breakdown",
+    "short": "Every active row accounted for: what the dashboard counts, and what it leaves out.",
+    "parts": {
+      "what": [
+        "Every row of the current state, in five parts that add up to all of them: the bindings GSMA could name, and the four kinds of row it could not."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Enriched from GSMA",
+              "Bindings whose TAC GSMA lists, so the model is known; with their share of active bindings."
+            ],
+            [
+              "Unknown device (000000)",
+              "No handset: the source wrote `000000`. Stored, and left out of every count."
+            ],
+            [
+              "Malformed IMEI",
+              "Numeric but not 14 digits. The one genuine defect here, worth raising with the source."
+            ],
+            [
+              "Invalid IMEI",
+              "14 digits no handset could carry: a zero TAC, a shifted IMEI, or a reporting body GSMA never had."
+            ],
+            [
+              "Unregistered TAC",
+              "A well-formed IMEI whose TAC GSMA does not list. Counted, since it is a handset; only its model is unknown."
+            ],
+            [
+              "The line under it",
+              "The total of the five, and a reminder that unknown-device rows, not gaps in GSMA, set how much can be enriched."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Show as",
+              "Five figures, the default, or Table with shares."
+            ]
+          ]
+        },
+        "The dashboard's filters apply."
+      ],
+      "how": [
+        {
+          "steps": [
+            "All five come from the latest refreshed delivery, with exact counts.",
+            "Unregistered TAC = all active rows − enriched − unknown device − malformed − invalid: never derived from a rounded percentage.",
+            "In the table, each share = the count ÷ all active rows × 100."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "The five add up to 116M active rows.",
+            "Enriched from GSMA: 110.3M, which is 99.89% of the 110.5M active bindings.",
+            "Unknown device: 5.40M; Invalid IMEI: 224,000; Malformed IMEI: 41,100; Unregistered TAC: 124,000.",
+            "Table with shares: Unknown device is 4.65% of the 116M rows, Unregistered TAC 0.11%."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Current population: the date range does not apply.",
+            "Only the malformed IMEI is a defect of the feed. The others are what the source and GSMA know."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "Enrichment is not held back by GSMA: unknown-device rows set the ceiling, and they carry no handset to look up.",
+            "Unregistered TAC rows are counted everywhere: they are handsets whose model GSMA does not list."
+          ]
+        }
+      ]
+    }
+  },
+  "quality-feed-trend": {
+    "title": "Feed quality trend",
+    "short": "The daily feed-quality checks over time, as rates against the flagging line or as row counts.",
+    "parts": {
+      "what": [
+        "Four checks run on every daily file, over the dashboard's range: how much of the file each looked wrong, against the line above which a day is flagged."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "A line per check",
+              "The check's rate each day, or its rows when you choose Rows."
+            ],
+            [
+              "Dashed lines",
+              "Where each check flags a day: its flagging line."
+            ],
+            [
+              "Shaded days",
+              "Days at least one check flagged."
+            ],
+            [
+              "The caption and the line under it",
+              "The ordinary days the checks are judged against, and how many days in the range were out of line."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Checks",
+              "Any of IMEIs shifted by one digit, SIMs with several numbers, Malformed IMEIs and Unknown-device rows; all four by default."
+            ],
+            [
+              "Measure",
+              "Rate, the default, or Rows. Counted in rows, SIMs with several numbers are their rows, not the SIMs."
+            ],
+            [
+              "Show as",
+              "Chart, the default, or Table."
+            ],
+            [
+              "Draw where each check flags a day",
+              "On by default: the dashed flagging lines."
+            ]
+          ]
+        },
+        "The dashboard's date range applies. The card needs the `import.view` permission."
+      ],
+      "how": [
+        {
+          "steps": [
+            "Each check's rate is a share of the day's file: shifted, malformed and unknown-device rows of all its rows; SIMs with several numbers of all its SIMs.",
+            "The ordinary days are the files from [[2026-01-26]] to [[2026-07-26]], before either known defect began: 172 days.",
+            "A check's flagging line = 5 × its median rate on the ordinary days, and never below 0.01% (one row in ten thousand).",
+            "A day is flagged for a check when its rate is above that line."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "On ordinary days, 0.0111% of SIMs carry several numbers, so that check flags a day above 5 × 0.0111% = 0.0555%.",
+            "On [[2026-10-31]], 81,800 of the file’s 6.76M SIMs carried several numbers: 1.21%, 109 times the ordinary rate. The day is flagged.",
+            "The same day, shifted IMEIs were 0.0857% of rows, under their line of 0.443%: not flagged for that.",
+            "On [[2026-09-15]] shifted IMEIs jumped to 3.44% of rows, and on [[2026-08-25]] malformed IMEIs to 9.94%."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "The checks see only what a single file shows: a defect spread evenly over every day would look ordinary.",
+            "Network-wide: the dashboard’s filters do not apply."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A flagged day is not a lost day: its file was read in full, and only part of its movement is the feed's doing.",
+            "A rate under its line is not proof the file is clean: the line is set from the ordinary days, which have their own small faults."
+          ]
+        }
+      ]
+    }
+  },
+  "quality-flagged-days": {
+    "title": "Days to be careful with",
+    "short": "Days whose file looked unlike the ordinary days, and days the source never delivered, newest first.",
+    "parts": {
+      "what": [
+        "The days in the dashboard's range to read with care: days a feed check flagged, and days the source never delivered, newest first."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Out of line",
+              "A delivered day a feed check flagged, with each check's rate against its ordinary rate, and the file's row count."
+            ],
+            [
+              "Missing",
+              "A day the source never delivered."
+            ],
+            [
+              "The line under the list",
+              "How many are shown of how many, and a link to the Import Center, where the files themselves are."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Include",
+              "Days out of line, Days never delivered, or both (the default)."
+            ],
+            [
+              "How many",
+              "From 5 to 100, 20 by default."
+            ]
+          ]
+        },
+        "The dashboard's date range applies. The card needs the `import.view` permission."
+      ],
+      "how": [
+        {
+          "steps": [
+            "A day is out of line when at least one of the four feed checks flags it (see Feed quality trend).",
+            "A missing day is a business day in the platform's calendar of expected days that no file covered.",
+            "Both kinds are merged and listed newest first."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "With a custom range of July 2026, the card lists 26 days out of line and 3 never delivered: the newest 20 of 29.",
+            "The newest is [[2026-07-31]]: SIMs with several numbers at 0.20% and unknown-device rows at 0.21%, against ordinary rates of 0.011% and 0.0048%.",
+            "On [[2026-07-28]] SIMs with several numbers first rose above their line, at 0.068%.",
+            "[[2026-07-04]], [[2026-07-05]] and [[2026-07-08]] were never delivered."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "A day flagged for unknown-device rows has a high share of `000000` IMEIs: the rows are kept, and left out of the counts.",
+            "Missing days are those of the main daily source."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "Out of line is not wrong: the file was read in full. Read its changes with care, and the counts around it hold.",
+            "A missing day is never a zero day: charts leave a gap there."
+          ]
+        }
+      ]
+    }
+  },
+  "quality-signals": {
+    "title": "Data-quality categories",
+    "short": "Identifier faults, sequences the history contradicts, and how long the feed held a binding.",
+    "parts": {
+      "what": [
+        "Facts about the feed and its identifiers, counted with each measures run: identifier faults, sequences the history contradicts, and how long the feed held each binding. Nothing here is evidence about a subscriber."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Identifiers - current state",
+              "Bindings whose IMEI, IMSI or number is missing or wrong, or whose TAC GSMA does not list."
+            ],
+            [
+              "Sequences the history contradicts",
+              "Adds of a binding already held, and removes of one not held."
+            ],
+            [
+              "How long the feed held a binding",
+              "Bindings by how long they lasted between add and remove, and those still held."
+            ],
+            [
+              "Share of bindings",
+              "The category's bindings as a share of its base: the bindings in the current state, those held now, or all in the history. Each row says what it means beneath its name."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Groups",
+              "Identifiers, Sequences and Binding periods; all three by default."
+            ],
+            [
+              "Count",
+              "Bindings, the default; Numbers; SIMs (estimated); or IMEIs (estimated). The share stays a share of bindings."
+            ],
+            [
+              "Show as",
+              "Table, the default, or Bar chart."
+            ]
+          ]
+        },
+        "The newest published measures run is read; the dashboard's range and filters do not apply. The card needs the `import.view` permission."
+      ],
+      "how": [
+        {
+          "steps": [
+            "Each measures run counts every category over the whole history, as of its data-through day.",
+            "A binding can be in more than one category: the rows are not parts of one total.",
+            "Numbers are exact; SIMs and IMEIs are estimates (HyperLogLog, about 0.5% error)."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "The run as of [[2026-10-31]]: the history holds 517M bindings, 116M of them held now.",
+            "Identifiers: 26.6M bindings carry a shifted IMEI, 5.15% of the 517M; 10.2M have no IMEI.",
+            "Sequences: 28.4M removes were of a binding not held, and 13.2M adds of one already held.",
+            "Binding periods: 338M bindings lasted one day, 65.4% of the history, and 47.1M, 40.6% of those held now, have not changed since the initial dump."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "The figures are those of the newest published measures run, not live: the caption gives its data-through day.",
+            "Network-wide and the whole history: the dashboard’s range and filters do not apply."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A one-day binding is not a one-day customer: a binding the feed adds and removes the next day, as it did for SIMs with several numbers, counts here too.",
+            "A contradicted sequence is a fault of the feed, not of a subscriber."
+          ]
+        }
+      ]
+    }
+  },
+  "ops-freshness": {
+    "title": "Data freshness",
+    "short": "How current the data is: the latest day, the days never delivered, the device database and the pipeline.",
+    "parts": {
+      "what": [
+        "How current the data is: the latest day the figures cover, the days the source never delivered, the GSMA device database in use, and the import pipeline."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Data through",
+              "The latest day the daily files cover, and how many days that is behind today. Up to 35 days behind is green, to 45 amber, beyond that red."
+            ],
+            [
+              "Why the figures are older",
+              "Shown when the dashboard figures come from an earlier delivery than the newest import: during a rebuild of the summary tables, or while queued files wait."
+            ],
+            [
+              "Days not delivered",
+              "The days the source never delivered, in runs of consecutive days. Charts show gaps there, never invented points."
+            ],
+            [
+              "Device database",
+              "The active GSMA version and when it was activated, or how many versions wait for activation."
+            ],
+            [
+              "Import pipeline",
+              "Running, failures in the last seven days, or idle; and how many files are queued, with a link to the Import Center."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Show the device database",
+              "On by default."
+            ],
+            [
+              "Show the import pipeline",
+              "On by default."
+            ]
+          ]
+        },
+        "The card shows the state now: the dashboard's date range and filters do not apply. It needs the `import.view` permission."
+      ],
+      "how": [
+        {
+          "steps": [
+            "Days behind = today − the latest delivered day.",
+            "The colours come from the one delivery pattern observed: files arrive about four weeks after the day they describe. 35 days is that lag plus a week; past 45 the delivery has stopped rather than slipped.",
+            "Missing days come from the platform's calendar of expected days for the daily source."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "Data through [[2026-10-31]]: on [[2026-12-19]] that is 49 days behind today, past 45, so the figure is red.",
+            "Days not delivered: 11, in runs such as [[2026-05-11]] to [[2026-05-13]], and [[2026-08-16]] alone.",
+            "Device database: `v2026.11.24`, activated on [[2026-11-29]], with 274,000 TACs.",
+            "Import pipeline: idle, nothing queued."
+          ]
+        },
+        "From the laptop, read on [[2026-12-19]]."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Days behind counts calendar days from today, so it grows every day nothing arrives.",
+            "Only the main daily source is judged; the device database has its own date."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "Red does not mean the figures are wrong: they are complete up to their day, and only that day is old.",
+            "A missing day is never a zero day."
+          ]
+        }
+      ]
+    }
+  },
+  "ops-recent-imports": {
+    "title": "Recent imports",
+    "short": "The newest import jobs, of one source or in chosen states.",
+    "parts": {
+      "what": [
+        "The newest import jobs, of every source or one, in every state or those you choose."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "File",
+              "The name the file was uploaded with; in view mode it opens the job."
+            ],
+            [
+              "Day",
+              "The day a daily file describes. The device database has none."
+            ],
+            [
+              "Status",
+              "The job's state, in the Import Center's words."
+            ],
+            [
+              "Rows in",
+              "The rows the file held."
+            ],
+            [
+              "Finished",
+              "When the job ended."
+            ],
+            [
+              "A dimmed row",
+              "An import that a later one of the same day replaced: superseded, not hidden."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Source",
+              "Any, the default; Daily files (SQM); or Device database (TAC)."
+            ],
+            [
+              "States",
+              "Any import states; none chosen shows every state. The Failed imports preset chooses Failed and Quarantined."
+            ],
+            [
+              "How many",
+              "From 5 to 50, 10 by default."
+            ]
+          ]
+        },
+        "The card shows the state now: the dashboard's date range and filters do not apply. It needs the `import.view` permission."
+      ],
+      "how": [
+        "Jobs are listed newest first by when they finished. A day imported twice keeps both jobs: the newer is the effective one, and the older is marked superseded."
+      ],
+      "example": [
+        {
+          "steps": [
+            "The newest daily file in the list is the one for [[2026-08-14]], imported a second time on [[2026-11-05]].",
+            "It is revision 2 and the effective import for that day; the first import of the same day stays in the history as superseded."
+          ]
+        },
+        "From the laptop, read on [[2026-12-19]]."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Only the newest jobs; the Import Center has them all."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A superseded import did not fail: a later import of the same day took its place."
+          ]
+        }
+      ]
+    }
+  },
+  "ops-import-status": {
+    "title": "Import status",
+    "short": "The pipeline in one line: running, queued or idle, failures in 24 hours, the last file landed.",
+    "parts": {
+      "what": [
+        "The import pipeline in one line: what it is doing now, what failed in the last day, and when a daily file last landed."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "The state",
+              "Stalled, when work waits and no worker is alive to take it; otherwise how many jobs are running or queued, or Idle."
+            ],
+            [
+              "The line under it",
+              "Queued, retrying, and failed in the last 24 hours. Failures turn it red."
+            ],
+            [
+              "Last daily file landed",
+              "When the newest daily file finished importing."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        "The card has no settings of its own. The card shows the state now: the dashboard's date range and filters do not apply. It needs the `import.view` permission."
+      ],
+      "how": [
+        "The state is read in this order: stalled first, then running, then queued, otherwise idle."
+      ],
+      "example": [
+        "On [[2026-12-19]] the laptop read Idle: nothing queued, nothing retrying, none failed in 24 hours. Stalled would have shown in red with a sentence saying no worker is alive.",
+        "From the laptop, read on [[2026-12-19]]."
+      ],
+      "limits": [
+        {
+          "list": [
+            "One line only: Worker health and Blocked days say why."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "Idle is not stalled: idle means there is no work waiting."
+          ]
+        }
+      ]
+    }
+  },
+  "ops-worker-health": {
+    "title": "Worker health",
+    "short": "The import workers: alive, holding jobs, stale leases, and whether figures wait for queued files.",
+    "parts": {
+      "what": [
+        "The import workers: how many are alive, what they hold, leases they stopped renewing, and whether the dashboard figures wait for queued files."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Workers alive",
+              "How many import workers are running now."
+            ],
+            [
+              "Stalled or Paused",
+              "Stalled: work waits and nothing is alive to take it. Paused: the file store cannot be reached."
+            ],
+            [
+              "Stale leases",
+              "Jobs a worker stopped renewing: the worker probably stopped mid-job."
+            ],
+            [
+              "A worker inside the API",
+              "Restarting the API stops the import that worker is running."
+            ],
+            [
+              "Figures wait for queued files",
+              "The dashboard will update once the queued files have landed, and since when."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Say when figures wait for queued files",
+              "On by default."
+            ]
+          ]
+        },
+        "The card shows the state now: the dashboard's date range and filters do not apply. It needs the `import.view` permission."
+      ],
+      "how": [
+        "Each worker renews a lease on its job while it works. A lease not renewed in time is stale: the worker most likely stopped, and a recovery sweep returns its job to the queue."
+      ],
+      "example": [
+        "On [[2026-12-19]] no worker was alive on the laptop and nothing was queued, so nothing was stalled: no work was waiting. With a file queued and no worker alive, the card would say Stalled.",
+        "From the laptop, read on [[2026-12-19]]."
+      ],
+      "limits": [
+        {
+          "list": [
+            "It says whether workers are alive, not how fast they go: the Import Center shows each job’s progress."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "No worker alive is not a fault while nothing is queued."
+          ]
+        }
+      ]
+    }
+  },
+  "ops-blockages": {
+    "title": "Blocked days",
+    "short": "Days that did not land and hold later days of their source back.",
+    "parts": {
+      "what": [
+        "Days whose import failed or was cancelled while later days of the same source wait behind them."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "The day",
+              "The day that did not land; in view mode it opens its job."
+            ],
+            [
+              "Source and state",
+              "Which source, and whether its import failed or was cancelled."
+            ],
+            [
+              "Later days waiting",
+              "How many later days of the same source wait behind it."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "How many",
+              "From 5 to 50, 10 by default."
+            ]
+          ]
+        },
+        "The card shows the state now: the dashboard's date range and filters do not apply. It needs the `import.view` permission."
+      ],
+      "how": [
+        "Daily files are applied in order of their day. A day that failed or was cancelled holds back every later day of its source until it is imported again."
+      ],
+      "example": [
+        "On [[2026-12-19]] the laptop had none: every failed day had been imported again or had nothing waiting behind it.",
+        "From the laptop, read on [[2026-12-19]]."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Only days that hold others back are listed; a failed day with nothing behind it is not."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "An empty card is good news: nothing is held back."
+          ]
+        }
+      ]
+    }
+  },
+  "ops-tac-version": {
+    "title": "Device database version",
+    "short": "Which GSMA device database is active, and whether a newer one waits for activation.",
+    "parts": {
+      "what": [
+        "Which version of the GSMA device database names the manufacturer and model behind every figure, and whether a newer one waits for activation."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "The active version",
+              "Its label, how many TACs it holds, and the date of its dataset."
+            ],
+            [
+              "Versions waiting",
+              "Imported versions not yet activated, shown when chosen."
+            ],
+            [
+              "None active",
+              "Without an active version, manufacturer and model are unknown everywhere."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Show versions waiting for activation",
+              "On by default."
+            ]
+          ]
+        },
+        "The card shows the state now: the dashboard's date range and filters do not apply. It needs the `import.view` permission."
+      ],
+      "how": [
+        "A new GSMA file is imported as a version and waits. Activating it, in the Import Center, makes it the one every figure reads; the version it replaces is kept as superseded."
+      ],
+      "example": [
+        {
+          "steps": [
+            "Active: `v2026.11.24`, a dataset of [[2026-11-24]] with 274,000 TACs, activated on [[2026-11-29]].",
+            "It replaced `v2026.11.09`, which had 273,000 TACs and is kept as superseded."
+          ]
+        },
+        "From the laptop, read on [[2026-12-19]]."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Activating a version changes the manufacturer and model behind every figure."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A waiting version changes nothing until someone activates it."
+          ]
+        }
+      ]
+    }
+  },
+  "risk-status": {
+    "title": "Risk status",
+    "short": "Whether the risk figures can be read: data through, the published run, staleness and the rule set.",
+    "parts": {
+      "what": [
+        "Whether the risk figures can be read now: the day the data runs to, the published risk run and whether it is stale, the rule set in force, and each rule’s window, threshold and highest level."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Data through",
+              "The latest day of data."
+            ],
+            [
+              "Risk as of, Published",
+              "The day the published run is as of, and when it was published. (stale) means the data has changed since, and says why."
+            ],
+            [
+              "Rules",
+              "The rule set’s version, quoted in every reason."
+            ],
+            [
+              "Window",
+              "The days a rule counts over, ending at the as-of day, and how many of them have data; or All time."
+            ],
+            [
+              "More than",
+              "The threshold: a rule lists what is above it. One rule has a second threshold, in TACs."
+            ],
+            [
+              "At most",
+              "The highest level the rule can give: Risk signal for a rule with a window, Anomaly for an all-time one."
+            ],
+            [
+              "Held at anomaly by",
+              "The feed checks that hold the rule at Anomaly, and how many days of its window they flagged."
+            ],
+            [
+              "Not calibrated",
+              "Until thresholds are cut from the measured counts, nothing is judged."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "List the rules with their windows and thresholds",
+              "On by default."
+            ]
+          ]
+        },
+        "The card reads the published risk run: each rule's own window, ending at its as-of day. The dashboard's date range and filters do not apply. It needs the `risk.view` permission."
+      ],
+      "how": [
+        {
+          "steps": [
+            "A measures run counts, for every IMEI, SIM and number, what each rule measures in its window, after the screens set aside rows that match known feed defects.",
+            "Each threshold is cut from the measured counts at the number of entities analysts can review, and the rule set is versioned.",
+            "A run goes stale when the data changes after it: a new, late or corrected day, a GSMA version activated, or the storage floors changed. A new run is computed while the import worker is idle.",
+            "A rule with a window is held at Anomaly while any day of its window is flagged by a feed check that bears on it."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "Data through [[2026-10-31]]. Risk as of [[2026-10-31]], published on [[2026-11-06]], and stale: the data changed after the run.",
+            "Rules `f9a02c5e`. IMEIs one SIM was added to, 30 days: window of 30 days to [[2026-10-31]], all 30 with data; more than 188; at most Risk signal.",
+            "Held at anomaly by: shifted IMEIs, SIMs with several numbers and malformed IMEIs, with all 30 days of the window flagged.",
+            "SIMs ever on one IMEI: all time, more than 1,564, at most Anomaly."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "A stale run still answers: its figures are those of its as-of day.",
+            "Observed, not proven: a level states how strong the evidence is, never that anyone did anything."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "Stale is not wrong: the figures hold for their day, and a newer run follows.",
+            "At most Risk signal is a ceiling, not the level today: flagged days can hold the rule at Anomaly."
+          ]
+        }
+      ]
+    }
+  },
+  "risk-overview": {
+    "title": "Risk overview",
+    "short": "How many entities each rule lists at its threshold, at what level, and how many only through feed defects.",
+    "parts": {
+      "what": [
+        "How many IMEIs, SIMs or numbers each rule lists at its threshold, at what level, and how many are over it only through feed defects."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Listed",
+              "Entities over the threshold on clean evidence."
+            ],
+            [
+              "Level",
+              "The level the rule gives what it lists today."
+            ],
+            [
+              "Data quality (not risk)",
+              "Entities over the threshold only through feed defects, or whose evidence was mostly set aside. They are not risk."
+            ],
+            [
+              "Open the lists",
+              "The Risk page, where each list can be read."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Rules",
+              "Any of the eight rules; all by default."
+            ],
+            [
+              "Show as",
+              "Table with levels, the default, or Bar chart."
+            ]
+          ]
+        },
+        "The card reads the published risk run: each rule's own window, ending at its as-of day. The dashboard's date range and filters do not apply. It needs the `risk.view` permission."
+      ],
+      "how": [
+        {
+          "steps": [
+            "Listed: entities whose count after the screens is more than the threshold.",
+            "Data quality: entities over the threshold only before the screens, or more than half of whose adds in the window were set aside.",
+            "Level: Anomaly for an all-time rule, or for a rule with a window while any day of it is flagged by a feed check that bears on the rule; otherwise Risk signal."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "On the run as of [[2026-10-31]], every rule shows Anomaly: the feed-quality monitor flagged every day of each rule’s window, and the two all-time rules never go higher.",
+            "Days with a SIM change on one number, 7 days: 2,440 numbers are over the threshold only through feed defects, and are listed under Data quality (not risk).",
+            "The Listed column and the other rules’ data-quality figures are left out here: each is under 1,000, and this help quotes no group that small."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Counts only: the card names nobody.",
+            "Observed, not proven: a level states how strong the evidence is, never that anyone did anything."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A count is not a count of fraud.",
+            "Anomaly on every rule does not mean every entity is suspect: it means feed defects overlap the windows, so nothing is read as a risk signal."
+          ]
+        }
+      ]
+    }
+  },
+  "risk-distribution": {
+    "title": "Threshold distribution",
+    "short": "Where a rule’s threshold sits: every stored entity by its value, with the listed range shaded.",
+    "parts": {
+      "what": [
+        "Where a rule’s threshold sits: every stored IMEI, SIM or number by its count, in ranges, with the range the rule lists shaded."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Bars",
+              "How many entities fall in each range of the rule’s count. The vertical axis is logarithmic, because the ranges hold from hundreds of thousands down to a handful."
+            ],
+            [
+              "Clean and before the screens",
+              "Clean counts are drawn strong from the threshold up and pale below it; the count before the screens stands beside each in grey. The gap between the two is what feed defects added."
+            ],
+            [
+              "The shaded range",
+              "The counts above the threshold, which the rule lists, labelled with the threshold."
+            ],
+            [
+              "As a table",
+              "The same figures as a table."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Rule",
+              "One of the eight; SIMs added to one IMEI, 30 days, by default."
+            ],
+            [
+              "Counts",
+              "Clean and before the screens, the default; Clean only; or Before the screens only."
+            ],
+            [
+              "Shade the listed range",
+              "On by default."
+            ]
+          ]
+        },
+        "The card reads the published risk run: each rule's own window, ending at its as-of day. The dashboard's date range and filters do not apply. It needs the `risk.view` permission."
+      ],
+      "how": [
+        {
+          "steps": [
+            "The run stores every entity whose count reaches the rule’s storage floor. Smaller counts are not stored and do not appear.",
+            "Entities are grouped by their count in ranges; each range ends just before the next begins, and the threshold starts a range of its own.",
+            "An all-time rule has no count before the screens, so only clean counts are drawn."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "SIMs added to one IMEI, 30 days, on the run as of [[2026-10-31]]: storage floor 6, threshold more than 283.",
+            "637,000 IMEIs had 6 to 9 SIMs added in the window after the screens, and 645,000 before them.",
+            "233,000 IMEIs had 10 to 14, and 1,050 had 75 to 99: each range holds far fewer than the one before.",
+            "The shaded range begins at 284. Its counts are left out here: each is under 1,000, and this help quotes no group that small."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Counts only: the card names nobody.",
+            "Values under the rule’s storage floor are not stored and do not appear."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A bar counts entities, not SIMs: 637,000 at 6 to 9 means 637,000 IMEIs, each with 6 to 9 SIMs.",
+            "On a logarithmic axis a bar half as tall holds far less than half as many."
+          ]
+        }
+      ]
+    }
+  },
+  "risk-device-types": {
+    "title": "Risk by device type",
+    "short": "What a rule’s list is made of, by GSMA device type.",
+    "parts": {
+      "what": [
+        "What a rule’s list is made of: the IMEIs or SIMs it lists at the configured threshold, by GSMA device type."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Device type",
+              "GSMA’s own name for the type. Not in GSMA when GSMA does not list the TAC."
+            ],
+            [
+              "The count",
+              "IMEIs or SIMs listed at the configured threshold."
+            ],
+            [
+              "The caption",
+              "Which device counts: the handset’s own type for an IMEI rule; for a SIM rule, the type of the SIM’s most frequent TAC in 20 days."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Rule",
+              "One of the rules; IMEIs one SIM was added to, 30 days, by default."
+            ],
+            [
+              "How many types",
+              "From 3 to 30, 10 by default."
+            ],
+            [
+              "Show as",
+              "Table, the default, or Bar chart."
+            ]
+          ]
+        },
+        "The card reads the published risk run: each rule's own window, ending at its as-of day. The dashboard's date range and filters do not apply. It needs the `risk.view` permission."
+      ],
+      "how": [
+        "The rule’s list at the configured threshold, counted on clean evidence, is grouped by device type and sorted by count."
+      ],
+      "example": [
+        {
+          "steps": [
+            "IMEIs one SIM was added to, 30 days, on the run as of [[2026-10-31]]: each SIM falls under the type of its most frequent TAC in 20 days.",
+            "Modems lead the list, ahead of smartphones, and some SIMs fall under Not in GSMA.",
+            "The counts are left out here: each is under 1,000, and this help quotes no group that small."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Counts only: the card names nobody.",
+            "For a SIM rule, a SIM moved between handsets of different types counts once, under its most frequent TAC."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A type at the top of the list is not proof against that type: the card says what the list holds, not why."
+          ]
+        }
+      ]
+    }
+  },
+  "risk-sim-change-evidence": {
+    "title": "SIM-change evidence",
+    "short": "Numbers whose SIM changed per day: what the risk lists count, and what the screens set aside.",
+    "parts": {
+      "what": [
+        "Numbers whose SIM changed, each day of the dashboard's range: what the risk lists count, and what the screens set aside as feed defects."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "One bar a day",
+              "The counted changes and the set-aside ones, stacked to the day’s total."
+            ],
+            [
+              "Counted",
+              "Changes the risk lists count."
+            ],
+            [
+              "Set aside as feed defects",
+              "The feed listed one of the number’s SIMs under several numbers that day, or the day could not be screened."
+            ],
+            [
+              "Shaded days",
+              "Days the feed-quality monitor flagged."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Series",
+              "SIM changes and Set aside as feed defects, both by default. Both: one bar stacked to the day’s total. SIM changes alone: the total. Set aside alone: only what was set aside."
+            ],
+            [
+              "Shade days the feed-quality monitor flagged",
+              "On by default."
+            ]
+          ]
+        },
+        "The dashboard's date range applies; its filters do not. The card needs the `risk.view` permission."
+      ],
+      "how": [
+        {
+          "steps": [
+            "Each day counts the numbers whose SIM changed.",
+            "A change is set aside when the feed listed one of the number’s SIMs under several numbers that day: the known defect of SIMs with several numbers.",
+            "Counted = all changes − set aside."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "On [[2026-10-31]], 36,000 numbers changed SIM; 30,400 were set aside, so 5,640 were counted.",
+            "A week earlier, on [[2026-10-25]], 13,900 changed and 9,660 were set aside.",
+            "In late January about 2,800 numbers a day changed SIM, and almost none were set aside.",
+            "Every day from [[2026-07-28]] is shaded: SIMs with several numbers flagged each of them."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Counts only: the card names nobody.",
+            "A day never delivered has no bar."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A tall bar on a shaded day is mostly the feed’s doing: read the counted part."
+          ]
+        }
+      ]
+    }
+  },
+  "risk-evidence-quality": {
+    "title": "Evidence quality",
+    "short": "Per rule, how many are over the threshold on clean evidence and how many only through feed defects.",
+    "parts": {
+      "what": [
+        "For each rule: how many entities are over the threshold on clean evidence, how many only through feed defects, and the flagged days that hold the rule at Anomaly."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Clean evidence",
+              "Entities over the threshold after the screens: the ones the rule lists."
+            ],
+            [
+              "Feed defects only",
+              "Entities over the threshold only through rows that match known feed defects, or whose evidence was mostly set aside. They are listed under data quality, not as risk."
+            ],
+            [
+              "Share set aside",
+              "Feed defects only, as a share of all the entities over the threshold."
+            ],
+            [
+              "Flagged days in the window",
+              "How many days of the rule’s window a relevant feed check flagged, and which checks: then the rule is held at Anomaly."
+            ],
+            [
+              "n/a",
+              "An all-time rule has no count before the screens, so nothing is set aside for it."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Rules",
+              "Any of the eight rules; all by default."
+            ]
+          ]
+        },
+        "The card reads the published risk run: each rule's own window, ending at its as-of day. The dashboard's date range and filters do not apply. It needs the `risk.view` permission."
+      ],
+      "how": [
+        {
+          "steps": [
+            "Share set aside = feed defects only ÷ (clean evidence + feed defects only) × 100.",
+            "A rule with a window is held at Anomaly while any day of its window is flagged by a check that bears on it."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "On the run as of [[2026-10-31]], Days with a SIM change on one number, 7 days: 2,440 numbers are over the threshold only through feed defects, most of all the numbers over it.",
+            "All 7 days of its window were flagged for SIMs with several numbers, so the rule is held at Anomaly.",
+            "The other figures in the table are left out here: each is under 1,000, and this help quotes no group that small."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Counts only: the card names nobody.",
+            "An all-time rule has no count before the screens: n/a."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "Feed defects only does not mean cleared: those entities stay listed under data quality, in the risk list’s data-quality view."
+          ]
+        }
+      ]
+    }
+  },
+  "risk-list": {
+    "title": "Risk list",
+    "short": "The IMEIs, SIMs or numbers a rule lists - run on request, audited, and opened in place.",
+    "parts": {
+      "what": [
+        "The IMEIs, SIMs or numbers a rule lists, each with its level and reason. It runs only when you press Run, every run is audited, and an entry opens in place."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "The line above the list",
+              "The rule and its settings: the threshold, configured or for this widget only, the view and device types."
+            ],
+            [
+              "The identifier",
+              "A number (MSISDN), a SIM (IMSI) or an IMEI. Masked when you do not hold `identifier.reveal`."
+            ],
+            [
+              "Level",
+              "How strong the evidence is: Anomaly or Risk signal, since everything listed is over the threshold. The [risk levels](/help/levels) article explains each."
+            ],
+            [
+              "Status",
+              "In the data-quality view: Over only before screens, or Mostly set aside."
+            ],
+            [
+              "Reason",
+              "The rule’s own sentence: the count, the window, the threshold, the rule set, and why the level is held."
+            ],
+            [
+              "The line under the list",
+              "How many are listed; past 10,000, the first 10,000 can be reached."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Rule",
+              "One of the eight; IMEIs one SIM was added to, 30 days, by default."
+            ],
+            [
+              "View",
+              "Risk, the default, or Data quality (not risk): what crossed only through feed defects. All-time rules do not offer it."
+            ],
+            [
+              "Device types",
+              "GSMA device types, named exactly and separated by commas; empty for all. Not used by the per-number rule."
+            ],
+            [
+              "Threshold override (more than)",
+              "Empty uses the configured threshold. It must not ask for values below the rule’s storage floor."
+            ],
+            [
+              "TAC threshold override (more than)",
+              "The second threshold of the rule that counts TACs too."
+            ],
+            [
+              "Rows per page",
+              "From 5 to 100, 25 by default."
+            ]
+          ]
+        },
+        "The card needs `risk.view` and the lookup permission of what the rule lists: `lookup.imei` for an IMEI, `lookup.imsi` for a SIM, `lookup.subscriber` for a number. Export needs `data.export`."
+      ],
+      "how": [
+        {
+          "steps": [
+            "Run sends the rule, the view and the thresholds. The server checks the permissions again and audits the request: the rule, the view and the thresholds, never an identifier.",
+            "The rows are the entities over the threshold in the chosen view, on the published run.",
+            "A threshold override applies to this widget’s runs only; the configured threshold never changes from here."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "A made-up row, with an identifier and count of the same shape as real ones: SIM (IMSI) `432119990012345`, Anomaly.",
+            "Its reason reads: the SIM was added to 212 different IMEIs in the 30 days to [[2026-10-31]], all 30 with data; the threshold is more than 188, in rules `f9a02c5e`.",
+            "It goes on: all 30 days of the window were flagged by the feed-quality monitor, so the count may carry feed defects and the row is shown as an anomaly."
+          ]
+        },
+        "No real row is shown here: every list on the laptop is under 1,000, and each row names one subscriber."
+      ],
+      "limits": [
+        {
+          "list": [
+            "It never runs by itself: not when the dashboard opens, not on Refresh, not in an export.",
+            "Observed, not proven: a level states how strong the evidence is, never that anyone did anything."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A row in the list is not an accusation: the level says how strong the evidence is.",
+            "An override changes this widget’s list only: the Risk page and the other widgets keep the configured threshold."
+          ]
+        }
+      ]
+    }
+  },
+  "tools-explorer-aggregate": {
+    "title": "Explorer question",
+    "short": "A saved counts-by-group Explorer question on current bindings or the event log, run on request.",
+    "parts": {
+      "what": [
+        "A counts-by-group question built in the Explorer and saved on the dashboard: on the current bindings or on the event log. It runs when you press Run."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "The groups",
+              "One row for each value of the fields the question groups by."
+            ],
+            [
+              "The measures",
+              "What the question counts: rows (bindings or events), different values of a field counted exactly, or the earliest or latest date of a date field."
+            ],
+            [
+              "The notes under it",
+              "What the Explorer adds, such as rows with no handset being left out."
+            ],
+            [
+              "Days set by its query",
+              "A badge when the dashboard has a date range: the query sets its own days (the latest day for current bindings, its own last days for events), so the range does not apply."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "The question",
+              "Chosen in the widget’s settings, from the Explorer’s builder. It may count numbers, SIMs and handsets, but never filter, group or show them: the dashboard is shared."
+            ],
+            [
+              "Last days of data",
+              "For the event log: from 1 to 365, counted back from the log’s last day each time it runs. Empty when the question has its own date condition."
+            ],
+            [
+              "Groups to show",
+              "From 5 to 50, 20 by default."
+            ],
+            [
+              "Show as",
+              "Table, the default, or Bar chart, for a question with one group and one count."
+            ]
+          ]
+        },
+        "The dashboard's date range and filters do not apply. The card needs the `explorer.query` permission; Export CSV needs `data.export`."
+      ],
+      "how": [
+        {
+          "steps": [
+            "Run sends the saved question to the Explorer, as you, under its time budget, and the run is audited.",
+            "Counts are exact. On current bindings, rows with no handset are left out unless the question names an IMEI or a TAC.",
+            "Last days of data = 7 counts the log’s last day and the 6 days before it, never from today.",
+            "In the bar chart each share is of the groups shown, not of the whole network."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "A question: current bindings, grouped by vendor, counting rows.",
+            "Press Run: Samsung 49.8M, Xiaomi 27.2M, Apple 9.02M, and the rest of the 20 vendors after them.",
+            "On the event log with Last days of data = 7 and data through [[2026-10-31]], the same question counts [[2026-10-25]] to [[2026-10-31]]."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "It never runs by itself: not when the dashboard opens, not on Refresh, not in an export.",
+            "Some questions take seconds of server time, and each counts against the Explorer’s budget."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A bar’s share is of the groups shown: with 20 vendors shown, Samsung’s share is of those 20, not of every binding."
+          ]
+        }
+      ]
+    }
+  },
+  "tools-quick-lookup": {
+    "title": "Quick lookup",
+    "short": "A box that opens a subscriber, IMSI, relationship or device lookup with the value filled in.",
+    "parts": {
+      "what": [
+        "A box that opens a lookup with what you type already filled in: a subscriber, an IMSI, the relationships of a number, SIM or handset, or a device page."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "The box",
+              "Its label and hint say what it takes."
+            ],
+            [
+              "Open",
+              "Opens the lookup. It works on the dashboard, not in a preview."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Opens",
+              "Subscriber lookup (number), the default; IMSI search; Relationship explorer; or Device (TAC)."
+            ]
+          ]
+        },
+        "Each target needs the permission of the page it opens: `lookup.subscriber` for a number and for relationships, `lookup.imsi` for an IMSI, `device.view` for a TAC."
+      ],
+      "how": [
+        {
+          "steps": [
+            "Spaces and dashes are ignored, and Open waits until the digits fit the target: 10 for a number; 5 to 15 for an IMSI or its start; 10, 14 or 15 for relationships; 8 for a TAC.",
+            "A number, an IMSI or a handset is handed to the Explorer inside the page: it is never saved with the dashboard and never put in an address.",
+            "A TAC opens its device page, whose address names the model, as every device page does."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "With Opens set to Subscriber lookup (number), type a made-up number such as `9120000001` and press Open.",
+            "The Explorer opens on the subscriber search with the number filled in, and its address shows only which search it is."
+          ]
+        }
+      ],
+      "limits": [
+        {
+          "list": [
+            "A launcher only: it shows no figures of its own."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "An empty box after you come back is expected: nothing typed is kept."
+          ]
+        }
+      ]
+    }
+  },
+  "tools-model-network-age": {
+    "title": "Model network age",
+    "short": "How long one model (TAC) has been on this network, since the feed first named one of its handsets.",
+    "parts": {
+      "what": [
+        "How long one model, by its TAC, has been on this network: the days since the feed first named one of its handsets."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "The age",
+              "Days from the first day the model was seen to the latest day of data. “At least” when the initial dump already listed it."
+            ],
+            [
+              "First seen, named on",
+              "The day it was first seen, and on how many days at least one of its handsets was in the file."
+            ],
+            [
+              "The model",
+              "Its GSMA name when chosen, or Model not in GSMA; with a link to the device page."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "TAC",
+              "The 8-digit model code: the first 8 digits of an IMEI."
+            ],
+            [
+              "Name the model",
+              "On by default."
+            ]
+          ]
+        },
+        "The card counts to the latest daily file: the dashboard's date range and filters do not apply. It needs the `device.view` permission."
+      ],
+      "how": [
+        {
+          "steps": [
+            "Age = the data-through day − the first day a daily file named the model.",
+            "A model the initial dump listed was on the network before the first daily file, [[2026-01-26]]: its age is counted from that day, plus one, and shown as at least."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "TAC `35793731`, a Samsung Galaxy A07: first seen [[2026-08-03]], so 89 days to [[2026-10-31]], and named on 78 days.",
+            "TAC `86168507`, the TAC with the most bindings: in the initial dump, so at least 279 days, and named on 268 days."
+          ]
+        },
+        "From the laptop data of [[2026-10-31]]."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Not the age of any handset: a handset bought last week of a model sold for years shows the model’s age.",
+            "A lower bound for a model the initial dump already listed."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "Named on fewer days than its age is ordinary: a day never delivered names nothing."
+          ]
+        }
+      ]
+    }
+  },
+  "counting": {
+    "title": "Counting",
+    "short": "What every figure counts: bindings, subscribers, SIMs or handsets, and which rows are left out.",
+    "parts": {
+      "what": [
+        "The grain of the data is a binding: one number, one SIM and one handset together. Every figure says which of four units it counts: bindings, subscribers (numbers), SIMs or handsets."
+      ],
+      "use": [
+        "Choose the unit with Count by on a dashboard, or read it on the card: the unit is named in the card’s caption and on its axis. When you compare two figures, compare them in the same unit."
+      ],
+      "how": [
+        {
+          "list": [
+            "Bindings are counted exactly. Distinct subscribers, SIMs and handsets in the summary tables are estimates (HyperLogLog, about 0.5% error) and say “estimated”.",
+            "A row with no handset (an IMEI of `000000`, one that is not 14 digits, or one no handset could carry) is left out of every count. It is kept, and shown on Data quality.",
+            "A dual-SIM handset carries two IMEIs, one per radio: with a SIM in each slot it is two bindings, one for each IMEI."
+          ]
+        }
+      ],
+      "limits": [
+        "An estimated count can differ from an exact one by about half a percent either way. Shares of subscribers, SIMs or handsets can add up to more than 100%, because one subscriber can hold handsets of two vendors."
+      ],
+      "misread": [
+        "Samsung is 49.8M bindings, 37.9M subscribers and 36.3M handsets on [[2026-10-31]]: three right answers to three different questions. A figure without its unit is not an answer."
+      ]
+    }
+  },
+  "devices": {
+    "title": "Devices",
+    "short": "Every device model seen on the network, and the models seen for the first time.",
+    "parts": {
+      "what": [
+        "Every device model seen on the network, from the GSMA device database, with its figures, identifiers and image; and New models, the models the daily files named for the first time."
+      ],
+      "use": [
+        "Search by a model’s name, or by any identifier: a TAC, a number, an IMSI or an IMEI, told apart by their lengths; each identifier needs its lookup permission. Open a model for its page: how many bindings, subscribers and handsets carry it, its capabilities and its first appearance. New models lists first appearances by day, newest first."
+      ],
+      "how": [
+        "A model is a TAC, the first 8 digits of an IMEI. Its manufacturer, name, type and capabilities come from the active GSMA version. First seen is the first day a daily file named one of its handsets.",
+        "A device is a model, identified by its 8-digit TAC. Handset, SIM and number counts use the same HyperLogLog estimate as the dashboard, about 0.5% error, so the two cannot disagree about one population.",
+        "A model’s list of identifiers is read from a copy of the current state ordered by IMEI, where each model is one contiguous range; the same filter on the main table reads all of its 295 million rows."
+      ],
+      "limits": [
+        "A TAC GSMA does not list is still a handset, counted everywhere, but its model is unknown. Images are proposed by a sourcing tool and shown only once a person has approved them."
+      ],
+      "misread": [
+        "First seen is not a launch date, and network age is not the age of any handset: a model the initial dump already listed shows “at least”."
+      ]
+    }
+  },
+  "explorer": {
+    "title": "Explorer",
+    "short": "Find one number, SIM or handset, or ask counting questions of the current bindings and the event log.",
+    "parts": {
+      "what": [
+        "Two ways in. Simple finds one subscriber number, SIM or handset and shows its details, what it is bound to and its history. Advanced asks questions of the current bindings and of the dated event log."
+      ],
+      "use": [
+        "In Simple, type a number, an IMSI or the start of one, an IMEI or an ICCID; the box says how it reads what you typed before anything is sent. In Advanced, choose the data, the conditions, the groups and the measures, then press Run; a question can be saved and placed on a dashboard.",
+        "With Auto, the box reads the type from the length: 10 digits is a number (also written `0…`, `+98…` or `0098…`), 14 a handset, 15 a SIM, and 19 beginning `8998` a SIM’s ICCID, which is derived from the IMSI and searched as it. To search SIMs by the start of their IMSI, choose IMSI."
+      ],
+      "how": [
+        "The server estimates a question’s cost before it runs and refuses one over the limit. Counts are exact. On the current bindings, rows with no handset are left out unless the question names an IMEI or a TAC."
+      ],
+      "limits": [
+        "Each run is audited with its field names, never their values. Exporting needs `data.export`, and showing identifiers in full needs `identifier.reveal`."
+      ],
+      "misread": [
+        "The current bindings are the state on the latest day; the event log is every add and remove on its date. The same question can give different answers on the two."
+      ]
+    }
+  },
+  "planning": {
+    "title": "Planning",
+    "short": "What the handsets on the network can do, counted in numbers, and campaign lists drawn from it.",
+    "parts": {
+      "what": [
+        "What the handsets on the network can do, counted in subscriber numbers: for a 2G or 3G shutdown, bands, 5G modes, eSIM, satellite access and the IoT fleet. Campaign lists take the numbers of one class out of the page, with a reason and an approval."
+      ],
+      "use": [
+        "Choose a question, read each class with its count, and narrow by vendor, model or device type. To act on a class, ask for its campaign list with a reason; once approved, it can be downloaded for 72 hours."
+      ],
+      "how": [
+        "Each handset’s capabilities come from its GSMA record, and the counts come from a planning run over the latest delivery. A list is read from the same run its counts came from.",
+        "A model counts as 5G only when its GSMA record lists an NR band. SA is read from `5G-2Series`, NSA from options 3, 4 and 7 or an EN-DC combination; nothing is inferred from the bands alone."
+      ],
+      "limits": [
+        "A capability missing from a GSMA record stays unknown. A list above the size the server sets waits for a second person, and nobody may approve their own request; until that size is set, every list does."
+      ],
+      "misread": [
+        "Unknown is not unsupported: a handset whose GSMA record is silent may well have the capability."
+      ]
+    }
+  },
+  "imports": {
+    "title": "Imports",
+    "short": "The Import Center: the daily files and the GSMA device database, kept so that any day can be imported again.",
+    "parts": {
+      "what": [
+        "The Import Center receives the daily subscriber files and the GSMA device database, keeps every original, and shows each import from upload to its last stage."
+      ],
+      "use": [
+        "Upload a file. Follow a job through its stages, open it for its counts, and import a day again when a corrected file comes. A new GSMA version waits until someone activates it."
+      ],
+      "how": [
+        "A daily file’s day is read from its name; a name with no date, a date in the future or one that reads two ways waits for a person to say. Days are applied in order, and importing a day again replaces its earlier data."
+      ],
+      "limits": [
+        "A day that fails holds back the later days of its source until it is imported again. A stage taking longer than usual says so, with how long it usually takes."
+      ],
+      "misread": [
+        "A superseded import did not fail: a later import of the same day replaced it. Partially completed is not a failure either: a daily file landed with some rows rejected, which the job lists; a GSMA file is loaded and waits for activation."
+      ]
+    }
+  },
+  "quality": {
+    "title": "Data quality",
+    "short": "Facts about the feed and its identifiers: what is missing or malformed, what the sequences contradict, and how long a binding is held.",
+    "parts": {
+      "what": [
+        "Facts about the feed and its identifiers, counted over all of the data: what is missing or malformed, what the feed’s sequences contradict, how long it holds a binding, and which days looked unlike the ordinary ones. Rows with no handset are shown here."
+      ],
+      "use": [
+        "Read the figures at the top, then the categories, the daily feed checks and the days to be careful with. Each card’s ? opens its article, with an example."
+      ],
+      "how": [
+        "Four checks judge each daily file against the ordinary days of [[2026-01-26]] to [[2026-07-26]]: a day is flagged when a check’s rate is above 5 times its median there. The categories are counted by each measures run."
+      ],
+      "limits": [
+        "Nothing here is evidence about a subscriber. A check sees only what one file shows: a defect spread evenly over every day would look ordinary."
+      ],
+      "misread": [
+        "A flagged day is not a lost day: its file was read in full. Read its changes with care; the counts around it hold."
+      ]
+    }
+  },
+  "monitoring": {
+    "title": "Monitoring",
+    "short": "The system itself: its health, its performance, its logs, its audit trail and its inventory.",
+    "parts": {
+      "what": [
+        "The system itself, in five sections: Health monitor, Performance analytics, Operational logs, Audit log and System inventory."
+      ],
+      "use": [
+        "The side menu lists the sections you may open: the audit log needs `audit.view`, the others `system.admin`. A reading can be refreshed by hand or every few seconds."
+      ],
+      "how": [
+        "Health reads the API instance and the storage it can see: memory and disk warn at 85% used and are critical at 95%, and each database is asked to answer. The audit log is append-only, and each entry is sealed so that a change to it shows."
+      ],
+      "limits": [
+        "Health shows the current API instance, not every server. Subscriber numbers are never recorded in the audit log: a lookup is recorded as who, when and how many results."
+      ],
+      "misread": [
+        "A failed refresh keeps the previous reading and says so: it is not a fault of the system it measures."
+      ]
+    }
+  },
+  "api": {
+    "title": "Integration API",
+    "short": "How other systems read from PI: registered clients, tokens PI issues, and the API reference.",
+    "parts": {
+      "what": [
+        "The integration API through which other systems read from PI, and its reference page, which lists every call with its request and answer."
+      ],
+      "use": [
+        "An administrator registers each system under Settings: a client id, a secret, what it may read and where it may call from. The system asks PI for a token with them, then calls the API with the token."
+      ],
+      "how": [
+        "PI issues the tokens itself (OAuth 2.0 client credentials). PI opens no connection to anyone: a system pulls PI’s events with a cursor, so it resumes where it stopped, and each event carries an id in case it is read twice. Each call is audited under the client’s name."
+      ],
+      "limits": [
+        "From an address outside the client’s list it gets no token, and a token it holds is refused. A deactivated client, or a replaced secret, stops every token at once."
+      ],
+      "misread": [
+        "A system that was registered but never called shows no last call: that is not a fault, only that it has not called yet."
+      ]
+    }
+  },
+  "account": {
+    "title": "Your account",
+    "short": "Your password, your authenticator, your recovery codes and your preferences.",
+    "parts": {
+      "what": [
+        "What is yours to change: your password, your authenticator and recovery codes, the email or phone that can reset your password, and your preferences: language, theme, text size and the rest."
+      ],
+      "use": [
+        "Open the account menu: Profile for the password, the authenticator and the recovery codes; Preferences for how the pages look."
+      ],
+      "how": [
+        "Every account signs in with a password and a code from an authenticator app, so that a stolen password is not enough. Preferences are saved to your account and follow you to any browser."
+      ],
+      "limits": [
+        "Your username, roles and permissions can only be changed by an administrator. Changing a verified email or phone asks for your password first, because it can reset your password."
+      ],
+      "misread": [
+        "Preferences change nothing for anyone else: a colleague sees their own language and theme."
+      ]
+    }
+  },
+  "administration": {
+    "title": "Administration",
+    "short": "Who can sign in and what each may do, the sign-in policy, the audit trail, and the systems and lists PI hands out.",
+    "parts": {
+      "what": [
+        "The settings administrators keep: users, roles and their permissions, security (the sign-in policy, the audit trail and the backups), campaign-list approvals, the systems that call the integration API, and device images waiting for review."
+      ],
+      "use": [
+        "Each section has its own permission, and the settings menu shows the ones you may open. Users and roles go together: give a person roles, not permissions one by one; the permission matrix shows every role side by side."
+      ],
+      "how": [
+        "A role is a named set of permissions, and a user holds the union of their roles. Changes to users, roles and security settings are recorded in the audit log. Session lengths apply to sessions started afterwards; the lockout and the idle sign-out apply at once."
+      ],
+      "limits": [
+        "Nobody approves their own campaign list. A device image reaches the catalogue only when a person approves it. Password expiry and password history are there, off until an administrator turns them on."
+      ],
+      "misread": [
+        "A user who sees a page but not its data holds a role with the page’s permission but not the data’s: read the permission matrix, not the menu."
+      ]
+    }
+  },
+  "freshness": {
+    "title": "How fresh the figures are",
+    "short": "Data through, days behind today, days never delivered, and why the figures can be older than the newest import.",
+    "parts": {
+      "what": [
+        "Every figure is as of a day: “Data through” names the latest day the daily files cover. The files arrive about four weeks after the day they describe."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Data through",
+              "The latest day the figures cover."
+            ],
+            [
+              "Days behind today",
+              "Today − that day. Up to 35 is green, to 45 amber, beyond red."
+            ],
+            [
+              "Days not delivered",
+              "Days the source never delivered. Charts show a gap there, never a made-up point."
+            ],
+            [
+              "Why the figures are older",
+              "While the summary tables are rebuilt, or while queued files wait, the figures stay at the last complete delivery and say so."
+            ]
+          ]
+        }
+      ],
+      "how": [
+        "A range on a dashboard counts back from Data through, not from today: “Last 30 days” on a dashboard whose data runs to [[2026-10-31]] is [[2026-10-02]] to [[2026-10-31]]."
+      ],
+      "limits": [
+        "Days behind grows every day nothing arrives, even when nothing is wrong with the figures."
+      ],
+      "misread": [
+        "Red is not wrong figures: they are complete up to their day, and only the day is old."
+      ]
     }
   }
 }

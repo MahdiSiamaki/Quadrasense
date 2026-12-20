@@ -94,6 +94,7 @@ const gridStyle = computed(() => ({
 
       <div class="grid gap-3 transition-opacity duration-150" :class="updating ? 'opacity-70' : ''" :style="gridStyle">
         <KpiCard
+          article="metric-kpi-summary"
           v-for="card in cards"
           :key="card.metric"
           :label="card.spec.label"

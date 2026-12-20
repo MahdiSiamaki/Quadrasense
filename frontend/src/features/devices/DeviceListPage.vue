@@ -352,7 +352,7 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
                   <DateText v-if="d.lastSeen" :value="d.lastSeen" />
                   <span v-else class="inline-flex items-center gap-1">
                     <span>{{ t('screens.devices.dumpOnly') }}</span>
-                    <HelpTip :label="t('screens.devices.dumpOnly')" :text="t('screens.devices.noDailyFileHasEverNamedA2')" />
+                    <HelpTip article="devices" :label="t('screens.devices.dumpOnly')" :text="t('screens.devices.noDailyFileHasEverNamedA2')" />
                   </span>
                 </td>
               </template>

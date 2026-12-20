@@ -335,6 +335,17 @@ and restores focus. When an article exists, **Read more** opens the nonmodal `He
 end. The article has its own address under `/help/`. Inside a dialog it opens in another tab to keep the
 dialog and its fields intact. English and Persian articles share topic and section ids and load on demand.
 
+The Help Center (`/help`, W10) holds 53 articles in each language: a topic for every module of the sidebar in five
+parts - what it is, how to use it, how it is worked out, its limits and how it is misread - one article for each of
+the 33 dashboard widgets, and the terms and guides they share. They live in `features/help/articles/`, one JSON file
+per language with the same ids, parts and block shapes. `articles.spec.ts` fails on a part missing in one language,
+a `?` or link to an article or part that does not exist, a widget type or module without its article, a Persian line
+that opens with a Latin word, a quantity in Latin digits, and a message of twelve words or more without its mark in
+the register. Search reads Persian as it is typed: Arabic and Persian letters, a half-space, a space or nothing, and
+Persian, Arabic and Latin digits are the same. An example takes one named day's real figures rounded to three
+significant digits, public vendor and model names, made-up identifiers of the right shape, and no group under 1,000
+(the owner, 2026-12-19). A new widget type brings its article in the same change.
+
 ## What a person can change
 
 Language, theme, typeface, text size and weight, line spacing, density of tables and forms, accent, corners
