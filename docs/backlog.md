@@ -93,6 +93,7 @@ recovery tests in dde108a and 5a5da65, capture precision in 6e6f894 and
 | What | Evidence | Cost | Waits on |
 |---|---|---|---|
 | Size the volume and connect alert delivery | A local crash drill exceeded the old 16,384-record limit, interrupted replay and recovered each original ID and timestamp. The cap, write failures and corrupted lines have tests. The configured byte budget is separate from actual filesystem exhaustion. | Measure sustained arrival rate and latency, simulate a read-only mount and full filesystem, confirm alert and clearance in the platform | Target volume and independent alert receiver |
+| Time the journal on the deployed volume | Every API request waits for a write probe and a flushed line. Requests that arrive together share them since 2026-12-20, measured on the laptop only: 40 at once took 48 ms on Windows and 160-451 ms in Docker's Linux, where one flush reached 60-100 ms at the 95th percentile ([monitoring](operations/monitoring.md#storage-and-failure-handling)). A slow volume slows every request. | Small: `tools/journal-timing.cs` against a directory on the volume's disk, in the SDK image | A quiet window on the VM; the volume OpenShift will give |
 | Protect against total loss of a replica volume | Local durability covers process loss and PostgreSQL outages. It cannot recover destruction of the only copy. | A replicated volume or independent durable receiver | Site availability decision |
 
 ## Import formats and file dates (ADR-025, 2026-11-11)
