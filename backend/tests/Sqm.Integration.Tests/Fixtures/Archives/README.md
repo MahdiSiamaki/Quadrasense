@@ -25,5 +25,12 @@ and compare SHA-256, so an archive and its expectation cannot drift apart unnoti
 | `daily_subs_device_sim_info_2026-10-17.csv` | 2,372 | `bb666e8d6c96c216649b4945c2dd31f60b01ac45a96c0f77aa5b06d69a6ecf23` |
 | `daily_subs_device_sim_info_2026-10-18.csv` | 1,906 | `a8ab17e4db2dace05bbb7fa5ecd7dc8090d7d0656099f33a925ceba8502f31f6` |
 
-**Not covered: RAR 4.** WinRAR 7 no longer writes it, and no RAR 4 archive was to hand. The reader
-(SharpCompress) supports it; this suite does not prove it.
+**RAR 4.** `StoredRar4` in the same suite builds a single-volume, stored-method
+archive from the synthetic catalogue, including the header and data checksums.
+A changed data byte must leave the store empty. This covers the legacy container,
+not legacy compression. See the [RAR 4 format](https://sources.debian.org/src/rar/2%3A4.0.b3-1/technote.txt/).
+
+**Memory.** The [RAR 5 compression field](https://www.rarlab.com/technote.htm)
+is checked before opening the archive. The test synthesizes only metadata around
+the 128 MiB limit, including a 1 GiB request and a fractional RAR 7 window.
+No oversized dictionary is created by the test.

@@ -219,6 +219,69 @@ public sealed class ImportArrivalsTests : IDisposable
         }
     }
 
+    // RAR 4's stored method needs no proprietary compressor. Emit an archive from
+    // the same synthetic catalogue as the compressed RAR 5 fixture.
+    private static byte[] StoredRar4()
+    {
+        using var buffer = new MemoryStream();
+        using var writer = new BinaryWriter(buffer, Encoding.UTF8, leaveOpen: true);
+        writer.Write("Rar!\x1a\x07\0"u8);
+
+        void Block(byte type, ushort flags, byte[] body)
+        {
+            using var header = new MemoryStream();
+            using var fields = new BinaryWriter(header);
+            fields.Write(type);
+            fields.Write(flags);
+            fields.Write((ushort)(7 + body.Length));
+            fields.Write(body);
+            var bytes = header.ToArray();
+            writer.Write(unchecked((ushort)Crc32.Of(bytes)));
+            writer.Write(bytes);
+        }
+
+        Block(0x73, 0, new byte[6]);
+        using var file = new MemoryStream();
+        using var entry = new BinaryWriter(file);
+        var name = "DeviceDatabase.csv"u8;
+        entry.Write(Catalogue.Length);
+        entry.Write(Catalogue.Length);
+        entry.Write((byte)2); // Windows
+        entry.Write(Crc32.Of(Catalogue));
+        entry.Write(0x50210000); // DOS date
+        entry.Write((byte)20);
+        entry.Write((byte)0x30); // stored
+        entry.Write((ushort)name.Length);
+        entry.Write(0x20);
+        entry.Write(name);
+        Block(0x74, 0x8000, file.ToArray());
+        writer.Write(Catalogue);
+        Block(0x7b, 0, []);
+        return buffer.ToArray();
+    }
+
+    [Fact]
+    public async Task A_stored_rar4_delivers_the_catalogue_intact()
+    {
+        var report = await TakeAsync("TAC", "TAC_2026-10-10.rar", StoredRar4());
+        Assert.Equal(FileKind.Rar, report.Kind);
+        var file = Assert.Single(report.Files);
+        Assert.Equal("DeviceDatabase.csv", file.FileName);
+        Assert.Equal(CatalogueSha, file.Stored.Sha256);
+        Assert.Equal(IntakeOutcome.Queued, file.Intake.Outcome);
+    }
+
+    [Fact]
+    public async Task A_stored_rar4_with_a_damaged_payload_keeps_nothing()
+    {
+        var damaged = StoredRar4();
+        damaged[damaged.Length / 2] ^= 1;
+        var error = await Assert.ThrowsAsync<FileRefusedException>(
+            () => TakeAsync("TAC", "TAC_2026-10-10.rar", damaged));
+        Assert.Contains("damaged", error.Message, StringComparison.Ordinal);
+        AssertNothingKept();
+    }
+
     [Fact]
     public async Task A_rar_with_one_byte_changed_is_refused_and_nothing_of_it_is_kept()
     {
