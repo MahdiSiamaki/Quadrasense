@@ -154,6 +154,8 @@ internal abstract class ArchiveFile : IDisposable
 
             try
             {
+                RarDictionary.Check(_file, name);
+                _file.Position = 0;
                 _archive = RarArchive.OpenArchive(_file, new ReaderOptions { LeaveStreamOpen = true });
             }
             catch
@@ -353,7 +355,7 @@ internal sealed class ArchiveEntryStream : Stream
         }
         catch (OutOfMemoryException ex)
         {
-            throw TooMuchMemory(ex);
+            throw TooMuchMemory(_name, ex);
         }
         catch (Exception ex) when (_isDamage(ex))
         {
@@ -378,7 +380,7 @@ internal sealed class ArchiveEntryStream : Stream
         }
         catch (OutOfMemoryException ex)
         {
-            throw TooMuchMemory(ex);
+            throw TooMuchMemory(_name, ex);
         }
         catch (Exception ex) when (_isDamage(ex))
         {
@@ -444,8 +446,8 @@ internal sealed class ArchiveEntryStream : Stream
         $"{_name} could not be unpacked: the archive is damaged, or was not transferred whole. Nothing was kept.",
         inner);
 
-    private FileRefusedException TooMuchMemory(Exception inner) => new(
-        $"{_name} needs more memory to unpack than this server has for it: the archive was made with a very "
+    internal static FileRefusedException TooMuchMemory(string name, Exception inner) => new(
+        $"{name} needs more memory to unpack than this server has for it: the archive was made with a very "
         + "large dictionary. Pack it again with the default settings, or send the CSV itself. Nothing was kept.",
         inner);
 }

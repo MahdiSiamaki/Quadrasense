@@ -186,6 +186,39 @@ public sealed class ImportArrivalsTests : IDisposable
         AssertNothingKept();
     }
 
+    [Theory]
+    [InlineData(0, 10, 0, true)]
+    [InlineData(0, 13, 0, false)]
+    [InlineData(1, 10, 1, false)]
+    [InlineData(1, 9, 31, true)]
+    public void The_dictionary_limit_is_checked_even_after_a_packed_block(int version, int exponent, int fraction, bool fits)
+    {
+        // A metadata-only fixture. Never feed an artificially huge window to a decoder.
+        using var buffer = new MemoryStream();
+        buffer.Write("Rar!\x1a\x07\x01\0"u8);
+        buffer.Write([0, 0, 0, 0, 3, 1, 2, 2, 42, 42]);
+        var info = version | (3 << 7) | (exponent << 10) | (fraction << 15);
+        var header = new List<byte> { 2, 3, 0, 0, 6, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+        while (info >= 128)
+        {
+            header.Add((byte)((info & 127) | 128));
+            info >>= 7;
+        }
+
+        header.Add((byte)info);
+        buffer.Write([0, 0, 0, 0, (byte)header.Count, .. header]);
+        buffer.Position = 0;
+        if (fits)
+        {
+            RarDictionary.Check(buffer, "test.rar");
+        }
+        else
+        {
+            var error = Assert.Throws<FileRefusedException>(() => RarDictionary.Check(buffer, "test.rar"));
+            Assert.Contains("large dictionary", error.Message, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public async Task A_rar_with_one_byte_changed_is_refused_and_nothing_of_it_is_kept()
     {
