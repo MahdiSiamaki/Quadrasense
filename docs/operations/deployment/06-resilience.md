@@ -33,6 +33,25 @@ The initial extract covers a window of time. A reclassification, a missing day
 or multiple events on one date can affect the reconstruction. Inspect
 `same_day_pairs` and the input coverage before treating it as historical fact.
 
+### Interpreting a discrepancy
+
+With the 31 October 2026 KPI as the common anchor, the largest difference was
+12,214,109 bindings on 7 May. The 166 delivered dates after that day illustrate
+why a complete import can still give two answers.
+
+| Rule | Net over the interval |
+|---|---:|
+| Daily chart events | −5,013,513 |
+| Events with a common handset rule | −4,975,499 |
+| Changes of binding state | +7,200,596 |
+
+The common rule accounts for 38,014 of the difference. Under that rule,
+29,537,833 removals found an inactive binding and 17,361,738 additions found
+an active one. Their net effect explains the remaining 12,176,095. No binding
+in that interval had two qualifying events on the same day. These figures
+describe a reconstruction at one cutoff, not a headcount or a loss of records.
+No series has been replaced.
+
 ## Maintenance measurements
 
 - `python -B tools/measure_marts.py` reports completed lifecycle inserts visible
