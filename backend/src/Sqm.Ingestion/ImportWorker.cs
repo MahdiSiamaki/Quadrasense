@@ -27,7 +27,8 @@ public sealed partial class ImportWorker(
     IEnumerable<IIdleTask> idleTasks,
     IdleLanes lanes,
     IOptions<ImportWorkerOptions> options,
-    ILogger<ImportWorker> logger) : BackgroundService
+    ILogger<ImportWorker> logger,
+    WorkerPulse? pulse = null) : BackgroundService
 {
     [LoggerMessage(EventId = 3400, Level = LogLevel.Information,
         Message = "Import worker {WorkerId} started; {ProcessorCount} processor(s), "
@@ -104,6 +105,7 @@ public sealed partial class ImportWorker(
 
         while (!stoppingToken.IsCancellationRequested)
         {
+            pulse?.Poll();
             running.RemoveAll(t => t.IsCompleted);
 
             await slots.WaitAsync(stoppingToken).ConfigureAwait(false);
@@ -218,6 +220,7 @@ public sealed partial class ImportWorker(
         {
             try
             {
+                pulse?.Beat();
                 await repository.RecordHeartbeatAsync(
                     _options.WorkerId,
                     Environment.MachineName,
@@ -227,6 +230,7 @@ public sealed partial class ImportWorker(
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                pulse?.HeartbeatFailure();
                 LogHeartbeatFailed(ex);
             }
 
@@ -239,10 +243,12 @@ public sealed partial class ImportWorker(
     {
         try
         {
+            pulse?.BeginJob();
             await RunJobAsync(job, stoppingToken).ConfigureAwait(false);
         }
         finally
         {
+            pulse?.EndJob();
             slots.Release();
         }
     }
@@ -497,6 +503,7 @@ public sealed partial class ImportWorker(
         }
 
         var count = await lanes.CountAsync(_moreToDo, ct).ConfigureAwait(false);
+        pulse?.SetLanes(count);
         if (count == 0)
         {
             return false;
@@ -532,6 +539,7 @@ public sealed partial class ImportWorker(
     {
         try
         {
+            pulse?.BeginStep();
             return await task.RunAsync(ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -540,6 +548,7 @@ public sealed partial class ImportWorker(
             lanes.StepFailed();
             return false;
         }
+        finally { pulse?.EndStep(); }
     }
 
     private static async Task DelayAsync(TimeSpan delay, CancellationToken ct)

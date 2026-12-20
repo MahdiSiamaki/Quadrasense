@@ -34,6 +34,11 @@ if (batchMode)
 else
 {
     builder.Services.AddImportWorker(builder.Configuration);
+    if (builder.Configuration.GetValue<int>("WorkerMetrics:Port") > 0)
+    {
+        builder.Services.AddSingleton<WorkerPulse>();
+        builder.Services.AddHostedService<WorkerProbe>();
+    }
 }
 
 var host = builder.Build();

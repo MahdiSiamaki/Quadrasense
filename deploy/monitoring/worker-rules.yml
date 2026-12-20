@@ -1,0 +1,10 @@
+groups:
+  - name: processing
+    rules:
+      - alert: ProcessingUnavailable
+        expr: up{job=~"sqm-worker|sqm-clickhouse"} == 0 or sqm_worker_live == 0
+        for: 2m
+        labels: {severity: critical}
+      - alert: WorkerHeartbeatWriteFailed
+        expr: increase(sqm_worker_heartbeat_failures_total[5m]) > 0
+        labels: {severity: warning}

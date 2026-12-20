@@ -57,6 +57,7 @@ services:
       SQM_CH_APP_PASSWORD: ${SQM_CH_APP_PASSWORD:?set in .env}
     volumes:
       - clickhouse-data:/var/lib/clickhouse
+      - ./clickhouse/prometheus.xml:/etc/clickhouse-server/config.d/prometheus.xml:ro
       - ./clickhouse/memory.xml:/etc/clickhouse-server/config.d/memory.xml:ro
       - ./clickhouse/system-logs.xml:/etc/clickhouse-server/config.d/system-logs.xml:ro
       - ./clickhouse/logging.xml:/etc/clickhouse-server/config.d/logging.xml:ro
@@ -265,6 +266,7 @@ services:
     environment:
       <<: *app-env
       DOTNET_ENVIRONMENT: Production
+      WorkerMetrics__Port: 9465
       ClickHouse__ConnectionString: "Host=clickhouse;Port=8123;Database=sqm;Username=sqm_ingest;Password=${SQM_CH_INGEST_PASSWORD}"
       # Per-statement memory of imports and the dashboard refresh; .env.example says why it differs.
       ClickHouse__BoundedMemoryBytes: ${SQM_CH_BOUNDED_MEMORY_BYTES:-1200000000}
@@ -275,6 +277,12 @@ services:
     # ImportWorker:ShutdownGrace is 30 s; a job still running after that is released and resumed.
     stop_grace_period: 45s
     networks: [data]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9465 && printf 'GET /health/live HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   # ------------------------------------------------------------------- backups (ADR-029)
   # The operational PostgreSQL, every day at SQM_BACKUP_AT (UTC): pg_dump, read back in full to verify,
