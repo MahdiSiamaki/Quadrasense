@@ -101,6 +101,12 @@ public sealed record RecoveryCodeWork(
 /// <summary>An account's owner should be told something.</summary>
 public sealed record AccountNoticeWork(long UserId, AccountNotice Notice) : AccountWork;
 
+/// <summary>A verified destination that will no longer be on the account when the work runs.</summary>
+public sealed record PreviousContactWork(ContactChannel Channel, string Destination, bool Persian) : AccountWork
+{
+    public override string ToString() => nameof(PreviousContactWork);
+}
+
 /// <summary>A queue of <see cref="AccountWork"/>, drained in the background.</summary>
 /// <remarks>
 /// In memory, because what it carries is worth nothing after a restart: a person whose request was

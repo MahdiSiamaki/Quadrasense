@@ -113,6 +113,8 @@ public sealed partial class PostgresUserDirectory
         // stored username rather than anything the request supplied.
         UpdateFieldsAsync(userId, update, actor: null, "profile.update", context, ct);
 
+    private sealed record PreviousContacts(string? Email, string? Phone, bool Persian);
+
     private async Task<bool> UpdateFieldsAsync(
         long userId, ProfileUpdate update, string? actor, string action,
         AuthenticationContext context, CancellationToken ct)
@@ -147,6 +149,20 @@ public sealed partial class PostgresUserDirectory
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
 
+        // Lock the version we are about to replace. Compare with exactly the same normalization
+        // used by the UPDATE, including a contact removed by setting it to null.
+        var previous = await connection.QuerySingleOrDefaultAsync<PreviousContacts>(_db.Command("""
+            SELECT CASE WHEN email_verified_at IS NOT NULL AND lower(email) IS DISTINCT FROM lower(@email)
+                        THEN email END AS Email,
+                   CASE WHEN phone_verified_at IS NOT NULL AND phone IS DISTINCT FROM @phone
+                             AND phone IS DISTINCT FROM @phoneInternational THEN phone END AS Phone,
+                   EXISTS (SELECT 1 FROM auth.user_appearance a
+                           WHERE a.user_id = user_account.id AND a.settings ->> 'language' = 'fa') AS Persian
+            FROM auth.user_account WHERE id = @userId FOR UPDATE
+            """, new { userId, email = Blank(update.Email), phone = Blank(update.Phone),
+                phoneInternational = PhoneNumber.Normalise(update.Phone, _defaultCountryCode) }, ct, transaction))
+            .ConfigureAwait(false);
+
         var username = await connection.ExecuteScalarAsync<string?>(_db.Command(sql, new
         {
             userId,
@@ -168,6 +184,11 @@ public sealed partial class PostgresUserDirectory
             context, null, ct).ConfigureAwait(false);
 
         await transaction.CommitAsync(ct).ConfigureAwait(false);
+
+        if (previous?.Email is { } email)
+            _accountOutbox?.TryEnqueue(new PreviousContactWork(ContactChannel.Email, email, previous.Persian));
+        if (previous?.Phone is { } phone)
+            _accountOutbox?.TryEnqueue(new PreviousContactWork(ContactChannel.Sms, phone, previous.Persian));
 
         LogUserChange(actor ?? username, "updated", userId);
         return true;

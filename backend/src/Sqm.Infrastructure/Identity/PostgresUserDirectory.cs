@@ -31,6 +31,7 @@ public sealed partial class PostgresUserDirectory : IUserDirectory
     private readonly PasswordPolicyOptions _policy;
     private readonly ISignInPolicyStore _signInPolicy;
     private readonly string _defaultCountryCode;
+    private readonly IAccountOutbox? _accountOutbox;
     private readonly int _commandTimeout;
     private readonly ILogger<PostgresUserDirectory> _logger;
 
@@ -41,12 +42,13 @@ public sealed partial class PostgresUserDirectory : IUserDirectory
         IOptions<AuthOptions> auth,
         IOptions<PostgresOptions> postgres,
         ILogger<PostgresUserDirectory> logger,
-        ISignInPolicyStore? signInPolicy = null)
+        ISignInPolicyStore? signInPolicy = null, IAccountOutbox? accountOutbox = null)
     {
         ArgumentNullException.ThrowIfNull(auth);
         ArgumentNullException.ThrowIfNull(postgres);
 
         _db = db;
+        _accountOutbox = accountOutbox;
         _hasher = hasher;
         _policy = auth.Value.Policy;
         _signInPolicy = signInPolicy ?? new FixedSignInPolicy(SignInPolicy.FromOptions(auth.Value));
