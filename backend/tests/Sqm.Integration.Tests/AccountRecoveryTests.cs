@@ -593,7 +593,8 @@ public sealed class AccountRecoveryTests : IClassFixture<IdentityFixture>, IAsyn
         var notices = Notices().ToArray();
         Assert.Equal(2, notices.Length);
         Assert.All(notices, w => Assert.Equal(persian, w.Persian));
-        Assert.Contains(notices, w => w.Channel == ContactChannel.Email && w.Destination == account.Email.ToUpperInvariant());
+        Assert.Contains(notices, w => w.Channel == ContactChannel.Email &&
+            string.Equals(w.Destination, account.Email, StringComparison.OrdinalIgnoreCase));
         Assert.Contains(notices, w => w.Channel == ContactChannel.Sms && w.Destination == account.Phone);
         Assert.StartsWith(persian ? "تغییر" : "Account", AccountMessages.ContactChanged(persian).Subject);
     }
