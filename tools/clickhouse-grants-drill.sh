@@ -42,7 +42,15 @@ docker exec "$name" clickhouse-client --query "CREATE DATABASE IF NOT EXISTS sqm
 SQM_CLICKHOUSE_CONNECTION="Host=localhost;Port=$port;Database=sqm;Username=sqm_migrator;Password=$password" \
   dotnet run --project "$root/backend/src/Sqm.Migrator" -- --target clickhouse --dir "$root/db/analytics/migrations" | tail -3
 
-echo "== every statement kind as its user, the refusals, and every endpoint as sqm_app"
+echo "== repeating migrations leaves one seed receipt and no extra vendor rows"
+before="$(docker exec "$name" clickhouse-client --query "SELECT count() FROM sqm.tac_vendor_map")"
+SQM_CLICKHOUSE_CONNECTION="Host=localhost;Port=$port;Database=sqm;Username=sqm_migrator;Password=$password" \
+  dotnet run --project "$root/backend/src/Sqm.Migrator" -- --target clickhouse --dir "$root/db/analytics/migrations" | tail -3
+test "$before" -gt 0
+test "$before" = "$(docker exec "$name" clickhouse-client --query "SELECT count() FROM sqm.tac_vendor_map")"
+test 1 = "$(docker exec "$name" clickhouse-client --query "SELECT count() FROM sqm.schema_migration WHERE version='seed-002'")"
+
+echo "== every statement kind as its user, the refusals, and populated routes as sqm_app"
 SQM_TEST_CLICKHOUSE_GRANTS="http://localhost:$port" SQM_TEST_CLICKHOUSE_GRANTS_PASSWORD="$password" \
   dotnet test "$root/backend/tests/Sqm.Integration.Tests" --filter "FullyQualifiedName~ClickHouseGrantsTests" \
-  --logger "console;verbosity=normal" 2>&1 | grep -E "Passed |Failed |Skipped |Total tests|Passed!|Failed!|error" || true
+  --logger "console;verbosity=normal" 2>&1 | grep -E "Passed |Failed |Skipped |Total tests|Passed!|Failed!|error"

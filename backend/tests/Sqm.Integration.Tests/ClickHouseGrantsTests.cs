@@ -38,6 +38,7 @@ public sealed class ClickHouseGrantsTests
     private readonly WebApplicationFactory<Program> _factory;
     private readonly HttpClient _http = new(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(30) };
     private readonly List<long> _users = [];
+    private readonly List<long> _roles = [];
 
     public ClickHouseGrantsTests(IdentityFixture fixture, WebApplicationFactory<Program> factory)
     {
@@ -56,6 +57,7 @@ public sealed class ClickHouseGrantsTests
             await _fixture.DeleteUserAsync(id);
         }
 
+        foreach (var id in _roles) await _fixture.DeleteRoleAsync(id);
         _http.Dispose();
     }
 
@@ -205,6 +207,24 @@ public sealed class ClickHouseGrantsTests
             Assert.Skip(_fixture.UnavailableReason ?? "no database");
         }
 
+        // Synthetic delivery on the disposable grants server. Exercise reads beyond the
+        // no-snapshot and no-catalogue shortcuts of the live routes.
+        foreach (var insert in new[]
+        {
+            "tac_all (version_id,tac,manufacturer,modelName,deviceType) VALUES (9,'35085748','Fixture','Sample','Smartphone')",
+            "tac_active (singleton,version_id,activated_at) VALUES (1,9,now()+60)",
+            "tac_radio (version_id,tac,lte) VALUES (9,'35085748',1)",
+            "binding_event (seq,data_date,msisdn,imsi,imei,label) VALUES (1,'2026-03-01',9121234567,432110123456789,'35085748123456','add')",
+            "binding_current (msisdn,imsi,imei,active,last_change_seq,last_change_date) VALUES (9121234567,432110123456789,'35085748123456',1,1,'2026-03-01')",
+            "agg_change_summary_daily (seq,data_date,added,rows_total) VALUES (1,'2026-03-01',1,1)",
+            "agg_kpi_daily (seq,data_date,active_bindings,distinct_subscribers,distinct_devices,distinct_sims) VALUES (1,'2026-03-01',1,1,1,1)",
+            "mart_ready (seq,completed_at,statements) VALUES (1,now(),1)",
+            "risk_run (run_id,as_of,tac_version_id,state,chunks,updated_at) VALUES (1,'2026-03-01',9,'published',1,now())",
+            "planning_run (run_id,as_of_seq,as_of_date,tac_version_id,state,chunks,updated_at) VALUES (1,1,'2026-03-01',9,'published',1,now())",
+            "planning_number (run_id,chunk,msisdn,handsets,bindings) VALUES (1,0,9121234567,1,1)",
+        })
+            await AllowedAsync("sqm_ingest", "INSERT INTO sqm." + insert);
+
         var admin = IdentityFixture.UniqueUsername("grants");
         _users.Add(await _fixture.Users.CreateAsync(
             new NewUser(admin, "Test Person", null, null, null, ["administrator"], MustChangePassword: false),
@@ -229,7 +249,7 @@ public sealed class ClickHouseGrantsTests
         }
 
         // Every GET route the API maps under /api/v1, a route value filled with 1: what it reads, it reads
-        // as sqm_app. An empty database answers most with nothing, and that is all this needs.
+        // as sqm_app with published snapshots.
         var routes = host.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
             .Where(e => e.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.HttpMethodMetadata>()?.HttpMethods.Contains("GET") == true)
@@ -257,6 +277,26 @@ public sealed class ClickHouseGrantsTests
                 Assert.True(store.GetProperty("info").GetProperty("tableCount").GetInt64() > 0);
             }
             answers.Add($"{(int)response.StatusCode} {route}");
+        }
+
+        var code = "explorer." + Guid.NewGuid().ToString("N")[..10];
+        _roles.Add(await _fixture.Roles.CreateRoleAsync(code, "Restricted", string.Empty,
+            [Permissions.ExplorerQuery, Permissions.LookupSubscriber], "tests", IdentityFixture.Context, Ct));
+        var limited = IdentityFixture.UniqueUsername("subset");
+        _users.Add(await _fixture.Users.CreateAsync(
+            new NewUser(limited, "Test Person", null, null, null, [code], MustChangePassword: false),
+            Password, "tests", IdentityFixture.Context, Ct));
+        using var analyst = new Browser(host);
+        using var signedIn = await analyst.PostAsync("/api/v1/auth/login", new { username = limited, password = Password });
+        Assert.Equal(HttpStatusCode.OK, signedIn.StatusCode);
+        using var permitted = await analyst.PostAsync("/api/v1/explorer/entity", new { identifier = "09121234567" });
+        Assert.Equal(HttpStatusCode.OK, permitted.StatusCode);
+        using var summary = JsonDocument.Parse(await permitted.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(1, summary.RootElement.GetProperty("handsets").GetInt64());
+        foreach (var identifier in new[] { "432110123456789", "35085748123456" })
+        {
+            using var refused = await analyst.PostAsync("/api/v1/explorer/entity", new { identifier });
+            Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
         }
 
         Assert.True(logs.Refusals.IsEmpty,
