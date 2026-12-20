@@ -79,7 +79,9 @@ useFilterAddress({
   page, privateFilters: [keys.search, keys.actor, keys.actorUserId, keys.sourceIp],
   restore() {
     chosen.value = ''
-    if (!applied.start || !applied.end || applied.start > applied.end) applied.start = applied.end = ''
+    // An old link may hold one end of a period, from before a new one needed both (W6): it reads as running from that
+    // day to the latest, or from the first recorded day to that one (the owner, 2026-12-19). Only a reversed pair goes.
+    if (applied.start && applied.end && applied.start > applied.end) applied.start = applied.end = ''
   },
 })
 const { draft: search } = useFilterText(keys.search)
@@ -118,7 +120,7 @@ const chips = computed(() => {
   }
   return [
     chip('search', 'screens.audit.search', applied.search, false),
-    applied.start && { text: t('analysis.window'), remove: () => { selected.value = { preset: '', from: '', to: '' } } },
+    (applied.start || applied.end) && { text: t('analysis.window'), remove: () => { selected.value = { preset: '', from: '', to: '' } } },
     applied.outcome && chip('outcome', 'screens.audit.outcome', t(`logs.${applied.outcome}`), false),
     applied.category && chip('category', 'logs.category', t(categories[applied.category]!), false),
     chip('actor', 'logs.actor', applied.actor),

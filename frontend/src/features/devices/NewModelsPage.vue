@@ -53,11 +53,11 @@ const { address } = useFilterAddress({
 }, {
   page,
   restore() {
-    if (from.value && to.value && from.value <= to.value) preset.value = 'custom'
-    else {
-      from.value = to.value = ''
-      if (preset.value === 'custom') preset.value = '30'
-    }
+    // An old link may hold one end of a period, from before a new one needed both (W6): it reads as running from that
+    // day to the latest, or from the first recorded day to that one (the owner, 2026-12-19). Only a reversed pair goes.
+    if (from.value && to.value && from.value > to.value) from.value = to.value = ''
+    if (from.value || to.value) preset.value = 'custom'
+    else if (preset.value === 'custom') preset.value = '30'
   },
 })
 watch(address, value => { visit.modelAddress = value }, { immediate: true, flush: 'sync' })

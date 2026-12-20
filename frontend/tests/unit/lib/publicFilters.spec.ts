@@ -130,3 +130,16 @@ it('keeps saved dashboard filters and adds history only for card selection and c
   expect(router.currentRoute.value.query).toEqual({ countBy: 'bindings', hideUnknown: '1' })
   expect(view.get('[data-chips]').text()).toContain('Tablet')
 })
+
+// Before W6 a custom period could hold one end. Such a link reads as running from that day to the latest, or from the first
+// recorded day to that one (the owner, 2026-12-19): the open end stays open, as the server reads it.
+for (const [link, from, to] of [['from=2026-02-01', '2026-02-01', undefined], ['to=2026-02-28', undefined, '2026-02-28']] as const) {
+  it(`reads an old new-models link, ${link}, as open at its other end`, async () => {
+    const { global, get, router } = await setup(link)
+    const view = shallowMount(NewModelsPage, { global })
+    destroy.push(() => view.unmount())
+    await flushPromises()
+    expect(get.mock.calls.filter(([p]) => p === '/api/v1/devices/new-models').at(-1)?.[1]).toMatchObject({ from, to })
+    expect(router.currentRoute.value.query).toMatchObject(Object.fromEntries(new URLSearchParams(link)))
+  })
+}

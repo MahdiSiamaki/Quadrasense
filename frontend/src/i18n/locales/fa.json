@@ -626,7 +626,9 @@
     "clear": "پاک کردن",
     "unreadable": "سال، ماه و روز را بنویسید: \u2068{example}\u2069",
     "tooEarly": "اولین روز مجاز \u2068{date}\u2069 است",
-    "tooLate": "آخرین روز مجاز \u2068{date}\u2069 است"
+    "tooLate": "آخرین روز مجاز \u2068{date}\u2069 است",
+    "fromDay": "از \u2068{date}\u2069",
+    "throughDay": "تا پایان \u2068{date}\u2069"
   },
   "lists": {
     "separator": "، ",

@@ -626,7 +626,9 @@
     "clear": "Clear",
     "unreadable": "Write the year, month and day: {example}",
     "tooEarly": "The earliest day is {date}",
-    "tooLate": "The latest day is {date}"
+    "tooLate": "The latest day is {date}",
+    "fromDay": "From {date}",
+    "throughDay": "Through {date}"
   },
   "lists": {
     "separator": ", ",
