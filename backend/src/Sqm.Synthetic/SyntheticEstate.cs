@@ -20,6 +20,14 @@ public sealed record SyntheticOptions(
     double OddImei = 0.002,
     double DailyChurn = 0.01)
 {
+    /// <summary>Inclusive interval of the feed defect. Leave both unset for ordinary files.</summary>
+    public DateOnly? ShiftFrom { get; init; }
+    public DateOnly? ShiftTo { get; init; }
+
+    internal bool ValidShift => (ShiftFrom is null && ShiftTo is null)
+        || (ShiftFrom is { } from && ShiftTo is { } to && from >= FirstDay && from <= to
+            && to.DayNumber - FirstDay.DayNumber < Days);
+
     /// <summary>The first business date.</summary>
     public DateOnly FirstDay => Start ?? new DateOnly(2026, 1, 1);
 }
@@ -99,6 +107,11 @@ public static class SyntheticEstate
         ArgumentOutOfRangeException.ThrowIfLessThan(options.Subscribers, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(options.Days, 1);
 
+        if (!options.ValidShift)
+        {
+            throw new ArgumentException("Supply both shift dates in order within the generated days.", nameof(options));
+        }
+
         Directory.CreateDirectory(directory);
 
 #pragma warning disable CA5394 // Synthetic test data from a seed, so the same seed writes the same files: not security.
@@ -111,12 +124,27 @@ public static class SyntheticEstate
 
         var estate = new Estate(random, catalogue, options);
         var files = new List<string>();
+        var shifted = new List<Binding>();
         long rows = 0;
 
         for (var day = 0; day < options.Days; day++)
         {
             var changes = day == 0 ? estate.InitialLoad() : estate.NextDay();
-            var path = Path.Combine(directory, $"SQM_{options.FirstDay.AddDays(day):yyyyMMdd}.csv");
+            var date = options.FirstDay.AddDays(day);
+            // Keep the clean estate and its random sequence intact. A spurious binding sits
+            // beside a real one for a day. Retire the last batch on the first recovery day.
+            var cleanRows = changes.Count;
+            changes.AddRange(shifted.Select(binding => (binding, "remove")));
+            shifted.Clear();
+            if (date >= options.ShiftFrom && date <= options.ShiftTo)
+            {
+                // In steady state each extra add has a removal. Two per eight clean rows
+                // gives 20% of the final file, with a smaller first and recovery day.
+                estate.ShiftedBindings(shifted, Math.Max(1, (cleanRows + 4) / 8), day);
+                changes.AddRange(shifted.Select(binding => (binding, "add")));
+            }
+
+            var path = Path.Combine(directory, $"SQM_{date:yyyyMMdd}.csv");
 
             using (var writer = new StreamWriter(path, false, new UTF8Encoding(false)))
             {
@@ -316,6 +344,24 @@ public static class SyntheticEstate
                 var second = new Binding(NewNumber(), NewImsi(), Imei(model, serial, second: true));
                 _bySubscriber[second.Msisdn] = second;
                 yield return second;
+            }
+        }
+
+        public void ShiftedBindings(List<Binding> output, int requested, int day)
+        {
+            // Every synthetic TAC starts with 35. Dropping its 3 gives an unlisted TAC
+            // beginning with 5. Putting the 3 back must find *another* number's radio.
+            var radios = _bySubscriber.Values.Where(b => b.Imei.Length == 14).ToArray();
+            if (radios.Length < 2)
+            {
+                throw new InvalidOperationException("The shift needs two different numbers with ordinary handsets.");
+            }
+
+            for (var i = 0; i < Math.Min(requested, radios.Length); i++)
+            {
+                var recipient = radios[(i + day) % radios.Length];
+                var donor = radios[(i + day + 1 + day % (radios.Length - 1)) % radios.Length];
+                output.Add(recipient with { Imei = donor.Imei[1..] + "0" });
             }
         }
 
