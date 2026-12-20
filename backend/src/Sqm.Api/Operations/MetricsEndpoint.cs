@@ -57,17 +57,13 @@ public sealed class MetricsEndpoint : IDisposable
     {
         ArgumentNullException.ThrowIfNull(app);
 
-        app.MapGet("/metrics/recording", (HttpContext http, IOptions<MetricsOptions> options, MonitoringBuffer buffer) =>
-            http.Connection.LocalPort != options.Value.Port
-                ? Results.NotFound()
-                : Results.Text(buffer.Metrics(), "text/plain; version=0.0.4; charset=utf-8"))
-            .AllowAnonymous()
-            .ExcludeFromDescription();
-
-        app.MapGet("/metrics", async (HttpContext http, MetricsEndpoint metrics, CancellationToken ct) =>
+        // The journal scrape must still work when the database-backed scrape cannot finish.
+        app.MapGet("/metrics", async (HttpContext http, MetricsEndpoint metrics, MonitoringBuffer buffer, CancellationToken ct) =>
             http.Connection.LocalPort != metrics._options.Value.Port
                 ? Results.NotFound()
-                : Results.Text(await metrics.RenderAsync(ct).ConfigureAwait(false),
+                : Results.Text(http.Request.Query["scope"] == "recording"
+                    ? buffer.Metrics()
+                    : await metrics.RenderAsync(ct).ConfigureAwait(false),
                     "text/plain; version=0.0.4; charset=utf-8"))
             .AllowAnonymous()
             .ExcludeFromDescription();

@@ -1,4 +1,5 @@
-# Scrape /metrics/recording on the internal API port, even when /metrics times out.
+# Scrape /metrics with params: {scope: [recording]} on the internal API port.
+# The separate job can still read this scope when the database-backed scrape times out.
 groups:
   - name: recording
     rules:

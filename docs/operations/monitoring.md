@@ -92,11 +92,11 @@ from a checksum. A filesystem read failure requires repairing the mount.
 
 | Job | Port and path | Rule file in deploy/monitoring |
 |---|---|---|
-| sqm-recording | 9464 `/metrics/recording` | recording-rules.yml |
+| sqm-recording | 9464 `/metrics?scope=recording` | recording-rules.yml |
 | sqm-worker | 9465 `/metrics` | worker-rules.yml |
 | sqm-clickhouse | 9363 `/metrics` | worker-rules.yml |
 
-Keep the existing API scrape on 9464 `/metrics`. Restrict all four jobs to
+Use `params: {scope: [recording]}` in the recording job. Keep the existing API scrape on 9464 `/metrics`. Restrict all four jobs to
 the internal network. Send alerts through infrastructure independent of
 PostgreSQL. Check pending count, bytes, oldest age, free budget, failures,
 quarantine and the most recent commit in this process. Verify recovery by
