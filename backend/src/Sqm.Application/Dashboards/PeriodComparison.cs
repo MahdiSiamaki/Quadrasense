@@ -73,7 +73,8 @@ public static class PeriodComparison
             "added" => [.. changes.Select(c => (c.Date, (double)c.Added))],
             "removed" => [.. changes.Select(c => (c.Date, (double)c.Removed))],
             "net" => [.. changes.Select(c => (c.Date, (double)c.Net))],
-            "population" => [.. changes.Select(c => (c.Date, (double)c.Cumulative))],
+            "population" => [.. changes.Where(c => c.ActiveBindings.HasValue)
+                .Select(c => (c.Date, (double)c.ActiveBindings!.Value))],
             "simChanges" => [.. churn.Select(c => (c.Date, (double)c.SimChanges))],
             "deviceChanges" => [.. churn.Select(c => (c.Date, (double)c.DeviceChanges))],
             _ => [],

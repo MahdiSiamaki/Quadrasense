@@ -53,6 +53,14 @@ public sealed class PeriodComparisonTests
     }
 
     [Fact]
+    public void Unverified_population_is_missing_while_its_file_activity_remains_available()
+    {
+        DailyChange[] rows = [Changes[0] with { Cumulative = null }];
+        Assert.Empty(PeriodComparison.Series("population", rows, []));
+        Assert.Equal(6, Assert.Single(PeriodComparison.Series("net", rows, [])).Value);
+    }
+
+    [Fact]
     public void Population_is_a_level_the_last_delivered_day_or_the_mean()
     {
         Assert.Equal(1249, PeriodComparison.Figure(Series("population"), D("2026-03-05"), D("2026-03-08"), level: true, average: false).Value);

@@ -666,84 +666,55 @@ public sealed partial class ClickHouseAnalyticsStore : IDeviceAnalyticsStore
     /// <inheritdoc />
     public async Task<IReadOnlyList<DailyChange>> GetDailyChangesAsync(CancellationToken ct)
     {
-        // The running total is computed in SQL rather than in the client: it is a window
-        // function over ~150 rows, and doing it here keeps the API's shape the same whether
-        // the caller wants one month or the whole history.
-        //
-        // IT IS ANCHORED TO THE END, NOT THE BEGINNING, and that is the whole correctness of it.
-        //
-        // The obvious form - start at the initial dump and add each day's net - was wrong by
-        // 9,532,541 bindings, 8.3%, and put a line on the chart that ended at 124,684,132 while
-        // the KPI card beside it read 115,151,591. Two figures for one quantity on one screen.
-        //
-        // The cause is the dump itself. It lists every binding seen over a 30-day window rather
-        // than at an instant, averaging 1.57 handsets per SIM, so its 125,939,523 rows are not a
-        // population and the event stream never reconciles to them.
-        //
-        // Only the anchor is exact. A repeated add or orphan removal changes this raw net
-        // without changing the current state. Earlier measurements can also predate late
-        // files, replacements and catalogue changes. tools/reconcile_days.py --deep compares
-        // state transitions and raw net at one cutoff without scanning history on a request.
-        //
-        // Expressed as a baseline rather than a reversed window so it stays a single pass:
-        //   cumulative(d) = anchor - net_through_anchor + running_net(d)
-        // At d = anchor this is the anchor; before it, it walks back; after it - days folded but
-        // not yet in a complete snapshot - it walks forward, which is what those days are.
-        //
-        // Rows with no handset are left out of the series as they are of the card above it: an
-        // event's TAC is empty exactly when it carries none, and agg_change_daily keeps those by day.
-        // They were 12% of January's rows and 0.004% from March (ADR-020).
-        const string Sql = """
-            WITH
-                days AS (
-                    SELECT
-                        s.data_date AS data_date,
-                        toInt64(s.added) - toInt64(x.added) AS added,
-                        toInt64(s.removed) - toInt64(x.removed) AS removed,
-                        s.unknown_device_rows AS unknown_device_rows
-                    FROM sqm.agg_change_summary_daily AS s
-                    LEFT JOIN (
-                        SELECT data_date, sumIf(n, label = 'add') AS added, sumIf(n, label = 'remove') AS removed
-                        FROM sqm.agg_change_daily
-                        WHERE tac = ''
-                        GROUP BY data_date
-                    ) AS x ON x.data_date = s.data_date
-                ),
-                (SELECT max(seq) FROM sqm.mart_ready) AS anchor_seq,
-                (SELECT active_bindings - unknown_device_bindings - malformed_imei_bindings - invalid_imei_bindings
-                   FROM sqm.agg_kpi_daily WHERE seq = anchor_seq) AS anchor_pop,
-                -- Through the anchor's DAY, not its sequence number: a missing day imported late
-                -- has a higher number than the anchor but sits before it in the series.
-                (SELECT max(data_date) FROM sqm.agg_change_summary_daily
-                  WHERE seq = anchor_seq) AS anchor_date,
-                (SELECT sum(added - removed) FROM days WHERE data_date <= anchor_date) AS net_to_anchor
-            SELECT
-                data_date,
-                added,
-                removed,
-                added - removed AS net,
-                anchor_pop - net_to_anchor
-                    + sum(added - removed) OVER (ORDER BY data_date) AS cumulative,
-                unknown_device_rows
-            FROM days
-            ORDER BY data_date
-            """;
-
+        // The dashboard never scans history. During a rolling upgrade the only trusted point
+        // is the latest KPI. Once migration 038 exists we require a complete, verified generation.
         await using var connection = CreateConnection();
         await connection.OpenAsync(ct).ConfigureAwait(false);
-        await using var command = CreateCommand(connection, Sql);
+        var db = new ClickHouseConnectionStringBuilder(_options.ConnectionString).Database;
+        db = string.IsNullOrWhiteSpace(db) ? "sqm" : db;
+        await using var probe = CreateCommand(connection, $"EXISTS TABLE {db}.agg_binding_population");
+        var deployed = Convert.ToInt32(await probe.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) == 1;
+        var points = deployed
+            ? $"""
+                SELECT point.1 AS day, toNullable(point.2) AS active, toNullable(point.3) AS repeated,
+                       toNullable(point.4) AS orphaned
+                FROM (SELECT arrayJoin(points) AS point FROM ({DailyPopulation.Published(db)}))
+                """
+            : $"""
+                SELECT day, toNullable(population) AS active, NULL AS repeated, NULL AS orphaned
+                FROM ({DailyPopulation.Head(db)})
+                """;
 
+        var sql = $"""
+            SELECT s.data_date,
+                   toInt64(s.added) - toInt64(x.adds) AS added,
+                   toInt64(s.removed) - toInt64(x.removes) AS removed,
+                   p.active, s.unknown_device_rows, p.repeated, p.orphaned
+            FROM {db}.agg_change_summary_daily AS s
+            LEFT JOIN (
+                SELECT data_date, sumIf(n, label = 'add') AS adds, sumIf(n, label = 'remove') AS removes
+                FROM {db}.agg_change_daily WHERE tac = '' GROUP BY data_date
+            ) AS x ON x.data_date = s.data_date
+            LEFT JOIN ({points}) AS p ON p.day = s.data_date
+            ORDER BY s.data_date
+            """;
+
+        await using var command = CreateCommand(connection, sql);
         var rows = new List<DailyChange>();
         await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
+            var added = GetInt64(reader, 1);
+            var removed = GetInt64(reader, 2);
             rows.Add(new DailyChange(
                 Date: DateOnly.FromDateTime(reader.GetDateTime(0)),
-                Added: GetInt64(reader, 1),
-                Removed: GetInt64(reader, 2),
-                Net: GetInt64(reader, 3),
-                Cumulative: GetInt64(reader, 4),
-                UnknownDeviceRows: GetInt64(reader, 5)));
+                Added: added,
+                Removed: removed,
+                Net: added - removed,
+                Cumulative: reader.IsDBNull(3) ? null : GetInt64(reader, 3),
+                UnknownDeviceRows: GetInt64(reader, 4),
+                RedundantAdds: reader.IsDBNull(5) ? null : GetInt64(reader, 5),
+                OrphanRemoves: reader.IsDBNull(6) ? null : GetInt64(reader, 6)));
         }
         return rows;
     }

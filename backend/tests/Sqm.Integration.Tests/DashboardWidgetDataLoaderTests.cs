@@ -129,6 +129,24 @@ public sealed class DashboardWidgetDataLoaderTests
     }
 
     [Fact]
+    public async Task Daily_activity_exports_its_ineffective_labels_and_population_exports_the_last_state()
+    {
+        var loader = Loader(changes:
+        [
+            new DailyChange(new DateOnly(2026, 3, 5), 10, 4, 6, 105, 0, 2, 1),
+            new DailyChange(new DateOnly(2026, 3, 7), 4, 5, -1, 105, 0, 0, 1),
+        ]);
+        var lens = new DashboardLens(Range: "2026-03-05..2026-03-08");
+        var flow = await LoadAsync(loader, "change.daily", """{"series":["added","removed","net","ineffective"]}""", lens);
+        Assert.Equal(["2026-03-05", 10L, 4L, 6L, 3L, 2L, 1L], flow.Table!.Rows[0].ToArray());
+        EveryRowFitsTheHeadings(flow.Table);
+
+        var stock = await LoadAsync(loader, "population.trend", """{"grain":"month"}""", lens);
+        Assert.Equal(["Day", "Estimated active bindings"], stock.Table!.Headers);
+        Assert.Equal(["2026-03-07", 105L], Assert.Single(stock.Table.Rows).ToArray());
+    }
+
+    [Fact]
     public async Task Period_comparison_writes_only_the_change_the_card_shows_one_cell_per_heading()
     {
         DailyChange Day(int d, long added) => new(new DateOnly(2026, 3, d), added, 0, added, 1000 + added, 0);
