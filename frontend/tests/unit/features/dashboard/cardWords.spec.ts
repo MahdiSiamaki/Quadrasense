@@ -14,6 +14,7 @@ import {
   FEED_QUALITY,
   FLAGGED_DAYS,
   FRESHNESS,
+  IMPORT_PAGE,
   MISSING_DAYS,
   OPS_FRESHNESS,
   RISK_DEVICE_TYPES,
@@ -470,6 +471,16 @@ describe('in English, the change, quality, risk, operations and tool cards', () 
     })
     expect(status.text()).toContain('1 day to Oct 6, 2026')
     expect(status.text()).toContain('shifted IMEIs — 1 flagged day in the window')
+  })
+
+  it('keeps the superseded caption for a replaced day only', async () => {
+    const job = IMPORT_PAGE.items[1]!
+    const label = i18n.global.t('dashboard.cards.recentImports.superseded')
+    const recent = async (sourceCode: string) => (await draw('ops.recentImports', {
+      data: { page: { ...IMPORT_PAGE, items: [{ ...job, sourceCode }], total: 1 } },
+    })).text()
+    expect(await recent('TAC')).not.toContain(label)
+    expect(await recent('SQM')).toContain(label)
   })
 
   it("names a state in the recent imports' caption as its badge names it", async () => {

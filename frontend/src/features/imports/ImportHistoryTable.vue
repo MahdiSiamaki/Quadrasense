@@ -11,7 +11,7 @@ import {
   formatFull,
   formatTimeLeft,
 } from '@/lib/format'
-import { isRunning, isTerminal, type ImportJobSummary, type StageDuration } from '@/api/imports'
+import { isRunning, isSupersededImport, isTerminal, type ImportJobSummary, type StageDuration } from '@/api/imports'
 import { estimateImport } from '@/lib/import-estimate'
 
 const { t } = useI18n()
@@ -65,7 +65,7 @@ const columns = computed<DataColumn[]>(() => [
     <template #cell="{ row, column }">
       <div v-if="column.key === 'file'" class="leading-tight">
         <bdi class="truncate-name" :title="row.originalFileName">{{ row.originalFileName }}</bdi>
-        <span v-if="!row.isEffective && row.status === 'Completed'" class="block text-xs leading-tight text-[var(--c-text-secondary)]">
+        <span v-if="isSupersededImport(row)" class="block text-xs leading-tight text-[var(--c-text-secondary)]">
           {{ t('screens.imports.oldRevision') }}
         </span>
       </div>

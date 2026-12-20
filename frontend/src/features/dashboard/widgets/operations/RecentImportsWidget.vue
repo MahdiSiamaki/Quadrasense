@@ -3,7 +3,7 @@ import DataTable from '@/design-system/DataTable.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { statusLabel } from '@/api/imports'
+import { isSupersededImport, statusLabel } from '@/api/imports'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
@@ -91,7 +91,7 @@ const caption = computed(() => {
               <bdi v-else class="truncate-name font-medium" :title="row.originalFileName">{{ row.originalFileName }}</bdi>
               <span class="text-xs text-[var(--c-text-muted)]"
             ><bdi>{{ row.sourceCode }}</bdi
-            ><template v-if="!row.isEffective && row.status === 'Completed'">{{ ' · ' + t('dashboard.cards.recentImports.superseded') }}</template></span
+            ><template v-if="isSupersededImport(row)">{{ ' · ' + t('dashboard.cards.recentImports.superseded') }}</template></span
             >
             </td>
             <td class="tabular whitespace-nowrap"><DateText :value="row.businessDate" /></td>

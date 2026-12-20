@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mount, RouterLinkStub } from '@vue/test-utils'
+import { i18n } from '@/i18n'
 import ImportHistoryTable from '@/features/imports/ImportHistoryTable.vue'
 import type { ImportJobSummary, ImportStatus } from '@/api/imports'
 
@@ -42,6 +43,16 @@ const finishedCell = (status: ImportStatus, finishedAt: string | null) =>
 
 /* The Finished column: a time when one was kept, never "Not finished" for a job that has finished. */
 describe('the import history', () => {
+  it('distinguishes an inactive catalogue from a superseded daily revision', () => {
+    const draw = (sourceCode: string) => mount(ImportHistoryTable, {
+      props: { rows: [{ ...row('Completed', null), sourceCode, isEffective: false, businessDate: '2026-09-17' }] },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    }).text()
+    const old = i18n.global.t('screens.imports.oldRevision')
+    expect(draw('TAC')).not.toContain(old)
+    expect(draw('SQM')).toContain(old)
+  })
+
   it('shows a finished job with no recorded time as unknown, not as unfinished', async () => {
     // The dump and the files loaded before the platform carry no times; beside a Completed badge
     // they read "Not finished" until 2026-10-25. Since W9 (R26) no title says it: the dash is seen, the
