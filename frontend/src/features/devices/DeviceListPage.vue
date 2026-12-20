@@ -8,7 +8,7 @@ import Search from '@/design-system/Search.vue'
 import Field from '@/design-system/Field.vue'
 import FilterBar from '@/design-system/FilterBar.vue'
 import { deviceVisit } from './deviceVisit'
-import { I18nT, useI18n } from 'vue-i18n'
+import { useI18n } from 'vue-i18n'
 import { computed, inject, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Card from '@/design-system/Card.vue'
@@ -373,9 +373,7 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
     </Card>
 
     <p class="text-2xs text-[var(--c-text-muted)]">
-      <I18nT keypath="screens.devices.modelDefinition" scope="global">
-        <template #model><strong>{{ t('screens.devices.model', 1) }}</strong></template>
-      </I18nT>
+      {{ t('screens.devices.estimatedCounts') }}
     </p>
   </div>
 </template>

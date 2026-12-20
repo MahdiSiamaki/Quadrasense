@@ -545,7 +545,7 @@ const requestLabel = computed(() => {
               <template v-else-if="iot.data.value">
                 <div class="grid gap-3 sm:grid-cols-2">
                   <Card :title="serviceText(iot.data.value.devices.label)" :subtitle="t('screens.planning.modulesModemsDonglesRoutersIoTDevicesAnd')">
-                    <p class="tabular text-2xl font-semibold">~{{ formatFull(iot.data.value.devices.handsets) }} <span class="text-sm font-normal text-[var(--c-text-secondary)]">{{ t('screens.planning.devices') }}</span></p>
+                    <p class="tabular text-2xl font-semibold">{{ formatFull(iot.data.value.devices.handsets) }} <span class="text-sm font-normal text-[var(--c-text-secondary)]">{{ t('screens.planning.devicesEstimated') }}</span></p>
                     <p class="tabular text-2xs text-[var(--c-text-muted)]">
                       {{ t('screens.planning.iotFigures', { numbers: formatFull(iot.data.value.devices.numbers), share: formatPercent(iot.data.value.devices.sharePercent), bindings: formatFull(iot.data.value.devices.bindings) }) }}
                     </p>

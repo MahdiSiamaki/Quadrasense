@@ -76,7 +76,7 @@ function modelPoints(points: PlanningModelTrendPoint[]) {
             <span class="size-2 rounded-full" :style="{ background: `var(${COLORS[c.class]})` }" aria-hidden="true" />
             {{ serviceText(c.label) }}
           </p>
-          <p class="tabular mt-1 text-2xl font-semibold">~{{ formatFull(c.numbers) }}</p>
+          <p class="tabular mt-1 text-2xl font-semibold">{{ formatFull(c.numbers) }} <span class="text-sm font-normal text-[var(--c-text-secondary)]">{{ t('screens.planning.estimated') }}</span></p>
           <p class="tabular text-2xs text-[var(--c-text-muted)]">
             {{ t('screens.planning.classFigures', { share: formatPercent(c.sharePercent), bindings: formatFull(c.bindings), handsets: formatFull(c.handsets) }) }}
           </p>

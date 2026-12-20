@@ -17,7 +17,7 @@ export function countMeasure(countBy: CountBy): string {
   return i18n.global.t(`dashboard.cards.measure.${countBy}`)
 }
 
-/** The unit beside a figure: a tooltip's "1,234 subscribers (est.)", a column heading. */
+/** The unit beside a figure: a tooltip's "1,234 subscribers (estimated)", a column heading. */
 export function countUnit(countBy: CountBy): string {
   return i18n.global.t(`dashboard.cards.unit.${countBy}`)
 }

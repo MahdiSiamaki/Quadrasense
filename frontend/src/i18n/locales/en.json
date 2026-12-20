@@ -1762,8 +1762,8 @@
         "bindingPeriods": "Binding periods",
         "bindings": "Bindings",
         "numbers": "Numbers",
-        "simsEst": "SIMs (est.)",
-        "imeisEst": "IMEIs (est.)",
+        "simsEst": "SIMs (estimated)",
+        "imeisEst": "IMEIs (estimated)",
         "tableWithLevels": "Table with levels",
         "cleanAndBeforeScreens": "Clean and before the screens",
         "cleanOnly": "Clean only",
@@ -1795,8 +1795,8 @@
       "countedBy": "Counted by {measure}.",
       "unit": {
         "bindings": "bindings",
-        "subscribers": "subscribers (est.)",
-        "handsets": "handsets (est.)"
+        "subscribers": "subscribers (estimated)",
+        "handsets": "handsets (estimated)"
       },
       "excludesUnknown": "Excludes unknown devices.",
       "clickToFilter": "Click to filter.",
@@ -1815,8 +1815,8 @@
           "tacCoveragePercent": "TAC coverage"
         },
         "malformedImei": "IMEI ≠ 14 digits",
-        "dormant": "approx. · incl. dormant",
-        "replaced": "approx. · includes replaced",
+        "dormant": "estimated · includes dormant",
+        "replaced": "estimated · includes replaced",
         "ofBindings": "of bindings",
         "shareOfBindings": "{share} of bindings",
         "shareOfRows": "{share} of active rows"
@@ -1903,7 +1903,7 @@
           "model": "Model",
           "firstSeen": "First seen",
           "networkAge": "Network age",
-          "handsets": "Handsets now, est."
+          "handsets": "Handsets now, estimated"
         },
         "none": "No model was first seen in this period.",
         "notInGsma": "Model not in GSMA",
@@ -2093,15 +2093,15 @@
           "category": "Category",
           "bindings": "Bindings",
           "numbers": "Numbers",
-          "sims": "SIMs, est.",
-          "imeis": "IMEIs, est.",
+          "sims": "SIMs, estimated",
+          "imeis": "IMEIs, estimated",
           "share": "Share of bindings"
         },
         "unit": {
           "bindings": "bindings",
           "numbers": "numbers",
-          "sims": "SIMs, est.",
-          "imeis": "IMEIs, est."
+          "sims": "SIMs, estimated",
+          "imeis": "IMEIs, estimated"
         },
         "footer": "A binding can be in more than one category. SIMs and IMEIs are estimated (about 0.5%); bindings and numbers are exact. Shares are of the category's base: all bindings for identifiers, the history for sequences and periods."
       },
@@ -2941,7 +2941,7 @@
       "lastDailyMention": "Daily files last named this model on {day}.",
       "redacted": "Identifiers are redacted because you do not have the {permission} permission. The complete values were never sent to this page.",
       "modelTiming": "{n} model · {ms} ms | {n} models · {ms} ms",
-      "modelDefinition": "A device is a {model}, identified by its 8-digit TAC. Handset, SIM and number counts are HyperLogLog estimates at roughly 0.5% error — the same estimator the dashboard uses, so the two cannot disagree about one population. Handsets sit below bindings whenever a handset carries more than one SIM.",
+      "estimatedCounts": "Handset, SIM and number counts are estimated, to about 0.5%. Handsets sit below bindings whenever a handset carries more than one SIM.",
       "movementDays": "{n} day with movement | {n} days with movement",
       "firstDaily": "Since the first daily file, {day}",
       "earlyModels": "The first weeks after {day} are mostly models the initial dump's month happened to miss, not new arrivals. From September, TACs not in GSMA include no shifted IMEIs: only countable IMEIs are counted.",
@@ -3049,7 +3049,6 @@
       "allManufacturers": "All manufacturers",
       "allDeviceTypes": "All device types",
       "allOperatingSystems": "All operating systems",
-      "model": "model | models",
       "noDeviceModelsMatch": "No device models match.",
       "clearTheFilters": "Clear the filters",
       "type": "Type",
@@ -3102,7 +3101,7 @@
       "anyBrand": "Any brand",
       "daysSeen": "Days seen",
       "handsetsIMEIsOnDayOne": "Handsets (IMEIs) on day one",
-      "simsNowEst": "SIMs now, est.",
+      "simsNowEst": "SIMs now, estimated",
       "models": "models",
       "and": "and",
       "last7Days": "Last 7 days",
@@ -3122,7 +3121,7 @@
       "rowCount": "{n} row | {n} rows",
       "editingQuery": "Saved query: {name}",
       "ageLabel": "network age {age}",
-      "budgetEstimate": "~{rows} row to read of a {budget} budget | ~{rows} rows to read of a {budget} budget",
+      "budgetEstimate": "An estimated {rows} row to read of a {budget} budget | An estimated {rows} rows to read of a {budget} budget",
       "reachable": "Paging reaches the first {reachable} of {total}. Narrow the query to see the rest - a shorter date range, a model, a number prefix.",
       "maskedAccess": "Identifiers are masked: your account does not hold {permission}, so the server redacted them before sending. A masked value cannot be opened.",
       "goBackTo": "← Back to {identifier}",
@@ -3643,7 +3642,7 @@
       "label5Digits": "5 digits",
       "everySIM": "every SIM",
       "label10Digits": "10 digits",
-      "label78000Rows": "~78,000 rows",
+      "label78000Rows": "About 78,000 rows",
       "label15Digits": "15 digits",
       "oneSIM": "one SIM",
       "measuredOver295013916BindingsSearches": "Measured over 295,013,916 bindings. Searches are recorded in the audit log — who and how many results, never the IMSI itself.",
@@ -3705,12 +3704,12 @@
       "changeCount": "{n} change of handset, counted once. | {n} changes of handset, counted once each.",
       "dumpSpells": "{n} handset was already on its number in the initial dump - when it arrived is unknown, so it is not a cohort. Changes since then: {changed}. | {n} handsets were already on their numbers in the initial dump - when they arrived is unknown, so they are not a cohort. Changes since then: {changed}.",
       "missingTopic": "{topic}: no data",
-      "classFigures": "{share} of numbers · {bindings} bindings · ~{handsets} handsets",
+      "classFigures": "{share} of numbers · {bindings} bindings · {handsets} handsets, estimated",
       "ntnScope": "Numbers holding such a model, estimated; a number holding two models is counted under each. Shares are of the {total} numbers holding a handset. Not classifiable - TACs the catalogue lacks: {bindings} bindings.",
       "classSize": "{n} number in this class. | {n} numbers in this class.",
       "firstRun": "The first planning run is being built for delivery {delivery}: {done} of {total} parts written. The import worker builds it while idle.",
       "figuresOnlyDelivery": "{delivery} (figures only)",
-      "iotFigures": "~{numbers} numbers ({share} of numbers) · {bindings} bindings",
+      "iotFigures": "{numbers} numbers, estimated ({share} of numbers) · {bindings} bindings",
       "countTerms": "{number} is an MSISDN; a {binding} is one number, one SIM and one handset together; a {handset} is an IMEI - a dual-SIM phone has two.",
       "activeMeaning": "{active} means the operator's last event for the binding, up to this delivery, was an add.",
       "shareBase": "Every share is of the numbers holding a handset at this delivery: {total}.",
@@ -3833,7 +3832,6 @@
       "perModelUnderTodaySCatalogueBindings": "Per model, under today's catalogue - bindings, not numbers.",
       "theLifecycleFiguresAreKeptForThe": "The lifecycle figures are kept for the two newest runs only. Choose a current delivery.",
       "modulesModemsDonglesRoutersIoTDevicesAnd": "Modules, modems, dongles, routers, IoT devices and vehicle units, by the GSMA device type",
-      "devices": "devices",
       "neitherPhoneNorIoTCanBeSaid": "Neither phone nor IoT can be said of these: they are left out of both, not guessed.",
       "devicesAreDistinctIMEIsEstimatedSIMsCarried": "Devices are distinct IMEIs, estimated. SIMs carried counts, for each device active now, every SIM its bindings have had since the initial dump, from the binding history; shifted IMEIs are not counted as devices.",
       "iotM2MDevicesByVendorModelAnd": "IoT / M2M devices by vendor, model and type",
@@ -3845,7 +3843,9 @@
       "lifecycle": "Lifecycle",
       "iotFleet": "IoT fleet",
       "satellite": "Satellite",
-      "aNumber": "A number"
+      "aNumber": "A number",
+      "estimated": "estimated",
+      "devicesEstimated": "devices, estimated"
     },
     "profile": {
       "signInFrom": "{when} from {address}",
