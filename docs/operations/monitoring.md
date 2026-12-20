@@ -102,7 +102,8 @@ PostgreSQL. Check pending count, bytes, oldest age, free budget, failures,
 quarantine and the most recent commit in this process. Verify recovery by
 watching pending age and bytes fall to zero, then check the alert clears.
 
-The standalone worker listens when `WorkerMetrics__Port` is set. Its
+The standalone worker listens on loopback when `WorkerMetrics__Port` is set.
+Compose sets `WorkerMetrics__ListenOnNetwork=true` on its private network. Its
 `/health/live` follows a local heartbeat and the poll loop. Running imports
 and idle steps excuse a delayed poll. A failed heartbeat write has its own
 counter. After six poll intervals or two minutes, whichever is longer, a

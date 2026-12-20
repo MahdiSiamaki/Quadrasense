@@ -42,7 +42,8 @@ internal sealed class WorkerProbe(WorkerPulse pulse, IConfiguration config,
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var listener = new HttpListener();
-        listener.Prefixes.Add($"http://+:{config.GetValue<int>("WorkerMetrics:Port")}/");
+        var host = config.GetValue<bool>("WorkerMetrics:ListenOnNetwork") ? "+" : "127.0.0.1";
+        listener.Prefixes.Add($"http://{host}:{config.GetValue<int>("WorkerMetrics:Port")}/");
         listener.Start();
         var limit = TimeSpan.FromSeconds(Math.Max(120, options.Value.PollInterval.TotalSeconds * 6));
         using var watchdog = new Timer(_ =>
