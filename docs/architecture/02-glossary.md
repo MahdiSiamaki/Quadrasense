@@ -249,8 +249,9 @@ count — rather than silently dropped or allowed to fail the import.
 A daily import finishes as `PARTIALLY_COMPLETED` when rows were **rejected** — not imported, and so
 missing from the data. A file whose every row landed is `COMPLETED`. If validation raised warnings
 on some rows, the job's quarantine lists the rules, the counts and samples; the status no longer
-says so (`09-import-platform.md`, D17). (A TAC snapshot uses `PARTIALLY_COMPLETED` differently:
-loaded, not yet activated.)
+says so (`09-import-platform.md`, D17). A clean TAC load also completes. Its version stays
+`READY` until an administrator activates it. Older loads may still say `PARTIALLY_COMPLETED`
+for a snapshot that was awaiting activation.
 
 > **SUPERSEDED (2026-09-24).** This used to read: `PARTIALLY_COMPLETED` when *anything* was
 > rejected or warned, kept deliberately so that "if that figure ever jumps from thousands to

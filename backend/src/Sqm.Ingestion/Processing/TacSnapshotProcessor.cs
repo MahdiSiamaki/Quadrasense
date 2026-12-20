@@ -221,11 +221,10 @@ internal sealed partial class TacSnapshotProcessor(
         var counters = new ImportCounters(
             RowsInput: rows, RowsValid: rows, RowsInserted: rows);
 
-        // Not "Completed": nothing the product shows has changed, and a status that reads as
-        // finished would tell the operator the opposite of the truth. The version is loaded and
-        // waiting for someone to activate it.
+        // Every row passed validation. READY and the final message describe the separate
+        // activation decision. Only activation may change the catalogue in use.
         return new ImportOutcome(
-            ImportJobStatus.PartiallyCompleted,
+            ImportJobStatus.Completed,
             counters,
             MakeEffective: false,
             $"TAC version {versionId} is loaded and ready. It is NOT active - an administrator "

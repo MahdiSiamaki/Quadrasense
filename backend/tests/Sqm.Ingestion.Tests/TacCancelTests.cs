@@ -74,6 +74,20 @@ public sealed class TacCancelTests
     }
 
     [Fact]
+    public async Task Loading_every_row_completes_the_job_but_leaves_the_version_for_review()
+    {
+        var run = new Run();
+        var result = await run.ProcessAsync();
+
+        Assert.Equal(ImportJobStatus.Completed, result.Status);
+        Assert.Equal(2, result.Counters.RowsInput);
+        Assert.Equal(result.Counters.RowsInput, result.Counters.RowsInserted);
+        Assert.False(result.MakeEffective);
+        Assert.Contains("must activate", result.Message, StringComparison.Ordinal);
+        Assert.Single(run.Calls, c => c.Name == "CreateTacVersionAsync");
+    }
+
+    [Fact]
     public async Task An_operators_cancel_during_the_load_drops_the_version_and_ends_cancelled()
     {
         var run = new Run { LoadIsStoppedByOperator = true };
