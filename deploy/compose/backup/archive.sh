@@ -51,14 +51,17 @@ drill() (
   pg="$(image postgres)"
   ch="$(image clickhouse)"
   # No host ports, data volumes, production credentials or network. Only a read-only snapshot.
-  docker run --rm --network none --user postgres -v "$snapshot:/snapshot:ro" --entrypoint bash "$pg" -euc '
+  docker run -i --rm --network none --user postgres --entrypoint bash "$pg" -euc '
     d=$(mktemp -d)
     initdb -D "$d" -A trust >/dev/null
     pg_ctl -D "$d" -o "-h \"\" -k /tmp" -w start >/dev/null
-    pg_restore -h /tmp -d postgres --exit-on-error --no-owner --no-acl /snapshot/sqm-*.dump
+    pg_restore -h /tmp -d postgres --exit-on-error --no-owner --no-acl
     psql -h /tmp -d postgres -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM ops.backup_run" >/dev/null
-    pg_ctl -D "$d" -w stop >/dev/null'
-  id="$(docker run --rm -d --network none -v "$snapshot/analytics:/var/lib/quadrasense-archive/data:ro" \
+    pg_ctl -D "$d" -w stop >/dev/null' < "$snapshot"/sqm-*.dump
+  local uid
+  uid="$(docker inspect --format '{{.Config.User}}' "$(stack ps -q clickhouse)")"
+  id="$(docker run --rm -d --network none --user "${uid:?missing ClickHouse runtime user}" \
+      -e CLICKHOUSE_SKIP_USER_SETUP=1 -v "$snapshot/analytics:/var/lib/quadrasense-archive/data:ro" \
       -v "$PWD/backup/archive.xml:/etc/clickhouse-server/config.d/archive.xml:ro" "$ch")"
   trap 'docker stop "$id" >/dev/null' EXIT
   for _ in {1..60}; do
