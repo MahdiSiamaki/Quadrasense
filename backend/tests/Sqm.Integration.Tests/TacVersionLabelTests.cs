@@ -38,6 +38,43 @@ public sealed class TacVersionLabelTests(ImportQueueFixture fixture) : IClassFix
         Assert.Single(await fixture.Repository.ListTacVersionsAsync(ct), v => v.JobId == jobId);
 
     [Fact]
+    public async Task History_and_its_inclusive_date_filter_use_the_same_snapshot_day()
+    {
+        if (!fixture.IsAvailable)
+        {
+            Assert.Skip(fixture.UnavailableReason ?? "no database");
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        await fixture.CleanupAsync(TestSource);
+        await fixture.EnsureSourceAsync(TestSource);
+        try
+        {
+            var id = await NewJobAsync("dated", ct);
+            var undated = await NewJobAsync("undated", ct);
+            var day = new DateOnly(2026, 9, 17);
+            await fixture.Repository.CreateTacVersionAsync(
+                id, (int)id, "vTEST." + Guid.NewGuid().ToString("N")[..10], day, 42, null, null, ct);
+
+            var filter = new ImportHistoryFilter(TestSource, BusinessDateFrom: day, BusinessDateTo: day);
+            var row = Assert.Single(await fixture.Repository.ListJobsAsync(filter, 10, 0, ct));
+            Assert.Equal(id, row.JobId);
+            Assert.Equal(day, row.BusinessDate);
+            Assert.Equal(day, (await fixture.Repository.GetJobAsync(id, ct))!.Summary.BusinessDate);
+            Assert.Null((await fixture.Repository.GetJobAsync(undated, ct))!.Summary.BusinessDate);
+            Assert.Equal(1, await fixture.Repository.CountJobsAsync(filter, ct));
+            Assert.Equal(0, await fixture.Repository.CountJobsAsync(
+                filter with { BusinessDateFrom = day.AddDays(1), BusinessDateTo = null }, ct));
+            Assert.Equal(0, await fixture.Repository.CountJobsAsync(
+                filter with { BusinessDateFrom = null, BusinessDateTo = day.AddDays(-1) }, ct));
+        }
+        finally
+        {
+            await fixture.CleanupAsync(TestSource);
+        }
+    }
+
+    [Fact]
     public async Task A_second_dataset_of_the_same_date_is_its_own_version_under_its_own_label()
     {
         if (!fixture.IsAvailable)

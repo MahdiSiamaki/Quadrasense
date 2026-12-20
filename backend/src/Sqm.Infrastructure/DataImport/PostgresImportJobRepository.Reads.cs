@@ -18,7 +18,7 @@ public sealed partial class PostgresImportJobRepository
                    f.original_file_name AS OriginalFileName,
                    f.file_bytes         AS FileBytes,
                    j.status::text       AS StatusText,
-                   j.business_date      AS BusinessDate,
+                   coalesce(j.business_date, v.dataset_date) AS BusinessDate,
                    j.revision           AS Revision,
                    j.is_effective       AS IsEffective,
                    j.attempt::int       AS Attempt,
@@ -105,13 +105,13 @@ public sealed partial class PostgresImportJobRepository
 
         if (filter.BusinessDateFrom is { } from)
         {
-            clauses.Append(" AND j.business_date >= @dateFrom");
+            clauses.Append(" AND coalesce(j.business_date, v.dataset_date) >= @dateFrom");
             parameters.Add("dateFrom", from);
         }
 
         if (filter.BusinessDateTo is { } to)
         {
-            clauses.Append(" AND j.business_date <= @dateTo");
+            clauses.Append(" AND coalesce(j.business_date, v.dataset_date) <= @dateTo");
             parameters.Add("dateTo", to);
         }
 
@@ -146,6 +146,8 @@ public sealed partial class PostgresImportJobRepository
             {JobSummaryColumns}
               FROM imports.import_job j
               JOIN imports.import_file f ON f.id = j.file_id
+              LEFT JOIN (SELECT job_id, max(dataset_date) AS dataset_date
+                           FROM imports.tac_version GROUP BY job_id) v ON v.job_id = j.id
             {where}
              ORDER BY j.created_at DESC, j.id DESC
              LIMIT @limit OFFSET @offset
@@ -169,6 +171,8 @@ public sealed partial class PostgresImportJobRepository
             SELECT COUNT(*)
               FROM imports.import_job j
               JOIN imports.import_file f ON f.id = j.file_id
+              LEFT JOIN (SELECT job_id, max(dataset_date) AS dataset_date
+                           FROM imports.tac_version GROUP BY job_id) v ON v.job_id = j.id
             {where}
             """;
 
@@ -199,6 +203,8 @@ public sealed partial class PostgresImportJobRepository
                              AND active.is_effective) AS HasEffectiveDay
               FROM imports.import_job j
               JOIN imports.import_file f ON f.id = j.file_id
+              LEFT JOIN (SELECT job_id, max(dataset_date) AS dataset_date
+                           FROM imports.tac_version GROUP BY job_id) v ON v.job_id = j.id
               LEFT JOIN imports.schema_version sv ON sv.id = j.schema_version_id
              WHERE j.id = @job
             """;
