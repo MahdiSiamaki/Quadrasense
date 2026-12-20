@@ -290,3 +290,117 @@ First content in px from the top; targets under 24 px; text under 4.5:1 in light
 | Help: API reference | 235 | 7,266 | 54 |  |  |  |  |  |
 
 706 targets in all, on 32 pages. An empty cell is zero, and a shift under 0.02 is left out.
+
+## The audit again (W11)
+
+**Audited** 2026-12-20: the branch that ends the first round (`feature/ui-w10-help-center`, on `main` at `2289ffd`, where W1b
+to W9b are merged), on the laptop's real data, read only. The same scripts on the same 44 pages, widths, languages and themes
+as above; the dialogs were opened again in both languages. The figures of the first audit stand as they were measured; this
+section puts the new ones beside them.
+
+**In short.**
+
+1. **No page moves while it loads.** No page reaches a layout shift of 0.1, in either language or theme, at 1280, 1440 or
+   1920 px. Before, 10 of the 44 did at 1440. Measured the M19 way, every answer held back 600 ms, the eleven pages that
+   moved most stay under 0.08.
+2. **The work starts higher.** Content begins 76 to 248 px down a screen of 900, against 112 to 563. It begins higher on 39
+   pages and lower on two, Imports and Security, where a line of worker state and the audit trail's notice stand between
+   the page header and the content.
+3. **Small targets went from 706 to 303**, text under 4.5:1 from 28 to none in light and from 22 to none in dark, and boxes
+   that scroll inside a page from 18 to 3, none of them new. What is left is written below.
+4. **Persian reads in its order.** No text in the wrong order on the 44 pages, no page scrolls sideways, and no id is used
+   twice. `chart-words.js` finds no word drawn over another on 2G/3G sunset, eSIM and Satellite, in both languages at 1280
+   and 1440, at the normal and the largest text size.
+5. **The figures are as before.** Every number on 42 pages was read in the version before W2 (`c62f77f`) and in this one,
+   against the same data. They agree; where a page shows fewer or more of them, it is said below why.
+
+**Dialogs.** 15 of 31 opened in each language (14 in the first audit). None has a target under 24 px. Labels sit 6 px above
+their fields in English and 7.6 px in Persian, the same in every dialog (4 or 5.5 px before), and Cancel comes before the
+action, mirrored in Persian. Focus starts in the first field, or on Cancel where a dialog only confirms (Reset two-step
+sign-in, Import again): none opens on its close button now, and none has an empty band (L8). A direct permission is three
+choices on its row, From the role, Allow and Deny (M14). Four tall ones scroll inside, as New role did before: New user, New
+role, direct permissions and Register a system. The risk page's shared lists were not reached: their tab moved into the page
+header, where the script did not look.
+
+| Page | First content | Page height | Targets | Text, light | Text, dark | Scrolls | Holes | Shift |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Sign in | 0 | 900 | 1 → 0 | 0 | 0 | 0 | 0 | 0 |
+| Recover an account | 0 | 900 | 1 | 0 | 0 | 0 | 0 | 0 → 0.00 |
+| Dashboard | 245 → 160 | 3,159 → 2,912 | 26 → 20 | 13 → 0 | 3 → 0 | 1 → 0 | 0 | 0 → 0.05 |
+| Template: Data Operations | 245 → 160 | 2,909 → 2,432 | 13 → 12 | 0 | 0 | 3 → 0 | 1 → 0 | 0.26 → 0.03 |
+| Template: Device population | 245 → 160 | 3,159 → 2,912 | 26 → 20 | 13 → 0 | 3 → 0 | 1 → 0 | 0 | 0.26 → 0.05 |
+| Template: Security & Risk | 245 → 216 | 3,129 → 2,148 | 2 → 1 | 0 | 0 | 3 → 0 | 1 → 0 | 0.26 → 0.05 |
+| Template: Support | 245 → 160 | 1,709 → 1,672 | 17 → 10 | 0 | 0 | 4 → 0 | 0 | 0.27 → 0.07 |
+| Devices | 145 → 116 | 2,730 → 2,349 | 6 → 0 | 0 | 0 | 0 | 0 | 0.05 → 0.01 |
+| New models | 187 → 116 | 2,581 → 3,193 | 49 | 0 | 0 | 0 | 0 | 0.08 → 0.01 |
+| Device | 112 → 76 | 1,740 → 1,721 | 2 → 0 | 2 → 0 | 0 | 0 | 0 | 0 → 0.00 |
+| Explorer, simple | 145 → 76 | 900 | 0 | 0 | 0 | 0 | 0 | 0 → 0.00 |
+| Explorer, advanced | 209 → 116 | 900 | 11 | 0 | 0 | 0 | 0 | 0 → 0.00 |
+| Planning: 2G/3G sunset | 304 → 116 | 4,460 → 5,611 | 3 → 1 | 0 | 0 | 0 | 0 | 0.03 → 0.04 |
+| Planning: Bands and 5G | 380 → 116 | 2,891 → 3,457 | 115 → 1 | 0 | 0 | 2 | 0 | 0.03 → 0.04 |
+| Planning: eSIM | 304 → 116 | 2,811 → 5,457 | 1 | 0 | 0 | 0 | 0 | 0.02 → 0.04 |
+| Planning: Lifecycle | 304 → 116 | 3,587 → 4,514 | 1 | 0 | 0 | 0 | 0 | 0.04 → 0.05 |
+| Planning: IoT fleet | 304 → 116 | 2,575 → 3,179 | 1 | 0 | 0 | 0 | 0 | 0 → 0.03 |
+| Planning: Satellite | 304 → 116 | 1,416 → 1,488 | 1 | 0 | 0 | 0 | 0 | 0.02 → 0.04 |
+| Risk signals: Overview | 330 → 248 | 1,152 → 1,148 | 8 → 0 | 0 | 0 | 0 | 0 | 0.12 → 0.01 |
+| Risk signals: Shared IMEIs | 563 → 192 | 6,921 → 3,000 | 114 → 0 | 0 | 0 | 2 → 0 | 0 | 0.12 → 0.04 |
+| Risk signals: Rules | 330 → 192 | 911 → 900 | 0 | 0 | 0 | 0 | 0 | 0.12 → 0.00 |
+| Imports | 145 → 187 | 1,771 → 1,767 | 25 → 0 | 0 | 0 | 1 → 0 | 0 | 0 → 0.06 |
+| An import | 181 → 115 | 1,684 → 1,625 | 10 → 8 | 0 | 0 | 0 | 0 | 0 → 0.00 |
+| Data quality | 163 → 122 | 2,074 → 2,030 | 3 → 0 | 0 | 0 | 1 | 0 | 0.14 → 0.02 |
+| Monitoring: Health monitor | 190 → 116 | 996 → 923 | 2 | 0 | 0 | 0 | 1 | 0 → 0.00 |
+| Monitoring: Performance analytics | 190 → 116 | 900 | 0 | 0 | 0 | 0 | 0 | 0 → 0.03 |
+| Monitoring: Operational logs | 226 → 116 | 1,617 → 1,425 | 25 → 0 | 0 | 0 | 0 | 0 | 0.07 → 0.00 |
+| Monitoring: Audit log | 267 → 178 | 2,539 → 2,486 | 77 → 0 | 0 | 16 → 0 | 0 | 0 | 0.12 → 0.01 |
+| Monitoring: System inventory | 282 → 116 | 1,698 → 1,678 | 0 | 0 | 0 | 0 | 1 | 0 → 0.00 |
+| Profile | 145 → 115 | 1,091 → 1,079 | 0 | 0 | 0 | 0 | 0 | 0.06 |
+| Settings: Appearance | 141 → 132 | 1,132 → 1,160 | 1 → 0 | 0 | 0 | 0 | 2 | 0 → 0.00 |
+| Settings: Users | 141 → 76 | 900 | 6 | 0 | 0 | 0 | 0 | 0.03 |
+| A user | 177 → 115 | 3,517 → 3,483 | 1 → 0 | 0 | 0 | 0 | 0 | 0 → 0.00 |
+| Settings: Roles | 141 → 76 | 900 | 0 | 0 | 0 | 0 | 1 | 0 → 0.00 |
+| Permission matrix | 177 → 76 | 2,057 → 1,990 | 6 → 5 | 0 | 0 | 0 | 0 | 0 → 0.00 |
+| A role | 177 → 115 | 2,666 → 2,633 | 2 → 0 | 0 | 0 | 0 | 0 | 0 → 0.00 |
+| Settings: Security | 141 → 152 | 2,586 → 2,604 | 0 | 0 | 0 | 0 | 0 | 0.07 → 0 |
+| Settings: Campaign lists | 192 → 112 | 900 | 0 | 0 | 0 | 0 | 0 | 0 → 0.00 |
+| Settings: API clients | 141 → 76 | 900 | 0 | 0 | 0 | 0 | 0 | 0 → 0.00 |
+| Settings: Device images | 279 → 76 | 8,837 → 8,907 | 96 | 0 | 0 | 0 | 0 | 0.23 → 0.02 |
+| Help: Importing files | 474 → 76 | 1,331 → 1,949 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Help: Reading the numbers | — → 76 | 900 → 1,180 | 0 | 0 | 0 | 0 | 0 | 0 → 0.00 |
+| Help: Connecting a system | 459 → 76 | 900 → 1,424 | 0 | 0 | 0 | 0 | 0 | 0 → 0.00 |
+| Help: API reference | 235 → 210 | 7,266 → 7,275 | 54 | 0 | 0 | 0 | 0 | 0 → 0.00 |
+
+Measured as above: English in light at 1440 px, with text in dark measured at 1280; old → new. The audit log's own list is
+measured with 50 made-up entries, because the review's copy of the API keeps no audit trail of its own.
+
+**Found by this audit and corrected in its package.** Seven pages moved by more than the 0.1 every package allows, each
+because a place stood empty while its answer loaded. Each now holds the place at the height of what comes (R43). The worst
+run of each:
+
+| Page | Before | After | What came late |
+|---|---:|---:|---|
+| Data quality | 0.78 | 0.03 | The quality block, 1,320 px, into a box of 160 |
+| Audit log | 0.69 | 0.01 | The audit trail's notice above the list, and 50 rows where five were drawn |
+| Devices | 0.65 | 0.01 | A page of 40 rows into a box of 320 px, pushing the note under it off the screen |
+| Device images | 0.33 | 0.02 | The selection bar and the first row of cards |
+| Risk signals: Overview | 0.16 | 0.01 | Each rule's count, level and link, where a line said "Loading" |
+| New models | 0.13 | 0.01 | The arrivals chart, 240 px, where a line of 96 said "Loading" |
+| Imports | 0.11 | 0.07 | The freshness cards; the notice above them still arrives with its answer |
+
+Three more were corrected: Campaign lists named a list by its class's code, "2G/3G sunset: exposed", which a Persian page
+drew back to front, and now uses Planning's words for it; the link from a help article to its page was 17 px high; and a
+topic's list of articles scrolled in a box of its own once the Dashboards topic listed its 33 widgets.
+
+**The figures before and after.** The numbers that differ do so for a reason the page shows. Dashboard cards no longer scroll
+inside themselves, so a long list shows its first rows and "Show all"; Imports shows a TAC file's sizes behind a click (W9);
+Monitoring's figures are live; Planning names its delivery and says how many numbers hold a handset (74,649,412, the
+denominator its shares already used). Before W2, two of Data operations' lower cards had not loaded when they were read.
+
+**What the source counts now.** The count after W9b ([`inventory.md`](inventory.md#counted-again-after-w9b)) stands, but for
+two lines: `title=` 160 in 75 files (163 in 78) and boxes that can scroll 69 in 60 (69 in 59).
+
+**Not reached.** Each is a row in [`docs/backlog.md`](../backlog.md#interface-what-the-second-audit-left-w11-2026-12-20):
+targets still under 24 px, mostly links on names in tables; the two pages that start lower; the three boxes that still
+scroll; the legend the keyboard cannot reach; and two charts that say a segment's figures to the pointer only.
+
+**Not covered**, as before: the dialogs that need data of one's own, the first-sign-in and two-step pages, phones, and a real
+screen reader.
