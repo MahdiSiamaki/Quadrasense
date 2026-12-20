@@ -45,7 +45,7 @@ public sealed class MonitoringWriterTests
         using (var first = new MonitoringBuffer(dir.Path))
             Assert.True(first.Add(new OperationalEvent(id, DateTimeOffset.UtcNow, "service", "warning", "test")));
         var file = Assert.Single(Directory.GetFiles(dir.Path, "*.wal"));
-        await File.WriteAllTextAsync(file, "broken\\n" + await File.ReadAllTextAsync(file, ct), ct);
+        await File.WriteAllTextAsync(file, "broken\n" + await File.ReadAllTextAsync(file, ct), ct);
         using var buffer = new MonitoringBuffer(dir.Path);
         var store = new InterruptedWrite();
         store.Interrupt.SetResult();
