@@ -57,7 +57,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `dashboard.cards.capabilities.volte.noTotal` | {lead} because the GSMA dataset does not contain it: the band list mentions VoLTE in {n} records, and the IMS fields describe emergency calling rather than VoLTE. A proxy would look like an answer without being one. | Dashboards | stays |
 | `dashboard.cards.capabilities.volte.ofTotal` | {lead} because the GSMA dataset does not contain it: the band list mentions VoLTE in {n} records of {total}, and the IMS fields describe emergency calling rather than VoLTE. A proxy would look like an answer without being one. | Dashboards | stays |
 | `dashboard.cards.classMix.overlap` | Subscribers overlap across classes: someone with a phone and a tablet is counted in both, and the shares are of these counts, so they sum to 100%. | Dashboards | stays |
-| `dashboard.cards.daily.reading.line` | The thin lines are the day's flow; the line is the running total. | Dashboards | stays |
+| `dashboard.cards.daily.reading.both` | File events and estimated active bindings use separate charts. | Dashboards | shortened |
 | `dashboard.cards.days.flagged.byDay` | {count} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted; hover a day for what was found. | Dashboards | stays |
 | `dashboard.cards.days.flagged.byMonth` | {count} contains {days} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted; hover a month for what was found. \| {count} contain {days} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted; hover a month for what was found. | Dashboards | stays |
 | `dashboard.cards.days.flagged.byWeek` | {count} contains {days} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted; hover a week for what was found. \| {count} contain {days} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted; hover a week for what was found. | Dashboards | stays |
@@ -112,7 +112,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `dashboard.cards.top.notes.bindings` | {term} are number + SIM + handset combinations. A dual-SIM phone serving two numbers counts twice, so this runs higher than the handset count for the same vendor. Switch to Handsets to compare. | Dashboards | stays |
 | `dashboard.cards.top.notes.handsets` | {term} are distinct IMEIs. These do not overlap — a handset belongs to exactly one vendor — so the values add up. Excludes the {code} population, which has no handset to count. | Dashboards | stays |
 | `dashboard.cards.top.notes.subscribers` | {term} are distinct phone numbers, and these values {overlap}: someone owning a Samsung and an Apple handset is counted under both. The percentages therefore sum to more than 100%. | Dashboards | stays |
-| `dashboard.cards.trend.caption` | Active bindings - number + SIM + handset combinations, not subscribers. The line is the running total anchored to the population measured at the latest refreshed delivery and walked back by each day's net, so its last day matches the network-wide Active bindings figure. | Dashboards | stays |
+| `dashboard.cards.trend.caption` | Estimated active number, SIM and handset combinations at day’s end. | Dashboards | shortened |
 | `dashboard.cards.trend.coverage.month` | {n} day, {dates}, by calendar month. \| {n} days, {dates}, by calendar month. | Dashboards | stays |
 | `dashboard.cards.trend.coverage.week` | {n} day, {dates}, by ISO week (Monday to Sunday). \| {n} days, {dates}, by ISO week (Monday to Sunday). | Dashboards | stays |
 | `dashboard.cards.vendorMovement.eventsNote` | These are {events}, not devices — one SIM moving between handsets thirty times contributes thirty adds and thirty removes and changes the population by nothing. Switch to Growth for the population figure. | Dashboards | stays |
@@ -171,7 +171,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `dashboard.templates.dataOperations.description` | Freshness, the import queue and workers, blocked and missing days, recent imports and feed quality. | Dashboards | stays |
 | `dashboard.templates.securityRisk.description` | Risk-signal readiness, evidence quality, the overview per rule, and the rule lists - run on request. | Dashboards | stays |
 | `dashboard.templates.support.description` | Data freshness, the population in brief, lookups, SIM and handset changes, and popular devices. | Dashboards | stays |
-| `dashboard.types.change.daily.description` | Each day’s adds and removes, and the running total of active bindings. | Dashboards | stays |
+| `dashboard.types.change.daily.description` | Daily adds, removals, net events and events without a state change. | Dashboards | shortened |
 | `dashboard.types.change.periodComparison.description` | One daily figure for the dashboard’s range against the period before it, or against dates you choose. | Dashboards | stays |
 | `dashboard.types.change.simHandset.description` | Numbers that moved to a different SIM or a different handset, per day. | Dashboards | stays |
 | `dashboard.types.change.vendorMovement.description` | Vendors by add/remove movement, by share of the population, or by growth against the network. | Dashboards | stays |
@@ -197,7 +197,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `dashboard.types.ops.importStatus.description` | The pipeline in one line: running, queued or idle, failures in 24 hours, the last file landed. | Dashboards | stays |
 | `dashboard.types.ops.tacVersion.description` | Which GSMA device database is active, and whether a newer one waits for activation. | Dashboards | stays |
 | `dashboard.types.ops.workerHealth.description` | The import workers: alive, holding jobs, stale leases, and whether figures wait for queued files. | Dashboards | stays |
-| `dashboard.types.population.trend.description` | Active bindings over time, by day, week or month, from the running total of the daily files. | Dashboards | stays |
+| `dashboard.types.population.trend.description` | Estimated active bindings by day, week or month. | Dashboards | shortened |
 | `dashboard.types.quality.enrichment.description` | Every active row accounted for: enriched from GSMA, unknown device, malformed IMEI, invalid IMEI, unregistered TAC. | Dashboards | stays |
 | `dashboard.types.quality.feedTrend.description` | The daily feed-quality checks over time, as rates against the flagging line or as row counts. | Dashboards | stays |
 | `dashboard.types.quality.flaggedDays.description` | Days whose file looked unlike the ordinary days, and days the source never delivered, newest first. | Dashboards | stays |
@@ -255,7 +255,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `dashboard.widget.timeScopes.firstSeenWithinDashboards` | First seen within the dashboard’s date range, counted back from the arrivals’ last day. | Dashboards | stays |
 | `dashboard.widget.timeScopes.movementDashboardsRangeShare` | Movement: the dashboard’s range. Share: the latest delivery. Growth: the first delivery against the latest. | Dashboards | stays |
 | `dashboard.widget.timeScopes.publishedRiskRunEach` | The published risk run: each rule’s own window, ending at its as-of day - not the dashboard’s date range. | Dashboards | stays |
-| `dashboard.widget.units.bindingsNumberSimHandset` | Bindings (number + SIM + handset) - add and remove events, and the running total. | Dashboards | stays |
+| `dashboard.widget.units.bindingsNumberSimHandset` | File events per binding (number, SIM and handset). | Dashboards | shortened |
 | `dashboard.widget.units.bindingsNumberSimHandsetFour` | Bindings (number + SIM + handset); the five sum to the active rows. | Dashboards | stays |
 | `dashboard.widget.units.metricsOwnAddOr` | The metric’s own: add or remove events, numbers changing SIM or handset, or active bindings. | Dashboards | stays |
 | `dashboard.widget.units.metricsOwnUnitBindings` | The metric’s own unit: bindings, or estimated subscribers, SIM cards or handsets, or a share of bindings. | Dashboards | stays |
