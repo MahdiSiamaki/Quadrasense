@@ -78,6 +78,27 @@ public sealed class TwoStepTests : IClassFixture<IdentityFixture>, IAsyncLifetim
         return new EnrolledAccount(id, username, secret, codes!);
     }
 
+    [Fact]
+    public async Task A_valid_code_migrates_a_retired_key_without_resetting_replay_protection()
+    {
+        SkipWithoutDatabase();
+        var account = await EnrolAsync();
+        var next = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        var auth = Options.Create(new AuthOptions { TwoStep = new TwoStepOptions
+        {
+            SecretKey = next, PreviousSecretKeys = [_fixture.Options.TwoStep.SecretKey!],
+        } });
+        var service = new PostgresTwoStepService(_fixture.DataSource, _fixture.Hasher, _fixture.Outbox, auth,
+            Options.Create(new PostgresOptions { ConnectionString = IdentityFixture.ConnectionString }),
+            NullLogger<PostgresTwoStepService>.Instance, _fixture.Clock);
+        var code = CodeNow(account.Secret);
+        Assert.True(await service.VerifyAuthenticatorCodeAsync(account.Id, code, "tests.verify", Context, Ct));
+        Assert.False(await service.VerifyAuthenticatorCodeAsync(account.Id, code, "tests.verify", Context, Ct));
+        var stored = await _fixture.ScalarAsync<byte[]>("SELECT secret FROM auth.user_two_step WHERE user_id = @id", ("id", account.Id));
+        Assert.Equal(account.Secret, SecretBox.FromConfiguration(next)!.Open(stored, account.Id));
+        Assert.Null(SecretBox.FromConfiguration(_fixture.Options.TwoStep.SecretKey)!.Open(stored, account.Id));
+    }
+
     private string CodeNow(byte[] secret) =>
         Totp.Code(secret, Totp.StepAt(_fixture.Clock.GetUtcNow()));
 

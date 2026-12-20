@@ -573,6 +573,31 @@ public sealed class AccountRecoveryTests : IClassFixture<IdentityFixture>, IAsyn
         Assert.NotNull(user.PhoneVerifiedAt);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Only_a_replaced_verified_destination_receives_a_warning(bool persian)
+    {
+        SkipWithoutDatabase();
+        var account = await CreateAsync();
+        if (persian)
+            await new PostgresAppearanceStore(_fixture.DataSource).SaveAsync(
+                account.Id, new Dictionary<string, string> { ["language"] = "fa" }, Ct);
+
+        IEnumerable<PreviousContactWork> Notices() => _fixture.Outbox.Work.OfType<PreviousContactWork>()
+            .Where(w => string.Equals(w.Destination, account.Email, StringComparison.OrdinalIgnoreCase) || w.Destination == account.Phone);
+        await _fixture.Users.UpdateProfileAsync(account.Id,
+            new ProfileUpdate("Test Person", account.Email.ToUpperInvariant(), null, "0" + account.Phone[3..]), Context, Ct);
+        Assert.Empty(Notices());
+        await _fixture.Users.UpdateProfileAsync(account.Id, new ProfileUpdate("Test Person", null, null, null), Context, Ct);
+        var notices = Notices().ToArray();
+        Assert.Equal(2, notices.Length);
+        Assert.All(notices, w => Assert.Equal(persian, w.Persian));
+        Assert.Contains(notices, w => w.Channel == ContactChannel.Email && w.Destination == account.Email.ToUpperInvariant());
+        Assert.Contains(notices, w => w.Channel == ContactChannel.Sms && w.Destination == account.Phone);
+        Assert.StartsWith(persian ? "تغییر" : "Account", AccountMessages.ContactChanged(persian).Subject);
+    }
+
     [Fact]
     public async Task Changing_a_contact_takes_its_proof_away()
     {

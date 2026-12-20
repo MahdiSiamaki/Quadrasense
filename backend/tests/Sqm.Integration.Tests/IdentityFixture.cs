@@ -143,7 +143,7 @@ public sealed class IdentityFixture : IAsyncLifetime
             var hasher = new Argon2PasswordHasher(auth);
 
             Users = new PostgresUserDirectory(
-                _dataSource, hasher, auth, postgres, NullLogger<PostgresUserDirectory>.Instance);
+                _dataSource, hasher, auth, postgres, NullLogger<PostgresUserDirectory>.Instance, accountOutbox: Outbox);
             Roles = new PostgresRoleDirectory(
                 _dataSource, postgres, NullLogger<PostgresRoleDirectory>.Instance);
             Sessions = new PostgresSessionStore(_dataSource, auth, postgres);
