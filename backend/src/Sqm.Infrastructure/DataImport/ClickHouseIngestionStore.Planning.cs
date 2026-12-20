@@ -272,11 +272,12 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
                      (PlanningTable.DeviceAge, "planning_device_age", "(tac, first_month)"),
                  })
         {
-            var doubled = await IdsAsync($"""
-                SELECT chunk FROM {_database}.{target} WHERE run_id = {run.RunId}
-                GROUP BY chunk HAVING count() != uniqExact({key})
-                """, ct).ConfigureAwait(false);
-            done.ExceptWith(doubled.Select(c => PlanningRun.Key(table, (int)c)));
+            for (var chunk = 0; chunk < run.Chunks; chunk++)
+            {
+                if (done.Contains(PlanningRun.Key(table, chunk)) &&
+                    await DuplicateCountAsync(run, target, key, chunk, ct).ConfigureAwait(false) > 0)
+                    done.Remove(PlanningRun.Key(table, chunk));
+            }
         }
 
         var reopened = run.Done.Count - done.Count;
@@ -288,6 +289,13 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
 
         return reopened;
     }
+
+    private async Task<long> DuplicateCountAsync(PlanningRun run, string table, string key, int chunk, CancellationToken ct) =>
+        await ScalarAsync($"""
+            SELECT count() - uniqExact({key}) FROM {_database}.{table}
+            WHERE run_id = {run.RunId} AND chunk = {chunk}
+            SETTINGS max_threads = 1, max_memory_usage = {_options.BoundedMemoryBytes}
+            """, ct).ConfigureAwait(false) ?? throw new InvalidOperationException("Missing planning duplicate count.");
 
     /// <inheritdoc />
     public async Task<string?> TryPublishPlanningAsync(PlanningRun run, CancellationToken ct)
@@ -307,19 +315,31 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
                      ("planning_device_age", "(tac, first_month, chunk)"),
                  })
         {
-            var duplicates = await ScalarAsync(
-                $"SELECT count() - uniqExact({key}) FROM {_database}.{table} WHERE run_id = {run.RunId}", ct).ConfigureAwait(false) ?? 0;
-            if (duplicates != 0)
+            // Missing chunks may legitimately be empty. Check actual IDs, not their cardinality.
+            var invalid = await ScalarAsync($"""
+                SELECT count() FROM {_database}.{table} WHERE run_id = {run.RunId} AND chunk >= {run.Chunks}
+                """, ct).ConfigureAwait(false);
+            if (invalid != 0) return $"{table} holds an unplanned chunk";
+
+            // Global keys must also be disjoint across chunks. Aggregate rows already include
+            // chunk in their key. Comparing successive non-empty ranges catches a boundary tie.
+            if (key is "msisdn" or "imei")
             {
-                return string.Create(CultureInfo.InvariantCulture, $"{table} holds {duplicates} duplicate key(s)");
+                var overlaps = await ScalarAsync($"""
+                    SELECT countIf(rn > 1 AND lo <= previous) FROM (
+                        SELECT row_number() OVER (ORDER BY chunk) AS rn, min({key}) AS lo,
+                               lagInFrame(max({key})) OVER (ORDER BY chunk) AS previous
+                        FROM {_database}.{table} WHERE run_id = {run.RunId} GROUP BY chunk)
+                    SETTINGS max_threads = 1, max_memory_usage = {_options.BoundedMemoryBytes}
+                    """, ct).ConfigureAwait(false);
+                if (overlaps != 0) return $"{table} holds overlapping chunk ranges (possible duplicate keys)";
             }
 
-            var chunks = await ScalarAsync(
-                $"SELECT uniqExact(chunk) FROM {_database}.{table} WHERE run_id = {run.RunId}", ct).ConfigureAwait(false) ?? 0;
-            if (chunks > run.Chunks)
-            {
-                return string.Create(CultureInfo.InvariantCulture, $"{table} holds {chunks} chunks, {run.Chunks} planned");
-            }
+            long duplicates = 0;
+            for (var chunk = 0; chunk < run.Chunks; chunk++)
+                duplicates += await DuplicateCountAsync(run, table, key, chunk, ct).ConfigureAwait(false);
+            if (duplicates != 0)
+                return string.Create(CultureInfo.InvariantCulture, $"{table} holds {duplicates} duplicate key(s)");
         }
 
         var now = await ReadPlanningInputsAsync(ct).ConfigureAwait(false);
