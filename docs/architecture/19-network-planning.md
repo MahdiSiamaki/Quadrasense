@@ -254,8 +254,18 @@ controlled export's (section 4).
 page, its count and a campaign list. The index has one row per number and model held, with the
 number's classes, ordered by number. So any class narrows, ready and eSIM included. A number is
 listed when one of its handsets is of a selected model; its class is still decided by all of them.
-Each chunk is checked as it is written: the index must hold exactly the chunk's numbers, or the chunk
-fails.
+Each chunk is checked as it is written. The index must hold exactly the
+chunk's numbers, or the chunk fails. At publication, the number and IoT
+keys have strictly separated ranges across nonempty chunks. The maximum
+of the preceding chunk must be smaller than the next minimum. A duplicate
+across a boundary therefore fails publication. Exact distinct checks run
+within each partition under the import memory limit. Recovery uses the same
+per-partition check for completed chunks.
+
+The live model-class and unclassified reads merge number and handset
+states in separate statements. Both read the same delivery. Class rows
+are matched by their key, independently of result order. Published figures
+continue to take precedence when the completion marker exists.
 
 A run built before the index kept models only for the **exposed, LTE-M / NB-IoT-only and not
 assessable** classes. In such a run a narrowed list of another class is refused with that reason,
