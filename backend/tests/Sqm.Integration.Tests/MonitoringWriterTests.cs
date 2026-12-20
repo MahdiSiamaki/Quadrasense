@@ -1,11 +1,63 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.Logging.Abstractions;
 using Sqm.Api.Operations;
 using Sqm.Application.Operations;
 
 namespace Sqm.Integration.Tests;
 
+internal sealed class TemporaryJournal : IDisposable
+{
+    public string Path { get; } = Directory.CreateTempSubdirectory("journal-").FullName;
+    public void Dispose() => Directory.Delete(Path, true);
+}
+
 public sealed class MonitoringWriterTests
 {
+    [Fact]
+    public async Task FullOrUnavailableStorageRefusesOrdinaryWorkBeforeDispatch()
+    {
+        using var dir = new TemporaryJournal();
+        using var full = new MonitoringBuffer(dir.Path, 4096);
+        Assert.True(full.Add(new OperationalEvent(Guid.NewGuid(), DateTimeOffset.UtcNow, "service", "info", "fixture")));
+        using var unavailable = new MonitoringBuffer(Path.Combine(dir.Path, ".writer"));
+        using var otherReplica = new MonitoringBuffer(dir.Path);
+        foreach (var buffer in new[] { full, unavailable, otherReplica })
+        {
+            using var log = new OperationalLog(TimeProvider.System, buffer);
+            var context = new DefaultHttpContext();
+            context.SetEndpoint(new RouteEndpoint(_ => Task.CompletedTask,
+                RoutePatternFactory.Parse("/api/v1/example"), 0, null, null));
+            await log.ObserveAsync(context, _ => throw new InvalidOperationException("unexpected dispatch"));
+            Assert.Equal(503, context.Response.StatusCode);
+            Assert.Contains("sqm_recording_blocked 1", buffer.Metrics(), StringComparison.Ordinal);
+        }
+        Assert.Equal(1, full.Status().Pending);
+    }
+
+    [Fact]
+    public async Task ACorruptLineIsRetainedAndDoesNotHideTheNextObservation()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var dir = new TemporaryJournal();
+        var id = Guid.NewGuid();
+        using (var first = new MonitoringBuffer(dir.Path))
+            Assert.True(first.Add(new OperationalEvent(id, DateTimeOffset.UtcNow, "service", "warning", "test")));
+        var file = Assert.Single(Directory.GetFiles(dir.Path, "*.wal"));
+        await File.WriteAllTextAsync(file, "broken\\n" + await File.ReadAllTextAsync(file, ct), ct);
+        using var buffer = new MonitoringBuffer(dir.Path);
+        var store = new InterruptedWrite();
+        store.Interrupt.SetResult();
+        using var writer = new MonitoringWriter(buffer, store, TimeProvider.System, NullLogger<MonitoringWriter>.Instance);
+        await writer.StartAsync(ct);
+        await store.Started.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+        await writer.StopAsync(ct);
+        Assert.Equal(new[] { id, id }, store.Attempts);
+        Assert.Single(Directory.GetFiles(dir.Path, "*.bad"));
+        Assert.Contains("sqm_recording_quarantined 1", buffer.Metrics(), StringComparison.Ordinal);
+    }
+
     private sealed class InterruptedWrite : IMonitoringWriter
     {
         public List<Guid> Attempts { get; } = [];
@@ -30,7 +82,7 @@ public sealed class MonitoringWriterTests
     public async Task GracefulStopRetriesPendingWritesWithTheSameKey(bool stopDuringWrite)
     {
         var ct = TestContext.Current.CancellationToken;
-        var buffer = new MonitoringBuffer();
+        using var buffer = new MonitoringBuffer();
         var store = new InterruptedWrite();
         using var writer = new MonitoringWriter(buffer, store, TimeProvider.System, NullLogger<MonitoringWriter>.Instance);
         var id = Guid.NewGuid();
