@@ -178,16 +178,11 @@ On a new machine the migrate job creates both schemas from nothing (16 PostgreSQ
 27 ClickHouse ones, as of 2026-10-22) and the grants job creates `sqm_app`. Every later `up` runs them again; each is a
 no-op when up to date.
 
-**The seeds are not migrations, and nothing applies them.** Once, on a new machine:
-
-```bash
-docker exec -i quadrasense-clickhouse-1 clickhouse-client --multiquery \
-  < /opt/quadrasense/repo/db/analytics/seed/002_vendor_map_seed.sql
-```
-
-Without it the vendor map is empty and every vendor appears under each of its raw GSMA spellings -
-Samsung as six vendors (found on this VM, 2026-10-25). Once only: the map is edited in the product
-afterwards, and a second run would put the seed's rows back over those edits.
+The migrator discovers analytics seeds beside the migration directory.
+The vendor seed fills missing spellings only. It records `seed-002` in
+`schema_migration` after success. Keep applied seeds immutable and add
+further corrections in new files. A baseline skips seeds until the next
+normal run. The backend image includes both directories.
 
 **The first administrator** - once; the password is typed, never an argument:
 
@@ -281,8 +276,8 @@ off the VM, and the data disk is one disk.
 | Originals | they are the backup of everything else - so they need one of their own | off the VM |
 | `.env`, `tls/` | with the department's secret handling, **never beside the database's backups**: `.env` holds the key that opens every authenticator and seals the audit trail | not in Git |
 
-"Off the VM" needs a place: a NAS, a backup server, the department's backup system. That is a
-question for the department (README, "Decisions needed").
+An [optional archive job](06-resilience.md) copies all three stores to
+an approved mount. It stays off until a destination and timer are configured.
 
 **A restore needs an administrator's current authenticator code** (ADR-029). From
 `/opt/quadrasense/current/deploy/compose`:
