@@ -23,7 +23,7 @@ import Notice from '@/design-system/Notice.vue'
  */
 const props = defineProps<{ minimumLength?: number }>()
 const options = useSignInOptions()
-const minimumLength = computed(() => minimumLength.value ?? options.data.value?.passwordMinLength ?? 12)
+const minimumLength = computed(() => props.minimumLength ?? options.data.value?.passwordMinLength ?? 12)
 const emit = defineEmits<{ changed: [] }>()
 
 const { t } = useI18n()

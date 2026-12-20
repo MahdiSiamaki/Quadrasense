@@ -51,7 +51,6 @@ FROM (
     )
 )
 GROUP BY day ORDER BY day
-SETTINGS optimize_aggregation_in_order=1, aggregation_in_order_max_block_bytes=8388608, max_block_size=8192
 """
 
 
@@ -77,7 +76,8 @@ def main():
     pg = ["docker", "exec", "-e", "PGOPTIONS=-cdefault_transaction_read_only=on", args.postgres,
           "psql", "-XAt", "-F", "\t", "-v", "ON_ERROR_STOP=1", "-U", "sqm", "-d", "sqm", "-c"]
     ch = ["docker", "exec", args.clickhouse, "clickhouse-client", "--readonly=1", "--max_threads=1",
-          "--max_memory_usage=800000000", "--query"]
+          "--max_memory_usage=800000000", "--optimize_aggregation_in_order=1",
+          "--aggregation_in_order_max_block_bytes=8388608", "--max_block_size=8192", "--query"]
 
     def counts(query):
         rows = read(ch + [query])
