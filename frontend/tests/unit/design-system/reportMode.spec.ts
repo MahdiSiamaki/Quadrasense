@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
+import { i18n } from '@/i18n'
+import FlaggedDaysNote from '@/features/dashboard/widgets/overview/shared/FlaggedDaysNote.vue'
+import RiskDistributionChart from '@/features/risk/RiskDistributionChart.vue'
+import { RISK_DISTRIBUTION } from '../features/dashboard/cardFixtures'
 import ChangeTimeSeries from '@/design-system/ChangeTimeSeries.vue'
 import BarChart from '@/design-system/BarChart.vue'
 import { provideReportMode } from '@/lib/report-mode'
@@ -32,6 +36,29 @@ const InReport = defineComponent({
     provideReportMode({ pixelRatio: 2 })
     return () => slots.default?.()
   },
+})
+
+describe('static copies keep the warning and drop interactive instructions', () => {
+  it.each(['en', 'fa'] as const)('uses the report text in %s only in a report', (language) => {
+    const original = i18n.global.locale.value
+    i18n.global.locale.value = language
+    try {
+      for (const grain of ['day', 'week', 'month'] as const) {
+        const props = { days: 3, grain, buckets: 2 }
+        const note = mount(InReport, { slots: { default: () => h(FlaggedDaysNote, props) } })
+        const instruction = language === 'en' ? 'hover' : 'نشانگر'
+        expect(note.text()).toContain(language === 'en' ? 'distorted' : 'مخدوش')
+        expect(note.text()).not.toContain(instruction)
+        expect(mount(FlaggedDaysNote, { props }).text()).toContain(instruction)
+      }
+      const props = { data: RISK_DISTRIBUTION }
+      const exportChart = mount(InReport, { slots: { default: () => h(RiskDistributionChart, props) } })
+      expect(exportChart.find('details').exists()).toBe(false)
+      expect(mount(RiskDistributionChart, { props }).find('details').exists()).toBe(true)
+    } finally {
+      i18n.global.locale.value = original
+    }
+  })
 })
 
 const days: DailyChange[] = ['2026-10-29', '2026-10-30', '2026-10-31'].map((date, i) => ({

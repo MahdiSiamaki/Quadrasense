@@ -14,6 +14,7 @@ import type { PopulationTrendConfig } from './config'
 import PopulationTrendChart from './PopulationTrendChart.vue'
 import { bucketTrend } from './populationTrend'
 import { cutToWindow, datesInWindow, lastDate, seriesGaps } from './shared/series'
+import FlaggedDaysNote from './shared/FlaggedDaysNote.vue'
 import { useFeedSources } from './shared/useFeedSources'
 import { useKept } from './shared/useKept'
 import { useRefresh } from './shared/useRefresh'
@@ -124,21 +125,7 @@ const flaggedBuckets = computed(() => buckets.value.filter((b) => b.flaggedDays.
         </I18nT>
         <template v-else>{{ t('dashboard.cards.days.missing.none') }}</template>
       </p>
-      <p v-if="flaggedShown > 0 && grain === 'day'">
-        <I18nT keypath="dashboard.cards.days.flagged.byDay" scope="global">
-          <template #count>
-            <strong>{{ t('dashboard.cards.days.flagged.days', { n: formatFull(flaggedShown) }, flaggedShown) }}</strong>
-          </template>
-        </I18nT>
-      </p>
-      <p v-else-if="flaggedShown > 0">
-        <I18nT :keypath="`dashboard.cards.days.flagged.by${GRAIN_KEY[grain]}`" :plural="flaggedBuckets" scope="global">
-          <template #count>
-            <strong>{{ t(`dashboard.cards.days.flagged.${grain}s`, { n: formatFull(flaggedBuckets) }, flaggedBuckets) }}</strong>
-          </template>
-          <template #days>{{ t('dashboard.cards.days.flagged.dayCount', { n: formatFull(flaggedShown) }, flaggedShown) }}</template>
-        </I18nT>
-      </p>
+      <FlaggedDaysNote :days="flaggedShown" :grain="grain" :buckets="flaggedBuckets" />
     </div>
   </div>
 </template>
