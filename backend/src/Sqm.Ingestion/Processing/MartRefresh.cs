@@ -195,7 +195,24 @@ internal sealed partial class MartRefresh(
                 // inferred from rows existing.
                 await analytics.SetMartsReadyAsync(sequence, true, statements, ct)
                     .ConfigureAwait(false);
-                return 0;
+
+                // One history scan at the end of the batch, including a replacement, a late
+                // delivery or a catalogue switch. Keep a sound KPI even if the series is owed.
+                try
+                {
+                    await analytics.RefreshPopulationAsync(ct).ConfigureAwait(false);
+                    return 0;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+                {
+                    LogStatementFailed("daily population", ex);
+                    if (onProgress is not null)
+                    {
+                        await onProgress($"Daily population withheld: {ex.Message}").ConfigureAwait(false);
+                    }
+
+                    return 1;
+                }
             }
 
             if (pass < MaxPasses)

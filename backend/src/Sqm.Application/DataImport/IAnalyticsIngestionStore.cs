@@ -267,6 +267,9 @@ public interface IAnalyticsIngestionStore
     /// </remarks>
     Task SetMartsReadyAsync(int sequence, bool ready, int statements, CancellationToken ct);
 
+    /// <summary>Publish all daily binding states together after checking the latest ready KPI.</summary>
+    Task RefreshPopulationAsync(CancellationToken ct);
+
     /// <summary>Every business date present in the event log, oldest first.</summary>
     Task<IReadOnlyList<DateOnly>> GetBusinessDatesAsync(
         DateOnly? fromDate, DateOnly? toDate, CancellationToken ct);
