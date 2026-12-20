@@ -113,3 +113,19 @@ it('blocks both formats above the limit or when the rows are stale, even in an o
   await flushPromises()
   expect(download).toHaveBeenCalledWith('/api/v1/audit/download', { filters: { outcome: 'failure' }, format: 'json', query: undefined })
 })
+
+// Before W6 a custom period could hold one end. Such a link reads as running from that day to the latest, or from the first
+// recorded day to that one (the owner, 2026-12-19), and the period says which.
+for (const [link, from, to, said] of [
+  ['from=2026-12-01', '2026-12-01T00:00:00', undefined, 'From Dec 1, 2026'],
+  ['to=2026-12-01', undefined, '2026-12-02T00:00:00', 'Through Dec 1, 2026'],
+] as const) {
+  it(`reads an old audit link, ${link}, as open at its other end`, async () => {
+    const get = vi.spyOn(client.api, 'get').mockImplementation(async path => path.endsWith('actions') ? [] : audit)
+    const { view, router } = await render('/logs?' + link, AuditLogPage)
+    const asked = get.mock.calls.filter(([path]) => path === '/api/v1/audit/').at(-1)?.[1]
+    expect(asked).toMatchObject({ from: from && new Date(from).toISOString(), to: to && new Date(to).toISOString() })
+    expect(view.text()).toContain(said)
+    expect(router.currentRoute.value.query).toEqual(Object.fromEntries(new URLSearchParams(link)))
+  })
+}

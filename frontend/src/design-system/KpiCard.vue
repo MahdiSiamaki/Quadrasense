@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import HelpTip from './HelpTip.vue'
+import type { ArticleId, PartId } from '@/features/help/articles'
 import { useI18n } from 'vue-i18n'
 import { compactParts, formatFull, formatPercent, formatPercentPlain } from '@/lib/format'
 
@@ -25,6 +26,9 @@ const props = withDefaults(
     qualifier?: string
     /** Full definition, shown on request. Say what is included and what is not. */
     definition?: string
+    /** The article its help leads to (W10: every ? leads to an article), and the part it opens at. */
+    article?: ArticleId
+    part?: PartId
     percent?: boolean
     tone?: 'default' | 'muted' | 'warning'
     /** `compact` (the default) shows 125.9M with the exact figure behind it; `full` shows 125,939,523. */
@@ -82,7 +86,7 @@ const toneClass = computed(
         {{ label }}
       </p>
       <div class="flex shrink-0 items-start gap-0.5">
-        <HelpTip v-if="tooltip" :label="label" :action-label="t('kpi.about', { label })" :text="tooltip" />
+        <HelpTip v-if="tooltip && article" :label="label" :action-label="t('kpi.about', { label })" :text="tooltip" :article="article" :part="part" />
       <!-- A host's own controls (a dashboard card's menu), at the top of the far end like any card's. -->
       <slot name="actions" />
       </div>

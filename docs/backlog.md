@@ -179,6 +179,20 @@ page's look, so each waits on the owner's yes (`docs/architecture/21-design-gove
 | **A shared inline confirmation** | "Copied" and "Saved" are each a live line drawn by hand beside their button | A small part and its test | The owner's yes |
 | **A fieldset in `Field`** | A group of check boxes writes its own error under its legend in two dialogs (new user, integration client) | A `group` field with a legend | The owner's yes |
 
+## Interface: what the second audit left (W11, 2026-12-20)
+
+The first audit's scripts run again on the version after W1b to W10 (`docs/design/audit.md`, "The audit again"). What a person would
+notice is written as a row here. Each would change a page's look or a shared part, so each waits on the owner's yes
+(`docs/architecture/21-design-governance.md`).
+
+| What | Why, and the evidence | Cost | Waits on |
+|---|---|---|---|
+| **Targets under 24 px** | Measured by size alone, at 1440 px in English: links on names in tables (New models 49, the users' and roles' names), the API reference's contents (54), each image card's source link and score (96 on a page of 48 cards), Explorer's column chips (11, 22 px high) and an import's "Show detail" (8). WCAG 2.2's 2.5.8 accepts a small target with room around it; these were not measured for room | Taller links in table rows and a larger chip: each page's look | The owner's yes |
+| **Two pages start lower than before** | Imports 145 → 187 px and Security 141 → 152: the line of worker state and the audit trail's banner stand between the page header W5 gave every page and the content | Moving each into the header's status, as W5 did for the others | The owner's yes |
+| **Boxes that scroll inside a page** | Three are left, none new: the quality signals' card on Data quality and the two tables of Bands and 5G | A table that grows or pages, as R33 does elsewhere | The owner's yes |
+| **The legend is the only way to hide a class, and the keyboard cannot reach it** | Raised by W1b's report: on 2G/3G sunset and eSIM a class is hidden by clicking its name in the legend, which ECharts draws on the canvas and gives no focus | A row of toggles beside the chart, or ECharts' own keyboard options if they reach the legend | The owner's yes |
+| **Two charts say a segment's figures to the pointer only** | `CompositionBar` and `VendorMovementChart` put each segment's figures in `title=` (R26), like the two hand-drawn charts above | A tooltip the keyboard reaches | The owner's yes |
+
 ## Identity and access (recorded as not built)
 
 | What | Status |

@@ -78,7 +78,7 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${serviceText(field.va
     <div class="flex flex-wrap items-center gap-1.5">
       <span class="inline-flex items-center gap-1">
         <Checkbox v-model="node.not" :label="t('screens.explorer.not')" />
-        <HelpTip :label="t('screens.explorer.not')" :text="t('screens.explorer.negatesThisCondition')" />
+        <HelpTip article="explorer" :label="t('screens.explorer.not')" :text="t('screens.explorer.negatesThisCondition')" />
       </span>
 
       <Select

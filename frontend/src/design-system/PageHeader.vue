@@ -62,7 +62,7 @@ onBeforeUnmount(() => {
           <h1 class="min-w-0 text-[length:var(--text-page)] font-semibold tracking-tight">
             <bdi ref="name" class="truncate-name" :title="clipped ? title : undefined">{{ title }}</bdi>
           </h1>
-          <HelpTip v-if="help || $slots.help" :label="title" :text="help ?? ''" :article="article">
+          <HelpTip v-if="(help || $slots.help) && article" :label="title" :text="help ?? ''" :article="article">
             <slot name="help">{{ help }}</slot>
           </HelpTip>
           <slot name="badge" />

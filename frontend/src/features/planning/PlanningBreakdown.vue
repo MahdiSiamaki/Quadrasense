@@ -76,10 +76,10 @@ const unknownKey = (key: string) => key.startsWith('(unknown')
         <template #headers>
           <th scope="col" class="font-medium">{{ BY.find((b) => b.value === by)?.label }}</th>
           <th scope="col" class="text-end font-medium">
-            <span class="inline-flex items-center gap-1"><span>{{ t('screens.planning.numbersHoldingItEstimated') }}</span><HelpTip :label="t('screens.planning.numbersHoldingItEstimated')" :text="t('screens.planning.aNumberHoldingTwoOfTheseIs')" /></span>
+            <span class="inline-flex items-center gap-1"><span>{{ t('screens.planning.numbersHoldingItEstimated') }}</span><HelpTip article="planning" :label="t('screens.planning.numbersHoldingItEstimated')" :text="t('screens.planning.aNumberHoldingTwoOfTheseIs')" /></span>
           </th>
           <th scope="col" class="text-end font-medium">{{ t('charts.activeBindings') }}</th>
-          <th scope="col" class="text-end font-medium"><span class="inline-flex items-center gap-1"><span>{{ t('dashboard.widget.options.handsetsEstimated') }}</span><HelpTip :label="t('dashboard.widget.options.handsetsEstimated')" :text="t('screens.planning.distinctIMEIsEstimated')" /></span></th>
+          <th scope="col" class="text-end font-medium"><span class="inline-flex items-center gap-1"><span>{{ t('dashboard.widget.options.handsetsEstimated') }}</span><HelpTip article="planning" :label="t('dashboard.widget.options.handsetsEstimated')" :text="t('screens.planning.distinctIMEIsEstimated')" /></span></th>
         </template>
         <template #cells="{ row: r }">
           <td>

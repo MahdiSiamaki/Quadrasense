@@ -45,6 +45,6 @@ const tabs = computed(() => [
 </script>
 
 <template>
-  <PageHeader fresh :title="t('nav.devices')" :tabs="tabs" :tab="arrivals ? 'new-models' : 'devices'"
+  <PageHeader fresh :title="t('nav.devices')" article="devices" :tabs="tabs" :tab="arrivals ? 'new-models' : 'devices'"
     :help="arrivals ? t('screens.devices.deviceModelsTheDailyFilesNamedFor') : t('screens.devices.everyDeviceModelOnTheNetworkBy')" />
 </template>

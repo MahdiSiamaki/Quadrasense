@@ -42,7 +42,10 @@ const inside = (day: string) => (!props.min || day >= props.min) && (!props.max 
 function describe(value: PeriodSelection) {
   const { from, to, start, end } = value
   const cal = calendar.value
-  if (!from || !to) return t('archive.all')
+  if (!from && !to) return t('archive.all')
+  // One end only comes from an old link: it runs from that day to the latest, or from the first day to that one.
+  if (!to) return t('dateField.fromDay', { date: cal.read(from) })
+  if (!from) return t('dateField.throughDay', { date: cal.read(to) })
   if (!props.times || !start || !end || (start === '00:00' && end === '23:59')) return cal.span(from, to)
   if (from === to) return t('dateField.hoursOfDay', { date: cal.read(from), start: clock(start), end: clock(end) })
   return t('dateField.timedRange', { from: cal.read(from), to: cal.read(to), start: clock(start), end: clock(end) })

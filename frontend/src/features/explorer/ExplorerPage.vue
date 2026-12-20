@@ -63,7 +63,7 @@ const modes = [
 
 <template>
   <div class="flex flex-col gap-5">
-    <PageHeader fresh :title="t('nav.explorer')" :tabs="tabs" :tab="part"
+    <PageHeader fresh :title="t('nav.explorer')" article="explorer" :tabs="tabs" :tab="part"
       :help="mode === 'simple' ? t('screens.explorer.findOneSubscriberNumberSIMOrHandset') : t('screens.explorer.askQuestionsOfCurrentBindingsAndThe')">
       <template v-if="canSimple && canAdvanced" #actions>
         <SegmentedControl v-model="mode" :options="modes" :label="t('screens.explorer.explorerMode')" />

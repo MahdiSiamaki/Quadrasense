@@ -1,3 +1,4 @@
+import { isArticle } from '@/features/help/articles'
 import { watch } from 'vue'
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { queryClient } from '@/lib/queryClient'
@@ -7,7 +8,7 @@ import { Permission } from '@/features/auth/useAuth'
 import { i18n } from '@/i18n'
 import { sectionsFor } from '@/features/settings/sections'
 import { monitorSections } from '@/features/monitoring/sections'
-import { pageTitle } from './pageTitle'
+import { ownTitle, pageTitle } from './pageTitle'
 import { scrollBehavior } from './scroll'
 
 /*
@@ -270,72 +271,21 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/features/help/HelpLayout.vue'),
     meta: { titleKey: 'nav.help' },
     children: [
-      { path: '', name: 'help', redirect: '/help/importing-files' },
-      {
-        path: 'dashboards',
-        name: 'help-dashboards',
-        component: () => import('@/features/help/articles/ArticleContent.vue'),
-        props: { id: 'dashboards' },
-        meta: { titleKey: 'dashboard.card.dashboards' },
-      },
-      {
-        path: 'binding',
-        name: 'help-binding',
-        component: () => import('@/features/help/articles/ArticleContent.vue'),
-        props: { id: 'binding' },
-        meta: { titleKey: 'dashboard.card.binding' },
-      },
-      {
-        path: 'logs',
-        name: 'help-logs',
-        component: () => import('@/features/help/articles/ArticleContent.vue'),
-        props: { id: 'logs' },
-        meta: { titleKey: 'monitor.events' },
-      },
-      {
-        path: 'risk',
-        name: 'help-risk',
-        component: () => import('@/features/help/articles/ArticleContent.vue'),
-        props: { id: 'risk' },
-        meta: { titleKey: 'riskGuides.risk' },
-      },
-      {
-        path: 'levels',
-        name: 'help-levels',
-        component: () => import('@/features/help/articles/ArticleContent.vue'),
-        props: { id: 'levels' },
-        meta: { titleKey: 'riskGuides.levels' },
-      },
-      {
-        path: 'threshold',
-        name: 'help-threshold',
-        component: () => import('@/features/help/articles/ArticleContent.vue'),
-        props: { id: 'threshold' },
-        meta: { titleKey: 'riskGuides.threshold' },
-      },
-      {
-        path: 'importing-files',
-        name: 'help-importing-files',
-        component: () => import('@/features/help/ImportingFilesGuide.vue'),
-        meta: { titleKey: 'pages.helpImporting' },
-      },
-      {
-        path: 'reading-the-numbers',
-        name: 'help-reading-the-numbers',
-        component: () => import('@/features/help/ReadingNumbersGuide.vue'),
-        meta: { titleKey: 'pages.helpNumbers' },
-      },
-      {
-        path: 'connecting-a-system',
-        name: 'help-connecting-a-system',
-        component: () => import('@/features/help/ConnectingSystemGuide.vue'),
-        meta: { titleKey: 'pages.helpConnecting' },
-      },
+      { path: '', name: 'help', component: () => import('@/features/help/HelpCenterPage.vue'), meta: { titleKey: 'pages.helpCenter' } },
       {
         path: 'api-reference',
         name: 'help-api-reference',
         component: () => import('@/features/help/ApiReference.vue'),
         meta: { titleKey: 'pages.helpApi' },
+      },
+      // Every article, the three guides and the articles of W5 to W9 among them, at the address it always had (W10).
+      {
+        path: ':id',
+        name: 'help-article',
+        component: () => import('@/features/help/HelpArticlePage.vue'),
+        props: true,
+        meta: { titleKey: 'pages.helpCenter' },
+        beforeEnter: (to) => (isArticle(to.params['id']) ? true : { name: 'help' }),
       },
     ],
   },
@@ -471,3 +421,5 @@ router.afterEach(nameTheTab)
 
 // A person who changes the language stays on the page, and its tab is renamed with it.
 watch(i18n.global.locale, nameTheTab)
+// A page that names itself once its words load, such as an article (W10).
+watch(ownTitle, nameTheTab)

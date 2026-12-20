@@ -223,7 +223,7 @@ const PAGE_SIZES = computed(() => [25, 50, 100, 200, 500].filter((n) => n <= pro
               @change="change(m, { activeOnly: ($event.target as HTMLInputElement).checked })"
               :label="t('screens.devices.activeOnly')"
             />
-            <HelpTip :label="t('screens.devices.activeOnly')" :text="t('screens.explorer.countOnlyBindingsTheFeedHasNot')" />
+            <HelpTip article="explorer" :label="t('screens.devices.activeOnly')" :text="t('screens.explorer.countOnlyBindingsTheFeedHasNot')" />
           </span>
 
           <span class="text-2xs text-[var(--c-text-muted)]">{{ t('screens.explorer.as') }}</span>

@@ -17,7 +17,7 @@ const tabs = computed(() => monitorSections.filter(s => can(s.permission)).map(s
 
 <template>
   <PageHeader :title="t('nav.monitoring')" :tabs="tabs" :tab="route.path.split('/').at(-1)"
-    :help="logs ? t('shell.logHelp') : help" :article="logs ? 'logs' : undefined">
+    :help="logs ? t('shell.logHelp') : help" :article="logs ? 'logs' : 'monitoring'">
     <template #actions><slot /></template>
   </PageHeader>
 </template>

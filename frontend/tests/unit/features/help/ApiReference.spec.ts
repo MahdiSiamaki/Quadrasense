@@ -7,6 +7,7 @@ import { api } from '@/api/client'
 import { curlOf, routesOf, type OpenApiDocument } from '@/lib/openapi'
 import ApiReference from '@/features/help/ApiReference.vue'
 import { router } from '@/router'
+import { isArticle } from '@/features/help/articles'
 
 /*
   The API reference, drawn from the document the server publishes - here the committed copy the
@@ -157,15 +158,18 @@ describe('the API reference', () => {
 })
 
 describe('Help', () => {
-  it('asks no permission of anyone signed in', () => {
+  it('asks no permission of anyone signed in, and keeps the guides at their addresses', () => {
     const help = router.getRoutes().filter((r) => r.path.startsWith('/help'))
 
-    expect(help.map((r) => r.path)).toEqual(
-      expect.arrayContaining(['/help', '/help/importing-files', '/help/reading-the-numbers', '/help/connecting-a-system', '/help/api-reference']),
-    )
+    expect(help.map((r) => r.path)).toEqual(expect.arrayContaining(['/help', '/help/:id', '/help/api-reference']))
     for (const route of help) {
       expect(route.meta['permission'], route.path).toBeUndefined()
       expect(route.meta['anyPermission'], route.path).toBeUndefined()
+    }
+    // The three guides became articles of the Help Center (W10), at the addresses they always had.
+    for (const id of ['importing-files', 'reading-the-numbers', 'connecting-a-system']) {
+      expect(router.resolve('/help/' + id).name, id).toBe('help-article')
+      expect(isArticle(id), id).toBe(true)
     }
   })
 })

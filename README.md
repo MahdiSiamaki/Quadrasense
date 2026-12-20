@@ -143,7 +143,8 @@ Theme, typeface, text size and weight, line spacing, density, accent, corners an
 the account and applied to every page and chart at once. Every accent is held to WCAG AA by a test
 that computes it from the stylesheet. And the language: Persian, right to left, set in Vazirmatn, with Jalali
 dates to read, type and pick (the Gregorian one on hover), Persian digits, and identifiers that always read
-left to right. English and Persian cover the application templates, the 33 dashboard widgets, the guides and
+left to right. English and Persian cover the application templates, the 33 dashboard widgets, the Help Center's 53
+articles - a topic for every module and one for every widget, each worked through on rounded real figures - and
 the integration API reference. Account messages follow the recipient's saved language. The CSV archive guide
 uses the language selected at download time. Names people enter, technical data, unrecognised server messages
 and diagnostic details retain their original wording. Theme and language are one menu away on every page, at the foot of the sidebar.
@@ -163,7 +164,7 @@ each saying what its handset is and can do; its history and what CRM declared ab
 page by page; and an event feed Lodestone pulls. OAuth 2.0 client credentials and scopes, identifiers only in
 request bodies, and an audit trail that never holds one. A day's changes read at 1,000 rows in 115-244 ms; a
 lookup by number at a median of 194 ms. Its reference is in the product, under Help, drawn from the document the
-running server generates - so it is the API as it runs - beside guides to importing files and reading the figures.
+running server generates - so it is the API as it runs - beside the Help Center's articles on importing files and reading the figures.
 
 [Catalogue](docs/integration/PI-API-CATALOG.md) · [Integration matrix](docs/integration/PI-INTEGRATION-MATRIX.md) · [Architecture](docs/integration/PI-API-ARCHITECTURE.md) · [ADR-024](docs/adr/ADR-024-integration-api.md)
 

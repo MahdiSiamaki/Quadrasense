@@ -140,7 +140,7 @@ const box = computed(() => ({
     <!-- Says the picture has not been checked, where a reader can do something about it. -->
     <span v-if="showPhoto && imageStatus === 'needs_review'" class="inline-flex items-center gap-1 absolute top-1 end-1">
       <StatusBadge compact tone="warning">{{ t('screens.devices.unverified') }}</StatusBadge>
-      <HelpTip :label="t('screens.devices.unverified')" :text="t('screens.devices.thisImageWasSourcedAutomaticallyAndNobody')" />
+      <HelpTip article="devices" :label="t('screens.devices.unverified')" :text="t('screens.devices.thisImageWasSourcedAutomaticallyAndNobody')" />
     </span>
 
     <!--

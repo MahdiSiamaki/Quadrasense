@@ -82,7 +82,7 @@ function share(c: QualitySignal): string {
 
 <template>
   <div class="flex flex-col gap-5">
-    <PageHeader :title="t('nav.quality')" :help="t('screens.quality.factsAboutTheFeedAndItsIdentifiers')" fresh />
+    <PageHeader :title="t('nav.quality')" article="quality" :help="t('screens.quality.factsAboutTheFeedAndItsIdentifiers')" fresh />
     <p
       v-if="data?.available"
       class="tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-[var(--c-text-secondary)]"
@@ -93,17 +93,19 @@ function share(c: QualitySignal): string {
   <template #when><DateText :value="data.publishedAt" as="relative" /></template>
 </I18nT>
 </span>
-      <HelpTip
+      <HelpTip article="quality"
         :label="t('screens.quality.whichRun')"
         :text="t('screens.quality.measuresRunPublished', { v0: data.runId, v1: formatDateTimeBoth(data.publishedAt) })"
       />
     </p>
 
+    <!-- Loaded, this block is 1,320 px at every desk width: most of it is held while it loads, so "Day by day" does not
+         jump a screen down when it arrives (R43). -->
     <AsyncBoundary
       :is-loading="signals.isPending.value"
       :is-error="signals.isError.value"
       :error="signals.error.value"
-      min-height="10rem"
+      :min-height="signals.isPending.value ? '80rem' : '10rem'"
       @retry="signals.refetch()"
     >
       <Notice v-if="data && !data.available">
@@ -113,18 +115,21 @@ function share(c: QualitySignal): string {
       <template v-else-if="data">
         <div class="grid gap-3 sm:grid-cols-3">
           <KpiCard
+            article="quality"
             :label="t('screens.quality.bindingsInCurrentState')"
             :value="base('all')?.bindings"
             identifier="MSISDN · IMSI · IMEI"
             definition="Every binding current state knows, held or removed. Identifier faults are shares of this."
           />
           <KpiCard
+            article="quality"
             :label="t('screens.quality.bindingsHeldNow')"
             :value="base('active')?.bindings"
             identifier="MSISDN · IMSI · IMEI"
             definition="Bindings whose last event is an add, or that came from the initial dump and were never removed."
           />
           <KpiCard
+            article="quality"
             :label="t('screens.quality.bindingsInTheHistory')"
             :value="base('history_all')?.bindings"
             identifier="MSISDN · IMSI · IMEI"
@@ -212,7 +217,7 @@ function share(c: QualitySignal): string {
             </p>
             <dl class="mt-3 grid gap-2 border-t pt-3 text-xs sm:grid-cols-2">
               <div v-for="c in lifetimeOthers" :key="c.code">
-                <dt class="flex items-center gap-1 text-[var(--c-text-secondary)]"><span>{{ c.label }}</span><HelpTip :label="c.label" :text="c.meaning" /></dt>
+                <dt class="flex items-center gap-1 text-[var(--c-text-secondary)]"><span>{{ c.label }}</span><HelpTip article="quality" :label="c.label" :text="c.meaning" /></dt>
                 <dd class="tabular font-medium">
                   {{ formatFull(c.bindings) }}
                   <span class="font-normal text-[var(--c-text-muted)]">· {{ t(c.base === 'active' ? 'screens.quality.heldShare' : 'screens.quality.historyShare', { share: share(c) }) }}</span>

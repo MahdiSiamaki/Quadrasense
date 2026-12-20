@@ -60,15 +60,31 @@ const STATUS: Record<CampaignExport['status'], string> = {
   get withdrawn() { return t('screens.planning.withdrawn') },
 }
 
+/** A list keeps the codes of its class and reason: each is shown in the words Planning gives it (ClickHousePlanningReader). */
+const CODE_WORDS: Record<string, string> = {
+  'ready-lte': 'service.planningReadyLTEOr5G',
+  'ready-lpwan': 'service.planningReadyLTEMNBIoTOnly',
+  exposed: 'service.planningExposed2G3GOnly',
+  'not-assessable': 'service.planningNotAssessable',
+  capable: 'service.planningAnESIMCapableHandset',
+  'not-capable': 'service.planningNoESIMCapableHandsetEveryOneKnown',
+  'not-stated': 'service.planningNotStatedForAtLeastOneHandset',
+  'unregistered-tac': 'service.planningATACTheGSMACatalogueDoesNotHold',
+  'no-bands': 'service.planningAModelWhoseRecordListsNoBand',
+}
+const words = (code: string) => (CODE_WORDS[code] ? t(CODE_WORDS[code]) : code)
+
 function what(r: CampaignExport) {
   const narrowed = [r.filter.vendor, r.filter.model, r.filter.deviceType].filter(Boolean).join(', ')
-  return `${r.view === 'esim' ? t('dashboard.widget.options.esim') : t('screens.planning.label2g3GSunset')}: ${r.class}${r.reason ? ` (${r.reason})` : ''}${narrowed ? ` - ${narrowed}` : ''}`
+  const view = r.view === 'esim' ? t('dashboard.widget.options.esim') : t('screens.planning.label2g3GSunset')
+  // The catalogue's names keep their own direction inside a Persian sentence.
+  return `${view}: ${words(r.class)}${r.reason ? ` (${words(r.reason)})` : ''}${narrowed ? ` - \u2068${narrowed}\u2069` : ''}`
 }
 </script>
 
 <template>
   <div class="flex flex-col gap-5">
-    <PageHeader :title="t('settings.sections.campaignLists')" :help="t('screens.planning.listsOfNumbersTakenOutOfThe')" />
+    <PageHeader :title="t('settings.sections.campaignLists')" article="planning" :help="t('screens.planning.listsOfNumbersTakenOutOfThe')" />
 
     <AsyncBoundary
       :is-loading="list.isPending.value"

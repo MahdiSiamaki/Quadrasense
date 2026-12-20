@@ -112,7 +112,7 @@ function toggleSort(column: ExplorerColumn) {
         >
           {{ t('dashboard.cards.run.export') }}
         </Button>
-        <HelpTip
+        <HelpTip article="explorer"
           :label="t('dashboard.cards.run.export')"
           :text="canExport ? t('screens.explorer.upToTheFirstRowsAsCSV', { v0: formatFull(result.reachable) }) : t('screens.explorer.exportingNeedsTheDataExportPermission')"
         />

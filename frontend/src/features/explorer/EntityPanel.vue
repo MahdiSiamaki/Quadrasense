@@ -162,7 +162,7 @@ function history() {
               <template v-if="data.firstSeenIsDumpWindow">
                 <span class="inline-flex items-center gap-1">
                   <span>{{ t('screens.explorer.initialDump') }}</span>
-                  <HelpTip
+                  <HelpTip article="explorer"
                     :label="t('screens.explorer.initialDump')"
                     :text="t('screens.explorer.seenAtSomePointBetweenAnd', { v0: formatDateBoth(INITIAL_DUMP.start), v1: formatDateBoth(INITIAL_DUMP.end) })"
                   />
@@ -171,7 +171,7 @@ function history() {
               <template v-else><DateText :value="data.firstSeen" /></template>
               <span v-if="data.networkAgeDays !== null" class="flex items-center gap-1 text-2xs font-normal text-[var(--c-text-muted)]">
                 <span>{{ t('screens.explorer.ageLabel', { age: networkAgeText(data.networkAgeDays, data.firstSeenIsDumpWindow) }) }}</span>
-                <HelpTip
+                <HelpTip article="explorer"
                   :label="t('screens.explorer.ageLabel', { age: networkAgeText(data.networkAgeDays, data.firstSeenIsDumpWindow) })"
                   :text="t('screens.explorer.daysSinceFirstSeenInThisData')"
                 />
@@ -184,7 +184,7 @@ function history() {
               <template v-if="data.lastChange"><DateText :value="data.lastChange" /></template>
               <span v-else class="inline-flex items-center gap-1 text-[var(--c-text-muted)]">
                 <span>{{ t('screens.devices.dumpOnly') }}</span>
-                <HelpTip :label="t('screens.devices.dumpOnly')" :text="t('screens.explorer.noDailyFileHasMentionedItOnly')" />
+                <HelpTip article="explorer" :label="t('screens.devices.dumpOnly')" :text="t('screens.explorer.noDailyFileHasMentionedItOnly')" />
               </span>
             </dd>
           </div>

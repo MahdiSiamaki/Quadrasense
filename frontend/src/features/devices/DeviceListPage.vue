@@ -8,12 +8,11 @@ import Search from '@/design-system/Search.vue'
 import Field from '@/design-system/Field.vue'
 import FilterBar from '@/design-system/FilterBar.vue'
 import { deviceVisit } from './deviceVisit'
-import { I18nT, useI18n } from 'vue-i18n'
+import { useI18n } from 'vue-i18n'
 import { computed, inject, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Card from '@/design-system/Card.vue'
 import Pagination from '@/design-system/Pagination.vue'
-import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import DateText from '@/design-system/DateText.vue'
 import DeviceImage from './DeviceImage.vue'
 import {
@@ -249,16 +248,8 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
           {{ t('screens.devices.modelTiming', { n: formatFull(data.total), ms: formatFull(data.timing.elapsedMs) }, data.total) }}
         </p>
       </template>
-      <AsyncBoundary
-        :is-loading="search.isPending.value"
-        :is-error="search.isError.value"
-        :error="search.error.value"
-        min-height="20rem"
-        gap="none"
-        @retry="search.refetch()"
-      >
-        <template v-if="data">
-          <div v-if="data.items.length === 0" class="px-4 py-14 text-center">
+      <!-- The table loads as its own rows, a page of them, so the note under it does not jump down a screen (R43). -->
+      <div v-if="data && data.items.length === 0" class="px-4 py-14 text-center">
             <p class="text-sm text-[var(--c-text-secondary)]">
               {{ t('screens.devices.noDeviceModelsMatch') }}
             </p>
@@ -268,7 +259,11 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
           </div>
 
           <div v-else class="overflow-x-auto">
-            <DataTable :label="t('nav.devices')" :rows="data.items" :row-key="d => d.tac" compact two-lines>
+            <DataTable
+              :label="t('nav.devices')" :rows="data?.items ?? []" :row-key="d => d.tac" compact two-lines
+              :loading="search.isPending.value" :loading-rows="pageSize" :failed="search.isError.value" :error="search.error.value"
+              @retry="search.refetch()"
+            >
               <template #headers>
                 <th scope="col" class="text-start font-medium">{{ t('pages.device') }}</th>
                 <th scope="col" :class="[sortableClass, 'text-start']" :aria-sort="ariaSort('tac')">
@@ -352,7 +347,7 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
                   <DateText v-if="d.lastSeen" :value="d.lastSeen" />
                   <span v-else class="inline-flex items-center gap-1">
                     <span>{{ t('screens.devices.dumpOnly') }}</span>
-                    <HelpTip :label="t('screens.devices.dumpOnly')" :text="t('screens.devices.noDailyFileHasEverNamedA2')" />
+                    <HelpTip article="devices" :label="t('screens.devices.dumpOnly')" :text="t('screens.devices.noDailyFileHasEverNamedA2')" />
                   </span>
                 </td>
               </template>
@@ -360,7 +355,7 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
           </div>
 
           <Pagination
-            v-if="data.total > pageSize"
+            v-if="data && data.total > pageSize"
             class="border-t px-3 py-2"
             :page="data.page"
             :page-size="data.pageSize"
@@ -368,14 +363,10 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
             :loading="search.isFetching.value"
             @update:page="page = $event"
           />
-        </template>
-      </AsyncBoundary>
     </Card>
 
     <p class="text-2xs text-[var(--c-text-muted)]">
-      <I18nT keypath="screens.devices.modelDefinition" scope="global">
-        <template #model><strong>{{ t('screens.devices.model', 1) }}</strong></template>
-      </I18nT>
+      {{ t('screens.devices.estimatedCounts') }}
     </p>
   </div>
 </template>

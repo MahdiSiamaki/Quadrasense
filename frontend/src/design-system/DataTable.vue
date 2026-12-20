@@ -94,7 +94,8 @@ function sortBy(key: string) {
       <template #skeleton>
         <div class="h-[2.25rem] border-b" />
         <div v-for="i in loadingRows ?? 5" :key="i" class="flex items-center gap-4 border-b px-4" :class="twoLines ? 'h-[3rem]' : 'h-[2.5rem]'">
-          <span v-for="column in columns" :key="column.key" class="h-3 flex-1 rounded-full bg-[var(--c-surface-sunken)]" />
+          <!-- A table whose headings come from a slot still shows a bar on each row (R43). -->
+          <span v-for="key in columns?.map((c) => c.key) ?? ['row']" :key="key" class="h-3 flex-1 rounded-full bg-[var(--c-surface-sunken)]" />
         </div>
       </template>
       <template #empty-action><slot name="empty-action" /></template>

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { listTab } from '../composables/riskLink'
-import { countsBindings } from '../composables/countsBindings'
 import HelpTip from '@/design-system/HelpTip.vue'
 import DateText from '@/design-system/DateText.vue'
 import { I18nT } from 'vue-i18n'
@@ -33,6 +32,7 @@ import type { WidgetMode, WidgetSnapshotData } from '../types/widget'
 import type { ActionMenuItem } from './ActionMenu.vue'
 import WidgetFrame, { type FrameBadge } from './WidgetFrame.vue'
 import WidgetErrorBoundary from './WidgetErrorBoundary.vue'
+import { isArticle, widgetArticle } from '@/features/help/articles'
 
 const props = withDefaults(
   defineProps<{
@@ -95,8 +95,12 @@ const badges = computed<FrameBadge[]>(() => {
   if (ignoresFilters) {
     list.push({ label: t('dashboard.card.networkWide'), description: t('dashboard.card.networkWideNote') })
   }
-  if (v.range && v.range !== 'all' && !supportsRange(s) && !props.widget.type.startsWith('risk.')) {
-    const words = s.time === 'fixedWindow' ? 'dashboard.card.fixedWindow' : 'dashboard.card.currentPopulation'
+  // Risk cards count over each rule's own window. Operations cards show the system's state, not the data's days, so the
+  // range does not concern them (the owner, 2026-12-19). What is left with a fixed window is an Explorer card: its query
+  // sets its days.
+  const type = props.widget.type
+  if (v.range && v.range !== 'all' && !supportsRange(s) && !type.startsWith('risk.') && !type.startsWith('ops.')) {
+    const words = s.time === 'fixedWindow' ? 'dashboard.card.queryDays' : 'dashboard.card.currentPopulation'
     list.push({ label: t(words), description: t(`${words}Note`, { range: rangeLabel(v.range) }) })
   }
   const overridden = Object.keys(props.widget.overrides ?? {})
@@ -119,7 +123,7 @@ const tip = computed(() => {
   if (type === 'risk.simChangeEvidence' && !config.showFlagged) return typeDescription(type)
   return type.startsWith('risk.') && te(key) ? t(key) : typeDescription(type)
 })
-const binding = computed(() => countsBindings(props.widget, props.defaults, props.urlLens))
+const articleId = computed(() => widgetArticle(props.widget.type))
 const title = computed(() => cardTitle(props.widget))
 
 /** A view setting by name; one this build does not know, by its code. */
@@ -208,7 +212,8 @@ onBeforeUnmount(() => observer?.disconnect())
       @action="emit('action', $event)"
     >
       <template v-if="!blocked && tip && mode !== 'export'" #help>
-        <HelpTip :label="title" :text="tip" :article="binding ? 'binding' : 'dashboards'" />
+        <!-- The card's own article: what it counts, its options, how it is worked out and an example (W10). -->
+        <HelpTip :label="title" :text="tip" :article="isArticle(articleId) ? articleId : 'dashboards'" />
       </template>
       <template v-if="!blocked && (rule || overviewDate)" #window>
         <I18nT v-if="rule?.windowDays && rule.windowTo" keypath="dashboard.cards.risk.status.window" :plural="rule.windowDays" scope="global">

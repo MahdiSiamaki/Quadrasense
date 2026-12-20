@@ -112,7 +112,7 @@ function describe(agent: string | null): string {
             <StatusBadge v-if="session.isCurrent" compact tone="accent">{{ t('screens.profile.thisBrowser') }}</StatusBadge>
             <span v-if="session.remembered && isLive(session)" class="inline-flex items-center gap-1">
               <StatusBadge compact :dot="false">{{ t('screens.profile.remembered') }}</StatusBadge>
-              <HelpTip :label="t('screens.profile.remembered')" :text="t('screens.profile.staysSignedInUntil', { v0: formatDateTimeBoth(session.absoluteExpiresAt) })" />
+              <HelpTip article="account" :label="t('screens.profile.remembered')" :text="t('screens.profile.staysSignedInUntil', { v0: formatDateTimeBoth(session.absoluteExpiresAt) })" />
             </span>
           </p>
 

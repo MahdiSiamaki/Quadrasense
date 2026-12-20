@@ -586,7 +586,9 @@ public sealed partial class ClickHouseAnalyticsStore : IDeviceAnalyticsStore
     {
         // Under bindings and handsets the classes partition the population. Under
         // subscribers they overlap - someone owning a smartphone and a feature phone is in
-        // both - so the shares sum past 100%. The UI says so rather than hiding it.
+        // both. Each share is of the sum of the class counts, not of distinct subscribers, so
+        // the shares still make a whole and the card says why (the owner's decision of
+        // 2026-12-19). Distribution counts distinct subscribers, so its shares run higher.
         //
         // The mart's "Unknown device" class is the rows with no handset, which no count includes.
         const string Sql = """

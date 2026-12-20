@@ -81,7 +81,7 @@ async function renew() {
 
 <template>
   <div class="flex flex-col gap-5">
-    <PageHeader :title="t('settings.sections.apiClients')" :help="t('screens.integration.theSystemsThatCallPISIntegration')">
+    <PageHeader :title="t('settings.sections.apiClients')" article="api" :help="t('screens.integration.theSystemsThatCallPISIntegration')">
       <template #actions>
         <Button variant="primary" @click="editing = 'new'">{{ t('screens.integration.registerASystem') }}</Button>
       </template>
@@ -131,7 +131,7 @@ async function renew() {
                 <div class="flex flex-wrap gap-1">
                   <span v-for="scope in client.scopes" :key="scope" class="inline-flex items-center gap-1">
                     <StatusBadge compact :dot="false" class="font-mono">{{ scope }}</StatusBadge>
-                    <HelpTip v-if="scopes.find((s) => s.scope === scope)?.description" :label="scope" :text="serviceText(scopes.find((s) => s.scope === scope)?.description ?? '')" />
+                    <HelpTip article="api" v-if="scopes.find((s) => s.scope === scope)?.description" :label="scope" :text="serviceText(scopes.find((s) => s.scope === scope)?.description ?? '')" />
                   </span>
                 </div>
               </td>
@@ -188,7 +188,7 @@ async function renew() {
               >
                     {{ t('screens.integration.newSecret') }}
                   </Button>
-                  <HelpTip
+                  <HelpTip article="api"
                     v-if="!client.isActive"
                     :label="t('screens.integration.newSecret')"
                     :text="t('screens.integration.activateItFirstADeactivatedSystemObtains')"

@@ -168,7 +168,8 @@ function describeFilters(type: string): string {
   const parts = [says(spec.filters.some((f) => f !== 'includeUnknownDevice') ? 'honours' : 'networkWide')]
   if (supportsCountBy(spec)) parts.push(says('countBy'))
   if (supportsRange(spec)) parts.push(says('range'))
-  else if (spec.time === 'fixedWindow') parts.push(says('fixedWindow'))
+  // A fixed window is each rule's on a risk card, and the query's own days on an Explorer card.
+  else if (spec.time === 'fixedWindow') parts.push(says(type.startsWith('risk.') ? 'fixedWindow' : 'queryDays'))
   else if (spec.time === 'current') parts.push(says('current'))
   if (spec.execution === 'explicit') parts.push(says('explicit'))
   return parts.join(' ')

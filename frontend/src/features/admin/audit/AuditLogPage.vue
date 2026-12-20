@@ -27,6 +27,8 @@ import AuditIntegrityBanner from './AuditIntegrityBanner.vue'
 import { formatFull } from '@/lib/format'
 
 const { t } = useI18n()
+/** A page of the log, and as many rows held while one loads. */
+const PAGE_SIZE = 50
 
 /**
  * The audit log.
@@ -79,7 +81,9 @@ useFilterAddress({
   page, privateFilters: [keys.search, keys.actor, keys.actorUserId, keys.sourceIp],
   restore() {
     chosen.value = ''
-    if (!applied.start || !applied.end || applied.start > applied.end) applied.start = applied.end = ''
+    // An old link may hold one end of a period, from before a new one needed both (W6): it reads as running from that
+    // day to the latest, or from the first recorded day to that one (the owner, 2026-12-19). Only a reversed pair goes.
+    if (applied.start && applied.end && applied.start > applied.end) applied.start = applied.end = ''
   },
 })
 const { draft: search } = useFilterText(keys.search)
@@ -118,7 +122,7 @@ const chips = computed(() => {
   }
   return [
     chip('search', 'screens.audit.search', applied.search, false),
-    applied.start && { text: t('analysis.window'), remove: () => { selected.value = { preset: '', from: '', to: '' } } },
+    (applied.start || applied.end) && { text: t('analysis.window'), remove: () => { selected.value = { preset: '', from: '', to: '' } } },
     applied.outcome && chip('outcome', 'screens.audit.outcome', t(`logs.${applied.outcome}`), false),
     applied.category && chip('category', 'logs.category', t(categories[applied.category]!), false),
     chip('actor', 'logs.actor', applied.actor),
@@ -135,7 +139,7 @@ const filters = computed<AuditFilters>(() => {
   const { start, end, actorUserId, ...text } = applied
   return {
     ...Object.fromEntries(Object.entries(text).map(([k, v]) => [k, v.trim() || undefined])),
-    ...dayRange(start, end), actorUserId: actorUserId || undefined, page: page.value, pageSize: 50,
+    ...dayRange(start, end), actorUserId: actorUserId || undefined, page: page.value, pageSize: PAGE_SIZE,
   }
 })
 const log = useAuditLog(filters)
@@ -238,7 +242,7 @@ function detailText(record: AuditRecord): string {
       <DataTable :class="{ 'opacity-60': log.isPlaceholderData.value }"
         :label="t('settings.sections.audit')" :columns="columns" :rows="log.data.value?.items ?? []"
         :row-key="entry => entry.entryId" :detail-label="entry => t('logs.detail') + ' · ' + entry.entryId"
-        :row-tone="rowTone" :reset-key="resetDetails" :loading="log.isPending.value"
+        :row-tone="rowTone" :reset-key="resetDetails" :loading="log.isPending.value" :loading-rows="PAGE_SIZE"
         :failed="log.isError.value" :error="log.error.value" :empty-message="t('screens.audit.nothingMatchesTheseFilters')"
         @retry="log.refetch()"
       >
@@ -306,7 +310,7 @@ function detailText(record: AuditRecord): string {
         <template #foot>
           <Pagination
             :page="log.data.value?.page ?? 1"
-            :page-size="log.data.value?.pageSize ?? 50"
+            :page-size="log.data.value?.pageSize ?? PAGE_SIZE"
             :total="log.data.value?.total ?? 0"
             :loading="log.isFetching.value"
             @update:page="(p) => (page = p)"

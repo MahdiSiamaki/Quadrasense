@@ -369,7 +369,7 @@ const emptyMessage = computed(() => {
 
 <template>
   <div class="space-y-5">
-    <PageHeader :title="t('settings.sections.deviceImages')" :help="t('screens.devices.imagesProposedByTheSourcingToolAnd')">
+    <PageHeader :title="t('settings.sections.deviceImages')" article="devices" :help="t('screens.devices.imagesProposedByTheSourcingToolAnd')">
       <template #actions>
         <SegmentedControl
           v-model="tab"
@@ -481,6 +481,10 @@ const emptyMessage = computed(() => {
           </Button>
         </div>
       </div>
+      <!-- Held while the queue loads, in the bar's shape, so the cards do not drop when it comes (R43). -->
+      <div v-else-if="queue.isPending.value" class="flex h-[3.125rem] animate-pulse items-center rounded-[var(--radius-lg)] border bg-[var(--c-surface)] px-3" aria-hidden="true">
+        <span class="h-3 w-48 rounded bg-[var(--c-surface-sunken)]" />
+      </div>
 
       <!--
         Announced from one live region that is always there: a role="status" element inserted
@@ -505,7 +509,7 @@ const emptyMessage = computed(() => {
         :error="queue.error.value"
         :is-empty="items.length === 0"
         :empty-message="emptyMessage"
-        min-height="14rem"
+        :min-height="queue.isPending.value ? '35rem' : '14rem'"
         @retry="queue.refetch()"
       >
         <!--

@@ -63,7 +63,7 @@ function heldBy(r: RiskRule) {
                 <template #date><DateText :value="data.run.asOf" /></template>
               </I18nT>
             </StatusBadge>
-            <HelpTip :label="t('nav.risk')" :text="t('dashboard.cards.risk.status.published', { time: formatDateTimeBoth(data.run.publishedAt) })" />
+            <HelpTip article="risk-status" :label="t('nav.risk')" :text="t('dashboard.cards.risk.status.published', { time: formatDateTimeBoth(data.run.publishedAt) })" />
           </span>
           <span class="inline-flex items-center gap-1">
             <StatusBadge compact :dot="false">
@@ -72,7 +72,7 @@ function heldBy(r: RiskRule) {
                 <template #version><bdi>{{ data.ruleSetVersion }}</bdi></template>
               </I18nT>
             </StatusBadge>
-            <HelpTip :label="t('dashboard.widget.labels.rules')" :text="t('dashboard.cards.risk.status.rulesTitle')" />
+            <HelpTip article="risk-status" :label="t('dashboard.widget.labels.rules')" :text="t('dashboard.cards.risk.status.rulesTitle')" />
           </span>
           <StatusBadge v-if="!data.calibrated" compact :dot="false">{{ t('dashboard.cards.risk.status.notCalibrated') }}</StatusBadge>
         </div>

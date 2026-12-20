@@ -184,7 +184,7 @@ const problem = computed(() => {
               <DateText v-if="row.lastChangeDate" :value="row.lastChangeDate" />
               <span v-else class="inline-flex items-center gap-1">
                 <span>{{ t('screens.devices.dumpOnly') }}</span>
-                <HelpTip :label="t('screens.devices.dumpOnly')" :text="t('screens.devices.noDailyFileHasEverNamedThis')" />
+                <HelpTip article="devices" :label="t('screens.devices.dumpOnly')" :text="t('screens.devices.noDailyFileHasEverNamedThis')" />
               </span>
             </td>
           </template>

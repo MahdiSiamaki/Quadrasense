@@ -158,7 +158,7 @@ function refreshAfterUpload() {
 
 <template>
   <div class="space-y-5">
-    <PageHeader :title="t('pages.importCenter')" :help="t('screens.imports.dailySubscriberChangesAndGSMATACSnapshots')" />
+    <PageHeader :title="t('pages.importCenter')" article="imports" :help="t('screens.imports.dailySubscriberChangesAndGSMATACSnapshots')" />
     <!-- Worker state, stated plainly. A queue that is not draining is the single most
          useful thing to notice on this page, and it should not need a click. -->
     <div v-if="health.data.value" class="flex items-center gap-4 text-xs">
@@ -371,7 +371,8 @@ function refreshAfterUpload() {
 
     <!-- Freshness, per source. Placed above the fold because "is the data current?" is the
          question this whole page exists to answer. -->
-    <div v-if="freshness.data.value?.length" class="grid gap-3 sm:grid-cols-2">
+    <AsyncBoundary v-if="freshness.isPending.value" is-loading :is-error="false" min-height="5.8rem" />
+    <div v-else-if="freshness.data.value?.length" class="grid gap-3 sm:grid-cols-2">
       <Card v-for="row in freshness.data.value" :key="row.sourceCode">
         <div class="flex items-start justify-between gap-4">
           <div class="min-w-0">
@@ -406,7 +407,7 @@ function refreshAfterUpload() {
             </p>
             <p v-if="row.missingBusinessDates.length" class="flex items-center gap-1 text-xs text-[var(--c-warning-text)]">
               <span>{{ t('screens.imports.missingDays', { n: formatFull(row.missingBusinessDates.length) }, row.missingBusinessDates.length) }}</span>
-              <HelpTip
+              <HelpTip article="imports"
                 :label="t('screens.imports.missingDays', { n: formatFull(row.missingBusinessDates.length) }, row.missingBusinessDates.length)"
                 :text="row.missingBusinessDates.slice(0, 20).map(plainDay).join(', ')"
               />

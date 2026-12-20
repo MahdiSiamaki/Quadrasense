@@ -98,7 +98,7 @@ const EXCEPTIONS: Record<string, { parts: Partial<Record<Kind, number>>; why: st
   'explorer/ShapeEditor.vue': { parts: { buttons: 2 }, why: 'The chips that choose columns and groups' },
   'explorer/SimpleExplorer.vue': { parts: { banners: 1 }, why: 'The search\'s live line: what the identifier typed so far would find' },
   'explorer/TemplatesPanel.vue': { parts: { buttons: 1 }, why: 'A template\'s card, which opens to show what it asks for' },
-  'help/ConnectingSystemGuide.vue': { parts: { badges: 1 }, why: 'A step\'s number in the guide, until W10 makes it an article' },
+  'help/HelpCenterPage.vue': { parts: { banners: 1 }, why: 'The count of results, read out while a search is typed: a live line, as on the IMSI search' },
   'imports/FilePreview.vue': { parts: { tables: 1 }, why: 'R33: the preview of an uploaded file, whose columns come from the file' },
   'imports/ImportDetailPage.vue': { parts: { buttons: 1 }, why: 'A quarantine rule, which opens the rows it set aside' },
   'imports/ImportHistoryTable.vue': { parts: { titles: 1 }, why: CUT_NAME },

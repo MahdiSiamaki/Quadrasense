@@ -173,7 +173,7 @@ describe('an import status', () => {
 
 describe('a headline figure', () => {
   const card = (props: Partial<InstanceType<typeof KpiCard>['$props']>) =>
-    mount(KpiCard, { props: { label: 'SIMs', value: 125_939_523, definition: 'All of them.', ...props } })
+    mount(KpiCard, { props: { label: 'SIMs', value: 125_939_523, definition: 'All of them.', article: 'metric-kpi', ...props } })
 
   it('keeps the exact figure behind it, in English', () => {
     const w = card({})

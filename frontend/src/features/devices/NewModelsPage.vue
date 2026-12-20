@@ -53,11 +53,11 @@ const { address } = useFilterAddress({
 }, {
   page,
   restore() {
-    if (from.value && to.value && from.value <= to.value) preset.value = 'custom'
-    else {
-      from.value = to.value = ''
-      if (preset.value === 'custom') preset.value = '30'
-    }
+    // An old link may hold one end of a period, from before a new one needed both (W6): it reads as running from that
+    // day to the latest, or from the first recorded day to that one (the owner, 2026-12-19). Only a reversed pair goes.
+    if (from.value && to.value && from.value > to.value) from.value = to.value = ''
+    if (from.value || to.value) preset.value = 'custom'
+    else if (preset.value === 'custom') preset.value = '30'
   },
 })
 watch(address, value => { visit.modelAddress = value }, { immediate: true, flush: 'sync' })
@@ -135,7 +135,14 @@ const result = computed(() => list.data.value ?? null)
             />
           </template>
           <ModelArrivalsChart v-if="arrivals.data.value" :data="arrivals.data.value" />
-          <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
+          <AsyncBoundary
+            v-else
+            :is-loading="arrivals.isPending.value"
+            :is-error="arrivals.isError.value"
+            :error="arrivals.error.value"
+            min-height="15rem"
+            @retry="arrivals.refetch()"
+          />
           <p class="mt-2 text-2xs text-[var(--c-text-muted)]">
             <I18nT keypath="screens.devices.earlyModels" scope="global">
               <template #day><DateText :value="status.data.value?.dataStart" /></template>

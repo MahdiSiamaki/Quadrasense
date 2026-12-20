@@ -119,7 +119,7 @@ function toggleRule(summaryId: number) {
         <StatusBadge :status="summary.status" />
         <span v-if="summary.isEffective" class="inline-flex items-center gap-1">
           <StatusBadge compact tone="success">{{ t('screens.imports.inEffect') }}</StatusBadge>
-          <HelpTip :label="t('screens.imports.inEffect')" :text="t('screens.imports.thisImportIsTheOneCurrentlyIn')" />
+          <HelpTip article="imports" :label="t('screens.imports.inEffect')" :text="t('screens.imports.thisImportIsTheOneCurrentlyIn')" />
         </span>
       </template>
       <template v-if="detail.data.value && summary" #actions>

@@ -20,6 +20,6 @@ const iccid = computed(() => iccidFromImsi(props.imsi))
 <template>
   <span v-if="iccid" class="tabular flex items-center gap-1 font-mono text-2xs font-normal text-[var(--c-text-muted)]">
     <span>{{ t('screens.explorer.iccid') }} <IdentifierText :value="iccid" /></span>
-    <HelpTip v-if="!plain" :label="t('screens.explorer.iccid')" :text="iccidNote()" />
+    <HelpTip article="explorer" v-if="!plain" :label="t('screens.explorer.iccid')" :text="iccidNote()" />
   </span>
 </template>

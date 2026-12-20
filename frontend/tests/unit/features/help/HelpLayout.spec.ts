@@ -3,14 +3,15 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import HelpLayout from '@/features/help/HelpLayout.vue'
-import { HELP_SECTIONS } from '@/features/help/sections'
+import { articlesOf } from '@/features/help/articles'
 import { scrollBehavior } from '@/router/scroll'
 
 /*
-  The frame around Help's pages. A new page opens at its top: the menu stays beside a long page, so a
-  guide is often chosen from the end of another, and the router keeps the scroll position. Since W5 the
+  The frame around Help's pages (W10). A new page opens at its top: the list of a topic's articles stays beside a long
+  article, so one is often chosen from the end of another, and the router keeps the scroll position. Since W5 the
   application's router opens every new page at its top (`router/scroll.ts`), so the frame is mounted with it. Above the
-  page, on a phone, the guides wrap rather than scroll, so the one being read is never past an edge.
+  page, on a narrow window, the list wraps rather than scrolls, so the article being read is never past an edge. The
+  Help Center's start has no list: it takes the whole width.
 */
 const Page = defineComponent({ render: () => h('p', 'a page') })
 
@@ -30,7 +31,11 @@ async function mountAt(path: string) {
       {
         path: '/help',
         component: HelpLayout,
-        children: HELP_SECTIONS.map((section) => ({ path: section.to.slice('/help/'.length), component: Page })),
+        children: [
+          { path: '', component: Page },
+          { path: 'api-reference', component: Page },
+          { path: ':id', component: Page },
+        ],
       },
     ],
   })
@@ -64,15 +69,28 @@ describe('the Help frame', () => {
     expect(scrollTo).not.toHaveBeenCalled()
   })
 
-  it('wraps the guides above the page on a phone, every one in sight, rather than scrolling them', async () => {
+  it('wraps the topic\'s articles above the page on a narrow window, every one in sight, rather than scrolling them', async () => {
     // Settings' longer list scrolls in one row. Help's did, and hid the API reference past the
     // row's edge at 375 px: measured in the browser, which lays out what this DOM cannot.
     await mountAt('/help/api-reference')
-    const row = wrapper!.get('nav[aria-label="Help"] > ul')
+    const row = wrapper!.get('nav[aria-label="Articles of this topic"] > ul')
 
     expect(row.classes()).toContain('flex-wrap')
     expect(row.classes()).not.toContain('overflow-x-auto')
-    expect(row.findAll('a').map((a) => a.attributes('href'))).toEqual(HELP_SECTIONS.map((s) => s.to))
+    expect(row.findAll('a').map((a) => a.attributes('href')))
+      .toEqual(['/help/api', ...articlesOf('api').map((id) => '/help/' + id), '/help/api-reference'])
     expect(row.get('a[aria-current="page"]').text()).toBe('API reference')
+  })
+
+  it('lists an article\'s topic beside it, and nothing beside the Help Center\'s start', async () => {
+    const router = await mountAt('/help/threshold')
+    const links = wrapper!.findAll('nav[aria-label="Articles of this topic"] a').map((a) => a.attributes('href'))
+    expect(links[0]).toBe('/help/risk')
+    expect(links).toContain('/help/threshold')
+    expect(wrapper!.get('a[aria-current="page"]').attributes('href')).toBe('/help/threshold')
+
+    await router.push('/help')
+    await flushPromises()
+    expect(wrapper!.find('nav[aria-label="Articles of this topic"]').exists()).toBe(false)
   })
 })

@@ -399,6 +399,13 @@ describe('in Persian', () => {
 })
 
 describe('in English', () => {
+  it('says on the class mix by subscribers that one person is in each class they hold, and only then', async () => {
+    // The shares are of the class counts and make a whole; Distribution's are of distinct subscribers (the owner, 2026-12-19).
+    const note = 'someone with a phone and a tablet is counted in both, and the shares are of these counts, so they sum to 100%.'
+    expect((await draw('device.classMix', { countBy: 'subscribers' })).text()).toContain(note)
+    expect((await draw('device.classMix', { countBy: 'bindings' })).text()).not.toContain(note)
+  })
+
   it('reads as it did', async () => {
     const top = await draw('device.top', { mode: 'view', countBy: 'handsets' })
     expect(top.text()).toContain('Counted by handsets (estimated). Click a bar to filter.')

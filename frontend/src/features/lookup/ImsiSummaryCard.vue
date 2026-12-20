@@ -74,7 +74,7 @@ const renumbered = computed(() => props.summary.distinctSubscribers > 1)
             <template v-if="summary.firstSeen">
               <span v-if="summary.firstSeenIsDumpWindow" class="inline-flex items-center gap-1">
                 <span>{{ t('screens.lookup.initialDump') }}</span>
-                <HelpTip
+                <HelpTip article="explorer"
                   :label="t('screens.lookup.initialDump')"
                   :text="t('screens.lookup.seenAtSomePointBetweenAndThe', { v0: formatDateBoth(INITIAL_DUMP.start), v1: formatDateBoth(INITIAL_DUMP.end) })"
                 />

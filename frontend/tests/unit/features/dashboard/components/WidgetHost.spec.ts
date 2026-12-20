@@ -33,9 +33,9 @@ function widget(type: string, patch: Partial<WidgetInstance> = {}): WidgetInstan
   } as WidgetInstance
 }
 
-function host(instance: WidgetInstance) {
+function host(instance: WidgetInstance, defaults = {}) {
   return mount(WidgetHost, {
-    props: { widget: instance, defaults: {}, urlLens: {}, mode: 'preview' },
+    props: { widget: instance, defaults, urlLens: {}, mode: 'preview' },
     global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] },
   })
 }
@@ -68,6 +68,23 @@ describe('the widget host', () => {
 
     expect(wrapper.text()).toContain('Needs lookup.imsi')
     expect(get).not.toHaveBeenCalled()
+  })
+
+  it("names the dashboard's range where a card cannot follow it, but not on a risk or operations card", () => {
+    // Risk cards count over each rule's window; operations cards show the system's state, which has no days (the owner,
+    // 2026-12-19). An Explorer card's query sets its days: it had a "rule window" badge until then.
+    for (const spec of Object.values(CONTRACT.types)) {
+      for (const p of [...spec.permissions, ...Object.values(spec.permissionsByConfig?.map ?? {}).flat()]) granted.add(p)
+    }
+    const range = CONTRACT.lens.ranges.find((r) => r !== 'all')!
+    const badges = (type: string) =>
+      host(widget(type), { range }).findComponent(WidgetFrame).props('badges').map((b: { label: string }) => b.label)
+    expect(badges('device.top')).toEqual(['Current population'])
+    expect(badges('tools.quickLookup')).toEqual(['Current population'])
+    expect(badges('tools.explorerAggregate')).toEqual(['Days set by its query'])
+    const quiet = Object.keys(CONTRACT.types).filter((t) => t.startsWith('ops.') || t.startsWith('risk.'))
+    expect(quiet.length).toBeGreaterThan(10)
+    for (const type of quiet) expect(badges(type), type).toEqual([])
   })
 
   it('shows a fallback for a type this build does not know', () => {

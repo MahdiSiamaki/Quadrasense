@@ -228,7 +228,7 @@ function resetList() {
             },
           ]" />
           <!-- Why data quality cannot be chosen, said where a keyboard reaches it too (R26). -->
-          <HelpTip
+          <HelpTip article="risk"
             v-if="!rule.hasDataQualityView"
             :label="t('dashboard.widget.options.dataQualityNotRisk')"
             :text="t('dashboard.cards.risk.evidenceQuality.naTitle')"

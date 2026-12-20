@@ -93,7 +93,7 @@ const fewAdministrators = computed(() => {
 
 <template>
   <div class="flex flex-col gap-5">
-    <PageHeader :title="t('settings.sections.users')" :help="t('screens.users.whoCanSignInAndWhatEach')">
+    <PageHeader :title="t('settings.sections.users')" article="administration" :help="t('screens.users.whoCanSignInAndWhatEach')">
       <template #actions>
         <Button v-if="can(Permission.UserManage)" variant="primary" @click="creating = true">
           {{ t('screens.users.newUser') }}
@@ -221,7 +221,7 @@ const fewAdministrators = computed(() => {
                 </span>
                 <span v-if="user.isLocked" class="inline-flex items-center gap-1">
                   <StatusBadge compact tone="warning">{{ t('screens.users.locked2') }}</StatusBadge>
-                  <HelpTip :label="t('screens.users.locked2')" :text="t('screens.users.temporarilyLockedByFailedSignInAttempts')" />
+                  <HelpTip article="administration" :label="t('screens.users.locked2')" :text="t('screens.users.temporarilyLockedByFailedSignInAttempts')" />
                 </span>
               </td>
 

@@ -72,18 +72,18 @@ from the `main` that holds the one before it. "Needs" names the packages it cann
 | Package | What | From | Needs | Size | Release |
 |---|---|---|---|---|---|
 | **W1** | Planning figures. **Built 2026-12-14** | F1, F2 | - | Small | Out |
-| **W1b** | The eSIM trend says where its counting changed, and its legend gets room | F10, F12 | - | Medium | 1 |
-| **W2** | Corrections that need no new part | F5, F6 (first step), F7, F8, F9, F11, S1, S2, S3, S5, S7 | - | Medium | 1 |
-| **W3** | Persian sentences: none left in English, none made of pieces | F3, F4 | - | Large | 2 |
-| **W4** | Shared parts and tokens, used first by Monitoring | Proposal 9 | W3 | Large | 3 |
-| **W5** | One header, one kind of tab, New models, scroll position | Proposals 1, 2, 6; S4 | W4 | Large | 3 |
-| **W6** | Dates and periods | Proposal 4 | W4 | Medium | 4 |
-| **W7** | Filters on every page that has them | Proposal 3; S6, F6 (last step) | W5, W6 | Large | 4 |
-| **W8** | Dashboards | Proposal 7 | W5, W7 | Large | 5 |
-| **W9** | Risk lists and the Imports table | Proposal 8 | W7 | Medium | 5 |
-| **W9b** | Every page and dialog that is left, on the shared parts | Proposal 9 | W8, W9 | Medium | 5 |
-| **W10** | Help Center, and the explanations leave the pages | Proposal 5 | W9b | Large | 6 |
-| **W11** | The audit again, with the same scripts | - | All | Small | - |
+| **W1b** | The eSIM trend says where its counting changed, and its legend gets room. **Built 2026-12-19** | F10, F12 | - | Medium | 1 |
+| **W2** | Corrections that need no new part. **Built 2026-12-19** | F5, F6 (first step), F7, F8, F9, F11, S1, S2, S3, S5, S7 | - | Medium | 1 |
+| **W3** | Persian sentences: none left in English, none made of pieces. **Built 2026-12-19** | F3, F4 | - | Large | 2 |
+| **W4** | Shared parts and tokens, used first by Monitoring. **Built 2026-12-19** | Proposal 9 | W3 | Large | 3 |
+| **W5** | One header, one kind of tab, New models, scroll position. **Built 2026-12-19** | Proposals 1, 2, 6; S4 | W4 | Large | 3 |
+| **W6** | Dates and periods. **Built 2026-12-19** | Proposal 4 | W4 | Medium | 4 |
+| **W7** | Filters on every page that has them. **Built 2026-12-19** | Proposal 3; S6, F6 (last step) | W5, W6 | Large | 4 |
+| **W8** | Dashboards. **Built 2026-12-19** | Proposal 7 | W5, W7 | Large | 5 |
+| **W9** | Risk lists and the Imports table. **Built 2026-12-19** | Proposal 8 | W7 | Medium | 5 |
+| **W9b** | Every page and dialog that is left, on the shared parts. **Built 2026-12-19** | Proposal 9 | W8, W9 | Medium | 5 |
+| **W10** | Help Center, and the explanations leave the pages. **Built 2026-12-20** | Proposal 5 | W9b | Large | 6 |
+| **W11** | The audit again, with the same scripts. **Built 2026-12-20** | - | All | Small | - |
 
 **Releases.** `main` goes to GitLab, and from there to the VM, once for each release and never for a package (the owner's rule of
 2026-12-09). A layer is on every page before it is released, so nobody works with two kinds of header in one week. Claude Code
@@ -452,6 +452,8 @@ and the delivery list one entry (F1, F2).
 
 ### W1b. The eSIM trend
 
+**Built 2026-12-19** ([#128](https://github.com/MahdiSiamaki/Quadrasense/pull/128)).
+
 **Goal.** The trends on **eSIM** and **2G/3G sunset** say where the counting changed, and never show a rise that only the counting
 made. A legend of two lines stands above its chart and not on it. **From:** F10 version A, F12.
 
@@ -539,6 +541,8 @@ counted".
 
 ### W2. Corrections that need no new part
 
+**Built 2026-12-19** ([#129](https://github.com/MahdiSiamaki/Quadrasense/pull/129)).
+
 **Goal.** Eleven faults that today's pages can lose as they are. **From:** F5, F6 (first step), F7, F8, F9, F11, S1, S2, S3, S5,
 S7.
 
@@ -622,6 +626,8 @@ S7.
 
 ### W3. Persian sentences
 
+**Built 2026-12-19** ([#130](https://github.com/MahdiSiamaki/Quadrasense/pull/130)).
+
 **Goal.** A Persian page holds no English sentence of the product's own, and no sentence in either language is put together from
 pieces. **From:** F3, F4.
 
@@ -682,6 +688,8 @@ letters.
 
 ### W4. Shared parts and tokens
 
+**Built 2026-12-19** ([#131](https://github.com/MahdiSiamaki/Quadrasense/pull/131)).
+
 **Goal.** The parts that every later package is made of exist, each with its tests, and Monitoring uses them. **From:** proposal
 9, and the two help parts of proposal 5.
 
@@ -737,6 +745,8 @@ to R26). `resources.md`: `reka-ui`.
 ---
 
 ### W5. Header, tabs and New models
+
+**Built 2026-12-19** ([#132](https://github.com/MahdiSiamaki/Quadrasense/pull/132)).
 
 **Goal.** Every page says once, in one line, where one is, and its parts are links. **From:** proposals 1, 2 and 6 in version A;
 S4; and the row "Scroll position across pages" of `docs/backlog.md`.
@@ -824,6 +834,8 @@ Code's.
 
 ### W6. Dates and periods
 
+**Built 2026-12-19** ([#133](https://github.com/MahdiSiamaki/Quadrasense/pull/133)).
+
 **Goal.** One way to choose a day and one to choose a period, in both calendars. **From:** proposal 4 in version A. English weeks
 start on **Monday**, as the weekly figures do; Persian weeks on Saturday.
 
@@ -881,6 +893,8 @@ ADR-033, Decision 8, is Claude Code's.
 ---
 
 ### W7. Filters
+
+**Built 2026-12-19** ([#134](https://github.com/MahdiSiamaki/Quadrasense/pull/134)).
 
 **Goal.** Filters look and act the same on every page, and a shared link shows the same rows. **From:** proposal 3 in version A,
 S6, and the last step of F6.
@@ -950,6 +964,8 @@ S6, and the last step of F6.
 ---
 
 ### W8. Dashboards
+
+**Built 2026-12-19** ([#135](https://github.com/MahdiSiamaki/Quadrasense/pull/135)).
 
 **Goal.** Cards of one row end together, no card scrolls inside itself, and nothing jumps while a dashboard loads. **From:**
 proposal 7 in version A.
@@ -1035,6 +1051,8 @@ is Claude Code's.
 
 ### W9. Risk lists and the Imports table
 
+**Built 2026-12-19** ([#136](https://github.com/MahdiSiamaki/Quadrasense/pull/136)).
+
 **Goal.** A risk list and the list of imports fit their page, and a row's details are one click away. **From:** proposal 8 in
 version A.
 
@@ -1104,6 +1122,8 @@ list. ADR-014 says nothing of the page's columns and stays.
 
 ### W9b. Every page and dialog that is left
 
+**Built 2026-12-19** ([#137](https://github.com/MahdiSiamaki/Quadrasense/pull/137)).
+
 **Goal.** No page writes a part by hand that the product has. **From:** proposal 9, "Accepted when", for the pages no other
 package rebuilds.
 
@@ -1130,6 +1150,8 @@ form sends what it sent before, and no control on any page differs in height fro
 ---
 
 ### W10. Help Center
+
+**Built 2026-12-20** ([#138](https://github.com/MahdiSiamaki/Quadrasense/pull/138)).
 
 **Goal.** Method, definitions and how to use a page are one click away in every place, and no longer stand between a person and
 the work. **From:** proposal 5 in version A.
@@ -1178,6 +1200,8 @@ put back: a topic without one part in Persian; a **?** whose article is gone; a 
 ---
 
 ### W11. The audit again
+
+**Built 2026-12-20** ([#138](https://github.com/MahdiSiamaki/Quadrasense/pull/138)): the results are in [the audit](audit.md#the-audit-again-w11).
 
 **Claude Code's.** The scripts of the first audit run again on the same pages, widths, languages and themes. The new figures stand
 beside the old ones in `audit.md`. What was not reached is a new row in `docs/backlog.md`, or a proposal if a person would notice

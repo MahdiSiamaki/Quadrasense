@@ -218,7 +218,7 @@ function submit() {
                 >
                   {{ t('auth.secondStep.verify') }}
                 </Button>
-                <HelpTip v-if="!contact.verified && dirty" :label="t('auth.secondStep.verify')" :text="t('screens.profile.saveYourChangesFirst')" />
+                <HelpTip article="account" v-if="!contact.verified && dirty" :label="t('auth.secondStep.verify')" :text="t('screens.profile.saveYourChangesFirst')" />
               </li>
             </ul>
           </Card>
