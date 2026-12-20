@@ -184,7 +184,15 @@ builder.Services.AddSingleton<IImportFileStore, DirectoryImportFileStore>();
 builder.Services.AddSingleton<ImportArrivals>();
 builder.Services.AddSingleton<ITacVersionStore, ClickHouseTacVersionStore>();
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<Sqm.Api.Operations.MonitoringBuffer>();
+builder.Services.AddSingleton(sp =>
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    var path = config["Monitoring:QueuePath"] ?? Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Quadrasense", "recording");
+    return new Sqm.Api.Operations.MonitoringBuffer(
+        config.GetValue("Monitoring:RecordingEnabled", true) ? path : null,
+        config.GetValue("Monitoring:QueueBytes", 1L << 30));
+});
 builder.Services.AddSingleton<Sqm.Infrastructure.Operations.PostgresMonitoringStore>();
 builder.Services.AddSingleton<Sqm.Application.Operations.IMonitoringWriter>(sp =>
     sp.GetRequiredService<Sqm.Infrastructure.Operations.PostgresMonitoringStore>());

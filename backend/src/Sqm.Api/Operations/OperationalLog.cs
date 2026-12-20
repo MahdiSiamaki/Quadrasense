@@ -17,9 +17,9 @@ public sealed class OperationalLog(TimeProvider clock, MonitoringBuffer buffer) 
             return [.. _requests.Concat(_warnings).OrderByDescending(e => e.At)];
     }
 
-    private void Append(OperationalEvent entry)
+    private bool Append(OperationalEvent entry, bool reserved = false)
     {
-        buffer.Add(entry);
+        if (!buffer.Add(entry, reserved)) return false;
         lock (_gate)
         {
             // Reserve room for service faults even when request volume is high.
@@ -27,6 +27,7 @@ public sealed class OperationalLog(TimeProvider clock, MonitoringBuffer buffer) 
             queue.Enqueue(entry);
             if (queue.Count > (queue == _requests ? 1000 : 250)) queue.Dequeue();
         }
+        return true;
     }
 
     public async Task ObserveAsync(HttpContext http, RequestDelegate next)
@@ -41,7 +42,32 @@ public sealed class OperationalLog(TimeProvider clock, MonitoringBuffer buffer) 
             await next(http).ConfigureAwait(false);
             return;
         }
+        if (!buffer.TryReserve())
+        {
+            http.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            http.Response.Headers.RetryAfter = "30";
+            return;
+        }
         var started = clock.GetTimestamp();
+        var recorded = 0;
+        void Record(int status)
+        {
+            if (Interlocked.Exchange(ref recorded, 1) != 0) return;
+            if (http.RequestAborted.IsCancellationRequested) status = 499;
+            var level = status >= 500 ? "error" : status >= 400 ? "warning" : "info";
+            if (!Append(new(Guid.NewGuid(), clock.GetUtcNow(), "http", level, route, http.Request.Method,
+                status, (long)clock.GetElapsedTime(started).TotalMilliseconds, http.TraceIdentifier,
+                http.Items[CorrelationIdMiddleware.HeaderName] as string), reserved: true))
+            {
+                // Storage disappeared after admission. Do not start a successful response.
+                http.Abort();
+            }
+        }
+        http.Response.OnStarting(() =>
+        {
+            Record(http.Response.StatusCode);
+            return Task.CompletedTask;
+        });
         var completed = false;
         try
         {
@@ -50,11 +76,7 @@ public sealed class OperationalLog(TimeProvider clock, MonitoringBuffer buffer) 
         }
         finally
         {
-            var status = http.RequestAborted.IsCancellationRequested ? 499 : completed ? http.Response.StatusCode : 500;
-            var level = status >= 500 ? "error" : status >= 400 ? "warning" : "info";
-            Append(new(Guid.NewGuid(), clock.GetUtcNow(), "http", level, route, http.Request.Method,
-                status, (long)clock.GetElapsedTime(started).TotalMilliseconds, http.TraceIdentifier,
-                http.Items[CorrelationIdMiddleware.HeaderName] as string));
+            Record(completed ? http.Response.StatusCode : 500);
         }
     }
 

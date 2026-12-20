@@ -1,0 +1,20 @@
+# Scrape /metrics/recording on the internal API port, even when /metrics times out.
+groups:
+  - name: recording
+    rules:
+      - alert: RecordingUnavailable
+        expr: sqm_recording_blocked == 1 or up{job="sqm-recording"} == 0
+        labels: {severity: critical}
+        annotations:
+          summary: Check the replica journal and its mount before retrying requests
+      - alert: RecordingBehind
+        expr: sqm_recording_oldest_seconds > 120 or sqm_recording_available_bytes < 67108864
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: Check PostgreSQL and available journal space
+      - alert: RecordingNeedsRepair
+        expr: sqm_recording_quarantined > 0 or increase(sqm_recording_failures_total[5m]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: Inspect recording failures and preserve quarantined segments

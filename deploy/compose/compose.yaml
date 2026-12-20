@@ -232,7 +232,10 @@ services:
       Audit__Syslog__Framing: ${SQM_SYSLOG_FRAMING:-OctetCounting}
       Audit__Syslog__Hostname: ${SQM_SYSLOG_HOSTNAME:-}
       Audit__Syslog__TrustedCaPath: ${SQM_SYSLOG_CA_FILE:-}
+      Monitoring__QueuePath: /var/lib/quadrasense/recording
+      Monitoring__QueueBytes: ${SQM_RECORDING_BYTES:-1073741824}
     volumes:
+      - api-recording:/var/lib/quadrasense/recording
       - uploads:/var/lib/quadrasense/uploads
       # The collector's CA certificate, when the system does not trust it: a directory of its own,
       # so the API never sees the web server's private key that sits beside the web certificate.
@@ -365,6 +368,7 @@ volumes:
   # /var - see docs/operations/deployment/02-department-vm.md, "Disk".
   clickhouse-data:
   postgres-data:
+  api-recording:
   uploads:
   # The backup job's files: on the same disk as the database, so a copy kept elsewhere is the
   # infrastructure team's (MCI red line 2-4 row 2, coordinated with the infrastructure team).

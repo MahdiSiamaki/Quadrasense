@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Channels;
 using Sqm.Application.Operations;
 
@@ -5,44 +8,278 @@ namespace Sqm.Api.Operations;
 
 public sealed record RecordingStatus(Guid Instance, long Pending, long Dropped, bool Retrying, DateTimeOffset? LastCommit);
 
-/// <summary>Separate the synchronous logging provider from database I/O and ILogger construction.</summary>
-public sealed class MonitoringBuffer
+/// <summary>One single-writer journal per replica. Only the segment index lives in memory.</summary>
+public sealed class MonitoringBuffer : IDisposable
 {
-    internal sealed record Observation(OperationalEvent? Event, ResourceReading? Sample);
-    private readonly Channel<Observation> _channel = Channel.CreateBounded<Observation>(
-        new BoundedChannelOptions(16384) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
-    private long _pending;
-    private long _dropped;
-    private long _lastCommit;
+    internal sealed record Observation(Guid Run, OperationalEvent? Event, ResourceReading? Sample);
+    internal sealed class Batch(string path, DateTimeOffset at)
+    {
+        public string Path { get; } = path;
+        public DateTimeOffset At { get; } = at;
+        public long Bytes { get; set; }
+        public int Count { get; set; }
+        public bool Damaged { get; set; }
+        public List<Observation> Memory { get; } = [];
+    }
+
+    private readonly Lock _gate = new();
+    private readonly Queue<Batch> _queue = [];
+    private readonly Channel<bool> _signal = Channel.CreateBounded<bool>(1);
+    private readonly string? _root;
+    private readonly long _limit;
+    private FileStream? _lease;
+    private Batch? _tail;
+    private bool _closed;
+    private bool _blocked;
+    private long _pending, _dropped, _bytes, _damaged, _reserved;
+    private DateTimeOffset? _lastCommit;
     internal Guid Instance { get; } = Guid.NewGuid();
-    internal ChannelReader<Observation> Reader => _channel.Reader;
     internal volatile bool Retrying;
+    private const int Slot = 4096;
 
-    public void Add(OperationalEvent entry) => Enqueue(new(entry, null));
-    public void Add(ResourceReading sample) => Enqueue(new(null, sample));
-
-    private void Enqueue(Observation item)
+    // A null directory is for hosts with recording disabled and in-process test doubles.
+    public MonitoringBuffer(string? directory = null, long maxBytes = 1L << 30)
     {
-        Interlocked.Increment(ref _pending);
-        if (_channel.Writer.TryWrite(item)) return;
-        Interlocked.Decrement(ref _pending);
-        Interlocked.Increment(ref _dropped);
+        _root = directory == null ? null : Path.GetFullPath(directory);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxBytes, Slot);
+        _limit = maxBytes;
+        if (_root != null) Open();
     }
 
-    internal void Committed(int count, DateTimeOffset at)
+    private void Open()
     {
-        Interlocked.Add(ref _pending, -count);
-        Interlocked.Exchange(ref _lastCommit, at.UtcTicks);
-        Retrying = false;
+        if (_root == null || _lease != null) return;
+        try
+        {
+            if (OperatingSystem.IsWindows()) Directory.CreateDirectory(_root);
+            else Directory.CreateDirectory(_root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            _lease = new FileStream(Path.Combine(_root, ".writer"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            _damaged = Directory.EnumerateFiles(_root, "*.bad").LongCount();
+            foreach (var path in Directory.EnumerateFiles(_root, "*.wal").Order(StringComparer.Ordinal))
+            {
+                var batch = new Batch(path, File.GetCreationTimeUtc(path)) { Bytes = new FileInfo(path).Length };
+                batch.Count = Read(batch).Count;
+                _bytes += batch.Bytes;
+                _pending += batch.Count;
+                _queue.Enqueue(batch);
+            }
+            if (_queue.Count > 0) _signal.Writer.TryWrite(true);
+            _blocked = false;
+        }
+        catch (Exception ex) when (IsStorageError(ex))
+        {
+            _lease?.Dispose();
+            _lease = null;
+            _queue.Clear();
+            _pending = _bytes = 0;
+            _blocked = true;
+        }
     }
 
-    internal void Complete() => _channel.Writer.TryComplete();
+    private static bool IsStorageError(Exception ex) => ex is IOException or UnauthorizedAccessException;
+
+    // One protected line per observation. A torn tail cannot consume a later observation.
+    internal static List<Observation> Read(Batch batch)
+    {
+        if (batch.Path.Length == 0) return batch.Memory;
+        var rows = new List<Observation>();
+        foreach (var line in File.ReadLines(batch.Path))
+        {
+            try
+            {
+                if (line.Length > 65 && line[64] == ' ' &&
+                    Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(line[65..]))) == line[..64] &&
+                    JsonSerializer.Deserialize<Observation>(line.AsSpan(65)) is { } row &&
+                    (row.Event == null) != (row.Sample == null))
+                {
+                    rows.Add(row);
+                    continue;
+                }
+            }
+            catch (JsonException) { }
+            batch.Damaged = true;
+        }
+        if (rows.Count == 0) batch.Damaged = true;
+        return rows;
+    }
+
+    private long Free() => _root == null ? long.MaxValue : new DriveInfo(_root).AvailableFreeSpace;
+
+    public bool TryReserve()
+    {
+        lock (_gate)
+        {
+            if (_root == null) return true;
+            Open();
+            if (_closed || _lease == null) return false;
+            try
+            {
+                if (_bytes + _reserved + Slot <= _limit && Free() >= _reserved + Slot)
+                {
+                    // Verify access to this directory before dispatch, including after a remount.
+                    using var probe = File.Open(Path.Combine(_root, ".probe"), FileMode.Create, FileAccess.Write);
+                    probe.WriteByte(1);
+                    probe.Flush(true);
+                    _reserved += Slot;
+                    _blocked = false;
+                    return true;
+                }
+            }
+            catch (Exception ex) when (IsStorageError(ex)) { }
+            _blocked = true;
+            return false;
+        }
+    }
+
+    public bool Add(OperationalEvent entry, bool reserved = false) => Enqueue(new(Instance, entry, null), reserved);
+    public bool Add(ResourceReading sample) => Enqueue(new(Instance, null, sample), false);
+
+    private bool Enqueue(Observation item, bool reserved)
+    {
+        lock (_gate)
+        {
+            if (reserved && _root != null) _reserved -= Slot;
+            if (_closed) return false;
+            try
+            {
+                Open();
+                if (_root != null)
+                {
+                    var json = JsonSerializer.SerializeToUtf8Bytes(item);
+                    var prefix = Encoding.ASCII.GetBytes(Convert.ToHexString(SHA256.HashData(json)) + " ");
+                    var size = prefix.Length + json.Length + 1;
+                    // Keep the last tenth of capacity available to events.
+                    var ceiling = item.Sample == null ? _limit : _limit - _limit / 10;
+                    if (_lease == null || _bytes + _reserved + size > ceiling || Free() < _reserved + size)
+                    {
+                        _dropped++;
+                        if (item.Sample == null) _blocked = true;
+                        return false;
+                    }
+                    var path = _tail?.Path ?? Path.Combine(_root, $"{DateTime.UtcNow.Ticks:D19}-{Guid.NewGuid():N}.wal");
+                    using var file = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read);
+                    if (_tail == null) StartSegment(path);
+                    file.Write(prefix);
+                    file.Write(json);
+                    file.WriteByte(10);
+                    file.Flush(true);
+                    _tail!.Bytes += size;
+                    _bytes += size;
+                    if (item.Event != null) _blocked = false;
+                }
+                else
+                {
+                    if (_pending >= 16384) return false;
+                    if (_tail == null) StartSegment(string.Empty);
+                    _tail!.Memory.Add(item);
+                }
+                _pending++;
+                if (++_tail.Count == 256) _tail = null;
+                _signal.Writer.TryWrite(true);
+                return true;
+            }
+            catch (Exception ex) when (IsStorageError(ex))
+            {
+                _dropped++;
+                _blocked = true;
+                if (_tail != null) _signal.Writer.TryWrite(true);
+                _tail = null;
+                return false;
+            }
+        }
+    }
+
+    private void StartSegment(string path)
+    {
+        _tail = new Batch(path, DateTimeOffset.UtcNow);
+        _queue.Enqueue(_tail);
+    }
+
+    internal async ValueTask<Batch?> NextAsync(CancellationToken ct)
+    {
+        while (true)
+        {
+            lock (_gate)
+            {
+                Open();
+                if (_queue.TryPeek(out var batch))
+                {
+                    if (batch == _tail) _tail = null;
+                    return batch;
+                }
+                if (_closed) return null;
+            }
+            if (_root != null && _lease == null)
+                await Task.Delay(TimeSpan.FromSeconds(2), ct).ConfigureAwait(false);
+            else if (await _signal.Reader.WaitToReadAsync(ct).ConfigureAwait(false))
+            {
+                _signal.Reader.TryRead(out _);
+                await Task.Delay(TimeSpan.FromMilliseconds(50), ct).ConfigureAwait(false);
+            }
+        }
+    }
+
+    internal void Committed(Batch batch, DateTimeOffset at)
+    {
+        lock (_gate)
+        {
+            if (batch.Path.Length > 0)
+            {
+                if (batch.Damaged)
+                {
+                    File.Move(batch.Path, Path.ChangeExtension(batch.Path, ".bad"));
+                    _damaged++;
+                }
+                else File.Delete(batch.Path);
+            }
+            _queue.Dequeue();
+            _pending -= batch.Count;
+            _bytes -= batch.Bytes;
+            if (batch.Count > 0) _lastCommit = at;
+            Retrying = false;
+        }
+    }
+
+    internal void Complete()
+    {
+        lock (_gate)
+        {
+            _closed = true;
+            _signal.Writer.TryComplete();
+        }
+    }
 
     public RecordingStatus Status()
     {
-        var ticks = Interlocked.Read(ref _lastCommit);
-        return new(Instance, Interlocked.Read(ref _pending), Interlocked.Read(ref _dropped), Retrying,
-            ticks == 0 ? null : new DateTimeOffset(ticks, TimeSpan.Zero));
+        lock (_gate) return new(Instance, _pending, _dropped, Retrying, _lastCommit);
+    }
+
+    public string Metrics()
+    {
+        lock (_gate)
+        {
+            long free;
+            try { free = Free(); }
+            catch (Exception ex) when (IsStorageError(ex)) { free = 0; }
+            var age = _queue.TryPeek(out var head) ? Math.Max(0, (long)(DateTimeOffset.UtcNow - head.At).TotalSeconds) : 0;
+            return FormattableString.Invariant($"""
+                sqm_recording_pending {_pending}
+                sqm_recording_bytes {_bytes}
+                sqm_recording_available_bytes {Math.Min(free, _limit - _bytes)}
+                sqm_recording_oldest_seconds {age}
+                sqm_recording_last_commit_seconds {_lastCommit?.ToUnixTimeSeconds() ?? 0}
+                sqm_recording_blocked {(_blocked || (_root != null && free < Slot) ? 1 : 0)}
+                sqm_recording_failures_total {_dropped}
+                sqm_recording_quarantined {_damaged}
+
+                """);
+        }
+    }
+
+    public void Dispose()
+    {
+        Complete();
+        _lease?.Dispose();
     }
 }
 
@@ -60,27 +297,21 @@ public sealed partial class MonitoringWriter(MonitoringBuffer buffer, IMonitorin
         // StopAsync signals the channel to finish first. Its host deadline interrupts a
         // blocked database call only after giving the outstanding batch time to finish.
         var ct = _deadline.Token;
-        var events = new List<OperationalEvent>();
-        var samples = new List<ResourceReading>();
-        while (await buffer.Reader.WaitToReadAsync(ct).ConfigureAwait(false))
+        while (await buffer.NextAsync(ct).ConfigureAwait(false) is { } batch)
         {
-            if (!stoppingToken.IsCancellationRequested)
-                await Task.Delay(TimeSpan.FromMilliseconds(100), ct).ConfigureAwait(false);
-            while (events.Count + samples.Count < 256 && buffer.Reader.TryRead(out var item))
-            {
-                if (item.Event != null) events.Add(item.Event);
-                if (item.Sample != null) samples.Add(item.Sample);
-            }
             var delay = 1;
             var finalAttempt = false;
             while (true)
             {
                 try
                 {
-                    await store.AppendAsync(buffer.Instance, events, samples, ct).ConfigureAwait(false);
-                    buffer.Committed(events.Count + samples.Count, clock.GetUtcNow());
-                    events.Clear();
-                    samples.Clear();
+                    foreach (var group in MonitoringBuffer.Read(batch).GroupBy(x => x.Run))
+                    {
+                        var events = group.Select(x => x.Event).OfType<OperationalEvent>().ToArray();
+                        var samples = group.Select(x => x.Sample).OfType<ResourceReading>().ToArray();
+                        await store.AppendAsync(group.Key, events, samples, ct).ConfigureAwait(false);
+                    }
+                    buffer.Committed(batch, clock.GetUtcNow());
                     break;
                 }
                 catch (Exception) when (!ct.IsCancellationRequested)
