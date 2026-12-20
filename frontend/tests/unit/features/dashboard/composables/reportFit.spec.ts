@@ -31,9 +31,11 @@ describe('an expanded list taller than a PNG', () => {
       const card = document.createElement('section')
       card.dataset.widgetId = id
       grid.append(measured(card, { height: 10080, top: 100 }))
-      card.innerHTML = '<div class="report-list"><table><tbody>' +
+      card.innerHTML = '<div data-report-body><div class="report-list"><table><tbody>' +
         '<tr><td>value</td></tr>'.repeat(count) +
-        '<tr data-extra-row><td>hidden</td></tr></tbody></table><footer>1 more</footer></div>'
+        '<tr data-extra-row><td>hidden</td></tr></tbody></table><footer>1 more</footer></div></div>'
+      measured(card.querySelector<HTMLElement>('[data-report-body]')!, { height: 10000 })
+      measured(card.querySelector<HTMLElement>('.report-list')!, { height: count * 40 + 120 })
       for (const tr of card.querySelectorAll('tr')) measured(tr, { height: 40 })
     }
 
@@ -42,8 +44,9 @@ describe('an expanded list taller than a PNG', () => {
     for (const [id, total] of [['a', 247], ['b', 193]] as const) {
       const first = pages[0]!.slices.get(id)!
       expect(first.start).toBe(0)
+      expect(first.end).toBe(166)
       expect(pages[1]!.slices.get(id)).toEqual({ start: first.end, end: total })
-      expect(first.end * 40 + (10080 - total * 40) + 148).toBeLessThanOrEqual(7000)
+      expect(first.end * 40 + 200 + 148).toBeLessThanOrEqual(7000)
     }
     showImagePage(report, pages[0]!)
     const card = grid.querySelector('section')!

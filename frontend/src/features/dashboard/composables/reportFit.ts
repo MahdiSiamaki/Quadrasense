@@ -123,7 +123,7 @@ function tableRows(card: HTMLElement) {
  * Neighbours with fewer rows finish earlier and are never repeated.
  */
 export function imagePages(report: HTMLElement, max: number): ImagePage[] {
-  const grid = report.querySelector<HTMLElement>('.grid')
+  const grid = report.querySelector<HTMLElement>(':scope > .grid')
   const overhead = grid ? report.getBoundingClientRect().height - grid.getBoundingClientRect().height : 0
   const head = Math.ceil(overhead) + 48 // page numbering can wrap the report caption
   const cards = new Map([...report.querySelectorAll<HTMLElement>('[data-widget-id]')].map(card => [card.dataset.widgetId!, card]))
@@ -131,7 +131,16 @@ export function imagePages(report: HTMLElement, max: number): ImagePage[] {
     const pages: ImagePage[] = [{ ids: [], slices: new Map() }]
     for (const id of ids) {
       const card = cards.get(id)!
-      const height = card.getBoundingClientRect().height
+      // A grid stretches the shorter card's body. Its empty space is available to
+      // the list, so it must not be reserved as a repeated heading on every part.
+      const body = card.querySelector<HTMLElement>('[data-report-body]')
+      const list = body?.querySelector<HTMLElement>('.report-list')
+      let height = card.getBoundingClientRect().height
+      if (body && list) {
+        const style = getComputedStyle(body)
+        const padding = (parseFloat(style.paddingBlockStart) || 0) + (parseFloat(style.paddingBlockEnd) || 0)
+        height -= Math.max(0, body.getBoundingClientRect().height - list.getBoundingClientRect().height - padding)
+      }
       const rows = height + head > max ? tableRows(card) : []
       const heights = rows.map(row => row.getBoundingClientRect().height)
       const room = max - head - height + heights.reduce((a, b) => a + b, 0)
@@ -143,7 +152,7 @@ export function imagePages(report: HTMLElement, max: number): ImagePage[] {
         while (end < heights.length && (end === start || used + heights[end]! <= room)) {
           used += heights[end++]!
         }
-        const page = pages[part] ??= { ids: [], slices: new Map() }
+        const page = (pages[part] ??= { ids: [], slices: new Map() })
         page.ids.push(id)
         if (start || end < heights.length) page.slices.set(id, { start, end })
         start = end
