@@ -91,6 +91,7 @@ public static class ImportWorkerRegistration
             {
                 client.Timeout = IngestionHttpTimeout;
             })
+            .AddHttpMessageHandler(() => new AbandonedQueryCanceller())
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             {
                 PooledConnectionLifetime = TimeSpan.FromMinutes(5),
@@ -199,6 +200,7 @@ public static class ImportWorkerRegistration
             {
                 client.Timeout = TimeSpan.FromSeconds(180);
             })
+            .AddHttpMessageHandler(() => new AbandonedQueryCanceller())
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             {
                 PooledConnectionLifetime = TimeSpan.FromMinutes(5),
