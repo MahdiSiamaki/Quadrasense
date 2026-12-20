@@ -86,4 +86,12 @@ const checked = computed(() => state.value?.checkedAt ?? null)
       {{ t('screens.audit.theCheckCouldNotRunTryAgain') }}
     </Notice>
   </div>
+  <!-- Held while the check loads, in the notice's shape, so the list under it does not drop when it comes (R43). -->
+  <div
+    v-else-if="integrity.isPending.value"
+    class="flex h-[2.625rem] animate-pulse items-center rounded-[var(--radius-md)] border bg-[var(--c-surface)] px-3"
+    aria-hidden="true"
+  >
+    <span class="h-3 w-2/3 rounded bg-[var(--c-surface-sunken)]" />
+  </div>
 </template>

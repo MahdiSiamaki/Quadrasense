@@ -99,11 +99,13 @@ function share(c: QualitySignal): string {
       />
     </p>
 
+    <!-- Loaded, this block is 1,320 px at every desk width: most of it is held while it loads, so "Day by day" does not
+         jump a screen down when it arrives (R43). -->
     <AsyncBoundary
       :is-loading="signals.isPending.value"
       :is-error="signals.isError.value"
       :error="signals.error.value"
-      min-height="10rem"
+      :min-height="signals.isPending.value ? '80rem' : '10rem'"
       @retry="signals.refetch()"
     >
       <Notice v-if="data && !data.available">
@@ -113,23 +115,23 @@ function share(c: QualitySignal): string {
       <template v-else-if="data">
         <div class="grid gap-3 sm:grid-cols-3">
           <KpiCard
+            article="quality"
             :label="t('screens.quality.bindingsInCurrentState')"
             :value="base('all')?.bindings"
-            article="quality"
             identifier="MSISDN · IMSI · IMEI"
             definition="Every binding current state knows, held or removed. Identifier faults are shares of this."
           />
           <KpiCard
+            article="quality"
             :label="t('screens.quality.bindingsHeldNow')"
             :value="base('active')?.bindings"
-            article="quality"
             identifier="MSISDN · IMSI · IMEI"
             definition="Bindings whose last event is an add, or that came from the initial dump and were never removed."
           />
           <KpiCard
+            article="quality"
             :label="t('screens.quality.bindingsInTheHistory')"
             :value="base('history_all')?.bindings"
-            article="quality"
             identifier="MSISDN · IMSI · IMEI"
             definition="Bindings a daily file has mentioned since 2026-01-26. Sequences and period lengths are shares of this."
           />

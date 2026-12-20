@@ -125,14 +125,19 @@ function drill(identifier: string) {
                       {{ t('screens.risk.openList') }}
                     </RouterLink>
                   </template>
+                  <!-- Loading: the count, its level and the link, at their height, so the cards and the chart under them stay (R43). -->
+                  <div
+                    v-else-if="r.threshold !== null && (overview.isPending.value || overview.isFetching.value)"
+                    class="flex animate-pulse flex-col gap-2"
+                    aria-busy="true"
+                  >
+                    <span class="h-[2.33rem] w-28 rounded bg-[var(--c-surface-sunken)]" />
+                    <span class="h-[1.17rem] w-20 rounded bg-[var(--c-surface-sunken)]" />
+                    <span class="h-6 w-24 rounded bg-[var(--c-surface-sunken)]" />
+                    <span class="sr-only">{{ t('states.loading') }}</span>
+                  </div>
                   <p v-else class="text-[var(--c-text-muted)]">
-                    {{
-                      r.threshold === null
-                        ? t('dashboard.cards.risk.overview.notCalibrated')
-                        : overview.isPending.value || overview.isFetching.value
-                          ? t('dashboard.sharing.loading')
-                          : t('dashboard.cards.risk.overview.notAvailable')
-                    }}
+                    {{ r.threshold === null ? t('dashboard.cards.risk.overview.notCalibrated') : t('dashboard.cards.risk.overview.notAvailable') }}
                   </p>
                 </div>
               </Card>
@@ -142,9 +147,10 @@ function drill(identifier: string) {
               :subtitle="t('screens.risk.numbersWhoseSIMChangedCountedAndSet')"
             >
               <RiskDailyChart v-if="daily.data.value" :days="daily.data.value.days" />
-              <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">
-                {{ daily.isError.value ? t('dashboard.cards.risk.overview.notAvailable') : t('dashboard.sharing.loading') }}
+              <p v-else-if="daily.isError.value" class="py-10 text-center text-2xs text-[var(--c-text-muted)]">
+                {{ t('dashboard.cards.risk.overview.notAvailable') }}
               </p>
+              <AsyncBoundary v-else is-loading :is-error="false" min-height="18rem" />
             </Card>
             </div>
 

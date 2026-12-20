@@ -371,7 +371,8 @@ function refreshAfterUpload() {
 
     <!-- Freshness, per source. Placed above the fold because "is the data current?" is the
          question this whole page exists to answer. -->
-    <div v-if="freshness.data.value?.length" class="grid gap-3 sm:grid-cols-2">
+    <AsyncBoundary v-if="freshness.isPending.value" is-loading :is-error="false" min-height="5.8rem" />
+    <div v-else-if="freshness.data.value?.length" class="grid gap-3 sm:grid-cols-2">
       <Card v-for="row in freshness.data.value" :key="row.sourceCode">
         <div class="flex items-start justify-between gap-4">
           <div class="min-w-0">

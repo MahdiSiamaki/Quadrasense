@@ -135,7 +135,14 @@ const result = computed(() => list.data.value ?? null)
             />
           </template>
           <ModelArrivalsChart v-if="arrivals.data.value" :data="arrivals.data.value" />
-          <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
+          <AsyncBoundary
+            v-else
+            :is-loading="arrivals.isPending.value"
+            :is-error="arrivals.isError.value"
+            :error="arrivals.error.value"
+            min-height="15rem"
+            @retry="arrivals.refetch()"
+          />
           <p class="mt-2 text-2xs text-[var(--c-text-muted)]">
             <I18nT keypath="screens.devices.earlyModels" scope="global">
               <template #day><DateText :value="status.data.value?.dataStart" /></template>
