@@ -1181,6 +1181,22 @@ The date is kept on the file with who gave it (`declared_date`, `declared_date_s
 which the queue orders by. A snapshot's job does not - with one it would wait behind every earlier
 dataset that failed - and its version is labelled from the date on the file.
 
+### Daily population after an import
+
+The last job in a batch refreshes the network snapshot for the latest business date.
+After publishing its KPI, the worker checks the revision of the daily population in
+analytics migration 038. A corrected day changes the history ledger even when its
+sequence and label counts stay the same. A catalogue activation or rollback changes
+the TAC version. Both paths use the existing dashboard refresh and retry mechanism.
+
+One offline pass combines each binding's opening flag with its events in date and
+sequence order. Equal consecutive states contribute zero. Only eligible handsets
+contribute to population. File activity retains the existing nonempty TAC scope.
+The summary stores one generation including all dates together. Publication requires
+a complete matching calendar, unambiguous events, matching daily counts and a final
+state equal to the latest ready KPI. A failed series leaves the dashboard refresh owed.
+See the [runbook](../operations/deployment/06-resilience.md#daily-population).
+
 ## 13. Still open
 
 **A second TAC file.** ~~One sound file exists (`DeviceDatabase_TAC1Sep2026.csv`, 270,166 records,
