@@ -191,8 +191,8 @@ builder.Services.AddSingleton(sp =>
     var path = config["Monitoring:QueuePath"] ?? Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Quadrasense", "recording");
     return new Sqm.Api.Operations.MonitoringBuffer(
-        config.GetValue("Monitoring:RecordingEnabled", true) ? path : null,
-        config.GetValue("Monitoring:QueueBytes", 1L << 30));
+        path, config.GetValue("Monitoring:QueueBytes", 1L << 30),
+        disabled: !config.GetValue("Monitoring:RecordingEnabled", true));
 });
 builder.Services.AddSingleton<Sqm.Infrastructure.Operations.PostgresMonitoringStore>();
 builder.Services.AddSingleton<Sqm.Application.Operations.IMonitoringWriter>(sp =>

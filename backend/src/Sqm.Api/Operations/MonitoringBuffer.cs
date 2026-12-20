@@ -27,6 +27,7 @@ public sealed class MonitoringBuffer : IDisposable
     private readonly Channel<bool> _signal = Channel.CreateBounded<bool>(1);
     private readonly string? _root;
     private readonly long _limit;
+    private readonly bool _disabled;
     private FileStream? _lease;
     private Batch? _tail;
     private bool _closed;
@@ -38,9 +39,10 @@ public sealed class MonitoringBuffer : IDisposable
     private const int Slot = 4096;
 
     // A null directory is for hosts with recording disabled and in-process test doubles.
-    public MonitoringBuffer(string? directory = null, long maxBytes = 1L << 30)
+    public MonitoringBuffer(string? directory = null, long maxBytes = 1L << 30, bool disabled = false)
     {
-        _root = directory == null ? null : Path.GetFullPath(directory);
+        _disabled = disabled;
+        _root = disabled || directory == null ? null : Path.GetFullPath(directory);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxBytes, Slot);
         _limit = maxBytes;
         if (_root != null) Open();
@@ -138,6 +140,7 @@ public sealed class MonitoringBuffer : IDisposable
     {
         lock (_gate)
         {
+            if (_disabled) return true;
             if (reserved && _root != null) _reserved -= Slot;
             if (_closed) return false;
             try
