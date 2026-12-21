@@ -17,7 +17,7 @@ public sealed class IdentifierMaskTests
     {
         // The first five digits are 43211 on all 295,013,916 rows, so keeping them discloses
         // nothing at all. Six digits are hidden: a million candidates.
-        Assert.Equal("43211******1332", IdentifierMask.Imsi(432_113_991_761_332UL));
+        Assert.Equal("43211******2345", IdentifierMask.Imsi(432_119_990_012_345UL));
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public sealed class IdentifierMaskTests
     {
         // The TAC identifies a device MODEL, which is the product's entire purpose and is not
         // personal. The serial identifies one physical handset, which is.
-        Assert.Equal("35586412******", IdentifierMask.Imei("35586412216447"));
+        Assert.Equal("35586412******", IdentifierMask.Imei("35586412123456"));
     }
 
     [Fact]
@@ -47,8 +47,8 @@ public sealed class IdentifierMaskTests
     [Fact]
     public void Masking_preserves_length_so_an_anomaly_stays_visibly_anomalous()
     {
-        var normal = IdentifierMask.Imsi("432113991761332");
-        var odd = IdentifierMask.Imsi("4321121129462907");
+        var normal = IdentifierMask.Imsi("432119990012345");
+        var odd = IdentifierMask.Imsi("4321121199123456");
 
         Assert.Equal(15, normal.Length);
         Assert.Equal(16, odd.Length);
@@ -68,16 +68,16 @@ public sealed class IdentifierMaskTests
         // Redacting an identifier back to the person who just typed it protects nothing and makes
         // the row unreadable. What needs masking is what the search REVEALED.
         Assert.Equal(
-            "432113991761332",
-            IdentifierMask.EchoOfInput("432113991761332", "432113991761332"));
+            "432119990012345",
+            IdentifierMask.EchoOfInput("432119990012345", "432119990012345"));
     }
 
     [Fact]
     public void A_prefix_search_masks_everything_past_the_digits_that_were_typed()
     {
         Assert.Equal(
-            "432113991761***",
-            IdentifierMask.EchoOfInput("432113991761", "432113991761332"));
+            "432119990012***",
+            IdentifierMask.EchoOfInput("432119990012", "432119990012345"));
     }
 
     [Fact]
@@ -86,13 +86,13 @@ public sealed class IdentifierMaskTests
         // Reachable when a 15-digit term matches one of the 16-digit anomalies. Echoing the term
         // over a different value would show digits the row does not have.
         Assert.Equal(
-            "43211*******2907",
-            IdentifierMask.EchoOfInput("999999999999999", "4321121129462907"));
+            "43211*******3456",
+            IdentifierMask.EchoOfInput("999999999999999", "4321121199123456"));
     }
 
     [Theory]
-    [InlineData("432113991761332")]
-    [InlineData("432112901471597")]
+    [InlineData("432119990012345")]
+    [InlineData("432112990054321")]
     public void A_masked_imsi_never_contains_the_digits_it_is_meant_to_hide(string imsi)
     {
         var masked = IdentifierMask.Imsi(imsi);
@@ -108,8 +108,8 @@ public sealed class IdentifierMaskTests
     {
         // Two different SIMs on the same MCC+MNC whose last four digits differ must not become
         // distinguishable by anything except those four - which is the point of hiding the middle.
-        var a = IdentifierMask.Imsi("432113991761332");
-        var b = IdentifierMask.Imsi("432113000001332");
+        var a = IdentifierMask.Imsi("432119990012345");
+        var b = IdentifierMask.Imsi("432113000002345");
 
         Assert.Equal(a, b);
     }
