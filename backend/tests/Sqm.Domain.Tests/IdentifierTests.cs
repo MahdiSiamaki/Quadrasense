@@ -12,7 +12,7 @@ public class ImeiTests
     [Fact]
     public void A_well_formed_imei_yields_its_tac()
     {
-        Assert.True(Imei.TryParse("35048117328145", out var imei));
+        Assert.True(Imei.TryParse("35048117123456", out var imei));
         Assert.True(imei!.Value.IsWellFormed);
         Assert.Equal(ImeiQuality.WellFormed, imei.Value.Quality);
         Assert.Equal("35048117", imei.Value.Tac?.Value);
@@ -92,17 +92,17 @@ public class MsisdnTests
     [Fact]
     public void A_ten_digit_number_is_well_formed()
     {
-        Assert.True(Msisdn.TryParse("9140257910", out var msisdn));
+        Assert.True(Msisdn.TryParse("9121234567", out var msisdn));
         Assert.True(msisdn!.Value.IsWellFormed);
-        Assert.Equal(9140257910UL, msisdn.Value.Value);
-        Assert.Equal("9140", msisdn.Value.Prefix4);
+        Assert.Equal(9121234567UL, msisdn.Value.Value);
+        Assert.Equal("9121", msisdn.Value.Prefix4);
     }
 
     [Theory]
     [InlineData("91402579")]        // 8 digits — 16 rows observed
     [InlineData("914025791")]       // 9 digits — 3 rows
-    [InlineData("914025791012")]    // 12 digits — 3 rows
-    [InlineData("914025791012345")] // 15 digits — 1 row
+    [InlineData("912123456712")]    // 12 digits — 3 rows
+    [InlineData("912123456712345")] // 15 digits — 1 row
     public void Unexpected_lengths_parse_but_are_flagged_not_truncated(string raw)
     {
         // Truncating to 10 digits would fabricate a different subscriber's number. These are
@@ -118,7 +118,7 @@ public class ImsiTests
     [Fact]
     public void A_fifteen_digit_imsi_exposes_its_operator_prefix()
     {
-        Assert.True(Imsi.TryParse("432113939137353", out var imsi));
+        Assert.True(Imsi.TryParse("432113999012345", out var imsi));
         Assert.True(imsi!.Value.IsWellFormed);
 
         // Every IMSI in the dataset carries this prefix: Iran / MCI.
@@ -126,8 +126,8 @@ public class ImsiTests
     }
 
     [Theory]
-    [InlineData("4321139391373531")]   // 16 digits — 4 rows observed
-    [InlineData("43211393913735312")]  // 17 digits — 5 rows observed
+    [InlineData("4321139990123451")]   // 16 digits — 4 rows observed
+    [InlineData("43211399901234512")]  // 17 digits — 5 rows observed
     public void Overlong_imsis_parse_but_are_flagged(string raw)
     {
         Assert.True(Imsi.TryParse(raw, out var imsi));
@@ -195,9 +195,9 @@ public class MsisdnFormatTests
     [Theory]
     // Measured: 24 of 125,939,523 rows have lengths 8, 9, 12, 13 and 15. The flag exists for
     // these, and must keep firing.
-    [InlineData("91722541")]        // 8, a real stored value
-    [InlineData("917269951")]       // 9, a real stored value
-    [InlineData("912074412300")]    // 12, a real stored value
+    [InlineData("91712345")]        // 8, the length of a stored value
+    [InlineData("917123456")]       // 9, the length of a stored value
+    [InlineData("912123456700")]    // 12, the length of a stored value
     public void A_real_length_anomaly_is_still_reported(string typed)
     {
         Assert.True(Msisdn.TryParse(typed, out var msisdn));
@@ -207,9 +207,9 @@ public class MsisdnFormatTests
     [Theory]
     // Three of the anomalies are foreign numbers stored whole. Nothing strips a prefix this feed
     // does not use, so pasting them as-is finds them.
-    [InlineData("9647713732437", 9647713732437UL)]   // Iraq
-    [InlineData("971504254623", 971504254623UL)]     // UAE
-    [InlineData("994775061119", 994775061119UL)]     // Azerbaijan
+    [InlineData("9647712345678", 9647712345678UL)]   // Iraq
+    [InlineData("971501234567", 971501234567UL)]     // UAE
+    [InlineData("994771234567", 994771234567UL)]     // Azerbaijan
     public void A_foreign_number_stored_whole_is_found_by_pasting_it(string typed, ulong expected)
     {
         Assert.True(Msisdn.TryParse(typed, out var msisdn));
@@ -229,14 +229,14 @@ public class MsisdnFormatTests
     {
         // The guarantee that matters. Stripping prefixes is only safe if it cannot map two
         // distinct subscribers onto one - which would silently show an operator the wrong
-        // person's handsets. These are real values from the feed, including every length
-        // anomaly and one of each leading prefix.
+        // person's handsets. These have the shapes of real values from the feed - every length
+        // anomaly and one of each leading prefix - with other digits: the repository is public.
         string[] stored =
         [
-            "9131234567", "9912059464", "9012345678", "9212345678",
+            "9131234567", "9911234567", "9012345678", "9212345678",
             "9312345678", "9512345678", "9612345678", "9712345678",
-            "91722541", "917269951", "912074412300", "9647713732437", "964780749997715",
-            "971504254623", "994775061119",
+            "91712345", "917123456", "912123456700", "9647712345678", "964781234567890",
+            "971501234567", "994771234567",
         ];
 
         var parsed = new List<ulong>();

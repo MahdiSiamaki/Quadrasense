@@ -29,9 +29,9 @@ namespace Sqm.Domain.Identifiers;
 /// </para>
 /// <para>
 /// A prefix becomes a numeric RANGE rather than a string operation, which is what makes it fast:
-/// the IMSI is stored as a <see cref="ulong"/>, so <c>4321139917</c> is exactly
-/// <c>[432113991700000, 432113991799999]</c> and the primary index of a table ordered by IMSI can
-/// seek straight to it. A <c>LIKE '4321139917%'</c> would be a full scan of the same data.
+/// the IMSI is stored as a <see cref="ulong"/>, so <c>4321199900</c> is exactly
+/// <c>[432119990000000, 432119990099999]</c> and the primary index of a table ordered by IMSI can
+/// seek straight to it. A <c>LIKE '4321199900%'</c> would be a full scan of the same data.
 /// </para>
 /// </remarks>
 public readonly record struct ImsiQuery
@@ -142,7 +142,7 @@ public readonly record struct ImsiQuery
             return true;
         }
 
-        // Prefix to range. `4321139917` covers [432113991700000, 432113991799999]: the same digits
+        // Prefix to range. `4321199900` covers [432119990000000, 432119990099999]: the same digits
         // followed by every combination of the ones not given.
         var missing = Imsi.ExpectedLength - digits.Length;
         var scale = Pow10(missing);

@@ -45,14 +45,14 @@ describe('a subscriber number', () => {
 
 describe('a SIM', () => {
   it('is one SIM at 15 digits, and a prefix below', () => {
-    expect(resolved(readIdentifier('432113991761332', 'auto'))).toEqual({ kind: 'imsi', value: '432113991761332', prefix: false })
-    expect(resolved(readIdentifier('4321139917', 'imsi'))).toEqual({ kind: 'imsi', value: '4321139917', prefix: true })
+    expect(resolved(readIdentifier('432119990012345', 'auto'))).toEqual({ kind: 'imsi', value: '432119990012345', prefix: false })
+    expect(resolved(readIdentifier('4321199900', 'imsi'))).toEqual({ kind: 'imsi', value: '4321199900', prefix: true })
   })
 
   it('is a prefix in Auto when it starts 43211 and has no other identifier length', () => {
-    expect(resolved(readIdentifier('43211399176', 'auto'))).toEqual({ kind: 'imsi', value: '43211399176', prefix: true })
+    expect(resolved(readIdentifier('43211999001', 'auto'))).toEqual({ kind: 'imsi', value: '43211999001', prefix: true })
     // Ten digits is a number's length, so Auto reads it as one; choosing IMSI makes it a prefix.
-    expect(resolved(readIdentifier('4321139917', 'auto')).kind).toBe('msisdn')
+    expect(resolved(readIdentifier('4321199900', 'auto')).kind).toBe('msisdn')
   })
 
   it('refuses a prefix too short to narrow anything, and says why', () => {
@@ -62,7 +62,7 @@ describe('a SIM', () => {
   })
 
   it('keeps the 16- and 17-digit rows reachable for review', () => {
-    expect(resolved(readIdentifier('4321139917613321', 'imsi'))).toEqual({ kind: 'imsi', value: '4321139917613321', prefix: false })
+    expect(resolved(readIdentifier('4321199900123451', 'imsi'))).toEqual({ kind: 'imsi', value: '4321199900123451', prefix: false })
   })
 })
 

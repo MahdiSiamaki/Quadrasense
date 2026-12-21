@@ -3,6 +3,10 @@
 # restricted to that directory by default.
 
 $ErrorActionPreference = "Continue"
+# The point lookup needs a number that is in the data. None is written here: the repository is
+# public, and no subscriber's number belongs in it.
+$Msisdn = $env:BENCH_MSISDN
+if (-not $Msisdn) { throw 'Set BENCH_MSISDN to a number that is in the data.' }
 
 docker rm -f bench-ch 2>$null | Out-Null
 docker run -d --name bench-ch `
@@ -112,7 +116,7 @@ GROUP BY di ORDER BY di
 Query3 "Q3 point lookup" @"
 SELECT b.msisdn, b.imsi, b.imei, t.manufacturer, t.marketingName
 FROM sqm.binding_current AS b LEFT JOIN sqm.tac AS t ON t.tac = b.tac
-WHERE b.msisdn = 9140257910
+WHERE b.msisdn = $Msisdn
 "@
 
 Query3 "Q4 drill-down" @"

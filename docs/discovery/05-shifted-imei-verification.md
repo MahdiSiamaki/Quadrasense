@@ -3,7 +3,7 @@
 **Date:** 2026-10-19, on the data through 2026-10-10 (delivery 246).
 **Status:** Documentation. Read-only queries; nothing in the data was changed or repaired, by the
 product owner's rule. Corrects two statements in `docs/architecture/15-feed-quality.md`, marked
-there.
+there. Identifiers are masked as the product masks them when masking is on: the operator prefix and last two digits of a number, MCC+MNC and the last four of a SIM, the TAC of a handset. Full identifiers until 2026-12-21, when the product owner chose masked ones: the repository is public.
 **Read with:** `docs/architecture/15-feed-quality.md` (the monitor), `04-handset-changes-from-2026-09-15.md`
 (what the shifted rows did to the change charts).
 
@@ -118,47 +118,47 @@ handsets, in both ranges.
 Chosen without looking at the outcome: of all shifted adds on 2026-10-10 restored by `3`, the one
 with the lowest `cityHash64(msisdn, imei)`.
 
-**The row.** Delivery 246, 2026-10-10: number **9147777303**, SIM **432113913349473**, IMEI
-**50411861702270**, `add`.
+**The row.** Delivery 246, 2026-10-10: number **`914*****03`**, SIM **`43211******9473`**, IMEI
+**`50411861******`**, `add`.
 
 **Its TAC.** `50411861` is not in the GSMA catalogue. Exactly one leading digit makes the first seven
-digits a TAC: `3` → **35041186**, HMD Global Oy TA-1564. The restored IMEI is **35041186170227**.
+digits a TAC: `3` → **35041186**, HMD Global Oy TA-1564. The restored IMEI is **`35041186******`**: `3`, then the first thirteen digits received.
 
-**Whose it is.** Before 2026-09-15 the restored IMEI had one holder: **9936642206**, SIM
-432113980338505, from 2026-01-26 to 2026-09-02 - and it is still active there. 9147777303 has never
+**Whose it is.** Before 2026-09-15 the restored IMEI had one holder: **`993*****06`**, SIM
+`43211******8505`, from 2026-01-26 to 2026-09-02 - and it is still active there. `914*****03` has never
 held it.
 
 | Number | IMSI | Active | Last change |
 |---|---|---:|---|
-| 9936642206 | 432113980338505 | 1 | 2026-09-02 |
-| 9936642206 | 432112946270114 | 0 | 2026-09-27 |
-| 9936642206 | 432112979735634 | 0 | 2026-10-02 |
-| 9936642206 | 432112979847543 | 0 | 2026-09-27 |
+| `993*****06` | `43211******8505` | 1 | 2026-09-02 |
+| `993*****06` | `43211******0114` | 0 | 2026-09-27 |
+| `993*****06` | `43211******5634` | 0 | 2026-10-02 |
+| `993*****06` | `43211******7543` | 0 | 2026-09-27 |
 
-**Where the received IMEI went.** The shifted form `50411861702270` was given to six numbers in 18
+**Where the received IMEI went.** The shifted form `50411861******` was given to six numbers in 18
 days, each for a day or two - including its owner:
 
 | Day | Number | Label |
 |---|---|---|
-| 2026-09-23 / 24 | 9143129054 | add / remove |
-| 2026-09-26 / 27 | 9142626527 | add / remove |
-| 2026-09-29 / 10-01 | 9147238538 | add / remove |
-| 2026-09-29 – 10-04 | 9936642206 (the owner) | add, remove, add, add, remove, remove |
-| 2026-10-01 / 02 | 9145974015 | add / remove |
-| 2026-10-08 / 10 | 9142626527 | add / remove |
-| 2026-10-10 | 9147777303 | add |
+| 2026-09-23 / 24 | `914*****54` | add / remove |
+| 2026-09-26 / 27 | `914*****27` | add / remove |
+| 2026-09-29 / 10-01 | `914*****38` | add / remove |
+| 2026-09-29 – 10-04 | `993*****06` (the owner) | add, remove, add, add, remove, remove |
+| 2026-10-01 / 02 | `914*****15` | add / remove |
+| 2026-10-08 / 10 | `914*****27` | add / remove |
+| 2026-10-10 | `914*****03` | add |
 
-**The receiving number.** 9147777303's rows on the days around it: 2026-10-08 add `86854506011768`,
+**The receiving number.** `914*****03`'s rows on the days around it: 2026-10-08 add `86854506******`,
 2026-10-09 remove it, 2026-10-10 add the shifted IMEI. Its active handsets of the ordinary shape are
-`86032107934261` (listed by the initial dump, never confirmed by a daily file since) and
-`86752204389054` (confirmed 2026-08-15). Its current state holds nine IMEIs of the shifted shape -
-`51714110329930`, `52879323967410`, `52879326885740`, `56266116528760`, `56406549253610`,
-`56938144933130`, `57273449593780`, `58084106963870` and this one - the eight earlier ones all ended,
+`86032107******` (listed by the initial dump, never confirmed by a daily file since) and
+`86752204******` (confirmed 2026-08-15). Its current state holds nine IMEIs of the shifted shape -
+`51714110******`, `52879323******`, `52879326******`, `56266116******`, `56406549******`,
+`56938144******`, `57273449******`, `58084106******` and this one - the eight earlier ones all ended,
 with last changes between 2026-09-22 and 2026-10-07: the add-and-remove churn `04-…` describes.
 
 What is **proven** for this row: the received IMEI has the shifted shape, restores uniquely to a GSMA
 handset, and that handset belonged to another number before the defect began. What is **not**: why
-the operator's file attached it to 9147777303, and whether 9147777303 ever used it - nothing in the
+the operator's file attached it to `914*****03`, and whether `914*****03` ever used it - nothing in the
 feed suggests it did.
 
 ### The SQL
@@ -177,20 +177,20 @@ ORDER BY cityHash64(msisdn, imei)
 LIMIT 1;
 
 -- which leading digit restores it, and to what
-SELECT d, concat(toString(d), substring('50411861702270', 1, 7)) AS tac, t.marketingName, t.manufacturer,
-       concat(toString(d), substring('50411861702270', 1, 13)) AS restored_imei
+SELECT d, concat(toString(d), substring('50411861******', 1, 7)) AS tac, t.marketingName, t.manufacturer,
+       concat(toString(d), substring('50411861******', 1, 13)) AS restored_imei
 FROM (SELECT arrayJoin(range(10)) AS d) AS l
-INNER JOIN sqm.tac AS t ON t.tac = concat(toString(l.d), substring('50411861702270', 1, 7));
+INNER JOIN sqm.tac AS t ON t.tac = concat(toString(l.d), substring('50411861******', 1, 7));
 
 -- the restored IMEI's holders before the defect (served by the bloom index of migration 021)
 SELECT min(data_date), max(data_date), msisdn, imsi
 FROM sqm.binding_event
-WHERE imei = '35041186170227' AND data_date < '2026-09-15'
+WHERE imei = '35041186******' AND data_date < '2026-09-15'
 GROUP BY msisdn, imsi;
 
 -- every number the received IMEI was given to
 SELECT data_date, msisdn, label FROM sqm.binding_event
-WHERE imei = '50411861702270' ORDER BY data_date, label, msisdn;
+WHERE imei = '50411861******' ORDER BY data_date, label, msisdn;
 
 -- whose handset the restored IMEI is, for a whole day (section 3); LEAD = 0 or 3
 WITH passes AS (
@@ -251,7 +251,7 @@ sections 1–3 were measured against v2026.10.04, the active version on 2026-10-
 - **Nothing is repaired.** The fix is corrected files from the operator.
 - **The risk measures exclude the shape** (`Countable`), both ranges, so neither the foreign `35…`
   handsets nor the re-encoded `01…` ones are counted as SIMs on an IMEI.
-- **Lookups and the Explorer show the rows as sent**: 9147777303 shows its nine shifted IMEIs.
+- **Lookups and the Explorer show the rows as sent**: `914*****03` shows its nine shifted IMEIs.
 - **For the operator, one question more than `04-…` asks:** the `01…` re-encoding existed before
   15 September at ~5,000 rows a day, on the subscriber's own handset. Is it the same export step, and
   what changed on 15 September to make it carry other subscribers' handsets?

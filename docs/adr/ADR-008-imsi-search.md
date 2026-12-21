@@ -21,15 +21,15 @@ A filter on the **second** key column prunes nothing. ClickHouse falls back to "
 search", which can only exclude the span between two marks when the leading column is unchanged
 across it — and MSISDN is nearly unique, so it almost never is.
 
-Measured, exact IMSI on `binding_current`:
+Measured, exact IMSI on `binding_current` (the IMSIs masked as the product masks them, since 2026-12-21: the repository is public):
 
 | IMSI | Time | Rows read | Marks |
 |---|---:|---:|---|
-| 432113900974194 | 1,385 ms | 295,013,916 | 36,013 / 36,013 |
-| 432113933569397 | 1,284 ms | 295,013,916 | 36,013 / 36,013 |
-| 432113950963412 | 1,419 ms | 295,013,916 | 36,013 / 36,013 |
-| 432113984058502 | 1,273 ms | 295,013,916 | 36,013 / 36,013 |
-| 432113991761332 | **23 ms** | **16,384** | **2 / 36,013** |
+| `43211******4194` | 1,385 ms | 295,013,916 | 36,013 / 36,013 |
+| `43211******9397` | 1,284 ms | 295,013,916 | 36,013 / 36,013 |
+| `43211******3412` | 1,419 ms | 295,013,916 | 36,013 / 36,013 |
+| `43211******8502` | 1,273 ms | 295,013,916 | 36,013 / 36,013 |
+| `43211******1332` | **23 ms** | **16,384** | **2 / 36,013** |
 
 The fifth row is not a fifth data point, and it cost an hour to realise that. It is one value
 whose position lets the exclusion search bound it, and the first version of this investigation
@@ -59,8 +59,8 @@ table. **Ten digits is the minimum the API accepts**, and the refusal names the 
 IMSI here starts 43211, so a shorter prefix matches the whole network" — rather than stating a
 rule that would read as arbitrary.
 
-A prefix is then a **numeric range**, not a string match: `4321139917` is exactly
-`[432113991700000, 432113991799999]`, which a primary index can seek to. `LIKE '4321139917%'`
+A prefix is then a **numeric range**, not a string match: `4321199900` is exactly
+`[432119990000000, 432119990099999]`, which a primary index can seek to. `LIKE '4321199900%'`
 would read the whole column.
 
 ## Options considered
