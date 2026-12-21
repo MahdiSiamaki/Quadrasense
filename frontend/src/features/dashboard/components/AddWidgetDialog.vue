@@ -20,7 +20,7 @@ import Select from '@/design-system/Select.vue'
  * Back keeps what was typed. Closing a changed form asks first, inside the dialog - no dialog on top
  * of a dialog. Enter in the search field never moves on, and an invalid form never adds.
  */
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
 import Modal from '@/design-system/Modal.vue'
@@ -33,6 +33,7 @@ import { CONTRACT, requiredPermissions, typeSpec } from '../registry/contract'
 import { cardTitle, groupName, listed, standardTitle, storedTitle } from '../registry/words'
 import { normalizeConfig, validateConfig, validateLens } from '../registry/validate'
 import { effectiveLens, supportsCountBy, supportsRange } from '../composables/lens'
+import { FIT_CONTENT, neededBoxHeight } from '../composables/fitContent'
 import { cloneConfig, type DashboardLens, type WidgetConfig, type WidgetInstance } from '../types/definition'
 import type { WidgetGroupId } from '../registry/contract'
 import ConfigForm from './ConfigForm.vue'
@@ -286,6 +287,58 @@ const previewHeight = computed(() => {
   return `${Math.min(30, Math.max(12, (spec?.size.h ?? 6) * 2.5))}rem`
 })
 
+/**
+ * The preview is as tall as its card would be on the grid: the height above, which stands for a new
+ * card's own, or what the content needs if that is more, by the grid's measure. At the height above
+ * alone, 10 of the 51 previews drew text over other text, in English and in Persian alike - ten ranked
+ * bars over the note under them among them (2026-12-20). A chart is measured as a plot, as WidgetHost draws it.
+ */
+const previewPlot = computed(() => definition.value?.growth === 'chart' && previewInstance.value?.config.display !== 'table')
+const previewBox = ref<HTMLElement | null>(null)
+const previewNeeds = ref(0)
+let previewContent: HTMLElement | null = null
+let previewFrame = 0
+function refitPreview() {
+  previewFrame = 0
+  const content = previewContent
+  const box = previewBox.value
+  // A skeleton says nothing about what the content will need.
+  if (!content || !box?.clientHeight || content.querySelector('[aria-busy="true"]')) return
+  previewNeeds.value = Math.ceil(neededBoxHeight(content, box))
+}
+// Sizing the box from its own resize callback would resize it again in the same delivery.
+function schedulePreviewFit() {
+  if (!previewFrame) previewFrame = requestAnimationFrame(refitPreview)
+}
+const previewResize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedulePreviewFit)
+const previewState = typeof MutationObserver === 'undefined' ? null : new MutationObserver(schedulePreviewFit)
+provide(FIT_CONTENT, {
+  observe(content) {
+    previewContent = content
+    previewResize?.observe(content)
+    if (content.parentElement) previewResize?.observe(content.parentElement)
+    previewState?.observe(content, {
+      subtree: true, childList: true, characterData: true, attributes: true,
+      attributeFilter: ['aria-busy', 'data-list-min', 'open'],
+    })
+    schedulePreviewFit()
+  },
+  unobserve(content) {
+    if (previewContent === content) previewContent = null
+    previewResize?.unobserve(content)
+    if (content.parentElement) previewResize?.unobserve(content.parentElement)
+    previewState?.disconnect()
+  },
+})
+watch(() => form.value?.type, () => {
+  previewNeeds.value = 0
+})
+onBeforeUnmount(() => {
+  previewResize?.disconnect()
+  previewState?.disconnect()
+  cancelAnimationFrame(previewFrame)
+})
+
 const dashboardView = computed(() => ({ ...props.defaults, ...props.urlLens }))
 
 function finish() {
@@ -506,11 +559,18 @@ const noMatch = computed(() =>
         >
           <div class="lg:sticky lg:top-0">
             <p class="mb-2 text-2xs font-semibold tracking-wide text-[var(--c-text-muted)] uppercase">{{ t('dashboard.catalogue.preview') }}</p>
-            <div v-if="previewInstance" :style="{ height: previewHeight }">
+            <div
+              v-if="previewInstance"
+              ref="previewBox"
+  class="preview"
+              :style="{ height: previewHeight, minHeight: `${previewNeeds}px` }"
+            >
               <WidgetFrame
                 :title="cardTitle(previewInstance)"
                 :subtitle="previewInstance.subtitle"
                 :chrome="definition.chrome ?? 'card'"
+                fit
+                :plot="previewPlot"
               >
                 <WidgetErrorBoundary>
                   <component
@@ -552,3 +612,12 @@ const noMatch = computed(() =>
     </template>
   </Modal>
 </template>
+
+<style scoped>
+/* While it loads, the skeleton fills the preview, as it did when the preview had a fixed height: at its
+   own height it ran 6px past a short card (Model network age, 2026-12-20). The content is measured once it
+   has arrived, never the skeleton. */
+.preview :deep([data-fit-content]:has([aria-busy='true'])) {
+  height: 100%;
+}
+</style>

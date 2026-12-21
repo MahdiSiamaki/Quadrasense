@@ -3,8 +3,8 @@
  *
  * The card's frame wraps the widget in an element that always has the content's own height, even
  * while the card is stretched to the rest of its row, and hands it to the grid that provides this
- * registry. The grid watches those elements and sizes each card to fit. Outside a grid - the Add
- * widget preview, an export - nothing is provided and nothing is watched.
+ * registry. The grid watches those elements and sizes each card to fit, and so does the Add widget
+ * preview, with the same measure. In an export nothing is provided and nothing is watched.
  */
 import type { InjectionKey } from 'vue'
 
@@ -26,4 +26,25 @@ export function minimumPlotHeight(plot: HTMLElement): number {
     height += bar.getBoundingClientRect().height + (parseFloat(style.marginBlockStart) || 0) + (parseFloat(style.marginBlockEnd) || 0)
   }
   return Math.max(240, height)
+}
+
+/**
+ * How tall `box` - the element that sets the card's height - must be for the content to fit, from the
+ * wrapper the card's frame draws around it. A plot is counted at its minimum, not at the room it was
+ * given, and its neighbours as they are; a list says what it needs itself.
+ */
+export function neededBoxHeight(content: HTMLElement, box: HTMLElement): number {
+  const body = content.parentElement
+  if (!body) return box.clientHeight
+  const style = getComputedStyle(body)
+  const room = body.clientHeight - (parseFloat(style.paddingBlockStart) || 0) - (parseFloat(style.paddingBlockEnd) || 0)
+  const plot = content.querySelector<HTMLElement>('[data-card-plot]')
+  const details = content.querySelector<HTMLDetailsElement>('details[open]')
+  const list = content.querySelector<HTMLElement>('[data-list-min]')
+  // Measure the plot's neighbours independently of the space the plot has been given.
+  const natural = plot
+    ? room - plot.getBoundingClientRect().height + minimumPlotHeight(plot)
+        + (details && details.parentElement ? Math.max(0, details.parentElement.scrollHeight - details.parentElement.clientHeight) : 0)
+    : list ? Number(list.dataset.listMin) : content.getBoundingClientRect().height
+  return box.clientHeight - room + natural
 }

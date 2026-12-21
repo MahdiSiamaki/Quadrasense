@@ -54,6 +54,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Fixed
 
+- The Add widget preview grows to what its content needs, as a dashboard card does: ten ranked bars and nine other
+  previews no longer draw over their own notes; the README diagram's GSMA box fits its title ([#139])
 - Seven pages no longer jump while they load; an old link with one end of a period reads as it was meant; an estimate
   says "estimated" in words; campaign lists name a list's class in words, the right way round in Persian ([#138])
 - Persian pages say every sentence in Persian, and none is built from pieces: what the API reports is translated from
@@ -279,6 +281,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#139]: https://github.com/MahdiSiamaki/Quadrasense/pull/139
 [#138]: https://github.com/MahdiSiamaki/Quadrasense/pull/138
 [#137]: https://github.com/MahdiSiamaki/Quadrasense/pull/137
 [#136]: https://github.com/MahdiSiamaki/Quadrasense/pull/136
