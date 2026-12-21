@@ -11,12 +11,12 @@
 Despite the folder name, **these are not Call Detail Records.** A CDR carries call or session
 records — start time, duration, called party, cell, bearer, bytes. None of that is present.
 
-The content is byte-for-byte the same feed already profiled:
+The content is byte-for-byte the same feed already profiled (identifiers masked as the product masks them, since 2026-12-21: the repository is public):
 
 ```
 msisdn,imsi,imei,label
-9102717369,432112989600875,35898507497726,remove
-9103096358,432113949613545,35129790719989,add
+910*****69,43211******0875,35898507******,remove
+910*****58,43211******3545,35129790******,add
 ```
 
 Same header, same four columns, same `add` / `remove` domain (verified on files spread across

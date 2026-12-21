@@ -25,7 +25,7 @@ the operator holds. Each direction reads the copy of current state sorted for it
 `binding_current` by MSISDN, `binding_by_imsi` by IMSI, `binding_by_imei` by IMEI — which turns a
 315-million-row scan into a primary-key read.
 
-Measured on handset `86453906970786`: two bindings, one number, two SIMs (one active, one ended
+Measured on handset `86453906******`: two bindings, one number, two SIMs (one active, one ended
 2026-04-15 — a SIM swap, visible because a binding is kept after it ends).
 
 ## The one derived section, and why it is narrow
@@ -69,7 +69,7 @@ The first version knew only the +1 rule. It had been measured, it was right, and
 not do this" rather than "the rule does not cover Samsung".
 
 It was caught by the product owner asking a question with a known answer: two of their own numbers,
-in one phone. The data showed both on Galaxy A51 IMEIs `35446411748626` and `35446511748626` —
+in one phone. The data showed both on Galaxy A51 IMEIs `35446411******` and `35446511******` —
 identical six-digit serials, TACs a hundred apart. The rule that missed it looked correct and had
 evidence behind it. The evidence was from the wrong vendor.
 
