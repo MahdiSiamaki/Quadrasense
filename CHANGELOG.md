@@ -70,6 +70,11 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
   the pointer; tests now hold the API's wording and the language of account messages ([#117])
 - Dashboard: a card that grew to its content keeps its place when Edit starts ([#110])
 
+### Security
+
+- Subscribers' identifiers are out of the repository's files: documents mask them as the product does, tests use
+  made-up stand-ins, and a test fails on a real-looking one; git history still holds the earlier ones ([#141])
+
 ### Documentation
 
 - The interface audited again beside the first audit: no page moves by 0.1 while it loads, small targets 706 to 303, no
@@ -279,6 +284,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#141]: https://github.com/MahdiSiamaki/Quadrasense/pull/141
 [#138]: https://github.com/MahdiSiamaki/Quadrasense/pull/138
 [#137]: https://github.com/MahdiSiamaki/Quadrasense/pull/137
 [#136]: https://github.com/MahdiSiamaki/Quadrasense/pull/136
