@@ -145,6 +145,9 @@ function render() {
           type: 'line',
           data,
           showSymbol: true,
+          // Every symbol: on a category axis ECharts draws one only where an axis label falls, and a day with no delivered
+          // neighbour - the KPI's day before the population is first built, a day between two gaps - was then not drawn at all.
+          showAllSymbol: true,
           connectNulls: false,
           itemStyle: { color: line },
           lineStyle: { width: 2 },
