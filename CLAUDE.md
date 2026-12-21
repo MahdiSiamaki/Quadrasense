@@ -174,7 +174,7 @@ A person can change the theme, typeface, text size, density, accent, corners and
 (ADR-023). A new page follows if it uses the tokens; a new chart must set its option through
 `setThemedOption` and redraw on `useChartRevision`, and a test fails otherwise.
 
-Sixteen traps that have already cost time, all still live:
+Seventeen traps that have already cost time, all still live:
 
 - **zrender cannot parse `oklch()`.** Passing a token straight to ECharts yields `undefined` and
   the series disappears on hover. Resolve through `frontend/src/lib/chart-colors.ts`.
@@ -209,6 +209,11 @@ Sixteen traps that have already cost time, all still live:
 - **ECharts' inside zoom cancels the wheel over the plot**, and `zoomOnMouseWheel: 'ctrl'` does not
   stop it: in 6.1 the controller cancels the event before it reads that option. A chart with an
   inside zoom calls `leaveWheelToPage` from `frontend/src/lib/chart-zoom.ts`.
+- **ECharts draws a lone point's symbol only where an axis label falls.** On a category axis `showAllSymbol` is
+  `'auto'`, so a day with no delivered neighbour - no line to either side, only its dot - was not drawn at all: Active
+  network population showed an empty plot before the population was first built, and a day between two gaps had no
+  dot since October, until 2026-12-21. A line that marks lone points sets `showAllSymbol: true`;
+  `populationTrendChart.spec.ts` fails otherwise.
 - **An export is a frozen copy, not a page.** html-to-image copies every box at the size it measured
   and every canvas as drawn, and print never redraws a canvas: a table that fitted its box exactly
   drew a scrollbar in the PNG, and a zoomed chart exported its last third (2026-11-09). A chart asks
