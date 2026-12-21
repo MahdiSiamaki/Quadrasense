@@ -40,6 +40,9 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Changed
 
+- Device Population: the estimated active bindings, rebuilt from every binding's history after each import and checked
+  against the KPI, are drawn apart from the file's daily adds, removes and no-change events, and a day not yet
+  verified is left blank ([#144])
 - W9b: every page and dialog left uses the shared fields, lists, tables and notices; hover notes become help tips or
   words, links stand on names, and what stays by hand is named with its reason ([#137])
 - Risk lists and the Imports table fit their page: the rule's own measure first, a row's reasons and other measures
@@ -286,6 +289,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#144]: https://github.com/MahdiSiamaki/Quadrasense/pull/144
 [#143]: https://github.com/MahdiSiamaki/Quadrasense/pull/143
 [#142]: https://github.com/MahdiSiamaki/Quadrasense/pull/142
 [#138]: https://github.com/MahdiSiamaki/Quadrasense/pull/138
