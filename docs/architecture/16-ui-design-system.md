@@ -193,9 +193,17 @@ took the list to its end with the page still, and the second moved the page.
 - Colours only through `lib/chart-colors.ts`.
 - **A self-sizing bar chart is not in a shrinkable box.** `BarChart height="auto"` gives every bar
   30px and sets its own height; its wrapper and the `AsyncBoundary` around it are `shrink-0` in bar
-  mode, so a container of fixed height (the Add widget preview, a narrow screen) scrolls instead of
+  mode, so a container of fixed height (a narrow screen) scrolls instead of
   squeezing the box and drawing the chart over the note below it. Measured before the fix: the note
   started 107px inside the chart; after, 12px below it, in all six bar-chart widgets.
+- **The Add widget preview is as tall as its card would be** (2026-12-20). It starts at the widget's
+  default height and grows to what the content needs, by the grid's own measure (`neededBoxHeight` in
+  `features/dashboard/composables/fitContent.ts`), because a plot that measures itself - Vendor
+  movement's ranked bars - sits in a box that may shrink, and only a card that grows keeps it off the
+  note. At the fixed height alone, 10 of the 51 previews drew text over other text in each language,
+  measured on real data at 1440px; after, none did. (The measure also matches the lines of one wrapped
+  sentence in four previews, the same before and after, checked by eye.) While a preview loads, its
+  skeleton fills it, as at the fixed height: the content is measured, never the skeleton.
 
 ## Filters
 

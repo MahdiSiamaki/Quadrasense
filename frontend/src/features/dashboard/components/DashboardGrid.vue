@@ -36,7 +36,7 @@ import type { WidgetInstance } from '../types/definition'
 import { getWidget } from '../registry'
 import { CONTRACT, typeSpec } from '../registry/contract'
 import { loadingHeights } from '../composables/loadingHeights'
-import { FIT_CONTENT, minimumPlotHeight } from '../composables/fitContent'
+import { FIT_CONTENT, neededBoxHeight } from '../composables/fitContent'
 import { deriveLayout, gridTops, rowHeights, toStoredRows, type Columns } from '../composables/layout'
 
 type Gesture = 'move' | 'resize'
@@ -256,17 +256,7 @@ function refit() {
       needs.set(id, Math.max(floor, cache.read(id, width, usual)))
       continue
     }
-    const style = getComputedStyle(body)
-    const room = body.clientHeight - (parseFloat(style.paddingBlockStart) || 0) - (parseFloat(style.paddingBlockEnd) || 0)
-    const plot = content.querySelector<HTMLElement>('[data-card-plot]')
-    const details = content.querySelector<HTMLDetailsElement>('details[open]')
-    const list = content.querySelector<HTMLElement>('[data-list-min]')
-    // Measure the plot's neighbours independently of the space the plot has been given.
-    const natural = plot
-      ? room - plot.getBoundingClientRect().height + minimumPlotHeight(plot)
-          + (details && details.parentElement ? Math.max(0, details.parentElement.scrollHeight - details.parentElement.clientHeight) : 0)
-      : list ? Number(list.dataset.listMin) : content.getBoundingClientRect().height
-    const needed = box.clientHeight - room + natural
+    const needed = neededBoxHeight(content, box)
     needs.set(id, Math.max(floor, Math.ceil((needed + GAP) / CELL_HEIGHT)))
     if (!content.querySelector('[role="alert"]')) widths.set(id, width)
   }
