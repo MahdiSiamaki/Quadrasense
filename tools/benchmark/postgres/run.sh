@@ -2,6 +2,9 @@
 # PostgreSQL benchmark runner. Executed inside the bench-pg container.
 set -u
 PSQL="psql -U postgres -d bench -q"
+# The point lookup needs a number that is in the data. None is written here: the repository is
+# public, and no subscriber's number belongs in it.
+MSISDN="${BENCH_MSISDN:?set BENCH_MSISDN to a number that is in the data}"
 
 t() { local label="$1"; shift
       local s=$(date +%s%N)
@@ -63,7 +66,7 @@ GROUP BY 1 ORDER BY 1;"
 run3 "Q3 point lookup" "
 SELECT b.msisdn, b.imsi, b.imei, t.manufacturer, t.\"marketingName\"
 FROM sqm.binding_current b LEFT JOIN sqm.tac t ON t.tac=b.tac
-WHERE b.msisdn = 9140257910;"
+WHERE b.msisdn = $MSISDN;"
 
 run3 "Q4 drill-down" "
 SELECT t.\"deviceType\", count(*) AS n FROM sqm.binding_current b

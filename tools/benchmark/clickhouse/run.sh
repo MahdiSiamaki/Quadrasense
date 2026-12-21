@@ -2,6 +2,9 @@
 # ClickHouse benchmark runner. Executed inside the clickhouse-server container.
 set -u
 CH="clickhouse-client --receive_timeout 3600 --max_execution_time 3600"
+# The point lookup needs a number that is in the data. None is written here: the repository is
+# public, and no subscriber's number belongs in it.
+MSISDN="${BENCH_MSISDN:?set BENCH_MSISDN to a number that is in the data}"
 
 t() { local label="$1"; shift; local s=$(date +%s.%N)
       "$@" > /tmp/out.txt 2>/tmp/err.txt
@@ -62,7 +65,7 @@ GROUP BY di ORDER BY di"
 run3 "Q3 point lookup" "
 SELECT b.msisdn, b.imsi, b.imei, t.manufacturer, t.marketingName
 FROM sqm.binding_current AS b LEFT JOIN sqm.tac AS t ON t.tac = b.tac
-WHERE b.msisdn = 9140257910"
+WHERE b.msisdn = $MSISDN"
 
 run3 "Q4 drill-down" "
 SELECT t.deviceType, count() AS n FROM sqm.binding_current AS b
