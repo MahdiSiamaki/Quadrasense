@@ -162,6 +162,11 @@ python tools/test_device_image_pipeline.py          # no network, no database
 - **The repository is public.** No credential, key, token, hostname, address, internal contact or ticket path
   goes into the code, a commit, an issue or a pull request. MCI's documents are cited by section, never
   copied.
+- **No subscriber's identifiers either** (the owner, 2026-12-21). A document masks a number, SIM or handset as
+  the product masks it when masking is on - `914*****10`, `43211******1332`, `35446411******` - and a test uses
+  a stand-in of the same shape whose digits are plainly made up: `9121234567`, `432119990012345`.
+  `frontend/tests/unit/lib/subscriberIdentifiers.spec.ts` fails on one that looks real. Git history still holds
+  those written before that day.
 - **Key material is generated on the server it serves**, and never passes through the repository or a
   conversation. PI holds key references, never key values.
 - **Real data stays out.** The tests use fixtures, and the dumps never enter the repository.
@@ -187,5 +192,5 @@ line goes in once the pull request is open, and its number known.
 - [ ] Anything visible checked in a browser, in both languages and both directions
 - [ ] The ADR, the architecture page, the backlog or the dedicated-hardware list, where the change touches them
 - [ ] Its line in the changelog
-- [ ] No credential, hostname, address or data file anywhere in the diff
+- [ ] No credential, hostname, address, data file or subscriber's identifier anywhere in the diff
 - [ ] At the end of a feature, every proof above, before the merge that completes it
