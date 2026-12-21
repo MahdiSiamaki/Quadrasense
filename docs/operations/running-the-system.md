@@ -69,7 +69,8 @@ repository.
 The ClickHouse command also applies the sibling analytics seeds after the
 schema migrations. It fills missing vendor spellings, keeps manual edits
 and records a checksum under `seed-002`. Keep the seed directory beside
-the migrations and leave applied files unchanged.
+the migrations and leave applied files unchanged: a new spelling goes in a
+new numbered seed file, as a schema change goes in a new migration.
 
 See [Resilience](deployment/06-resilience.md) for private configuration
 files and the read-only import reconciliation command.
