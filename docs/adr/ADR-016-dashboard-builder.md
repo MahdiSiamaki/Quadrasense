@@ -357,6 +357,9 @@ CSV - and measured from what the files contain, not from the live page.
   that in pixels, under the 16,384 a canvas may have, past which html-to-image shrinks the whole image.
   The height estimate that cut them before is gone. The tallest template is one 2400 × 6870 px image in
   2.5 s; the four take 1.5–2.6 s each.
+  A table taller than a page continues on the next PNG at whole rows, its title and column heads repeated,
+  while a neighbour with fewer rows ends where it ends; an item that would still pass 16,384 px is refused
+  before any part is saved, rather than blurred or cut (2026-12-20).
 - **Print draws the report at the width it prints**: 1024 px of the 1031 an A4 landscape page has between
   12 mm margins. Stretched to the page, a 1200 px report's canvases - never redrawn for paper - were cut at
   each card's right edge. `print-color-adjust: exact` keeps the report's colours: with the browser's
