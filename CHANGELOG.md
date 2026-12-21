@@ -12,6 +12,10 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Added
 
+- Resilience: each request's observation is journaled before it is answered, with probes and flushes shared between
+  requests; credentials read from mounted files; key rotation that keeps authenticators and audit seals valid; a
+  warning to the previous contact; worker metrics inside the data network; opt-in offsite archives and restore drills
+  ([#142])
 - The Help Center: every help tip leads to an article that exists, opened beside the page at the part it names - twelve
   topics, the terms, and an article for each of the 33 dashboard widgets with a worked example in rounded real figures,
   in English and Persian, searched in both ([#138])
@@ -54,6 +58,9 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Fixed
 
+- Imports check a RAR's memory before decoding it, report a clean TAC load as completed and date history by the
+  catalogue; a table taller than a PNG page continues on the next at whole rows; feed warnings stay on paper without
+  links ([#143])
 - Seven pages no longer jump while they load; an old link with one end of a period reads as it was meant; an estimate
   says "estimated" in words; campaign lists name a list's class in words, the right way round in Persian ([#138])
 - Persian pages say every sentence in Persian, and none is built from pieces: what the API reports is translated from
@@ -279,6 +286,8 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#143]: https://github.com/MahdiSiamaki/Quadrasense/pull/143
+[#142]: https://github.com/MahdiSiamaki/Quadrasense/pull/142
 [#138]: https://github.com/MahdiSiamaki/Quadrasense/pull/138
 [#137]: https://github.com/MahdiSiamaki/Quadrasense/pull/137
 [#136]: https://github.com/MahdiSiamaki/Quadrasense/pull/136

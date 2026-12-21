@@ -74,6 +74,24 @@ failure after admission aborts the response. Check whether a change committed
 before retrying a write. The local journal cannot survive loss of the volume
 or record fresh service warnings on a failed disk.
 
+Requests that arrive together share the journal's disk work, as in a
+database's group commit. A write probe answers for every request that arrived
+before it began, and one flush covers every line written before it began. No
+flush holds the journal's lock: the writer takes a file, and a file closes
+once full, while other requests go on writing the next one. Each request still
+waits for a probe and a flush that began after it, so a slow volume slows
+every request: time the volume with `tools/journal-timing.cs` before relying
+on it. Measured 2026-12-20 on the laptop's NVMe disk, three alternating runs
+each, with the writer draining and without:
+
+| 40 requests at once, about one dashboard: the last one done, median | Windows | Linux (Docker) |
+|---|---|---|
+| Each request flushing in turn under one lock (before) | 104-121 ms | 154-764 ms |
+| Shared probes and flushes | 41-47 ms | 34-212 ms |
+
+A request alone took 2-4 ms with either. Earlier the same day, with the disk
+busier, every figure was several times higher, for both.
+
 HTTP duration and status describe the start of the response, or completion
 when no body starts. An aborted stream after that point cannot change the
 durable event. Capture time has microsecond precision. Files contain only
