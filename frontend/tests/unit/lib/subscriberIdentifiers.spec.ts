@@ -32,6 +32,7 @@ const NOT_A_SUBSCRIBER = new Map([
   ['35004012000111', 'a handset of a test fixture, one of a pair'],
   ['35004012000112', 'a handset of a test fixture, one of a pair'],
   ['0011223344556677', 'a key of a test fixture, not an IMEI'],
+  ['77182936451729', "this file's own example: reporting body 77, which GSMA never had"],
 ])
 
 const TEXT = /\.(cs|csproj|ts|vue|js|mjs|cjs|json|md|sql|py|sh|ps1|ya?ml|txt|html|css|toml|conf|ini|xml|http)$/
@@ -76,24 +77,39 @@ export function ownDigits(digits: string): string | null {
   return null
 }
 
-// Digits on their own, or grouped the way a number or a SIM is shown: 0914 025 7910, 432 11 3991761332.
-const VALUE = /(?<![\w.])(?:0?9\d{2}[ -]\d{3}[ -]\d{4}|432[ -]\d{2}[ -]\d{10}|\d{10,20})(?![\w])/g
+// Digits on their own, grouped the way a number or a SIM is shown - 0912 123 4567, 432 11 9990012345 - or
+// grouped in threes as a numeric literal: 432_119_990_012_345UL.
+const VALUE = /(?<![\w.])(?:0?9\d{2}[ .-]\d{3}[ .-]\d{4}|432[ .-]\d{2}[ .-]\d{10}|\d{1,3}(?:_\d{3}){3,6}|\d{10,20})(?![\d])/g
+
+export function values(text: string): string[] {
+  return [...text.matchAll(VALUE)].map(match => match[0].replace(/[ ._-]/g, ''))
+}
+
+export function looksReal(digits: string): boolean {
+  const own = ownDigits(digits)
+  return own !== null && !madeUp(own)
+}
 
 export function realLooking(text: string): string[] {
-  const found: string[] = []
-  for (const match of text.matchAll(VALUE)) {
-    const digits = match[0].replace(/[ -]/g, '')
-    const own = ownDigits(digits)
-    if (own !== null && !madeUp(own) && !NOT_A_SUBSCRIBER.has(digits)) found.push(digits)
-  }
-  return found
+  return values(text).filter(digits => looksReal(digits) && !NOT_A_SUBSCRIBER.has(digits))
 }
 
 describe('subscriber identifiers in a public repository', () => {
-  it('tells a real-looking identifier from a stand-in and from what is not one', () => {
-    expect(realLooking('9140257910 0914 025 7910 432113991761332 432-11-3991761332 35446411748626')).toHaveLength(5)
+  it('reads an identifier in every form it is written', () => {
+    expect(values('0912 123 4567, 432 11 9990012345, 432.11.9990012345, 432_119_990_012_345UL, 9121234567'))
+      .toEqual(['09121234567', '432119990012345', '432119990012345', '432119990012345', '9121234567'])
+  })
+
+  it('tells made-up digits from others', () => {
+    expect(['1234', '4321', '7777', '90123', '98765'].every(madeUp)).toBe(true)
+    expect(['7391', '3991', '3008', '1357'].some(madeUp)).toBe(false)
+  })
+
+  it('reads a value as real when its shape is an identifier and its digits are not made up', () => {
+    // An IMEI of reporting body 77, which GSMA never had: shaped like a handset, and nobody's.
+    expect(looksReal('77182936451729')).toBe(true)
     expect(realLooking('9121234567 0912 123 4567 432119990012345 4321121199123456 35048117123456')).toEqual([])
-    expect(realLooking('914*****10 43211******1332 35446411****** 4321139917 20261021153000 1,385 ms')).toEqual([])
+    expect(realLooking('914*****10 43211******2345 35446411****** 4321199900 20261021153000 1,385 ms')).toEqual([])
   })
 
   it('is in no tracked file', () => {
