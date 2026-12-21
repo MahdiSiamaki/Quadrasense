@@ -76,7 +76,8 @@ public sealed class TacDatasetDateTests
         var outcome = await new TacSnapshotProcessor(store, repository, NullLogger<TacSnapshotProcessor>.Instance)
             .ProcessAsync(job, context, CancellationToken.None);
 
-        Assert.Equal(ImportJobStatus.PartiallyCompleted, outcome.Status);
+        Assert.Equal(ImportJobStatus.Completed, outcome.Status);
+        Assert.False(outcome.MakeEffective);
         Assert.NotNull(created);
         Assert.Equal(label, created.Value.Label);
         Assert.Equal(

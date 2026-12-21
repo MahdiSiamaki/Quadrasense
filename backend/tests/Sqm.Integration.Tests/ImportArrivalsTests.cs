@@ -186,6 +186,102 @@ public sealed class ImportArrivalsTests : IDisposable
         AssertNothingKept();
     }
 
+    [Theory]
+    [InlineData(0, 10, 0, true)]
+    [InlineData(0, 13, 0, false)]
+    [InlineData(1, 10, 1, false)]
+    [InlineData(1, 9, 31, true)]
+    public void The_dictionary_limit_is_checked_even_after_a_packed_block(int version, int exponent, int fraction, bool fits)
+    {
+        // A metadata-only fixture. Never feed an artificially huge window to a decoder.
+        using var buffer = new MemoryStream();
+        buffer.Write("Rar!\x1a\x07\x01\0"u8);
+        buffer.Write([0, 0, 0, 0, 3, 1, 2, 2, 42, 42]);
+        var info = version | (3 << 7) | (exponent << 10) | (fraction << 15);
+        var header = new List<byte> { 2, 3, 0, 0, 6, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+        while (info >= 128)
+        {
+            header.Add((byte)((info & 127) | 128));
+            info >>= 7;
+        }
+
+        header.Add((byte)info);
+        buffer.Write([0, 0, 0, 0, (byte)header.Count, .. header]);
+        buffer.Position = 0;
+        if (fits)
+        {
+            RarDictionary.Check(buffer, "test.rar");
+        }
+        else
+        {
+            var error = Assert.Throws<FileRefusedException>(() => RarDictionary.Check(buffer, "test.rar"));
+            Assert.Contains("large dictionary", error.Message, StringComparison.Ordinal);
+        }
+    }
+
+    // RAR 4's stored method needs no proprietary compressor. Emit an archive from
+    // the same synthetic catalogue as the compressed RAR 5 fixture.
+    private static byte[] StoredRar4()
+    {
+        using var buffer = new MemoryStream();
+        using var writer = new BinaryWriter(buffer, Encoding.UTF8, leaveOpen: true);
+        writer.Write("Rar!\x1a\x07\0"u8);
+
+        void Block(byte type, ushort flags, byte[] body)
+        {
+            using var header = new MemoryStream();
+            using var fields = new BinaryWriter(header);
+            fields.Write(type);
+            fields.Write(flags);
+            fields.Write((ushort)(7 + body.Length));
+            fields.Write(body);
+            var bytes = header.ToArray();
+            writer.Write(unchecked((ushort)Crc32.Of(bytes)));
+            writer.Write(bytes);
+        }
+
+        Block(0x73, 0, new byte[6]);
+        using var file = new MemoryStream();
+        using var entry = new BinaryWriter(file);
+        var name = "DeviceDatabase.csv"u8;
+        entry.Write(Catalogue.Length);
+        entry.Write(Catalogue.Length);
+        entry.Write((byte)2); // Windows
+        entry.Write(Crc32.Of(Catalogue));
+        entry.Write(0x50210000); // DOS date
+        entry.Write((byte)20);
+        entry.Write((byte)0x30); // stored
+        entry.Write((ushort)name.Length);
+        entry.Write(0x20);
+        entry.Write(name);
+        Block(0x74, 0x8000, file.ToArray());
+        writer.Write(Catalogue);
+        Block(0x7b, 0, []);
+        return buffer.ToArray();
+    }
+
+    [Fact]
+    public async Task A_stored_rar4_delivers_the_catalogue_intact()
+    {
+        var report = await TakeAsync("TAC", "TAC_2026-10-10.rar", StoredRar4());
+        Assert.Equal(FileKind.Rar, report.Kind);
+        var file = Assert.Single(report.Files);
+        Assert.Equal("DeviceDatabase.csv", file.FileName);
+        Assert.Equal(CatalogueSha, file.Stored.Sha256);
+        Assert.Equal(IntakeOutcome.Queued, file.Intake.Outcome);
+    }
+
+    [Fact]
+    public async Task A_stored_rar4_with_a_damaged_payload_keeps_nothing()
+    {
+        var damaged = StoredRar4();
+        damaged[damaged.Length / 2] ^= 1;
+        var error = await Assert.ThrowsAsync<FileRefusedException>(
+            () => TakeAsync("TAC", "TAC_2026-10-10.rar", damaged));
+        Assert.Contains("damaged", error.Message, StringComparison.Ordinal);
+        AssertNothingKept();
+    }
+
     [Fact]
     public async Task A_rar_with_one_byte_changed_is_refused_and_nothing_of_it_is_kept()
     {

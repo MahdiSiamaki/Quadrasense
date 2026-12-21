@@ -125,6 +125,65 @@ public sealed class SyntheticEstateTests : IDisposable
     }
 
     [Fact]
+    public void Shifted_radios_belong_to_other_numbers_and_leave_without_changing_normal_churn()
+    {
+        var start = new DateOnly(2026, 9, 14);
+        var options = new SyntheticOptions(Subscribers: 10_000, Days: 6, Start: start);
+        var clean = SyntheticEstate.Write(Path.Combine(_directory, "clean"), options);
+        var noisy = SyntheticEstate.Write(_directory, options with { ShiftFrom = start.AddDays(1), ShiftTo = start.AddDays(3) });
+        var live = new Dictionary<string, string>(StringComparer.Ordinal);
+        string[][] previous = [];
+        for (var day = 0; day < options.Days; day++)
+        {
+            var ordinary = Rows(clean.DailyFiles[day]).ToArray();
+            var all = Rows(noisy.DailyFiles[day]).ToArray();
+            Assert.Equal(ordinary, all[..ordinary.Length]);
+            foreach (var row in ordinary)
+            {
+                if (row[3] == "add")
+                {
+                    live[row[0]] = row[2];
+                }
+                else
+                {
+                    live.Remove(row[0]);
+                }
+            }
+
+            var extra = all[ordinary.Length..];
+            Assert.Equal(previous.Select(row => new[] { row[0], row[1], row[2], "remove" }).ToArray(),
+                extra[..previous.Length]);
+            previous = extra[previous.Length..];
+            Assert.Equal(day is >= 1 and <= 3, previous.Length > 0);
+            if (day is 2 or 3)
+            {
+                Assert.InRange((double)extra.Length / all.Length, 0.17, 0.23);
+            }
+
+            foreach (var row in previous)
+            {
+                Assert.Equal("add", row[3]);
+                Assert.Equal(14, row[2].Length);
+                Assert.Equal('0', row[2][^1]);
+                var restored = "3" + row[2][..^1];
+                Assert.NotEqual(live[row[0]], restored);
+                Assert.Contains(restored, live.Values);
+            }
+        }
+    }
+
+    [Fact]
+    public void An_incomplete_reversed_or_out_of_range_shift_is_refused()
+    {
+        var options = new SyntheticOptions();
+        var day = options.FirstDay;
+        Assert.Throws<ArgumentException>(() => SyntheticEstate.Write(_directory, options with { ShiftFrom = day }));
+        Assert.Throws<ArgumentException>(() => SyntheticEstate.Write(_directory, options with { ShiftFrom = day.AddDays(1), ShiftTo = day }));
+        Assert.Throws<ArgumentException>(() => SyntheticEstate.Write(_directory, options with { ShiftFrom = day, ShiftTo = day.AddDays(options.Days) }));
+        Assert.False(Directory.Exists(_directory));
+    }
+
+    [Fact]
     public void The_same_seed_writes_the_same_bytes_and_another_seed_does_not()
     {
         var again = Path.Combine(_directory, "again");

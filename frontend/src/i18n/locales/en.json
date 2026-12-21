@@ -1832,6 +1832,11 @@
         },
         "flagged": {
           "days": "{n} shaded day is one | {n} shaded days are ones",
+          "report": {
+            "byDay": "{count} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted.",
+            "byWeek": "{count} contains {days} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted. | {count} contain {days} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted.",
+            "byMonth": "{count} contains {days} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted. | {count} contain {days} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted."
+          },
           "byDay": "{count} whose file looked unlike the ordinary days - IMEIs shifted by a digit, or SIMs carrying several numbers. Their figures may be distorted; hover a day for what was found.",
           "weeks": "{n} shaded week | {n} shaded weeks",
           "months": "{n} shaded month | {n} shaded months",

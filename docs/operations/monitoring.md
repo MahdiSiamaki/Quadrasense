@@ -99,6 +99,12 @@ the same allowed event and sample fields as PostgreSQL plus the originating
 run and a SHA-256 checksum per line. A checksum detects accidental damage.
 Keep access to the files restricted even when investigating a failure.
 
+Run `python tools/check_recording_volume.py` after a Debug build on a Linux Docker
+engine with the two runtime images already present. The drill uses isolated loopback,
+a read-only root and a separate 1 MiB temporary filesystem. It checks normal admission,
+refusal with a retry interval, liveness and the recording alert before and after the
+temporary volume fills. Confirm independent delivery and clearance at the site separately.
+
 A segment with a damaged line is renamed to `.bad` after replaying intact
 lines. Preserve a restricted forensic copy. Stop just that replica, recover
 complete lines with valid checksums to a new `.wal` file in the same private

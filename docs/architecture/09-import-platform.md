@@ -649,6 +649,12 @@ workflow needs:
 
 Every existing query against `sqm.tac` kept working unchanged.
 
+A clean load finishes the import job as `COMPLETED` and leaves the version `READY`.
+Only an administrator can activate it. The review message stays on the timeline.
+Historical statuses are preserved. History, its date filters and the detail read use
+the dataset date when a job has no business date. This is a read projection only.
+The scheduling and replacement rules for daily jobs still use the stored business date.
+
 Activation crosses two databases with no transaction spanning them, so the order is chosen for
 which failure is survivable: **PostgreSQL commits first**, then the analytics store switches.
 If the switch fails, the operational record is reverted and the caller is told plainly that
@@ -1147,8 +1153,11 @@ stops. Both are held to the CRC-32 the archive itself records, before the file i
 store. `--import-file` had unpacked `.gz` with the runtime's reader alone since 2026-10-25: a day cut
 short in transfer would have imported as a short day.
 
-**Not proven.** RAR 4 (WinRAR 7 no longer writes it), and an archive made with a very large
-dictionary - see ADR-025 and the backlog.
+**RAR memory and versions.** Before the RAR decoder opens a stream, its RAR 5 file
+and service headers must fit a 128 MiB dictionary limit. This includes fractional window
+sizes. The compressed data is skipped during this pass. The test corpus includes a
+synthetic stored RAR 4, compressed RAR 5 files and a metadata-only 1 GiB dictionary
+request. Legacy compression and an actual oversized payload remain unverified.
 
 ### D20 - Every file has a date somebody settled (2026-11-11, ADR-025)
 

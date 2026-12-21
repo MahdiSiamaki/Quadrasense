@@ -13,6 +13,7 @@ import { DASHBOARD_CONTEXT, type WidgetViewProps } from '@/features/dashboard/ty
 import { formatFull } from '@/lib/format'
 import type { ChangeDailyConfig } from './config'
 import { cutToWindow, datesInWindow, lastDate, seriesGaps } from '../overview/shared/series'
+import FlaggedDaysNote from '../overview/shared/FlaggedDaysNote.vue'
 import { useFeedSources } from '../overview/shared/useFeedSources'
 import { useKept } from '../overview/shared/useKept'
 
@@ -120,13 +121,7 @@ const reading = computed(() =>
         </I18nT>
         <template v-else>{{ t('dashboard.cards.days.missing.none') }}</template>
       </p>
-      <p v-if="flaggedShown > 0">
-        <I18nT keypath="dashboard.cards.days.flagged.byDay" scope="global">
-          <template #count>
-            <strong>{{ t('dashboard.cards.days.flagged.days', { n: formatFull(flaggedShown) }, flaggedShown) }}</strong>
-          </template>
-        </I18nT>
-      </p>
+      <FlaggedDaysNote :days="flaggedShown" />
     </div>
   </div>
 </template>

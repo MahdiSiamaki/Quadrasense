@@ -5,6 +5,7 @@ using Sqm.Synthetic;
 //
 //   dotnet run --project backend/src/Sqm.Synthetic -- --out <directory>
 //              [--subscribers 2000] [--days 14] [--start 2026-01-01] [--seed 1]
+//              [--shift-from 2026-01-05 --shift-to 2026-01-10]
 //
 // Writes a TAC catalogue and one daily change file a day. Upload the catalogue first, activate it, then the
 // daily files in date order, through a test copy's Import Center - as a real delivery would arrive. Never
@@ -35,6 +36,11 @@ for (var i = 0; i < args.Length; i++)
             options = options with { Start = start };
             i++;
             break;
+        case "--shift-from" or "--shift-to" when DateOnly.TryParseExact(
+            value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var shift):
+            options = args[i] == "--shift-from" ? options with { ShiftFrom = shift } : options with { ShiftTo = shift };
+            i++;
+            break;
         case "--seed" when int.TryParse(value, CultureInfo.InvariantCulture, out var seed):
             options = options with { Seed = seed };
             i++;
@@ -45,9 +51,9 @@ for (var i = 0; i < args.Length; i++)
     }
 }
 
-if (output is null)
+if (output is null || !options.ValidShift)
 {
-    Console.Error.WriteLine("usage: Sqm.Synthetic --out <directory> [--subscribers N] [--days N] [--start yyyy-MM-dd] [--seed N]");
+    Console.Error.WriteLine("usage: Sqm.Synthetic --out <directory> [--subscribers N] [--days N] [--start yyyy-MM-dd] [--seed N] [--shift-from yyyy-MM-dd --shift-to yyyy-MM-dd]");
     return 2;
 }
 

@@ -18,6 +18,58 @@ the same measured population. A historical delivery may predate backfills
 or corrections. The earlier raw net is an estimate. Investigate discrepancies
 before deciding on a rebuild. No command here rewrites a mart or an import.
 
+Read `peak` as the day of the largest absolute difference and `projection` as a
+reconstruction, not a measured total. Between the earlier date (exclusive) and
+the later one (inclusive), compare these increments in chronological order.
+
+- `file_net` uses the daily chart's own rules.
+- `eligible_net` counts event labels with the same handset and catalogue rules
+  as the state reconstruction.
+- `state_net` follows a number, SIM and handset as a single binding. An add
+  while active or a removal while inactive contributes zero. The difference
+  from `eligible_net` is redundant removals minus redundant additions.
+
+The initial extract covers a window of time. A reclassification, a missing day
+or multiple events on one date can affect the reconstruction. Inspect
+`same_day_pairs` and the input coverage before treating it as historical fact.
+
+### Interpreting a discrepancy
+
+With the 31 October 2026 KPI as the common anchor, the largest difference was
+12,214,109 bindings on 7 May. The 166 delivered dates after that day illustrate
+why a complete import can still give two answers.
+
+| Rule | Net over the interval |
+|---|---:|
+| Daily chart events | −5,013,513 |
+| Events with a common handset rule | −4,975,499 |
+| Changes of binding state | +7,200,596 |
+
+The common rule accounts for 38,014 of the difference. Under that rule,
+29,537,833 removals found an inactive binding and 17,361,738 additions found
+an active one. Their net effect explains the remaining 12,176,095. No binding
+in that interval had two qualifying events on the same day. These figures
+describe a reconstruction at one cutoff, not a headcount or a loss of records.
+No series has been replaced.
+
+## Maintenance measurements
+
+- `python -B tools/measure_marts.py` reports completed lifecycle inserts visible
+  in this engine's local query log by month. A missing month is unknown.
+  Use `--changes YYYY-MM-DD YYYY-MM-DD` for an inclusive range of published
+  daily files. Each day is checked against the existing SIM and handset marts.
+  Totals count number-days. Removing just the placeholder can both suppress
+  and reveal changes, so both directions are reported.
+- Run `--current` separately in a quiet window. This scans the full current
+  table with FINAL and rejects a changed set of parts. Replaced versions are
+  a count of rows. A merge's space or time cost cannot be inferred from that
+  count alone.
+- `python -B tools/check_originals.py` counts legacy absolute paths marked
+  present. Add `--folder` and a trusted local directory of unpacked originals
+  on Python 3.11 or newer for a size and SHA-256 comparison of its direct files.
+  Duplicates, missing matches, invalid hashes and read errors need review.
+  The tool neither moves data nor changes the ledger.
+
 ## Mounted secrets and rotation
 
 Set `SQM_SECRET_DIR` to a trusted read-only directory specific to the process.

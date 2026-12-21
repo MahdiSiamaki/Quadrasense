@@ -21,13 +21,13 @@ WITH
     empty AS (SELECT data_date, sumIf(n,label='add') a, sumIf(n,label='remove') r
               FROM sqm.agg_change_daily WHERE tac='' GROUP BY data_date),
     days AS (SELECT s.seq AS seq, s.data_date AS d,
-                    toInt64(added)-toInt64(removed)-toInt64(a)+toInt64(r) AS net
+                    toInt64(added)-toInt64(a) AS adds, toInt64(removed)-toInt64(r) AS removes, adds-removes AS net
              FROM sqm.agg_change_summary_daily s LEFT JOIN empty USING (data_date)),
-    history AS (SELECT seq,d,sum(net) OVER(ORDER BY d) AS dn FROM days),
+    history AS (SELECT seq,d,adds,removes,sum(net) OVER(ORDER BY d) AS dn FROM days),
     measured AS (SELECT seq, toInt64(active_bindings)-toInt64(unknown_device_bindings)
                      -toInt64(malformed_imei_bindings)-toInt64(invalid_imei_bindings) AS pop
                  FROM sqm.agg_kpi_daily WHERE seq IN (SELECT seq FROM sqm.mart_ready))
-SELECT d, dn + argMaxIf(pop-dn, seq, pop>0) OVER () AS chart, pop, seq
+SELECT d, dn + argMaxIf(pop-dn, seq, pop>0) OVER () AS chart, pop, seq, adds, removes
 FROM history LEFT JOIN measured USING (seq) ORDER BY d
 """
 
@@ -35,10 +35,15 @@ FROM history LEFT JOIN measured USING (seq) ORDER BY d
 # than raw labels, once per binding, in the same order as the importer's current fold.
 # Match AnalyticsSchema.NoHandset and the active catalogue throughout the entire walk.
 TRANSITIONS = """
-SELECT change.1 AS day, sum(change.2) AS net
+SELECT change.1 AS day, sum(change.2) AS net,
+       countIf(change.3=1) AS adds, countIf(change.3=2) AS removes,
+       countIf(change.2=1) AS started, countIf(change.2=-1) AS ended,
+       countIf(change.4) AS sameDate
 FROM (
     SELECT arrayJoin(arrayZip(arrayMap(e -> e.1, timeline),
-               arrayDifference(arrayMap(e -> toInt64(e.3=1), timeline)))) AS change
+               arrayDifference(arrayMap(e -> toInt64(e.3=1), timeline)),
+               arrayMap(e -> e.3,timeline),
+               arrayMap((i, e) -> i>1 AND timeline[i-1].1=e.1, arrayEnumerate(timeline),timeline))) AS change
     FROM (
         SELECT arrayPushFront(arraySort(groupArrayArray(events)),
                  tuple(toDate(0),toUInt16(0),toUInt8(if(max(in_dump),1,2)))) AS timeline
@@ -50,6 +55,7 @@ FROM (
         GROUP BY msisdn, imsi, imei
     )
 )
+WHERE change.1 != toDate(0)
 GROUP BY day ORDER BY day
 """
 
@@ -65,6 +71,37 @@ def walk(series, transitions):
         exact[day] = current
     offset = next(int(p) for d, _, p, _ in series if d == anchor[1]) - exact[anchor[1]]
     return {day: int(chart) - (exact[day] + offset) for day, chart, _, _ in series}
+
+
+def explain(daily, events):
+    """Compare increments after the peak up to the shared anchor. No identifier leaves the engine."""
+    series = [row[:4] for row in daily]
+    totals = {day: tuple(map(int, values)) for day, *values in events}
+    if len(totals) != len(events) or set(totals) - {row[0] for row in daily}:
+        raise ValueError("Unexpected transition dates")
+    # Days without any qualifying handset still belong on the calendar.
+    gaps = walk(series, {day: values[0] for day, values in totals.items()})
+    peak = max(gaps, key=lambda day: abs(gaps[day]))
+    anchor = max((int(seq), day) for day, _, measured, seq in series if int(measured))[1]
+    lo, hi = sorted((peak, anchor))
+    chart = next(int(row[1]) for row in daily if row[0] == peak)
+    rows = [row for row in daily if lo < row[0] <= hi]
+    raw = sum(int(row[4]) - int(row[5]) for row in rows)
+    eligible = effective = repeated_add = repeated_remove = same_day = 0
+    for day, *_ in rows:
+        net, adds, removes, starts, ends, ties = totals.get(day, (0,) * 6)
+        if net != starts - ends or adds < starts or removes < ends:
+            raise ValueError("Inconsistent transition counts")
+        eligible += adds - removes
+        effective += net
+        repeated_add += adds - starts
+        repeated_remove += removes - ends
+        same_day += ties
+    if (effective - raw) * (1 if anchor >= peak else -1) != gaps[peak]:
+        raise ValueError("Daily increments do not explain the gap")
+    return gaps, dict(peak=peak, chart=chart, projection=chart - gaps[peak], anchor=anchor,
+                      days=len(rows), file_net=raw, eligible_net=eligible, state_net=effective,
+                      redundant_adds=repeated_add, redundant_removes=repeated_remove, same_day_pairs=same_day)
 
 
 def main():
@@ -104,12 +141,13 @@ def main():
     if issues:
         return 1
     series = read(ch + [SERIES])
-    gaps = {d: int(chart)-int(measured) for d, chart, measured, _ in series if int(measured)}
-    anchor = max((int(seq), day) for day, _, measured, seq in series if int(measured))
+    gaps = {d: int(chart)-int(measured) for d, chart, measured, *_ in series if int(measured)}
+    anchor = max((int(seq), day) for day, _, measured, seq, *_ in series if int(measured))
     print(f"dated measurements={len(gaps)} anchor gap={gaps[anchor[1]]} "
           f"largest historical gap={max(map(abs, gaps.values()))}")
     if args.deep:
-        differences = walk(series, counts(TRANSITIONS))
+        differences, detail = explain(series, read(ch + [TRANSITIONS]))
+        print(" ".join(f"{key}={value}" for key, value in detail.items()))
         print(f"current-cutoff days={len(differences)} "
               f"largest raw vs state gap={max(map(abs, differences.values()))} "
               f"days differing={sum(bool(n) for n in differences.values())}")

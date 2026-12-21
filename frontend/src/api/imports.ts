@@ -80,6 +80,11 @@ export function statusLabel(status: ImportStatus): string {
   return i18n.global.te(key, 'en') ? i18n.global.t(key) : status
 }
 
+/** A completed TAC snapshot can be waiting for approval. Its activation lives on the version. */
+export function isSupersededImport(row: ImportJobSummary): boolean {
+  return row.sourceCode !== 'TAC' && !row.isEffective && row.status === 'Completed'
+}
+
 export interface ImportJobSummary {
   jobId: number
   sourceCode: string
