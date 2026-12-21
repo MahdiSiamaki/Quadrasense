@@ -12,6 +12,10 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Added
 
+- Resilience: each request's observation is journaled before it is answered, with probes and flushes shared between
+  requests; credentials read from mounted files; key rotation that keeps authenticators and audit seals valid; a
+  warning to the previous contact; worker metrics inside the data network; opt-in offsite archives and restore drills
+  ([#142])
 - The Help Center: every help tip leads to an article that exists, opened beside the page at the part it names - twelve
   topics, the terms, and an article for each of the 33 dashboard widgets with a worked example in rounded real figures,
   in English and Persian, searched in both ([#138])
@@ -279,6 +283,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#142]: https://github.com/MahdiSiamaki/Quadrasense/pull/142
 [#138]: https://github.com/MahdiSiamaki/Quadrasense/pull/138
 [#137]: https://github.com/MahdiSiamaki/Quadrasense/pull/137
 [#136]: https://github.com/MahdiSiamaki/Quadrasense/pull/136
