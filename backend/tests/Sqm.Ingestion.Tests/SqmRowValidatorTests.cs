@@ -33,7 +33,7 @@ public class SqmRowValidatorTests
     [Fact]
     public void A_well_formed_row_is_accepted_with_no_findings()
     {
-        var (verdict, findings) = Check("9140257910,432110123456789,35209012345678,add");
+        var (verdict, findings) = Check("9121234567,432110123456789,35209012345678,add");
 
         Assert.Equal(RowVerdict.Accept, verdict);
         Assert.Empty(findings);
@@ -44,7 +44,7 @@ public class SqmRowValidatorTests
     {
         // Measured on 8,776,237 bindings. This is the single most important case in the file:
         // treating it as malformed would drop 7% of the population without saying so.
-        var (verdict, findings) = Check("9140257910,432110123456789,000000,add");
+        var (verdict, findings) = Check("9121234567,432110123456789,000000,add");
 
         Assert.Equal(RowVerdict.Accept, verdict);
         Assert.Empty(findings);
@@ -55,7 +55,7 @@ public class SqmRowValidatorTests
     [InlineData("3520901234567890", "too long")]
     public void An_imei_of_the_wrong_length_is_imported_with_a_warning(string imei, string why)
     {
-        var (verdict, findings) = Check($"9140257910,432110123456789,{imei},add");
+        var (verdict, findings) = Check($"9121234567,432110123456789,{imei},add");
 
         Assert.Equal(RowVerdict.Warn, verdict);
         Assert.Equal(SqmRules.ImeiLength, Assert.Single(findings).RuleCode);
@@ -67,7 +67,7 @@ public class SqmRowValidatorTests
     {
         // The analytics column is a String, so the value is representable. It is still worth
         // counting, which is why it warns rather than passing silently.
-        var (verdict, findings) = Check("9140257910,432110123456789,35209012ABCDEF,add");
+        var (verdict, findings) = Check("9121234567,432110123456789,35209012ABCDEF,add");
 
         Assert.Equal(RowVerdict.Warn, verdict);
         Assert.Equal(SqmRules.ImeiNotNumeric, Assert.Single(findings).RuleCode);
@@ -75,8 +75,8 @@ public class SqmRowValidatorTests
 
     [Theory]
     [InlineData("nine,432110123456789,35209012345678,add", SqmRules.MsisdnNotNumeric)]
-    [InlineData("9140257910,imsi,35209012345678,add", SqmRules.ImsiNotNumeric)]
-    [InlineData("9140257910,432110123456789,35209012345678,changed", SqmRules.LabelUnknown)]
+    [InlineData("9121234567,imsi,35209012345678,add", SqmRules.ImsiNotNumeric)]
+    [InlineData("9121234567,432110123456789,35209012345678,changed", SqmRules.LabelUnknown)]
     public void A_value_the_store_cannot_represent_is_rejected(string line, string expectedRule)
     {
         var (verdict, findings) = Check(line);
@@ -86,8 +86,8 @@ public class SqmRowValidatorTests
     }
 
     [Theory]
-    [InlineData("9140257910,432110123456789,35209012345678")]
-    [InlineData("9140257910,432110123456789,35209012345678,add,extra")]
+    [InlineData("9121234567,432110123456789,35209012345678")]
+    [InlineData("9121234567,432110123456789,35209012345678,add,extra")]
     public void A_row_with_the_wrong_number_of_fields_is_rejected(string line)
     {
         var (verdict, findings) = Check(line);
@@ -112,7 +112,7 @@ public class SqmRowValidatorTests
     [Fact]
     public void Surrounding_whitespace_does_not_change_the_verdict()
     {
-        var (verdict, _) = Check(" 9140257910 , 432110123456789 , 35209012345678 , add ");
+        var (verdict, _) = Check(" 9121234567 , 432110123456789 , 35209012345678 , add ");
 
         Assert.Equal(RowVerdict.Accept, verdict);
     }
@@ -120,7 +120,7 @@ public class SqmRowValidatorTests
     [Fact]
     public void Remove_is_a_valid_label()
     {
-        var (verdict, findings) = Check("9140257910,432110123456789,35209012345678,remove");
+        var (verdict, findings) = Check("9121234567,432110123456789,35209012345678,remove");
 
         Assert.Equal(RowVerdict.Accept, verdict);
         Assert.Empty(findings);

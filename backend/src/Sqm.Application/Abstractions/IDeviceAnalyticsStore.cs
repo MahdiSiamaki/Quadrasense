@@ -48,8 +48,8 @@ public interface IDeviceAnalyticsStore
     /// </para>
     /// <para>
     /// A prefix is a numeric RANGE, not a string match, which is why it is fast: the term
-    /// <c>4321139917</c> is <c>[432113991700000, 432113991799999]</c> and the primary index seeks
-    /// straight to it. <c>LIKE '4321139917%'</c> would read the same 2.2 GiB.
+    /// <c>4321199900</c> is <c>[432119990000000, 432119990099999]</c> and the primary index seeks
+    /// straight to it. <c>LIKE '4321199900%'</c> would read the same 2.2 GiB.
     /// </para>
     /// </remarks>
     Task<ImsiSearchOutcome> SearchByImsiAsync(
