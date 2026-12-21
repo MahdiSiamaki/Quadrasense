@@ -28,7 +28,7 @@ export const definitions = [
       series: {
         label: 'series',
         section: 'data',
-        options: { added: 'added', removed: 'removed', net: 'netAddedMinusRemoved', cumulative: 'runningTotal' },
+        options: { added: 'added', removed: 'removed', net: 'netAddedMinusRemoved', ineffective: 'ineffective', cumulative: 'separatePopulation' },
       },
       chart: { label: 'daysFlowAs', section: 'display', options: { bar: 'bars', line: 'lines' }, visual: true },
       showFlagged: { label: 'shadeDaysFeedLooked', section: 'display', visual: true, help: SHADING_NEEDS_IMPORT_VIEW },

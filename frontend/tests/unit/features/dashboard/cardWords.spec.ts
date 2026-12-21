@@ -534,12 +534,21 @@ describe('a card on the page', () => {
     expect(card.text()).toContain('هر دو تاریخ مبنا را در تنظیمات ابزارک تعیین کنید.')
   })
 
+  it('keeps a legacy selection in two plots without editing its saved series', async () => {
+    const series = ['added', 'removed', 'cumulative']
+    await draw('change.daily', { config: { ...defaultConfig('change.daily'), series } })
+    const plots = drawn.map(option => list(option['series']).map(s => s['name']))
+    expect(plots).toContainEqual(['Added', 'Removed'])
+    expect(plots).toContainEqual(['Estimated active bindings'])
+    expect(series).toEqual(['added', 'removed', 'cumulative'])
+  })
+
   it("redraws a chart's names in the new language", async () => {
     await draw('population.trend', { mode: 'view' })
-    expect((drawn.at(-1)!['series'] as { name: string }[])[0]!.name).toBe('Active bindings')
+    expect((drawn.at(-1)!['series'] as { name: string }[])[0]!.name).toBe('Estimated active bindings')
 
     useAppearance().set('language', 'fa')
     await nextTick()
-    expect((drawn.at(-1)!['series'] as { name: string }[])[0]!.name).toBe('پیوندهای فعال')
+    expect((drawn.at(-1)!['series'] as { name: string }[])[0]!.name).toBe('پیوندهای فعال (تخمینی)')
   })
 })

@@ -183,7 +183,7 @@ public sealed partial class DashboardWidgetDataLoader : IWidgetDataLoader
                 _ => d.Date,
             })
             .Select(g => g.MaxBy(d => d.Date)!)
-            .Select(d => Row(Iso(d.Date), d.Cumulative))
+            .Select(d => Row(Iso(d.Date), d.ActiveBindings))
             .ToList();
 
         var note = grain == "day" ? "Each delivered day's active bindings." : $"Each {grain}'s last delivered day.";
@@ -191,7 +191,7 @@ public sealed partial class DashboardWidgetDataLoader : IWidgetDataLoader
             Data(("changes", changes), ("feedQuality", feed), ("freshness", freshness)),
             Iso(changes.Count == 0 ? null : changes[^1].Date),
             [NetworkWide, "A missing day is a gap, never a zero."],
-            Table(["Day", "Active bindings"], buckets, Visible, $"{note} In the dashboard's range."));
+            Table(["Day", "Estimated active bindings"], buckets, Visible, $"{note} In the dashboard's range."));
     }
 
     // ------------------------------------------------------------------ devices
@@ -307,10 +307,14 @@ public sealed partial class DashboardWidgetDataLoader : IWidgetDataLoader
         var changes = await DailyChangesAsync(ct).ConfigureAwait(false);
         var (feed, freshness) = await FeedSourcesAsync(context, c.Bool("showFlagged"), c.Bool("showMissing"), ct).ConfigureAwait(false);
         var series = c.List("series");
-        var columns = new (string Key, string Header, Func<DailyChange, long> Value)[]
+        var columns = new (string Key, string Header, Func<DailyChange, long?> Value)[]
         {
-            ("added", "Added", d => d.Added), ("removed", "Removed", d => d.Removed),
-            ("net", "Net", d => d.Net), ("cumulative", "Active bindings (running total)", d => d.Cumulative),
+            ("added", "Add events", d => d.Added), ("removed", "Remove events", d => d.Removed),
+            ("net", "Net events", d => d.Net),
+            ("ineffective", "Events without a state change", d => d.Ineffective),
+            ("ineffective", "Adds while active", d => d.RedundantAdds),
+            ("ineffective", "Removals while inactive", d => d.OrphanRemoves),
+            ("cumulative", "Estimated active bindings", d => d.ActiveBindings),
         }.Where(x => series.Contains(x.Key, StringComparer.Ordinal)).ToList();
 
         var rows = InWindow(changes, lens, context, d => d.Date)
@@ -411,7 +415,7 @@ public sealed partial class DashboardWidgetDataLoader : IWidgetDataLoader
 
         if (series.Count == 0)
         {
-            return NotReady("No daily files loaded yet.", data);
+            return NotReady(changes.Count == 0 ? "No daily files loaded yet." : "Daily population is awaiting verification.", data);
         }
 
         var dataStart = series.Min(r => r.Date);
@@ -451,8 +455,11 @@ public sealed partial class DashboardWidgetDataLoader : IWidgetDataLoader
             notes.Add("The two periods have different numbers of delivered days, so their totals are not like for like.");
         }
 
+        var heading = metric == "population"
+            ? c.Str("aggregate") == "dailyAverage" ? "Estimated active bindings (daily average)" : "Estimated active bindings (closing)"
+            : $"{metric} ({c.Str("aggregate")})";
         return Done(data, Iso(through), notes,
-            Table(["Period", "From", "To", "Delivered days", $"{metric} ({c.Str("aggregate")})"], rows, Visible, "The comparison the card shows."));
+            Table(["Period", "From", "To", "Delivered days", heading], rows, Visible, "The comparison the card shows."));
     }
 
     private static object?[] PeriodRow(string label, PeriodFigure f) =>

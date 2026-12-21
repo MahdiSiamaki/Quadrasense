@@ -1,5 +1,28 @@
 # Resilience runbook
 
+## Daily population
+
+Apply analytics migration `038_daily_population.sql` through `Sqm.Migrator`.
+It creates an empty summary and leaves historical data untouched. Once the history,
+day summaries and dashboard KPI are current, run the following in a quiet window.
+
+```sh
+dotnet run --project backend/src/Sqm.Ingestion -- --refresh-population
+```
+
+This initial build reads the full ordered binding history once. A repeat with the
+same verified inputs skips the scan. Normal daily imports, late files, replacements
+and catalogue changes use the dashboard rebuild automatically. A manual repair of
+the history or the day summaries needs the command above after the repair. If the
+KPI itself is stale, use `--refresh-dashboard` instead, which also builds the series.
+
+The API reads the small summary. While deployment is in progress, an installation
+without migration 038 can show only the latest matching KPI point. Once the table
+exists, a missing or stale generation leaves the estimates and no-change counts
+unavailable. Daily file totals remain readable. Check unfinished history days,
+the latest delivery by date, catalogue activation and the KPI before retrying.
+Never offset a mismatch to force the last point to agree.
+
 ## Reconciliation after imports
 
 Run `python -B tools/reconcile_days.py` from the checkout between imports.
@@ -12,17 +35,17 @@ events themselves. A clean comparison cannot certify the original file
 in that case. Check the original manifest independently.
 
 Use `--deep` in a quiet window. The full history scan groups ordered binding
-keys under a single-thread budget. It compares raw label increments with
-effective state transitions at one catalogue cutoff. Both series end at
-the same measured population. A historical delivery may predate backfills
-or corrections. The earlier raw net is an estimate. Investigate discrepancies
-before deciding on a rebuild. No command here rewrites a mart or an import.
+keys under a single-thread budget. It starts from the opening flags, checks the closing
+state against the KPI and compares every stored population point if migration 038
+is installed. A mismatch fails the check. The separate diagnostic reproduces the
+old file-net estimate anchored at that same KPI. A historical delivery may predate
+backfills or corrections. Reconciliation never rewrites a mart or an import.
 
 Read `peak` as the day of the largest absolute difference and `projection` as a
 reconstruction, not a measured total. Between the earlier date (exclusive) and
 the later one (inclusive), compare these increments in chronological order.
 
-- `file_net` uses the daily chart's own rules.
+- `file_net` counts daily file labels with a nonempty TAC.
 - `eligible_net` counts event labels with the same handset and catalogue rules
   as the state reconstruction.
 - `state_net` follows a number, SIM and handset as a single binding. An add
@@ -50,7 +73,31 @@ The common rule accounts for 38,014 of the difference. Under that rule,
 an active one. Their net effect explains the remaining 12,176,095. No binding
 in that interval had two qualifying events on the same day. These figures
 describe a reconstruction at one cutoff, not a headcount or a loss of records.
-No series has been replaced.
+The retired chart gave 115,473,375 on 7 May. The rebuilt state was 103,259,266.
+Both ended at 110,459,862 on 31 October. Comparing the old estimate with snapshots
+made at earlier cutoffs answers a different question.
+
+### Validation on the 268 delivered days
+
+The independent opening count was 116,999,932 eligible bindings. The replay reached
+the closing KPI without an offset. All 268 published levels and both daily counts
+of ineffective events matched the independent queries. The raw-net estimate differed
+on 267 days. Across all dates, activity included 31,683,388 additions while active
+and 32,780,952 removals while inactive. Their combined 64,464,340 events are already
+included in additions and removals.
+
+For example, on 31 October the file held 4,390,765 adds and 3,307,585 removes with
+a TAC. Of those, 10,593 adds and 102,062 removes were ineffective. The catalogue
+rule retained 4,382,538 adds and 3,300,288 removes, including 10,569 ineffective
+adds and 101,506 ineffective removes. Hence 4,371,969 starts and 3,198,782 ends
+raised the estimated population by 1,173,187, from 109,286,675 to 110,459,862.
+The file net for that day was 1,083,180.
+
+The rebuild SQL took 936 seconds with a peak of 481 MiB on the development engine.
+It read the physical history table and wrote one aggregate row to an isolated
+database. Running the worker against the already verified result took 1.4 seconds.
+Budget the full pass after a change. Keep the table in binding-key order and check
+the query plan before substituting a view for it.
 
 ## Maintenance measurements
 

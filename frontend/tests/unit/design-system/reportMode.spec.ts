@@ -62,7 +62,7 @@ describe('static copies keep the warning and drop interactive instructions', () 
 })
 
 const days: DailyChange[] = ['2026-10-29', '2026-10-30', '2026-10-31'].map((date, i) => ({
-  date, added: 100 + i, removed: 90, net: 10 + i, cumulative: 1000 + i, unknownDeviceRows: 0,
+  date, added: 100 + i, removed: 90, net: 10 + i, cumulative: 1000 + i, activeBindings: 1000 + i, ineffective: 1, redundantAdds: 1, orphanRemoves: 0, unknownDeviceRows: 0,
 }) as DailyChange)
 
 async function draw(inReport: boolean) {

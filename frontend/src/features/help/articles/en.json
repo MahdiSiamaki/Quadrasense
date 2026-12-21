@@ -352,11 +352,11 @@
     ]
   },
   "change-daily": {
-    "title": "Daily change",
-    "short": "Each delivered day's added and removed bindings, and the running total of active bindings.",
+    "title": "Daily network activity",
+    "short": "Add and remove events, their net and the events that left a binding unchanged.",
     "parts": {
       "what": [
-        "For every delivered day in the dashboard's range: how many bindings that day's file added, how many it removed, and how many active bindings there were after it. A binding is one number, one SIM and one handset together."
+        "The chart counts events in each delivered file. A binding is one number, SIM and handset together."
       ],
       "read": [
         {
@@ -367,15 +367,15 @@
             ],
             [
               "Bars below zero",
-              "The day's removes, drawn downwards. They are not negative numbers: the axis reads them without a minus."
+              "Removals point down. The tooltip shows their count."
             ],
             [
               "Net",
-              "Added minus removed, when chosen. It stands beside the other bars, because it is their balance, not a third part."
+              "Add events minus remove events. It may be negative."
             ],
             [
-              "The line",
-              "The running total: active bindings after the day, on its own axis on the other side, because it is a hundred times larger than a day's flow."
+              "No change",
+              "Adding an active binding or removing an inactive one leaves its state unchanged. Hover for both counts."
             ],
             [
               "Shaded days",
@@ -393,7 +393,7 @@
           "terms": [
             [
               "Series",
-              "Any of Added, Removed, Net (added minus removed) and Running total. Added, Removed and Running total are drawn unless you choose otherwise."
+              "Choose Added, Removed, Net or No change. The separate population option keeps an older dashboard’s selection in its own chart."
             ],
             [
               "The day's flow as",
@@ -418,24 +418,19 @@
       "how": [
         {
           "steps": [
-            "Each day's adds and removes are counted from that day's file. Rows with no handset are left out, as they are from every count.",
-            "Net = added − removed.",
-            "The running total is anchored to the newest measured population, the same figure as Active bindings among the key figures. Each earlier day is reached by taking away the nets after it; a day folded in after that measurement adds its net.",
-            "So the line's last point equals the Active bindings figure above it."
+            "Count file events with a nonempty TAC. Each repeated label is still an event.",
+            "Compare each event with the previous state of that binding, in business date order.",
+            "The no-change count is a subset of the two event counts. Never add it to their sum."
           ]
-        },
-        "Starting from the initial dump and adding each day would be wrong by about 9.5 million: the dump lists every binding seen over 30 days, not the population of one day."
+        }
       ],
       "example": [
         {
           "steps": [
-            "On [[2026-10-31]] the file added 4.39 million bindings and removed 3.31 million.",
-            "Net: 4.39 million − 3.31 million = +1.08 million.",
-            "The running total was 109 million after [[2026-10-30]]. Adding the net gives 110 million after [[2026-10-31]]: the same figure as Active bindings.",
-            "The day is shaded. That day 1.21% of SIMs carried more than one number, against 0.0111% on ordinary days, so part of its movement is the feed."
+            "An active binding is added again. An inactive one is removed.",
+            "The file has one add, one removal, zero net and two events without a state change."
           ]
-        },
-        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+        }
       ],
       "limits": [
         {
@@ -450,7 +445,7 @@
         {
           "list": [
             "A tall bar is not a day of many new or lost customers. Adds and removes are events: a SIM that moves between handsets ten times is ten adds and ten removes.",
-            "The running total counts bindings, not people: one person with two handsets holds two bindings."
+            "File net cannot be used to calculate population growth. The population chart checks handset eligibility against the current catalogue."
           ]
         }
       ]
@@ -701,7 +696,7 @@
           "steps": [
             "The range is the dashboard's range. The period before is the same number of calendar days, ending the day before the range starts.",
             "A flow (added, removed, net, SIM or handset changes) is summed over the delivered days of each period, or averaged per delivered day.",
-            "Active bindings is a level: the running total on the period's last delivered day, or its average over the delivered days.",
+            "Use the estimated active bindings on the last delivered day or the average of the daily estimates.",
             "Change = the range − the baseline. Percentage = the change ÷ the baseline without its sign × 100. There is no percentage when the baseline is zero."
           ]
         }
@@ -1552,11 +1547,11 @@
     }
   },
   "population-trend": {
-    "title": "Active population trend",
-    "short": "Active bindings over time, by day, week or month, from the running total of the daily files.",
+    "title": "Active network population",
+    "short": "Estimated active bindings at the end of each delivered day, week or month.",
     "parts": {
       "what": [
-        "Active bindings over time, by day, ISO week or month: the running total of the daily files."
+        "Each number, SIM and handset combination counts once if its last known state was active."
       ],
       "read": [
         {
@@ -1602,21 +1597,19 @@
       "how": [
         {
           "steps": [
-            "This is the running total of Daily change: anchored to the newest measured population and taken back day by day through each day’s net.",
-            "A week or a month shows the value after its last delivered day, never a sum of days.",
-            "Rows with no handset are left out, as from every count."
+            "The opening file covers a 30-day observation window. It gives each binding an initial state, so the historical population is an estimate.",
+            "Replay each binding by file date. Only a state change affects the number of active bindings. Apply the current handset rules throughout.",
+            "After a correction or catalogue change the series is rebuilt. The latest point must match the network KPI before publication."
           ]
         }
       ],
       "example": [
         {
           "steps": [
-            "By month: 115M at the end of August 2026, 116M at the end of September and 110M at the end of October.",
-            "The October point is the value after [[2026-10-31]], its last delivered day: 5.50M below September’s, because October’s daily nets added up to that fall.",
-            "Over all days, the note names the 11 days the source never delivered, such as [[2026-05-08]] and [[2026-08-16]]."
+            "The last two delivered days of a month have 100 and 103 active bindings.",
+            "The monthly point is 103, the closing level on the last delivered day."
           ]
-        },
-        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+        }
       ],
       "limits": [
         {
@@ -1631,7 +1624,7 @@
         {
           "list": [
             "A month’s point is not the month’s total: it is one day, the month’s last delivered one.",
-            "A fall in the line is not customers leaving until Daily change and the feed checks say so: a source clean-up removes bindings too."
+            "A fall can reflect corrections to the feed. Review daily network activity and feed quality before interpreting it."
           ]
         }
       ]

@@ -19,6 +19,7 @@ type Words = (typeof en)['dashboard']
 const STANDARD_TITLES: Record<string, keyof Words['titles']> = {
   'Active bindings': 'activeBindings',
   'Blocked days': 'blockedDays',
+  'Daily network activity': 'dailyChange',
   'Daily change': 'dailyChange',
   'Data freshness': 'dataFreshness',
   'Data-quality signals': 'dataQualitySignals',

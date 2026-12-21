@@ -44,6 +44,14 @@ else
 
 var host = builder.Build();
 
+// Populate migration 038 against already refreshed marts, without another import.
+if (args.Contains("--refresh-population"))
+{
+    await host.Services.GetRequiredService<IAnalyticsIngestionStore>()
+        .RefreshPopulationAsync(CancellationToken.None).ConfigureAwait(false);
+    return 0;
+}
+
 // A batch entry point into the same code the daily import uses.
 //
 //   dotnet run --project backend/src/Sqm.Ingestion -- --refresh-marts [--from d] [--to d]

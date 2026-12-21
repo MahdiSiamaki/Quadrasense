@@ -20,8 +20,7 @@ import { useKept } from './shared/useKept'
 import { useRefresh } from './shared/useRefresh'
 
 /**
- * Active bindings over time, from the running total the daily-change endpoint already returns: a
- * transform of about 240 rows a year, not a new aggregation (ADR-016 §12).
+ * Estimated population at the close of each delivered day, checked against the latest ready KPI.
  *
  * Network-wide: the daily marts carry no vendor or device breakdown, so the dashboard's filters do not
  * apply (the frame says so on the card). The date range does.
@@ -90,8 +89,8 @@ const flaggedBuckets = computed(() => buckets.value.filter((b) => b.flaggedDays.
       :is-loading="loading"
       :is-error="changes.isError.value"
       :error="changes.error.value"
-      :is-empty="!loading && shown.length === 0"
-      :empty-message="t((rows?.length ?? 0) === 0 ? 'dashboard.cards.days.noFiles' : 'dashboard.cards.days.noDay')"
+      :is-empty="!loading && !buckets.some((b) => b.value !== null)"
+      :empty-message="t(shown.length ? 'charts.awaitingVerification' : (rows?.length ?? 0) === 0 ? 'dashboard.cards.days.noFiles' : 'dashboard.cards.days.noDay')"
       min-height="12rem"
       gap="none"
       @retry="changes.refetch()"

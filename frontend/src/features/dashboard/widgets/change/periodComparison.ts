@@ -5,9 +5,7 @@
  *
  * Flow metrics (added, removed, net, SIM and handset changes) are summed over the period's delivered
  * days, or averaged per delivered day. `population` is a level, not a flow: active bindings on the
- * period's last delivered day, or their average over its delivered days. (A "population change" would
- * be the sum of net exactly - the running total is walked back by each day's net - so it is not a
- * separate metric.)
+ * period's last delivered day, or their average over its delivered days.
  *
  * A day the source never delivered has no row and adds nothing, so a total over a period with missing
  * days is short. The result says when the two periods have different numbers of delivered days, and
@@ -62,7 +60,7 @@ function inWindow<T extends Row>(rows: readonly T[], window: PeriodWindow): T[] 
   return rows.filter((r) => r.date >= window.from && r.date <= window.to).sort((a, b) => (a.date < b.date ? -1 : 1))
 }
 
-function valueOf(row: Row, metric: ComparisonMetric): number {
+function valueOf(row: Row, metric: ComparisonMetric): number | null {
   switch (metric) {
     case 'added':
       return (row as DailyChange).added
@@ -71,7 +69,7 @@ function valueOf(row: Row, metric: ComparisonMetric): number {
     case 'net':
       return (row as DailyChange).net
     case 'population':
-      return (row as DailyChange).cumulative
+      return (row as DailyChange).activeBindings ?? null
     case 'simChanges':
       return (row as DailyChurn).simChanges
     case 'deviceChanges':
@@ -86,16 +84,15 @@ export function periodFigure(
   metric: ComparisonMetric,
   aggregate: PeriodComparisonConfig['aggregate'],
 ): PeriodFigure {
-  const days = inWindow(rows, window)
+  const days = inWindow(rows, window).map((row) => valueOf(row, metric)).filter((v): v is number => v !== null)
   const base = { ...window, calendarDays: daysInclusive(window.from, window.to), deliveredDays: days.length }
   if (days.length === 0) return { ...base, value: null }
 
-  const values = days.map((r) => valueOf(r, metric))
-  const sum = values.reduce((a, b) => a + b, 0)
+  const sum = days.reduce((a, b) => a + b, 0)
   if (metric === 'population') {
-    return { ...base, value: aggregate === 'total' ? values[values.length - 1]! : sum / values.length }
+    return { ...base, value: aggregate === 'total' ? days[days.length - 1]! : sum / days.length }
   }
-  return { ...base, value: aggregate === 'total' ? sum : sum / values.length }
+  return { ...base, value: aggregate === 'total' ? sum : sum / days.length }
 }
 
 /**

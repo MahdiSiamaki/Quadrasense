@@ -159,7 +159,7 @@ describe('the dashboard draft', () => {
     const form = reactive({ config: defaultConfig('change.daily') })
     const store = draft()
     const id = store.addWidget('change.daily', normalizeConfig('change.daily', form.config), 'Daily')!
-    expect(store.widget(id)!.config.series).toEqual(['added', 'removed', 'cumulative'])
+    expect(store.widget(id)!.config.series).toEqual(['added', 'removed', 'net', 'ineffective'])
 
     store.updateWidget(id, { config: normalizeConfig('change.daily', { ...form.config, series: ['net'] }) })
     expect(store.widget(id)!.config.series).toEqual(['net'])

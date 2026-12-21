@@ -154,12 +154,8 @@ public interface IDeviceAnalyticsStore
     Task<IReadOnlyList<ChangePoint>> GetChangeSeriesAsync(DashboardFilter filter, CancellationToken ct);
 
     /// <summary>
-    /// Daily change history with a running active-binding total.
+    /// Delivered event counts and separately verified end-of-day binding states, by business date.
     /// </summary>
-    /// <remarks>
-    /// Dated from the source filenames, so this is a real calendar series rather than a
-    /// delivery-order one. The running total starts from the initial dump's binding count.
-    /// </remarks>
     Task<IReadOnlyList<DailyChange>> GetDailyChangesAsync(CancellationToken ct);
 
     /// <summary>Daily SIM and handset change counts.</summary>

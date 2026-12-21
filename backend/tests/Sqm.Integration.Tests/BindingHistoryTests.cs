@@ -170,6 +170,97 @@ public sealed class BindingHistoryTests : IAsyncLifetime
         """);
 
     [Fact]
+    public async Task Population_replays_late_and_corrected_days_and_withholds_an_unverified_generation()
+    {
+        if (_unavailable is not null)
+        {
+            Assert.Skip(_unavailable);
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        var writer = Store();
+        var reader = new ClickHouseAnalyticsStore(
+            Options.Create(new ClickHouseOptions { ConnectionString =
+                $"Host=localhost;Port=18123;Database={_database};Username={User};Password={Password}" }),
+            new Factory(), NullLogger<ClickHouseAnalyticsStore>.Instance);
+
+        foreach (var table in new[] { "agg_change_summary_daily", "agg_change_daily", "agg_kpi_daily", "mart_ready", "tac_active" })
+        {
+            await QueryAsync($"CREATE TABLE {_database}.{table} AS sqm.{table}");
+        }
+
+        async Task SummariseAsync()
+        {
+            await QueryAsync($"TRUNCATE TABLE {_database}.agg_change_summary_daily");
+            await QueryAsync($"""
+                INSERT INTO {_database}.agg_change_summary_daily (seq, data_date, added, removed, rows_total)
+                SELECT any(seq), data_date, countIf(label='add'), countIf(label='remove'), count()
+                FROM {_database}.binding_event GROUP BY data_date
+                """);
+        }
+
+        // Binding 1 is active in the opening window. Binding 2 carries a TAC outside
+        // the recognised ranges, counted in activity but initially outside the KPI.
+        await QueryAsync($"""
+            INSERT INTO {_database}.binding_history (month, msisdn, imsi, imei, in_dump)
+            VALUES (0, 9120000001, 432110000000001, '35000000000001', 1)
+            """);
+        await ImportAsync(writer, May1, Row(1, "add"), Row(2, "add").Replace("35000000", "88000000", StringComparison.Ordinal));
+        await ImportAsync(writer, May3, Row(1, "remove"), Row(3, "remove"));
+        await SummariseAsync();
+        var seq = await writer.GetSequenceForDateAsync(May3, ct);
+        await QueryAsync($"INSERT INTO {_database}.agg_kpi_daily (seq, active_bindings) VALUES ({seq}, 0)");
+        await writer.SetMartsReadyAsync(seq!.Value, true, 1, ct);
+        var legacy = await reader.GetDailyChangesAsync(ct);
+        Assert.Null(legacy[0].ActiveBindings);
+        Assert.Equal(0, legacy[1].ActiveBindings);
+
+        var migration = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Migrations", "analytics", "038_daily_population.sql"));
+        foreach (var statement in SqlScript.Split(migration.Replace("sqm.", _database + ".", StringComparison.Ordinal)))
+        {
+            await QueryAsync(statement);
+        }
+
+        await writer.RefreshPopulationAsync(ct);
+        var days = await reader.GetDailyChangesAsync(ct);
+        Assert.Equal([May1, May3], days.Select(d => d.Date));
+        Assert.Equal([1L, 0L], days.Select(d => d.ActiveBindings));
+        Assert.Equal([2L, -2L], days.Select(d => d.Net));
+        Assert.Equal(1, days[0].RedundantAdds);
+        Assert.Equal(1, days[1].OrphanRemoves);
+
+        await ImportAsync(writer, May2, Row(3, "add"));
+        await SummariseAsync();
+        await writer.RefreshPopulationAsync(ct);
+        days = await reader.GetDailyChangesAsync(ct);
+        Assert.Equal([1L, 2L, 0L], days.Select(d => d.ActiveBindings));
+        Assert.Equal(0, days[2].Ineffective);
+
+        // Same label, totals and date. The correction changes which binding was added.
+        await ImportAsync(writer, May2, Row(1, "add"));
+        await SummariseAsync();
+        Assert.All(await reader.GetDailyChangesAsync(ct), d => Assert.Null(d.ActiveBindings));
+        await writer.RefreshPopulationAsync(ct);
+        days = await reader.GetDailyChangesAsync(ct);
+        Assert.Equal([1L, 1L, 0L], days.Select(d => d.ActiveBindings));
+        Assert.Equal([1L, 1L, 1L], days.Select(d => d.Ineffective));
+
+        await QueryAsync($"INSERT INTO {_database}.tac (tac) VALUES ('88000000')");
+        await QueryAsync($"INSERT INTO {_database}.tac_active VALUES (1, 2, now64(3))");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => writer.RefreshPopulationAsync(ct));
+        Assert.All(await reader.GetDailyChangesAsync(ct), d => Assert.Null(d.Ineffective));
+        await QueryAsync($"TRUNCATE TABLE {_database}.agg_kpi_daily");
+        await QueryAsync($"INSERT INTO {_database}.agg_kpi_daily (seq, active_bindings) VALUES ({seq}, 1)");
+        await writer.RefreshPopulationAsync(ct);
+        Assert.Equal([2L, 2L, 1L], (await reader.GetDailyChangesAsync(ct)).Select(d => d.ActiveBindings));
+
+        await QueryAsync($"INSERT INTO {_database}.binding_history_day VALUES ('2026-05-01', 'pending', 2, now64(3))");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => writer.RefreshPopulationAsync(ct));
+        Assert.All(await reader.GetDailyChangesAsync(ct), d => Assert.Null(d.ActiveBindings));
+    }
+
+    [Fact]
     public async Task The_history_holds_exactly_the_logs_events_through_late_corrected_and_interrupted_days()
     {
         if (_unavailable is not null)

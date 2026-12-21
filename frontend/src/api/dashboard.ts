@@ -250,8 +250,13 @@ export interface DailyChange {
   added: number
   removed: number
   net: number
-  /** Running active-binding total, starting from the initial dump. */
-  cumulative: number
+  /** End-of-day binding states. Never infer them from the file net. */
+  activeBindings: number | null
+  redundantAdds: number | null
+  orphanRemoves: number | null
+  ineffective: number | null
+  /** Compatibility field for earlier clients. */
+  cumulative: number | null
   unknownDeviceRows: number
 }
 

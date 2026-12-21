@@ -38,6 +38,8 @@ const source = computed(() => (churnMetric.value ? churn : changes))
 
 const keptChanges = useKept(changes)
 const keptChurn = useKept(churn)
+const populationPending = computed(() => config.value.metric === 'population'
+  && !!keptChanges.value.value?.length && !keptChanges.value.value.some((day) => day.activeBindings != null))
 const kept = computed(() => (churnMetric.value ? keptChurn : keptChanges))
 const rows = computed(() => (kept.value.value.value ?? []) as Array<{ date: string }>)
 
@@ -113,8 +115,8 @@ const caption = computed(() =>
       :is-loading="kept.loading.value"
       :is-error="source.isError.value"
       :error="source.error.value"
-      :is-empty="!kept.loading.value && rows.length === 0"
-      :empty-message="t('dashboard.cards.days.noFiles')"
+      :is-empty="!kept.loading.value && (rows.length === 0 || populationPending)"
+      :empty-message="t(populationPending ? 'charts.awaitingVerification' : 'dashboard.cards.days.noFiles')"
       min-height="6rem"
       gap="none"
       @retry="source.refetch()"

@@ -155,20 +155,29 @@ public sealed record ChangePoint(int Sequence, DateOnly? DataDate, long Added, l
 
 /// <summary>One day on the change time series.</summary>
 /// <param name="Date">The day the changes actually happened, from the source filename.</param>
-/// <param name="Added">Bindings activated that day.</param>
-/// <param name="Removed">Bindings deactivated that day.</param>
+/// <param name="Added">Add labels in the daily file with a nonempty TAC.</param>
+/// <param name="Removed">Remove labels in the same scope.</param>
 /// <param name="Net">Added minus removed.</param>
-/// <param name="Cumulative">
-/// Running total of active bindings, starting from the initial dump and applying each day's net.
-/// </param>
+/// <param name="Cumulative">Legacy field for estimated end-of-day active bindings. Null while unverified.</param>
 /// <param name="UnknownDeviceRows">Rows carrying the <c>000000</c> sentinel. A data-quality trend.</param>
+/// <param name="RedundantAdds">Adds of already active bindings.</param>
+/// <param name="OrphanRemoves">Removals of already inactive bindings.</param>
 public sealed record DailyChange(
     DateOnly Date,
     long Added,
     long Removed,
     long Net,
-    long Cumulative,
-    long UnknownDeviceRows);
+    long? Cumulative,
+    long UnknownDeviceRows,
+    long? RedundantAdds = null,
+    long? OrphanRemoves = null)
+{
+    /// <summary>Estimated active number, SIM and handset combinations under the current catalogue.</summary>
+    public long? ActiveBindings => Cumulative;
+
+    /// <summary>File events leaving their binding in its previous state.</summary>
+    public long? Ineffective => RedundantAdds + OrphanRemoves;
+}
 
 /// <summary>One day of subscriber churn.</summary>
 /// <param name="Date">The day.</param>

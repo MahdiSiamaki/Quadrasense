@@ -27,6 +27,10 @@ public sealed class DashboardSnapshotTests
 
         public IReadOnlyList<string> Owed { get; init; } = [];
 
+        public bool PopulationFails { get; init; }
+
+        public int PopulationRuns { get; private set; }
+
         public bool StatementsFail { get; init; }
 
         /// <summary>What the duplicate checks find: extra rows, by the check's SQL.</summary>
@@ -85,6 +89,12 @@ public sealed class DashboardSnapshotTests
                     return StatementsFail
                         ? Task.FromException(new InvalidOperationException("memory limit"))
                         : Task.CompletedTask;
+                case "RefreshPopulationAsync":
+                    Assert.Equal("marts ready 7 True", Calls[^1]);
+                    PopulationRuns++;
+                    return PopulationFails
+                        ? Task.FromException(new InvalidOperationException("population mismatch"))
+                        : Task.CompletedTask;
                 case "SetMartsReadyAsync":
                     Calls.Add($"marts ready {args[0]} {args[1]}");
                     return Task.CompletedTask;
@@ -123,6 +133,16 @@ public sealed class DashboardSnapshotTests
     private static readonly ClaimedJob Job = new(
         42, "SQM", 1, "stored", "daily_subs_device_sim_info_2026-05-08.csv", "sha",
         100, new DateOnly(2026, 5, 8), 1, 3, 0, null);
+
+    [Fact]
+    public async Task Population_failure_leaves_the_dashboard_owed_after_the_KPI_is_ready()
+    {
+        var run = new Harness { OwedSince = OwedAt, PopulationFails = true };
+        await run.Build().AfterDayAsync(Job, run.Context(), CancellationToken.None);
+        Assert.Equal(1, run.PopulationRuns);
+        Assert.Equal("owed SQM", run.Calls[^1]);
+        Assert.DoesNotContain(run.Calls, c => c.StartsWith("settle", StringComparison.Ordinal));
+    }
 
     [Fact]
     public async Task A_file_that_rebuilds_the_dashboard_counts_its_statements_on_the_job()

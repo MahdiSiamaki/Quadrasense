@@ -30,22 +30,7 @@ echarts.use([
   DataZoomComponent, MarkLineComponent, MarkAreaComponent, CanvasRenderer,
 ])
 
-/**
- * Daily flow and running stock on one chart.
- *
- * Adds and removes are drawn as opposing bars around zero, and the running active-binding
- * total as a line on a second axis. That pairing is the point: the bars show how much moved
- * on a day, the line shows whether the population actually grew. A day with 4M adds and 4M
- * removes is enormous churn and zero growth, and either series alone would hide half of that.
- *
- * Removes are plotted negative so the two directions separate visually instead of competing
- * for the same space, and the net is the visible imbalance around the zero line.
- *
- * The second axis is a deliberate exception to the usual advice against them. Here it is
- * defensible because the two series are different quantities in the same unit (bindings
- * moved per day versus bindings held in total) and differ by roughly two orders of
- * magnitude, so a shared axis would flatten the bars to nothing.
- */
+/** Daily file labels only. Removals face down. Net and ineffective counts stand outside the stack. */
 const props = withDefaults(
   defineProps<{
     data: DailyChange[]
@@ -54,12 +39,7 @@ const props = withDefaults(
     missingDates?: string[]
     /** Days the feed itself looked wrong, date to reason: shaded, and said in the tooltip. */
     flagged?: ReadonlyMap<string, string>
-    /**
-     * Which series to draw. The default is the dashboard's original three: adds and removes around
-     * zero, and the running total on its own axis. `net` is the day's added minus removed.
-     */
-    series?: Array<'added' | 'removed' | 'net' | 'cumulative'>
-    /** The day's flow as bars (the default) or as lines. The running total is always a line. */
+    series?: Array<'added' | 'removed' | 'net' | 'ineffective'>
     chart?: 'bar' | 'line'
     /** Where the zoom window opens, in percent of the days drawn; 66 opens on the most recent third. */
     zoomStart?: number
@@ -68,7 +48,7 @@ const props = withDefaults(
     height: '20rem',
     missingDates: () => [],
     flagged: () => new Map<string, string>(),
-    series: () => ['added', 'removed', 'cumulative'],
+    series: () => ['added', 'removed', 'net', 'ineffective'],
     chart: 'bar',
     zoomStart: 66,
   },
@@ -97,18 +77,15 @@ function render() {
   const border = cssVar('--c-border')
   const added = cssVar('--viz-3')
   const removed = cssVar('--viz-6')
-  const total = cssVar('--viz-1')
 
   // Every calendar day, not only the delivered ones: a day with no delivery gets a slot and no
   // value, so the bars leave a hole and the line breaks instead of joining across it.
   const days = fillCalendar(props.data)
   const dates = days.map((d) => d.date)
-  const value = (pick: (row: DailyChange) => number) =>
+  const value = (pick: (row: DailyChange) => number | null) =>
     days.map((d) => (isMissing(d) ? null : pick(d)))
 
   const chosen = new Set(props.series)
-  const flow = (['added', 'removed', 'net'] as const).filter((s) => chosen.has(s))
-  const withTotal = chosen.has('cumulative') || flow.length === 0
   const asBars = props.chart === 'bar'
 
   // The day's flow. Bars stack around zero (adds up, removes down); net, when asked for, stands
@@ -125,17 +102,8 @@ function render() {
   // visible imbalance.
   if (chosen.has('removed')) series.push(flowSeries(t('charts.removed'), value((d) => -d.removed), removed, true))
   if (chosen.has('net')) series.push(flowSeries(t('charts.net'), value((d) => d.net), cssVar('--viz-2'), false))
-  if (withTotal) {
-    series.push({
-      name: t('charts.activeBindings'),
-      type: 'line',
-      yAxisIndex: flow.length > 0 ? 1 : 0,
-      data: value((d) => d.cumulative),
-      itemStyle: { color: total },
-      lineStyle: { width: 2 },
-      symbol: 'none',
-      z: 5,
-    })
+  if (chosen.has('ineffective')) {
+    series.push(flowSeries(t('charts.ineffective'), value((d) => d.ineffective ?? null), cssVar('--viz-1'), false))
   }
   // The flagged-day bands ride on whichever series is drawn first.
   if (series[0]) series[0]['markArea'] = feedQualityMarkArea(dates, props.flagged)
@@ -153,17 +121,7 @@ function render() {
     },
     splitLine: { lineStyle: { color: border, type: 'dashed' } },
   }
-  const totalAxis = {
-    type: 'value',
-    name: t('charts.axis.activeBindings'),
-    nameTextStyle: { color: muted, fontSize: 10, align: flow.length > 0 ? 'right' : 'left' },
-    axisLabel: { color: muted, fontSize: 10, formatter: (v: number) => formatCompact(v) },
-    splitLine: flow.length > 0 ? { show: false } : { lineStyle: { color: border, type: 'dashed' } },
-    // Not starting at zero, on purpose: the population moves by a fraction of a percent
-    // a day, and a zero-based axis would render that as a flat line.
-    scale: true,
-  }
-  const yAxis = flow.length === 0 ? [totalAxis] : withTotal ? [flowAxis, totalAxis] : [flowAxis]
+  const yAxis = [flowAxis]
 
   setThemedOption(
     chart.value,
@@ -194,7 +152,13 @@ function render() {
             `${t('charts.tooltip.added')} &nbsp; ${formatFull(row.added)}`,
             `${t('charts.tooltip.removed')} &nbsp; ${formatFull(row.removed)}`,
             `${t('charts.tooltip.net')} &nbsp; <strong>${formatSigned(row.net)}</strong>`,
-            `${t('charts.tooltip.active')} &nbsp; ${formatFull(row.cumulative)}`,
+            ...(row.ineffective == null || row.redundantAdds == null || row.orphanRemoves == null
+              ? [t('charts.awaitingVerification')]
+              : [
+                  `${t('charts.ineffective')} &nbsp; ${formatFull(row.ineffective)}`,
+                  `${t('charts.redundantAdds')} &nbsp; ${formatFull(row.redundantAdds)}`,
+                  `${t('charts.orphanRemoves')} &nbsp; ${formatFull(row.orphanRemoves)}`,
+                ]),
           ].join('<br/>') + feedQualityTooltip(row.date, props.flagged)
         },
       },
@@ -251,5 +215,5 @@ watch(revision, () => requestAnimationFrame(render))
 </script>
 
 <template>
-  <div ref="container" :style="{ height }" class="w-full" />
+  <div ref="container" :style="{ height }" class="w-full" role="img" :aria-label="t('charts.activityLabel')" />
 </template>

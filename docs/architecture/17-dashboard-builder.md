@@ -52,7 +52,7 @@ the exported rows carry.
 |---|---|---|---|---|---|---|---|---|---|
 | `metric.kpi` | `/dashboard/kpi` | metric's own | — | V D O T U | current | metric (activeBindings), numberFormat compact, precision 1, definition and qualifier on | skeleton, then retry | visible | estimates labelled |
 | `metric.kpiSummary` | `/dashboard/kpi` | each metric's | — | V D O T U | current | metrics (six), numberFormat, precision, definitions | same | visible | one request for all |
-| `population.trend` | `/dashboard/daily-changes` | bindings | — (shading: import.view) | — | series | grain day/week/month, line/area, flagged shading, missing days | "No daily files loaded yet" / "No delivered day in this range" | visible | network-wide; a missing day is a gap |
+| `population.trend` | `/dashboard/daily-changes` | estimated active bindings | — (shading: import.view) | — | series | grain day/week/month, line/area, flagged shading, missing days | "No daily files loaded yet" / "No delivered day in this range" | visible | network-wide; a missing day is a gap |
 
 ### Device Intelligence
 
@@ -69,7 +69,7 @@ the exported rows carry.
 
 | Type | Source | Unit | Perm | Filters | Time | Config (defaults) | Empty / error | CSV | Caveats |
 |---|---|---|---|---|---|---|---|---|---|
-| `change.daily` | `/dashboard/daily-changes` | bindings | — (shading, calendar: import.view) | — | series | added, removed, running total; bars; shading; missing days | as trend | visible | network-wide |
+| `change.daily` | `/dashboard/daily-changes` | file events | — (shading, calendar: import.view) | — | series | added, removed, net, no change, bars, shading, missing days | as trend | visible | network-wide |
 | `change.simHandset` | `/dashboard/daily-churn` | numbers | — (shading: import.view) | — | series | both series, lines, shading | as trend | visible | same-day definition is a floor; two feed defects named |
 | `change.vendorMovement` | `/dashboard/vendor-movement` | events or bindings | — | — | range (movement only) | movement, 5, chart | empty state | topN | events ≠ devices; growth against the network |
 | `change.periodComparison` | daily changes or churn | metric's own | — | — | range | net, previous period, total, both | "unavailable" sentence (before data, no delivered day, dates missing) | visible | uneven delivered days flagged, never filled |
@@ -114,6 +114,25 @@ the exported rows carry.
 | `tools.quickLookup` | the lookup page | — | the target's lookup permission | — | none | target | — | — | value never saved, never in a URL |
 | `tools.modelNetworkAge` | `/devices/{tac}/network-age` (+ detail) | days | device.view | — | current | TAC (required), name the model | not ready / never seen | full | not the age of any handset |
 
+### Two readings of a delivered day
+
+**Active network population** shows `activeBindings`, the estimated number of active
+number, SIM and handset combinations at the close of the day. A week or month takes
+its last delivered day. The comparison card uses that level or the mean of daily
+levels. Blank points have no verified value. A date missing from the feed remains a gap.
+
+**Daily network activity** counts file labels with a nonempty TAC. `net` is
+`added - removed`. `ineffective` is the subset that left state unchanged.
+The tooltip and CSV split it into additions while active (`redundantAdds`) and
+removals while inactive (`orphanRemoves`). An unavailable count stays blank.
+The current catalogue can exclude a TAC present in the file. Even subtracting
+ineffective labels from file activity cannot by itself recover the population.
+
+The endpoint still returns `cumulative` as an alias of the verified level. Old
+`change.daily` settings containing that key keep their selection. The chart of
+levels gets a separate axis **in its own plot**. No saved definition is rewritten.
+See [rebuilding the series](../operations/deployment/06-resilience.md#daily-population).
+
 ## Card height
 
 Each of the 33 widget definitions declares its `growth`. A chart takes the remaining height
@@ -138,9 +157,9 @@ its own warning, including in an individual export.
 
 ## Templates
 
-Code, not data (`frontend/src/features/dashboard/templates/`): **Device Population** (the old page,
-captions preserved, its KPI row one "Key figures" card with one menu, the six figures in a row as before; `/` opens
-it until a person chooses another default), **Security & Risk**,
+Code, not data (`frontend/src/features/dashboard/templates/`): **Device Population** (version 5
+places the population and activity cards after Key figures, each with its own menu
+and export. It opens at `/` until a person chooses another default), **Security & Risk**,
 **Support**, **Data Operations & Quality**. A template opens read-only; *Copy to my dashboards*
 makes it editable. Security & Risk version 2 starts with the rule overview.
 Existing copies keep their saved layout.

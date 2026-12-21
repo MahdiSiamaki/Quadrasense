@@ -117,7 +117,7 @@ describe('templates', () => {
     for (const template of TEMPLATES) expect(validateDefinition(template.definition), template.key).toEqual([])
   })
 
-  it('Device Population is the old page: freshness, the KPI row, then the cards in page order', () => {
+  it('Device Population keeps population and event counts on separate cards after the KPI row', () => {
     const ordered = [...devicePopulation.definition.widgets].sort((a, b) => a.layout.y - b.layout.y || a.layout.x - b.layout.x)
 
     // The KPI row is one widget, as it was one row: one menu and one export, not one per figure.
@@ -126,10 +126,14 @@ describe('templates', () => {
     expect(row.config.metrics).toEqual(['activeBindings', 'distinctSubscribers', 'distinctSims', 'distinctDevices', 'tacCoveragePercent'])
     expect(ordered.filter((w) => w.type === 'metric.kpi')).toEqual([])
 
+    expect(ordered[2]!.type).toBe('population.trend')
+    expect(ordered[3]!.type).toBe('change.daily')
+    expect(ordered[3]!.config.series).toEqual(['added', 'removed', 'net', 'ineffective'])
     expect(ordered.map((w) => w.title)).toEqual([
       'Data freshness',
       'Key figures',
-      'Daily change',
+      null,
+      'Daily network activity',
       'SIM and handset changes', 'Vendor movement',
       'Device class mix',
       'Network & SIM capability',
