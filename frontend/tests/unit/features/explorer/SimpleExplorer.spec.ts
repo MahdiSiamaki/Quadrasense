@@ -25,7 +25,7 @@ vi.mock('@/features/auth/useAuth', async (importOriginal) => {
 })
 
 const NUMBER = '9121234567'
-const SIM = '432113991761332'
+const SIM = '432119990012345'
 const HANDSET = '35004012345678'
 
 /** A stand-in answer for each endpoint the views call. */
@@ -119,7 +119,7 @@ describe('the Explorer simple search', () => {
     ])
 
     // SIM's ICCID: 8998, its digits 4-7, 000, its last eight.
-    await search(w, '8998113900091761332')
+    await search(w, '8998119900090012345')
 
     expect(posted()).toEqual(['/api/v1/lookup/imsi/search'])
     expect(JSON.stringify(post.mock.calls[0]?.[1])).toContain(SIM)

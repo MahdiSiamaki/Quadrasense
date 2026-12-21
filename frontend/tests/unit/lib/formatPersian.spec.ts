@@ -101,7 +101,7 @@ describe('in Persian', () => {
 
   it('leaves identifiers in Latin digits', () => {
     expect(formatImei('35123456789012')).toBe('35123456 789012')
-    expect(formatMsisdn('9140257910')).toBe('0914 025 7910')
+    expect(formatMsisdn('9121234567')).toBe('0912 123 4567')
     expect(formatSequence(216, null)).toBe('#216')
     expect(formatSequenceBoth(216, null)).toBe('#216')
   })

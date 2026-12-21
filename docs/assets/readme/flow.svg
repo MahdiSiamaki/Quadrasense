@@ -21,13 +21,14 @@
 
   <rect x="510" y="62" width="440" height="366" rx="16" fill="#22b8ed" fill-opacity="0.05" stroke="#22b8ed" stroke-opacity="0.5" stroke-width="1.5"/>
 
-  <rect x="40" y="72" width="200" height="96" rx="12" fill="#101f4a" stroke="#7ba0e8" stroke-opacity="0.6" stroke-width="1.5"/>
+  <rect x="40" y="72" width="208" height="96" rx="12" fill="#101f4a" stroke="#7ba0e8" stroke-opacity="0.6" stroke-width="1.5"/>
   <text x="56" y="105" class="t">Daily feed</text>
   <text x="56" y="130" class="s">which number and SIM</text>
   <text x="56" y="151" class="s">sit on which handset</text>
-  <rect x="40" y="194" width="200" height="96" rx="12" fill="#101f4a" stroke="#7ba0e8" stroke-opacity="0.6" stroke-width="1.5"/>
-  <text x="56" y="227" class="t">GSMA TAC database</text>
-  <text x="56" y="252" class="s">what each handset is</text>
+  <rect x="40" y="194" width="208" height="96" rx="12" fill="#101f4a" stroke="#7ba0e8" stroke-opacity="0.6" stroke-width="1.5"/>
+  <text x="56" y="227" class="t">GSMA TAC</text>
+  <text x="56" y="250" class="t">database</text>
+  <text x="56" y="273" class="s">what each handset is</text>
   <rect x="284" y="72" width="200" height="96" rx="12" fill="#101f4a" stroke="#7ba0e8" stroke-opacity="0.6" stroke-width="1.5"/>
   <text x="300" y="105" class="t">Import Center</text>
   <text x="300" y="130" class="s">resumable upload,</text>
@@ -53,7 +54,7 @@
   <g transform="translate(907 125)" fill="none" stroke="#7ba0e8" stroke-width="1.6"><ellipse cx="9" cy="4" rx="9" ry="3.5"/><path d="M0 4v12c0 2 4 3.5 9 3.5s9-1.5 9-3.5V4"/><path d="M0 10c0 2 4 3.5 9 3.5s9-1.5 9-3.5"/></g>
   <rect x="526" y="316" width="188" height="96" rx="12" fill="#101f4a" stroke="#7ba0e8" stroke-opacity="0.6" stroke-width="1.5"/>
   <text x="542" y="349" class="t">Event log</text>
-  <text x="542" y="374" class="s">every add and remove</text>
+  <text x="542" y="374" class="s">adds and removes,</text>
   <text x="542" y="395" class="s">a partition a day</text>
   <g transform="translate(687 331)" fill="none" stroke="#7ba0e8" stroke-width="1.6"><ellipse cx="9" cy="4" rx="9" ry="3.5"/><path d="M0 4v12c0 2 4 3.5 9 3.5s9-1.5 9-3.5V4"/><path d="M0 10c0 2 4 3.5 9 3.5s9-1.5 9-3.5"/></g>
   <rect x="746" y="316" width="188" height="96" rx="12" fill="#101f4a" stroke="#7ba0e8" stroke-opacity="0.6" stroke-width="1.5"/>
@@ -76,8 +77,8 @@
   <g transform="translate(1213 331)" fill="none" stroke="#7ba0e8" stroke-width="1.6"><ellipse cx="9" cy="4" rx="9" ry="3.5"/><path d="M0 4v12c0 2 4 3.5 9 3.5s9-1.5 9-3.5V4"/><path d="M0 10c0 2 4 3.5 9 3.5s9-1.5 9-3.5"/></g>
 
   <g fill="none" stroke="#22b8ed" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M240 108 H284" marker-end="url(#a)"/>
-    <path d="M240 242 H262 V134 H284" marker-end="url(#a)"/>
+    <path d="M248 108 H284" marker-end="url(#a)"/>
+    <path d="M248 242 H266 V134 H284" marker-end="url(#a)"/>
     <path d="M384 168 V194" marker-end="url(#a)"/>
     <path d="M384 290 V316" marker-end="url(#a)"/>
     <path d="M484 364 H526" marker-end="url(#a)"/>

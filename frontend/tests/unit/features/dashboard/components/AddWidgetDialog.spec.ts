@@ -121,6 +121,50 @@ describe('the add widget dialog', () => {
     expect(form(w).text()).toContain(`At most ${CONTRACT.lens.textFilterMaxLength} characters.`)
     expect(addButton(w).attributes('disabled')).toBeDefined()
   })
+
+  // At its default height alone, ten ranked bars ran over the note under them (2026-12-20).
+  it('grows a chart preview to what its bars need, measured as the grid measures a card', async () => {
+    const vendor = (i: number) => ({
+      vendor: `Vendor ${i}`, added: 10, removed: 5, net: i < 5 ? 100 - i : -100 - i, population: 1000, sharePercent: 1,
+      populationAtStart: 1000, populationChange: 0, populationChangePercent: 0, vsNetworkPoints: 0, netPercentOfPopulation: 0,
+    })
+    vi.mocked(api.get).mockImplementation(((url: string) =>
+      url === '/api/v1/dashboard/vendor-movement'
+        ? Promise.resolve({
+            from: null, to: null, earliestAvailable: '2026-01-26', latestAvailable: '2026-10-31',
+            networkPopulation: 100000, networkPopulationAtStart: 100000, networkChangePercent: 0, startIsInitialDump: false,
+            rows: Array.from({ length: 10 }, (_, i) => vendor(i)),
+          })
+        : new Promise(() => {})) as typeof api.get)
+    const w = await openDialog()
+    await configure(w, getWidget('change.vendorMovement')!.name)
+    await flushPromises()
+
+    const content = w.get('[data-fit-content]').element as HTMLElement
+    const box = content.closest('section[aria-labelledby]')!.parentElement!
+    const plot = content.querySelector<HTMLElement>('[data-card-plot="bars"]')!
+    const bars = [...plot.firstElementChild!.children] as HTMLElement[]
+    expect(bars).toHaveLength(10)
+    // The preview's default 400px, and the bars squeezed into what its neighbours leave of the card's 300.
+    Object.defineProperty(box, 'clientHeight', { configurable: true, value: 400 })
+    Object.defineProperty(content.parentElement!, 'clientHeight', { configurable: true, value: 300 })
+    plot.getBoundingClientRect = () => ({ height: 200 }) as DOMRect
+    for (const bar of bars) bar.getBoundingClientRect = () => ({ height: 30 }) as DOMRect
+
+    ;(w.vm as unknown as { refitPreview: () => void }).refitPreview()
+    await flushPromises()
+    // The bars' own 300px, their neighbours' 100 and the frame's 100; the default height still stands under it.
+    expect(box.style.minHeight).toBe('500px')
+    expect(box.style.height).toBe('25rem')
+  })
+
+  it('measures a list as the grid does too: its content is drawn for measuring, not stretched to the preview', async () => {
+    const w = await openDialog()
+    await configure(w, getWidget('device.top')!.name)
+
+    const content = w.get('[data-fit-content]').element as HTMLElement
+    expect(content.classList.contains('h-full')).toBe(false)
+  })
 })
 
 describe('a list setting in the configure form', () => {
