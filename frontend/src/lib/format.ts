@@ -140,7 +140,7 @@ export function formatImei(imei: string): string {
   return `${imei.slice(0, 8)} ${imei.slice(8)}`
 }
 
-/** MSISDN grouped for readability: 9140257910 -> "0914 025 7910". */
+/** MSISDN grouped for readability: 9121234567 -> "0912 123 4567". */
 export function formatMsisdn(msisdn: string): string {
   if (msisdn.length !== 10) return msisdn
   return `0${msisdn.slice(0, 3)} ${msisdn.slice(3, 6)} ${msisdn.slice(6)}`

@@ -130,8 +130,8 @@ that nothing was found.
 ## A defect the move exposed: no pair from a handset
 
 Checked against the case that found the twin-TAC scheme (`14-relationship-explorer.md`), a search by
-Galaxy A51 IMEI `35446411748626` showed "No pair could be shown" - though its partner
-`35446511748626` carries the same two numbers, and a search by either number showed the pair. The
+Galaxy A51 IMEI `35446411******` showed "No pair could be shown" - though its partner
+`35446511******` carries the same two numbers, and a search by either number showed the pair. The
 relationship endpoint looked for pairs only when the graph had other handsets, and a handset centre
 never has: the old page had the same defect, unseen because the pair had only ever been checked from
 a number. Fixed in `ClickHouseAnalyticsStore.Relationships.cs`; `RelationshipPairRealDataTests` holds
@@ -166,10 +166,10 @@ In the browser, on the real stack, 2026-10-19:
 - `/lookup` lands on `/explorer?kind=msisdn` with MSISDN chosen; the navigation shows Explorer and no
   Lookup, IMSI or Relationships entries; ICCID was shown and could not be chosen (it can since
   2026-10-26 - "Who sees what").
-- Handset `35446411748626` under Auto: Details is the summary (Galaxy A51, 3 bindings, 2 numbers,
+- Handset `35446411******` under Auto: Details is the summary (Galaxy A51, 3 bindings, 2 numbers,
   first seen 2026-02-08); Relationships (95 ms, 427,479 rows read) lists 2 numbers and 3 SIMs and the
-  pair `35446511748626`, "2 phone numbers seen on both"; following the pair puts it in the box as an
-  IMEI with "← Back to 35446411 748626", and Back returns. History shows the handset's timeline. The
+  pair `35446511******`, "2 phone numbers seen on both"; following the pair puts it in the box as an
+  IMEI with "← Back to 35446411 ******", and Back returns. History shows the handset's timeline. The
   address held `?kind=imei` and never an identifier.
 - IMSI prefix `4321139256`: 50 rows on the first page, the four filters, 793 ms, no views.
 - `/explorer?mode=advanced`: the query builder with Build, Templates and My queries, data through

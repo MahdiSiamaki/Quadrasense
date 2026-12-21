@@ -255,7 +255,9 @@ every Samsung, which is how the second was found.
 ## Git
 
 Small, logical commits with messages that explain *why*. No generated files, no dataset files, no
-credentials. `.gitignore` excludes `*.csv` deliberately: the dumps are gigabytes of real PII.
+credentials. `.gitignore` excludes `*.csv` deliberately: the dumps are gigabytes of real PII. No subscriber's
+identifiers either (the owner, 2026-12-21): documents mask them as the product does, tests use made-up
+stand-ins of the same shape, and `subscriberIdentifiers.spec.ts` fails otherwise.
 
 When the work is committed, push the branch and open its pull request (or let the push update the
 open one) - on the laptop as in the cloud. A branch stacked on another unmerged branch takes that

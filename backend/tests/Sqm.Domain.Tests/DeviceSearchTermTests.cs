@@ -18,7 +18,7 @@ public sealed class DeviceSearchTermTests
     [InlineData("35004012", DeviceSearchKind.Tac)]
     [InlineData("9149000001", DeviceSearchKind.Msisdn)]
     [InlineData("35004012345678", DeviceSearchKind.Imei)]
-    [InlineData("432113900974194", DeviceSearchKind.Imsi)]
+    [InlineData("432119990054321", DeviceSearchKind.Imsi)]
     public void ClassifiesEachIdentifierByItsLength(string input, DeviceSearchKind expected)
     {
         var term = DeviceSearchTerm.Classify(input);
@@ -146,7 +146,7 @@ public sealed class DeviceSearchTermTests
     /// so here rather than guessing is what keeps those checks from being skipped.
     /// </remarks>
     [Theory]
-    [InlineData("432113900974194")]
+    [InlineData("432119990054321")]
     [InlineData("9149000001")]
     [InlineData("Galaxy A54")]
     public void DoesNotGuessAModelForASimOrANumber(string input)

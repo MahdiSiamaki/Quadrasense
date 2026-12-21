@@ -1,6 +1,9 @@
 #!/bin/bash
 # Runs the same four query shapes against ClickHouse and PostgreSQL and prints timings.
 # Each query runs 3 times; report the median. Run 1 is cold, runs 2-3 are warm.
+# The point lookup needs a number that is in the data. None is written here: the repository is
+# public, and no subscriber's number belongs in it.
+MSISDN="${BENCH_MSISDN:?set BENCH_MSISDN to a number that is in the data}"
 
 ch() { docker exec bench-ch clickhouse-client --max_execution_time 7200 --query "$1"; }
 pg() { docker exec bench-pg psql -U postgres -d bench -tAc "$1"; }
@@ -51,7 +54,7 @@ GROUP BY 1 ORDER BY 1"
 echo "############ Q3  point lookup (no PG index yet - see notes) ############"
 timeit ch "Q3 point lookup" "
 SELECT b.msisdn, b.imsi, b.imei, t.manufacturer FROM sqm.binding_current AS b
-LEFT JOIN sqm.tac AS t ON t.tac = b.tac WHERE b.msisdn = 9140257910"
+LEFT JOIN sqm.tac AS t ON t.tac = b.tac WHERE b.msisdn = $MSISDN"
 
 echo "############ SIZES ############"
 ch "SELECT table, formatReadableSize(sum(bytes_on_disk)), sum(rows) FROM system.parts WHERE database='sqm' AND active GROUP BY table"
