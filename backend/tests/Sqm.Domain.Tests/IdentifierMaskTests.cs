@@ -17,7 +17,7 @@ public sealed class IdentifierMaskTests
     {
         // The first five digits are 43211 on all 295,013,916 rows, so keeping them discloses
         // nothing at all. Six digits are hidden: a million candidates.
-        Assert.Equal("43211******1332", IdentifierMask.Imsi(432_113_991_761_332UL));
+        Assert.Equal("43211******2345", IdentifierMask.Imsi(432_119_990_012_345UL));
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class IdentifierMaskTests
         // Reachable when a 15-digit term matches one of the 16-digit anomalies. Echoing the term
         // over a different value would show digits the row does not have.
         Assert.Equal(
-            "43211*******2907",
+            "43211*******3456",
             IdentifierMask.EchoOfInput("999999999999999", "4321121199123456"));
     }
 
@@ -109,7 +109,7 @@ public sealed class IdentifierMaskTests
         // Two different SIMs on the same MCC+MNC whose last four digits differ must not become
         // distinguishable by anything except those four - which is the point of hiding the middle.
         var a = IdentifierMask.Imsi("432119990012345");
-        var b = IdentifierMask.Imsi("432113000001332");
+        var b = IdentifierMask.Imsi("432113000002345");
 
         Assert.Equal(a, b);
     }

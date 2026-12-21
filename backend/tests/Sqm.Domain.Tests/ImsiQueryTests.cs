@@ -51,8 +51,8 @@ public sealed class ImsiQueryTests
         // primary index of an IMSI-ordered table can seek to. A LIKE would read the whole column.
         Assert.True(ImsiQuery.TryParse("4321199900", out var query, out _));
 
-        Assert.Equal(432_113_991_700_000UL, query.Value.Low);
-        Assert.Equal(432_113_991_799_999UL, query.Value.High);
+        Assert.Equal(432_119_990_000_000UL, query.Value.Low);
+        Assert.Equal(432_119_990_099_999UL, query.Value.High);
         Assert.Equal(100_000UL, query.Value.RangeSize);
     }
 
@@ -94,7 +94,7 @@ public sealed class ImsiQueryTests
     [Fact]
     public void Eighteen_digits_is_refused()
     {
-        Assert.False(ImsiQuery.TryParse("432112911294629071", out _, out var problem));
+        Assert.False(ImsiQuery.TryParse("432112911991234561", out _, out var problem));
         Assert.Contains("18 digits", problem, StringComparison.Ordinal);
     }
 
@@ -102,12 +102,12 @@ public sealed class ImsiQueryTests
     [InlineData("432 11 9990012345")]
     [InlineData("432-11-9990012345")]
     [InlineData("  432119990012345  ")]
-    [InlineData("432.11.3991761332")]
+    [InlineData("432.11.9990012345")]
     public void Separators_people_paste_are_ignored(string input)
     {
         Assert.True(ImsiQuery.TryParse(input, out var query, out _));
         Assert.Equal("432119990012345", query.Value.Digits);
-        Assert.Equal(432_113_991_761_332UL, query.Value.Low);
+        Assert.Equal(432_119_990_012_345UL, query.Value.Low);
     }
 
     [Theory]
