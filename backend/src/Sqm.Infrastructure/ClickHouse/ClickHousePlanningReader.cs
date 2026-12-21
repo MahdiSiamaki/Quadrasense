@@ -1401,12 +1401,22 @@ public sealed class ClickHousePlanningReader : IPlanningReader
         IReadOnlyDictionary<string, string> parameters, long total, CancellationToken ct)
     {
         var match = filter.Any ? $"AND p.tac IN ({MatchingTacs})" : string.Empty;
+        // A granule of both approximate distinct states at once approaches the whole API budget.
+        // Match by class, since independent GROUP BY results have no common order.
+        var models = PlanningModelSql.ModelRows(where, match, expression);
         var result = await _query.ExecuteAsync(
-            PlanningModelSql.ClassRows(expression, where, match), parameters, ct, Budget).ConfigureAwait(false);
-
+            $"SELECT a1, uniqMerge(numbers), sum(bindings) FROM ({models}) GROUP BY a1",
+            parameters, ct, Budget).ConfigureAwait(false);
+        var devices = await _query.ExecuteAsync(
+            $"SELECT a1, uniqMerge(handsets) FROM ({models}) GROUP BY a1",
+            parameters, ct, Budget).ConfigureAwait(false);
+        var handsets = devices.Rows.ToDictionary(
+            r => ClickHouseJsonResult.Text(r, 0) ?? string.Empty,
+            r => ClickHouseJsonResult.Int64(r, 1), StringComparer.Ordinal);
         var byClass = result.Rows.ToDictionary(
             r => ClickHouseJsonResult.Text(r, 0) ?? string.Empty,
-            r => (Numbers: ClickHouseJsonResult.Int64(r, 1), Bindings: ClickHouseJsonResult.Int64(r, 2), Handsets: ClickHouseJsonResult.Int64(r, 3)),
+            r => (Numbers: ClickHouseJsonResult.Int64(r, 1), Bindings: ClickHouseJsonResult.Int64(r, 2),
+                Handsets: handsets[ClickHouseJsonResult.Text(r, 0) ?? string.Empty]),
             StringComparer.Ordinal);
 
         return [.. classes.Select(c =>
@@ -1461,15 +1471,18 @@ public sealed class ClickHousePlanningReader : IPlanningReader
     /// <summary>What no per-model class can place: TACs the catalogue does not hold.</summary>
     private async Task<PlanningClassRow> NotClassifiedAsync(IReadOnlyDictionary<string, string> parameters, long total, CancellationToken ct)
     {
-        var unclassified = await _query.ExecuteAsync("""
-            SELECT uniqMerge(subscribers), sum(bindings), uniqMerge(handsets)
+        const string Models = """
             FROM agg_tac_population
             WHERE seq = {seq:UInt16} AND tac != '' AND tac NOT IN (SELECT tac FROM tac_radio_active)
-            """, parameters, ct, Budget).ConfigureAwait(false);
+            """;
+        var unclassified = await _query.ExecuteAsync("SELECT uniqMerge(subscribers), sum(bindings) " + Models,
+            parameters, ct, Budget).ConfigureAwait(false);
+        var devices = await _query.ExecuteAsync("SELECT uniqMerge(handsets) " + Models,
+            parameters, ct, Budget).ConfigureAwait(false);
         return new PlanningClassRow(
             "not-classified", "Not classifiable: TACs the catalogue lacks",
             ClickHouseJsonResult.Int64(unclassified.Rows[0], 0), ClickHouseJsonResult.Int64(unclassified.Rows[0], 1),
-            ClickHouseJsonResult.Int64(unclassified.Rows[0], 2),
+            ClickHouseJsonResult.Int64(devices.Rows[0], 0),
             Percent(ClickHouseJsonResult.Int64(unclassified.Rows[0], 0), total));
     }
 

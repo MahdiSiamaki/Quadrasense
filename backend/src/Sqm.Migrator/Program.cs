@@ -53,7 +53,12 @@ static async Task<int> Run(string[] args, CancellationToken cancellationToken)
         return 2;
     }
 
-    var migrations = Migration.Discover(options.Directory);
+    var migrations = Migration.Discover(options.Directory).ToList();
+    var seeds = Path.Combine(Path.GetFullPath(options.Directory), "..", "seed");
+    if (options.Target == TargetKind.ClickHouse && options.BaselineThrough == null && Directory.Exists(seeds))
+    {
+        migrations.AddRange(Migration.Discover(seeds).Select(seed => seed with { Version = "seed-" + seed.Version }));
+    }
 
     await using IMigrationTarget target = options.Target switch
     {
@@ -255,7 +260,7 @@ internal static class CommandLine
             ? "SQM_POSTGRES_CONNECTION"
             : "SQM_CLICKHOUSE_CONNECTION";
 
-        connection ??= Environment.GetEnvironmentVariable(variable);
+        connection ??= Sqm.Infrastructure.SecretFiles.Read(variable);
 
         if (string.IsNullOrWhiteSpace(connection))
         {

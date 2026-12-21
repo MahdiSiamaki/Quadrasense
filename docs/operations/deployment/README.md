@@ -12,6 +12,10 @@ MCI's OpenShift, and write down every step and what each stage needs.
 
 The decision behind the shape of it is **ADR-007**.
 
+See [Resilience runbook](06-resilience.md) for daily reconciliation,
+mounted secrets, rotation, optional offsite copies and isolated drills.
+[Monitoring](../monitoring.md) covers journal storage and internal scrapes.
+
 ## The documents
 
 | | |

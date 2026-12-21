@@ -1,0 +1,8 @@
+<clickhouse>
+    <storage_configuration>
+        <disks>
+            <archive><type>local</type><path>/var/lib/quadrasense-archive/</path></archive>
+        </disks>
+    </storage_configuration>
+    <backups><allowed_disk>archive</allowed_disk></backups>
+</clickhouse>

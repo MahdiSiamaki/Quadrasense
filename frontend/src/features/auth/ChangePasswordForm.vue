@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '@/design-system/Button.vue'
 import TextField from '@/design-system/TextField.vue'
 import { refocus } from './refocus'
-import { useChangePassword } from '@/api/auth'
+import { useChangePassword, useSignInOptions } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { formatFull } from '@/lib/format'
 import Notice from '@/design-system/Notice.vue'
@@ -21,7 +21,9 @@ import Notice from '@/design-system/Notice.vue'
  * because it is not a security rule: it exists so a typo does not lock somebody out of an
  * account whose password they can no longer see.
  */
-const props = withDefaults(defineProps<{ minimumLength?: number }>(), { minimumLength: 12 })
+const props = defineProps<{ minimumLength?: number }>()
+const options = useSignInOptions()
+const minimumLength = computed(() => props.minimumLength ?? options.data.value?.passwordMinLength ?? 12)
 const emit = defineEmits<{ changed: [] }>()
 
 const { t } = useI18n()
@@ -45,13 +47,13 @@ const mismatch = computed(
 )
 
 const tooShort = computed(
-  () => next.value.length > 0 && next.value.length < props.minimumLength,
+  () => next.value.length > 0 && next.value.length < minimumLength.value,
 )
 
 const canSubmit = computed(
   () =>
     current.value.length > 0 &&
-    next.value.length >= props.minimumLength &&
+    next.value.length >= minimumLength.value &&
     next.value === confirm.value &&
     !change.isPending.value,
 )

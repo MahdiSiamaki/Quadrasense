@@ -4,7 +4,8 @@ Open **Monitoring** in the sidebar. Audit-only readers land on **Audit log**.
 Existing bookmarks to `/settings/audit` redirect to `/monitoring/audit`. Security
 settings, backup reporting, the SIEM forwarder and integrity checks keep their
 existing policies. The new views use the authenticated application API. The
-readiness, liveness and Prometheus endpoints are unchanged.
+API readiness and liveness endpoints retain their previous meaning. Scrape the
+journal separately so that alerting continues during a database outage.
 
 | Page | Permission | What to look for |
 | --- | --- | --- |
@@ -48,11 +49,85 @@ The health page shows the most recent database write, pending queue, retry
 state and dropped count for this process. A background writer batches up to
 256 observations. During a database outage it retries the same IDs with a
 delay increasing from one to thirty seconds. Replaying a committed batch
-does not duplicate it. The queue holds 16,384 waiting observations. Once
-full it rejects new observations so logging cannot block API requests.
-Orderly shutdown drains accepted work while PostgreSQL is reachable. A
-forced stop, a shutdown deadline or a database outage at shutdown can lose
-uncommitted observations. Allow the API to stop before stopping PostgreSQL.
+does not duplicate it. A shutdown deadline leaves the unacknowledged
+segments on disk. A new process scans them automatically and replays
+them under the original run ID even without new traffic.
+
+### Storage and failure handling
+
+Give each API replica its own persistent, access-controlled volume. Compose
+mounts `api-recording` at `Monitoring__QueuePath`. Outside Compose the default
+is the service account's local application data under `Quadrasense/recording`.
+Set an absolute path on a persistent disk for a service. Keep the directory
+private to that service, including its parent, and encrypt the volume.
+Never share a directory across live replicas. A competing writer cannot
+acquire the lease. Reattach the same volume before restarting a replica.
+
+`Monitoring__QueueBytes` defaults to 1 GiB. Measure bytes per second under
+peak traffic and allow for the longest expected outage, filesystem overhead
+and recovery traffic. Keep extra room for quarantine. Samples stop at 90%
+of the configured budget to reserve room for logs. The queue checks free
+space and write access before dispatch and budgets 4 KiB per in-flight
+request. Matched ordinary API requests get 503 and Retry-After when a slot
+cannot be reserved. Monitoring routes and probes stay available. A write
+failure after admission aborts the response. Check whether a change committed
+before retrying a write. The local journal cannot survive loss of the volume
+or record fresh service warnings on a failed disk.
+
+Requests that arrive together share the journal's disk work, as in a
+database's group commit. A write probe answers for every request that arrived
+before it began, and one flush covers every line written before it began. No
+flush holds the journal's lock: the writer takes a file, and a file closes
+once full, while other requests go on writing the next one. Each request still
+waits for a probe and a flush that began after it, so a slow volume slows
+every request: time the volume with `tools/journal-timing.cs` before relying
+on it. Measured 2026-12-20 on the laptop's NVMe disk, three alternating runs
+each, with the writer draining and without:
+
+| 40 requests at once, about one dashboard: the last one done, median | Windows | Linux (Docker) |
+|---|---|---|
+| Each request flushing in turn under one lock (before) | 104-121 ms | 154-764 ms |
+| Shared probes and flushes | 41-47 ms | 34-212 ms |
+
+A request alone took 2-4 ms with either. Earlier the same day, with the disk
+busier, every figure was several times higher, for both.
+
+HTTP duration and status describe the start of the response, or completion
+when no body starts. An aborted stream after that point cannot change the
+durable event. Capture time has microsecond precision. Files contain only
+the same allowed event and sample fields as PostgreSQL plus the originating
+run and a SHA-256 checksum per line. A checksum detects accidental damage.
+Keep access to the files restricted even when investigating a failure.
+
+A segment with a damaged line is renamed to `.bad` after replaying intact
+lines. Preserve a restricted forensic copy. Stop just that replica, recover
+complete lines with valid checksums to a new `.wal` file in the same private
+directory and restart. Replayed IDs are safe. Keep the damaged original
+outside the queue for investigation. Missing bytes cannot be reconstructed
+from a checksum. A filesystem read failure requires repairing the mount.
+
+### Internal scrapes
+
+| Job | Port and path | Rule file in deploy/monitoring |
+|---|---|---|
+| sqm-recording | 9464 `/metrics?scope=recording` | recording-rules.yml |
+| sqm-worker | 9465 `/metrics` | worker-rules.yml |
+| sqm-clickhouse | 9363 `/metrics` | worker-rules.yml |
+
+Use `params: {scope: [recording]}` in the recording job. Keep the existing API scrape on 9464 `/metrics`. Restrict all four jobs to
+the internal network. Send alerts through infrastructure independent of
+PostgreSQL. Check pending count, bytes, oldest age, free budget, failures,
+quarantine and the most recent commit in this process. Verify recovery by
+watching pending age and bytes fall to zero, then check the alert clears.
+
+The standalone worker listens on loopback when `WorkerMetrics__Port` is set.
+Compose sets `WorkerMetrics__ListenOnNetwork=true` on its private network. Its
+`/health/live` follows a local heartbeat and the poll loop. Running imports
+and idle steps excuse a delayed poll. A failed heartbeat write has its own
+counter. After six poll intervals or two minutes, whichever is longer, a
+stale loop requests shutdown. Compose restarts an exited worker. Configure
+a platform liveness probe for a completely frozen process. A busy step that
+stops making progress while the heartbeat continues needs a job-level check.
 
 ## Choosing a time range
 

@@ -5,6 +5,7 @@ using Sqm.Ingestion;
 using Sqm.Ingestion.Processing;
 
 var builder = Host.CreateApplicationBuilder(args);
+builder.Configuration.AddInMemoryCollection(Sqm.Infrastructure.SecretFiles.Settings());
 
 // JSON to stdout, like the API, so one log pipeline reads both.
 builder.Logging.ClearProviders();
@@ -34,6 +35,11 @@ if (batchMode)
 else
 {
     builder.Services.AddImportWorker(builder.Configuration);
+    if (builder.Configuration.GetValue<int>("WorkerMetrics:Port") > 0)
+    {
+        builder.Services.AddSingleton<WorkerPulse>();
+        builder.Services.AddHostedService<WorkerProbe>();
+    }
 }
 
 var host = builder.Build();

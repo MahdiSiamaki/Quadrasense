@@ -69,7 +69,7 @@ RUN set -eu; \
     dotnet publish backend/src/Sqm.Migrator/Sqm.Migrator.csproj   -c Release --no-restore -r "$TARGET_RID" --self-contained false -o /out/migrator -p:UseAppHost=false; \
     mkdir -p /out/migrator/db/operational /out/migrator/db/analytics; \
     cp -r db/operational/migrations /out/migrator/db/operational/; \
-    cp -r db/analytics/migrations   /out/migrator/db/analytics/
+    cp -r db/analytics/migrations db/analytics/seed /out/migrator/db/analytics/
 
 # ------------------------------------------------------------------------------------ runtime
 FROM ${RUNTIME_IMAGE:-mcr.microsoft.com/dotnet/aspnet:10.0.11} AS runtime
@@ -89,11 +89,11 @@ ENV ASPNETCORE_HTTP_PORTS="8080;9464" \
 
 WORKDIR /app
 
-# The one directory the process writes: uploaded originals (ImportStorage:RootPath). Group 0 owns
+# Writable directories for originals and the private recording journal. Group 0 owns
 # it and may write it, because OpenShift's arbitrary UID always has group 0 - and because a new
 # named volume mounted here copies these permissions. setgid keeps new files in group 0.
 USER 0
-RUN mkdir -p /var/lib/quadrasense/uploads \
+RUN mkdir -p /var/lib/quadrasense/uploads /var/lib/quadrasense/recording \
  && chgrp -R 0 /var/lib/quadrasense \
  && chmod -R 2770 /var/lib/quadrasense
 ENV ImportStorage__RootPath=/var/lib/quadrasense/uploads

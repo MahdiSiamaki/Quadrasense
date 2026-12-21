@@ -49,15 +49,21 @@ public sealed class PostgresAuditChainStore : IAuditChainStore
         """;
 
     private const int VerifyBatch = 2000;
+    private readonly Dictionary<string, byte[]> _retired = new(StringComparer.Ordinal);
 
     private readonly IdentityDataSource _db;
     private readonly int _commandTimeout;
 
     /// <summary>Creates the store.</summary>
-    public PostgresAuditChainStore(IdentityDataSource db, IOptions<PostgresOptions> postgres)
+    public PostgresAuditChainStore(IdentityDataSource db, IOptions<PostgresOptions> postgres, IOptions<AuthOptions>? auth = null)
     {
         ArgumentNullException.ThrowIfNull(postgres);
 
+        foreach (var old in auth?.Value.TwoStep.PreviousSecretKeys ?? [])
+        {
+            var retired = AuditChain.DeriveKey(old) ?? throw new InvalidOperationException("Invalid retired key.");
+            _retired[AuditChain.KeyId(retired)] = retired;
+        }
         _db = db;
         _commandTimeout = postgres.Value.CommandTimeoutSeconds;
     }
@@ -220,11 +226,12 @@ public sealed class PostgresAuditChainStore : IAuditChainStore
                     break;
                 }
 
-                if (seal.KeyId != keyId)
+                var verificationKey = seal.KeyId == keyId ? key : _retired.GetValueOrDefault(seal.KeyId);
+                if (verificationKey == null)
                 {
                     unverifiable++;
                 }
-                else if (!AuditChain.Matches(key, seal.Seq, previous, entry, seal.Mac))
+                else if (!AuditChain.Matches(verificationKey, seal.Seq, previous, entry, seal.Mac))
                 {
                     (brokenAt, problem) = (seal.Seq, string.Create(CultureInfo.InvariantCulture,
                         $"The {seal.Source} entry {seal.EntryId} no longer matches seal {seal.Seq}: the entry or a seal before it was changed."));

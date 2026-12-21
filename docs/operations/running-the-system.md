@@ -66,15 +66,14 @@ Forward-only. The runner refuses to start if an already-applied migration's chec
 an edited migration is a different migration, and the database it ran against no longer matches the
 repository.
 
-**The seeds are not migrations, and nothing applies them.** Once, on a new database:
+The ClickHouse command also applies the sibling analytics seeds after the
+schema migrations. It fills missing vendor spellings, keeps manual edits
+and records a checksum under `seed-002`. Keep the seed directory beside
+the migrations and leave applied files unchanged: a new spelling goes in a
+new numbered seed file, as a schema change goes in a new migration.
 
-```bash
-docker exec -i sqm-clickhouse clickhouse-client --multiquery < db/analytics/seed/002_vendor_map_seed.sql
-```
-
-Without it the vendor map is empty and every vendor appears under each of its raw GSMA spellings —
-Samsung as six vendors, as it did on the first server. Once only: the map is edited in the product
-afterwards, and a second run would put the seed's rows back over those edits.
+See [Resilience](deployment/06-resilience.md) for private configuration
+files and the read-only import reconciliation command.
 
 **When the migrator refuses.** Find out whether the edit changed the schema, not only the text.
 Compare `SHOW CREATE TABLE` for every object the migration creates with the file. If they differ, the

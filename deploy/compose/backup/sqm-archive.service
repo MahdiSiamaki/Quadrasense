@@ -1,0 +1,9 @@
+[Unit]
+Description=Verified offsite archive and quarterly isolated restore
+After=docker.service remote-fs.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/quadrasense/archive.conf
+ExecStart=/bin/bash -ec 'exec bash "$${SQM_COMPOSE_DIR}/backup/archive.sh" daily'

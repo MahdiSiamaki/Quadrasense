@@ -1,0 +1,10 @@
+# Explicit opt-in. Mount only the ClickHouse inbox, never the published archive.
+services:
+  clickhouse:
+    volumes:
+      - ./backup/archive.xml:/etc/clickhouse-server/config.d/archive.xml:ro
+      - type: bind
+        source: ${SQM_ARCHIVE_ROOT:?approved archive mount required}/incoming
+        target: /var/lib/quadrasense-archive
+        bind:
+          create_host_path: false

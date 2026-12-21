@@ -16,14 +16,16 @@ public sealed partial class AccountOutboxDispatcher : BackgroundService
     private partial void LogFailed(Exception exception);
 
     private readonly AccountOutbox _outbox;
+    private readonly IContactDelivery _delivery;
     private readonly IAccountRecovery _recovery;
     private readonly ILogger<AccountOutboxDispatcher> _logger;
 
     /// <summary>Creates the dispatcher.</summary>
     public AccountOutboxDispatcher(
-        AccountOutbox outbox, IAccountRecovery recovery, ILogger<AccountOutboxDispatcher> logger)
+        AccountOutbox outbox, IAccountRecovery recovery, ILogger<AccountOutboxDispatcher> logger, IContactDelivery delivery)
     {
         _outbox = outbox;
+        _delivery = delivery;
         _recovery = recovery;
         _logger = logger;
     }
@@ -41,8 +43,16 @@ public sealed partial class AccountOutboxDispatcher : BackgroundService
                         code.Identifier, code.Channel, code.Context, stoppingToken),
                     AccountNoticeWork notice => _recovery.SendNoticeAsync(
                         notice.UserId, notice.Notice, stoppingToken),
+                    PreviousContactWork previous when _delivery.IsAvailable(previous.Channel) =>
+                        _delivery.SendAsync(previous.Channel, previous.Destination,
+                            AccountMessages.ContactChanged(previous.Persian), stoppingToken),
                     _ => Task.CompletedTask,
                 }).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (work is PreviousContactWork && ex is not OperationCanceledException)
+            {
+                // Transport exceptions can contain the previous destination.
+                LogFailed(new ContactDeliveryException("Previous contact notification failed."));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

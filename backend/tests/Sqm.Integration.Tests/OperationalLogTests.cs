@@ -9,6 +9,20 @@ namespace Sqm.Integration.Tests;
 
 public sealed class OperationalLogTests
 {
+    private sealed class LastTick : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch.AddTicks(9999);
+    }
+
+    [Fact]
+    public void CaptureUsesArchivePrecisionBeforeWritingToTheJournal()
+    {
+        using var buffer = new MonitoringBuffer();
+        using var log = new OperationalLog(new LastTick(), buffer);
+        log.CreateLogger("Sqm.Api.Example").Log(LogLevel.Warning, new EventId(1), "fixture", null, static (s, _) => s);
+        Assert.Equal(DateTimeOffset.UnixEpoch.AddTicks(9990), Assert.Single(log.Recent()).At);
+    }
+
     [Fact]
     public async Task TemplatesAndExceptionTypesSurviveButValuesAndMessagesDoNot()
     {

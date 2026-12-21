@@ -76,7 +76,7 @@ cd "$root/current/deploy/compose"
 # `docker restart`. The imports were waited for above; a restart is the two minutes the comment above
 # avoids on every other deploy.
 changed=""
-for pair in users.xml:users.d/sqm-users.xml memory.xml:config.d/memory.xml \
+for pair in users.xml:users.d/sqm-users.xml memory.xml:config.d/memory.xml prometheus.xml:config.d/prometheus.xml \
             system-logs.xml:config.d/system-logs.xml logging.xml:config.d/logging.xml; do
   file="clickhouse/${pair%%:*}"
   want="$(sha256sum "$file" | cut -d' ' -f1)"
@@ -90,6 +90,16 @@ if [ -n "$changed" ]; then
     [ "$(docker compose ps --format '{{.Health}}' clickhouse)" = healthy ] && break
     sleep 5
   done
+fi
+
+# Only an explicitly compatible release may expand the schema while the old services
+# still answer requests. Keep the normal gate too, including checksums and grants.
+if [ "${SQM_COMPATIBLE_MIGRATION:-}" = "$sha" ] && [ -n "$previous" ]; then
+  echo "== applying backward-compatible migrations before service replacement"
+  if ! docker compose run --rm --no-deps -T migrate; then
+    ln -sfn "$previous" "$root/current"
+    exit 1
+  fi
 fi
 
 echo "== starting (migrate and grants run first; a failed migration keeps the old API and worker)"

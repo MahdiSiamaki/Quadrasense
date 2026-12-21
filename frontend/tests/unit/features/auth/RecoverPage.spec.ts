@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import ChangePasswordForm from '@/features/auth/ChangePasswordForm.vue'
 import RecoverPage from '@/features/auth/RecoverPage.vue'
 import { fakeApi, mountPage, OPTIONS, settle } from './harness'
 
@@ -28,6 +29,31 @@ async function fillIn(w: Page, code = '123456', password = GOOD_PASSWORD) {
   await fields[0]!.setValue(password)
   await fields[1]!.setValue(password)
 }
+
+describe('the shortest password follows the current policy', () => {
+  it.each([10, 16])('uses %i characters for both forms', async (passwordMinLength) => {
+    fakeApi({
+      [OPTIONS_PATH]: { status: 200, body: { ...OPTIONS, passwordMinLength } },
+      [START]: { status: 202 },
+    })
+    for (const component of [RecoverPage, ChangePasswordForm]) {
+      const { wrapper } = await mountPage(component)
+      if (component === RecoverPage) {
+        await askForCode(wrapper)
+        await wrapper.get('input[autocomplete="one-time-code"]').setValue('123456')
+      } else {
+        await wrapper.get('input[autocomplete="current-password"]').setValue('a previous passphrase')
+      }
+      for (const length of [passwordMinLength - 1, passwordMinLength]) {
+        for (const field of wrapper.findAll('input[autocomplete="new-password"]')) {
+          await field.setValue('z'.repeat(length))
+        }
+        expect(wrapper.get('form button[type="submit"]').attributes('disabled') !== undefined).toBe(length < passwordMinLength)
+      }
+      wrapper.unmount()
+    }
+  })
+})
 
 describe('the captcha, after five wrong codes', () => {
   const CAPTCHA = '/api/v1/auth/captcha'

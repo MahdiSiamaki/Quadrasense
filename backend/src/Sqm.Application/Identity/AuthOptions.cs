@@ -262,6 +262,9 @@ public sealed class TwoStepOptions
     /// </remarks>
     public string? SecretKey { get; init; }
 
+    /// <summary>Retired keys for reading legacy authenticator secrets and verifying historical seals.</summary>
+    public string[] PreviousSecretKeys { get; init; } = [];
+
     /// <summary>
     /// Every account must set up an authenticator before it can use anything else.
     /// </summary>

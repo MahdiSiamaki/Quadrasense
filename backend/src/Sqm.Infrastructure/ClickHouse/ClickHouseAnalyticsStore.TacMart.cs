@@ -218,7 +218,8 @@ public sealed partial class ClickHouseAnalyticsStore
             -- The grouping key needs the catalogue joined; left as written, ClickHouse may take the
             -- filtered models for the small side and hash their states (the KPI row above: 8.9 s
             -- against 2.6 s with this).
-            SETTINGS query_plan_join_swap_table = 'false'
+            SETTINGS query_plan_join_swap_table = 'false', max_threads = 1,
+                     max_memory_usage = {{_options.BoundedMemoryBytes}}
             """;
 
         await using var connection = CreateConnection();

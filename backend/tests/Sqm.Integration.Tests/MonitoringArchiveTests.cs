@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
+using Sqm.Api.Operations;
 using Sqm.Application.Operations;
 using Sqm.Infrastructure.Operations;
 
@@ -46,6 +48,65 @@ public sealed class MonitoringArchiveTests(IdentityFixture fixture) : IClassFixt
             """, connection);
         Assert.True((bool)(await check.ExecuteScalarAsync(Ct))!);
         return new PostgresMonitoringStore(fixture.DataSource);
+    }
+
+    private sealed class LostReply(IMonitoringWriter inner) : IMonitoringWriter
+    {
+        public int Attempts { get; private set; }
+
+        public async Task AppendAsync(Guid instance, IReadOnlyList<OperationalEvent> events,
+            IReadOnlyList<ResourceReading> samples, CancellationToken ct)
+        {
+            await inner.AppendAsync(instance, events, samples, ct);
+            if (++Attempts == 1) throw new IOException("lost commit response");
+        }
+    }
+
+    [Fact]
+    public async Task RestartAndLostCommitReplyKeepEachIdTimeAndOriginalRun()
+    {
+        var database = await OpenAsync();
+        using var dir = new TemporaryJournal();
+        var at = DateTimeOffset.FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        var ids = Enumerable.Range(0, 513).Select(_ => Guid.NewGuid()).ToArray();
+        var sample = Guid.NewGuid();
+        Guid origin;
+        using (var offline = new MonitoringBuffer(dir.Path))
+        {
+            origin = offline.Status().Instance;
+            foreach (var id in ids)
+                Assert.True(offline.Add(new OperationalEvent(id, at, "http", "info", "fixture", "GET", 200, 1)));
+            Assert.True(offline.Add(new ResourceReading(sample, at, 1, 200, 100, 1, "os", 400, 200, [])));
+        }
+
+        try
+        {
+            using var restart = new MonitoringBuffer(dir.Path);
+            Assert.NotEqual(origin, restart.Status().Instance);
+            Assert.Equal(ids.Length + 1, restart.Status().Pending);
+            var store = new LostReply(database);
+            using var writer = new MonitoringWriter(restart, store, TimeProvider.System, NullLogger<MonitoringWriter>.Instance);
+            await writer.StartAsync(Ct);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(30));
+            while (restart.Status().Pending != 0) await Task.Delay(20, timeout.Token);
+            await writer.StopAsync(Ct);
+            Assert.Equal(4, store.Attempts);
+            Assert.Empty(Directory.GetFiles(dir.Path, "*.wal"));
+            await using var connection = await fixture.DataSource.OpenAsync(Ct);
+            await using var query = new NpgsqlCommand("""
+                SELECT id FROM ops.monitor_event WHERE observed_at = @at AND instance_id = @origin
+                UNION ALL
+                SELECT id FROM ops.monitor_sample WHERE observed_at = @at AND instance_id = @origin
+                """, connection);
+            query.Parameters.AddWithValue("at", at);
+            query.Parameters.AddWithValue("origin", origin);
+            var actual = new List<Guid>();
+            await using var reader = await query.ExecuteReaderAsync(Ct);
+            while (await reader.ReadAsync(Ct)) actual.Add(reader.GetGuid(0));
+            Assert.Equal(ids.Append(sample).Order(), actual.Order());
+        }
+        finally { await RemoveAsync(origin); }
     }
 
     [Fact]

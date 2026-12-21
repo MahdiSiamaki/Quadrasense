@@ -105,6 +105,7 @@ public static class AccountSecurityEndpoints
             twoStep.IsAvailable,
             // 0 when the policy does not offer "remember me": the page then hides it (ADR-030).
             policy.RememberDays,
+            policy.PasswordMinLength,
             (int)Math.Ceiling(auth.Recovery.CodeLifetime.TotalMinutes),
             // From this address only: the page does not know the name yet. A name's own failures ask
             // for the captcha on the first attempt that names it.
@@ -441,6 +442,7 @@ public static class AccountSecurityEndpoints
 /// <param name="RecoverBySms">An SMS gateway is configured.</param>
 /// <param name="TwoStepAvailable">Authenticator sign-in can be set up.</param>
 /// <param name="RememberDays">How long "remember me" lasts.</param>
+/// <param name="PasswordMinLength">Shortest password accepted by the current policy.</param>
 /// <param name="CodeMinutes">How long a code works.</param>
 /// <param name="CaptchaRequired">Sign-ins from this address need the captcha now (ADR-026).</param>
 /// <param name="TwoStepRequiredForEveryone">Every account must set up an authenticator (ADR-027).</param>
@@ -449,6 +451,7 @@ public sealed record SignInOptionsResponse(
     bool RecoverBySms,
     bool TwoStepAvailable,
     int RememberDays,
+    int PasswordMinLength,
     int CodeMinutes,
     bool CaptchaRequired,
     bool TwoStepRequiredForEveryone);

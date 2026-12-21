@@ -678,15 +678,12 @@ public sealed partial class ClickHouseAnalyticsStore : IDeviceAnalyticsStore
         //
         // The cause is the dump itself. It lists every binding seen over a 30-day window rather
         // than at an instant, averaging 1.57 handsets per SIM, so its 125,939,523 rows are not a
-        // population and the event stream never reconciles to them. Measured: the drift is
-        // already 9,549,453 at the earliest delivery that has a measured population and stays
-        // flat to within 0.4% of itself for every delivery after, so it is an error in the
-        // starting point rather than one that accumulates.
+        // population and the event stream never reconciles to them.
         //
-        // Anchoring instead to the population the KPI mart actually measured, and walking the
-        // net backwards, was checked against all 16 deliveries whose population is known: worst
-        // drift 28,554, or 0.025%, against a constant 9.5 million. The last point is exact by
-        // construction, which is the one a reader cross-checks against the card above it.
+        // Only the anchor is exact. A repeated add or orphan removal changes this raw net
+        // without changing the current state. Earlier measurements can also predate late
+        // files, replacements and catalogue changes. tools/reconcile_days.py --deep compares
+        // state transitions and raw net at one cutoff without scanning history on a request.
         //
         // Expressed as a baseline rather than a reversed window so it stays a single pass:
         //   cumulative(d) = anchor - net_through_anchor + running_net(d)

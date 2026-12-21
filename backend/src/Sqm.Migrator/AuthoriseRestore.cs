@@ -47,8 +47,8 @@ internal static class AuthoriseRestore
             }
         }
 
-        connection ??= Environment.GetEnvironmentVariable("SQM_POSTGRES_CONNECTION");
-        var key = Environment.GetEnvironmentVariable("SQM_TWO_STEP_KEY");
+        connection ??= Sqm.Infrastructure.SecretFiles.Read("SQM_POSTGRES_CONNECTION");
+        var key = Sqm.Infrastructure.SecretFiles.Read("SQM_TWO_STEP_KEY");
 
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(file)
             || string.IsNullOrWhiteSpace(connection))
@@ -68,7 +68,12 @@ internal static class AuthoriseRestore
             new PostgresOptions { ConnectionString = connection });
         var auth = Microsoft.Extensions.Options.Options.Create(new AuthOptions
         {
-            TwoStep = new TwoStepOptions { SecretKey = key },
+            TwoStep = new TwoStepOptions
+            {
+                SecretKey = key,
+                PreviousSecretKeys = Sqm.Infrastructure.SecretFiles.Read("SQM_PREVIOUS_TWO_STEP_KEYS")
+                    ?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [],
+            },
         });
 
         await using var dataSource = new IdentityDataSource(postgres);

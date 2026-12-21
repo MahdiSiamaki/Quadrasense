@@ -31,12 +31,12 @@ import { formatFull } from '@/lib/format'
  *
  * The rules shown for a new password are those of the change-password form.
  */
-const MINIMUM_LENGTH = 12
 const RESEND_SECONDS = 60
 
 const { t } = useI18n()
 
 const options = useSignInOptions()
+const minimumLength = computed(() => options.data.value?.passwordMinLength ?? 12)
 const start = useStartRecovery()
 const complete = useCompleteRecovery()
 
@@ -125,7 +125,7 @@ function refused(field: string): string | null {
 
 const codeError = computed(() => (refused('code') ? t('auth.recover.codeWrong') : null))
 const passwordError = computed(
-  () => refused('newPassword') ?? (tooShort.value ? t('auth.recover.tooShort', { n: formatFull(MINIMUM_LENGTH) }) : null),
+  () => refused('newPassword') ?? (tooShort.value ? t('auth.recover.tooShort', { n: formatFull(minimumLength.value) }) : null),
 )
 
 const completeFailure = computed(() => {
@@ -143,12 +143,12 @@ function describe(error: unknown): string | null {
 }
 
 const mismatch = computed(() => confirm.value.length > 0 && password.value !== confirm.value)
-const tooShort = computed(() => password.value.length > 0 && password.value.length < MINIMUM_LENGTH)
+const tooShort = computed(() => password.value.length > 0 && password.value.length < minimumLength.value)
 
 const canComplete = computed(
   () =>
     code.value.replace(/\s/g, '').length === 6 &&
-    password.value.length >= MINIMUM_LENGTH &&
+    password.value.length >= minimumLength.value &&
     password.value === confirm.value &&
     answered.value,
 )
@@ -340,7 +340,7 @@ async function submit() {
           required
           size="lg"
           :error="passwordError"
-          :hint="t('auth.recover.hint', { n: formatFull(MINIMUM_LENGTH) })"
+          :hint="t('auth.recover.hint', { n: formatFull(minimumLength) })"
           :disabled="complete.isPending.value"
         />
         <TextField

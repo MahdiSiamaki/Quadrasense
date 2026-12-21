@@ -158,6 +158,17 @@ public static class AccountMessages
         };
     }
 
+    public static OutgoingMessage ContactChanged(bool persian)
+    {
+        const string Brief = "Your Quadrasense contact changed. If this was not you, contact your administrator immediately.";
+        return persian
+            ? new OutgoingMessage("تغییر اطلاعات تماس حساب",
+                "اطلاعات تماس حساب شما در کوادراسنس تغییر کرد. اگر این تغییر را شما انجام نداده‌اید، فوراً با مدیر سامانه تماس بگیرید.",
+                "اطلاعات تماس حساب تغییر کرد. اگر کار شما نبود به مدیر خبر دهید.")
+                { LatinBrief = Brief }
+            : new OutgoingMessage("Account contact changed", Brief, Brief);
+    }
+
     private static string PersianMinutes(TimeSpan lifetime) =>
         new(Minutes(lifetime).Select(c => char.IsAsciiDigit(c) ? (char)('۰' + c - '0') : c).ToArray());
 
