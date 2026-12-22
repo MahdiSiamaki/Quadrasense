@@ -8,7 +8,7 @@ import type { DashboardTemplate } from './types'
  */
 export const devicePopulation: DashboardTemplate = {
   key: 'device-population',
-  version: 5,
+  version: 6,
   name: 'Device population',
   words: 'devicePopulation',
   definition: {
@@ -22,7 +22,7 @@ export const devicePopulation: DashboardTemplate = {
       // The page's KPI row: one card, one menu, its figures side by side.
       { id: 'w_dpkpirow', type: 'metric.kpiSummary', configVersion: 1, title: 'Key figures', subtitle: null,
         config: {
-          metrics: ['activeBindings', 'distinctSubscribers', 'distinctSims', 'distinctDevices', 'tacCoveragePercent'],
+          metrics: ['activeBindings', 'distinctSubscribers', 'distinctSims', 'distinctDevices', 'physicalPhones', 'tacCoveragePercent'],
           numberFormat: 'compact', precision: 1, showDefinition: true,
         },
         overrides: {}, layout: { x: 0, y: 4, w: 12, h: 3 } },

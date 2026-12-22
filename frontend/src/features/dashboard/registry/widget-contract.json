@@ -23,6 +23,7 @@
     { "id": "risk", "name": "Risk & Investigation" },
     { "id": "quality", "name": "Data Quality" },
     { "id": "operations", "name": "Data Operations" },
+    { "id": "planning", "name": "Network Planning" },
     { "id": "tools", "name": "Analyst Tools" }
   ],
   "types": {
@@ -37,7 +38,7 @@
       "size": { "w": 2, "h": 3, "minW": 2, "minH": 2 },
       "config": {
         "metric": { "kind": "enum", "required": true, "default": "activeBindings",
-          "values": ["activeBindings", "distinctSubscribers", "distinctSims", "distinctDevices", "unknownDeviceBindings", "malformedImeiBindings", "tacMatchedBindings", "unregisteredTacBindings", "tacCoveragePercent"] },
+          "values": ["activeBindings", "distinctSubscribers", "distinctSims", "distinctDevices", "physicalPhones", "unknownDeviceBindings", "malformedImeiBindings", "tacMatchedBindings", "unregisteredTacBindings", "tacCoveragePercent"] },
         "numberFormat": { "kind": "enum", "default": "compact", "values": ["compact", "full"] },
         "precision": { "kind": "int", "default": 1, "min": 0, "max": 3 },
         "showDefinition": { "kind": "bool", "default": true },
@@ -54,9 +55,9 @@
       "execution": "auto",
       "size": { "w": 12, "h": 3, "minW": 4, "minH": 3 },
       "config": {
-        "metrics": { "kind": "enumList", "required": true, "minItems": 1, "maxItems": 9,
+        "metrics": { "kind": "enumList", "required": true, "minItems": 1, "maxItems": 10,
           "default": ["activeBindings", "distinctSubscribers", "distinctSims", "distinctDevices", "unknownDeviceBindings", "tacCoveragePercent"],
-          "values": ["activeBindings", "distinctSubscribers", "distinctSims", "distinctDevices", "unknownDeviceBindings", "malformedImeiBindings", "tacMatchedBindings", "unregisteredTacBindings", "tacCoveragePercent"] },
+          "values": ["activeBindings", "distinctSubscribers", "distinctSims", "distinctDevices", "physicalPhones", "unknownDeviceBindings", "malformedImeiBindings", "tacMatchedBindings", "unregisteredTacBindings", "tacCoveragePercent"] },
         "numberFormat": { "kind": "enum", "default": "compact", "values": ["compact", "full"] },
         "precision": { "kind": "int", "default": 1, "min": 0, "max": 3 },
         "showDefinition": { "kind": "bool", "default": true }
@@ -499,6 +500,61 @@
       "size": { "w": 6, "h": 4, "minW": 3, "minH": 3 },
       "config": {
         "showPending": { "kind": "bool", "default": true }
+      }
+    },
+    "planning.classes": {
+      "configVersion": 1,
+      "group": "planning",
+      "permissions": ["planning.view"],
+      "filters": [],
+      "measures": [],
+      "time": "current",
+      "execution": "auto",
+      "size": { "w": 6, "h": 6, "minW": 4, "minH": 4 },
+      "config": {
+        "view": { "kind": "enum", "required": true, "default": "sunset", "values": ["sunset", "esim", "slots"] },
+        "display": { "kind": "enum", "default": "composition", "values": ["composition", "chart", "table"] }
+      }
+    },
+    "planning.iot": {
+      "configVersion": 1,
+      "group": "planning",
+      "permissions": ["planning.view"],
+      "filters": [],
+      "measures": [],
+      "time": "current",
+      "execution": "auto",
+      "size": { "w": 6, "h": 8, "minW": 4, "minH": 5 },
+      "config": {
+        "split": { "kind": "enum", "default": "deviceType", "values": ["deviceType", "exposure", "simRotation"] }
+      }
+    },
+    "planning.lifecycle": {
+      "configVersion": 1,
+      "group": "planning",
+      "permissions": ["planning.view"],
+      "filters": [],
+      "measures": [],
+      "time": "current",
+      "execution": "auto",
+      "size": { "w": 6, "h": 10, "minW": 4, "minH": 6 },
+      "config": {
+        "by": { "kind": "enum", "default": "vendor", "values": ["vendor", "model"] },
+        "limit": { "kind": "int", "default": 5, "min": 3, "max": 20 }
+      }
+    },
+    "planning.brands": {
+      "configVersion": 1,
+      "group": "planning",
+      "permissions": ["planning.view"],
+      "filters": [],
+      "measures": [],
+      "time": "current",
+      "execution": "auto",
+      "size": { "w": 6, "h": 10, "minW": 4, "minH": 6 },
+      "config": {
+        "period": { "kind": "enum", "default": "all", "values": ["all", "month"] },
+        "limit": { "kind": "int", "default": 8, "min": 3, "max": 20 }
       }
     },
     "tools.explorerAggregate": {

@@ -34,11 +34,22 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `auth.signIn.rememberTitle` | Stay signed in on this browser for {n} day \| Stay signed in on this browser for {n} days | Sign-in and recovery | moved to the tip on “Remember me” |
 | `auth.twoStep.intro` | Two-step sign-in asks for a code from an app on your phone or computer each time you sign in, so a stolen password is not enough. Any authenticator app works. | Sign-in and recovery | stays |
 | `auth.twoStep.save` | Save these recovery codes somewhere safe. If you lose your phone, each one signs you in once. They will not be shown again. | Sign-in and recovery | stays |
+| `brands.basis` | {n} change of handset, both brands known. \| {n} changes of handset, both brands known. | Network planning | stays |
+| `brands.sameModel` | {n} change to the same model again is left out. \| {n} changes to the same model again are left out. | Network planning | stays |
+| `brands.unfilteredOnly` | These figures are for the whole network only. Clear the filters to see them. | Network planning | stays |
 | `capabilities.lowCoverage` | Only {share} of the base can be assessed for this — treat the percentage as indicative, not representative. | Devices | stays |
 | `capabilities.overlap` | Percentages are of devices whose capability is known. These categories overlap: one handset can appear in several, so they do not sum to 100%. | Devices | stays |
 | `charts.asOfLastDelivered` | as of {day}, the last of {n} delivered day \| as of {day}, the last of {n} delivered days | Shared charts | stays |
 | `charts.feedFlaggedMonth` | Feed looked wrong on {n} day of this month: {reasons}. Figures may be distorted. \| Feed looked wrong on {n} days of this month: {reasons}. Figures may be distorted. | Shared charts | stays |
 | `charts.feedFlaggedWeek` | Feed looked wrong on {n} day of this week: {reasons}. Figures may be distorted. \| Feed looked wrong on {n} days of this week: {reasons}. Figures may be distorted. | Shared charts | stays |
+| `currentUse.asOf` | As of {day}, the newest day in the data. Exact to the day, not to the hour. | Explorer | stays |
+| `currentUse.handsetHelp` | The handset in use now, from the bindings the feed has not removed. When there are several, the newest is named only if it arrived clearly later than the rest. | Explorer | moved to the tip on the card’s title |
+| `currentUse.notRecent` | No change in the last {n} day \| No change in the last {n} days | Explorer | stays |
+| `currentUse.ownerChange.possible` | Possibly: {n} day without a SIM before this one \| Possibly: {n} days without a SIM before this one | Explorer | stays |
+| `currentUse.recent` | Changed in the last {n} day \| Changed in the last {n} days | Explorer | stays |
+| `currentUse.swapHelp` | When the SIM or the handset last changed. Look here before you change anything sensitive on the account. | Explorer | moved to the tip on the card’s title |
+| `currentUse.why.likely` | {n} handset is active. This one arrived clearly later than the rest. \| {n} handsets are active. This one arrived clearly later than the rest. | Explorer | stays |
+| `currentUse.why.unclear` | {n} handset is active and none is clearly the newest, so none is named. \| {n} handsets are active and none is clearly the newest, so none is named. All of them are in the list below. | Explorer | stays |
 | `dashboard.card.blockedEdit` | Remove it from the card's menu, or keep it for those who can see it. | Dashboards | stays |
 | `dashboard.card.broken` | This card could not be loaded. The rest of the dashboard is not affected. | Dashboards | stays |
 | `dashboard.card.currentPopulationNote` | A figure for the latest refreshed delivery; the dashboard's range ({range}) does not apply. | Dashboards | read aloud with its badge, and moved to the Dashboards article (W10) |
@@ -169,6 +180,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `dashboard.sharing.linkNote` | A link opens it only for someone it is shared with, after signing in. It grants nothing by itself. | Dashboards | stays |
 | `dashboard.sharing.what` | Sharing shares the arrangement, never data: each person sees each widget only with their own permissions, and a widget they may not see shows them what it needs instead. {canEdit} works only for people who also hold dashboard.edit; nobody but you can share it further. | Dashboards | stays |
 | `dashboard.templates.dataOperations.description` | Freshness, the import queue and workers, blocked and missing days, recent imports and feed quality. | Dashboards | stays |
+| `dashboard.templates.management.description` | How many, how ready for what is coming, and which brands the customers move between. | Dashboards | stays |
 | `dashboard.templates.securityRisk.description` | Risk-signal readiness, evidence quality, the overview per rule, and the rule lists - run on request. | Dashboards | stays |
 | `dashboard.templates.support.description` | Data freshness, the population in brief, lookups, SIM and handset changes, and popular devices. | Dashboards | stays |
 | `dashboard.types.change.daily.description` | Daily adds, removals, net events and events without a state change. | Dashboards | shortened |
@@ -181,12 +193,13 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `dashboard.types.device.newModels.description` | Models the daily files named for the first time in the dashboard’s date range. | Dashboards | stays |
 | `dashboard.types.device.top.description` | The largest vendors, manufacturers, models or TACs, as a bar chart or a table. | Dashboards | stays |
 | `dashboard.types.device.top.presets.models` | The ten most common models, without the unknown-device bucket that would dwarf them. | Dashboards | stays |
-| `dashboard.types.metric.kpi.description` | One headline figure - bindings, subscribers, SIM cards, handsets, unknown devices or TAC coverage - with what it does and does not count. | Dashboards | stays |
+| `dashboard.types.metric.kpi.description` | One headline figure - bindings, subscribers, SIM cards, handsets, physical phones, unknown devices or TAC coverage - with what it does and does not count. | Dashboards | stays |
 | `dashboard.types.metric.kpi.presets.activeBindings` | Rows in the current state: one per distinct number-SIM-handset combination. This is the grain of the whole dataset, not a count of people. A row with no handset, its IMEI 000000 or malformed, is stored and left out here and in every figure beside it. | Dashboards | stays |
 | `dashboard.types.metric.kpi.presets.distinctDevices` | Distinct 14-digit IMEIs holding an active binding - NOT a count of handsets in use today. A binding stays active until the source removes it, so a phone that has been replaced is still counted. Measured: 1.079 handsets per SIM overall, against 0.996 for bindings confirmed in the last 30 days, where the ratio is 1:1 as expected; 45% of active bindings have never appeared in a daily file at all, coming from the initial dump, which covers a 30-day window rather than an instant. A dual-SIM phone does not lower this: the GSMA record gives 77% of bindings two IMEIs, one per radio. Excludes the 000000 sentinel, which is one literal value and not a handset. | Dashboards | stays |
 | `dashboard.types.metric.kpi.presets.distinctSims` | Distinct SIM identities with an active binding - not a count of SIMs in use today, for the same reason as Subscribers: 28.2% have never appeared in a daily file, 35.8% were confirmed in the last 30 days. Slightly higher than the number of subscribers because a number swapped to a new SIM has more than one IMSI - measured at 1.0017 SIMs per number, with 97.8% of numbers holding exactly one. | Dashboards | stays |
 | `dashboard.types.metric.kpi.presets.distinctSubscribers` | Distinct phone numbers with at least one active binding - not a count of numbers in use today. A binding stays active until the source removes it, so a number that has gone quiet is still counted. Measured by when the feed last mentioned each number: 27.7% have never appeared in a daily file at all, coming from the initial dump; 36.1% were confirmed in the last 30 days, 22.3% within 90, and 13.9% not for over 90 days. Estimated with HyperLogLog (~0.5% error); exact counts are available via export. | Dashboards | stays |
 | `dashboard.types.metric.kpi.presets.malformedImeiBindings` | Active rows whose IMEI is numeric but not 14 digits. The only genuine defect among the enrichment categories - worth raising with the source. Not the same as Unknown device: 000000 is a value the source uses on purpose for a handset it did not record, while a malformed IMEI should identify a handset and does not. Stored, and left out of every other figure, because no handset can be named. | Dashboards | stays |
+| `dashboard.types.metric.kpi.presets.physicalPhones` | Handsets with a phone’s two IMEIs counted once, where the data shows which two belong together. A phone with two SIM slots has two IMEIs, and Handsets counts both once both have been used here. Models whose pair is not known stay counted by IMEI, so the true number is a little lower. Like Handsets, it includes phones that were replaced and never removed. Estimated. | Dashboards | stays |
 | `dashboard.types.metric.kpi.presets.tacCoveragePercent` | Share of active bindings whose TAC (the first 8 digits of the IMEI) matched the GSMA device database, so manufacturer and model are known. | Dashboards | stays |
 | `dashboard.types.metric.kpi.presets.tacMatchedBindings` | Active bindings whose TAC (the first 8 digits of the IMEI) matched the GSMA device database, so manufacturer and model are known. An exact count: TAC coverage is the same figure as a share of active bindings. What it misses is the TACs GSMA does not know. | Dashboards | stays |
 | `dashboard.types.metric.kpi.presets.unknownDeviceBindings` | Rows in the current state with no handset: the source wrote 000000 for the IMEI. Stored, and left out of every other figure. Measured 2026-11-05 on two 1% samples: 99.9% came from the initial dump and no daily file has touched them since, and 93% are on a SIM that has a real handset now, so they are not subscribers with an unknown phone. | Dashboards | stays |
@@ -197,6 +210,12 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `dashboard.types.ops.importStatus.description` | The pipeline in one line: running, queued or idle, failures in 24 hours, the last file landed. | Dashboards | stays |
 | `dashboard.types.ops.tacVersion.description` | Which GSMA device database is active, and whether a newer one waits for activation. | Dashboards | stays |
 | `dashboard.types.ops.workerHealth.description` | The import workers: alive, holding jobs, stale leases, and whether figures wait for queued files. | Dashboards | stays |
+| `dashboard.types.planning.brands.description` | For each brand, how many customers stayed with it when they changed handset, and how many it gained and lost. | Dashboards | stays |
+| `dashboard.types.planning.classes.description` | Numbers by class: what a 2G and 3G switch-off would leave them, whether they can take an eSIM, or which SIM slots of the phone ours are in. | Dashboards | stays |
+| `dashboard.types.planning.classes.presets.slots` | Which numbers have our SIM in one slot of a dual-SIM phone, and which in both. | Dashboards | stays |
+| `dashboard.types.planning.classes.presets.sunset` | Which numbers would lose service if 2G and 3G were switched off. | Dashboards | stays |
+| `dashboard.types.planning.iot.description` | Modems, modules, trackers and other machines, by type, by what a switch-off would do to them, or by the SIMs they carried. | Dashboards | stays |
+| `dashboard.types.planning.lifecycle.description` | The largest moves between vendors or models when a number changed handset. | Dashboards | stays |
 | `dashboard.types.population.trend.description` | Estimated active bindings by day, week or month. | Dashboards | shortened |
 | `dashboard.types.quality.enrichment.description` | Every active row accounted for: enriched from GSMA, unknown device, malformed IMEI, invalid IMEI, unregistered TAC. | Dashboards | stays |
 | `dashboard.types.quality.feedTrend.description` | The daily feed-quality checks over time, as rates against the flagging line or as row counts. | Dashboards | stays |
@@ -234,8 +253,11 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `dashboard.widget.caveats.networkWideDailyMarts` | Network-wide: the daily marts have no vendor or device breakdown, so the dashboard’s filters do not apply. | Dashboards | stays |
 | `dashboard.widget.caveats.observedNotProvenLevel` | Observed, not proven: a level states how strong the evidence is, never that anyone did anything. | Dashboards | stays |
 | `dashboard.widget.caveats.onlyMalformedImeiIs` | Only a malformed IMEI is a genuine defect; the unknown-device sentinel is expected. | Dashboards | stays |
+| `dashboard.widget.caveats.pairsAreOnePhone` | A phone’s two IMEIs count as one handset where the pair is known. | Dashboards | stays |
+| `dashboard.widget.caveats.planningRunMayBeOlder` | A planning run is built while the import worker is idle, so it can be a few days behind the newest delivery. | Dashboards | stays |
 | `dashboard.widget.caveats.runsOnlyWhenYou` | Runs only when you press Run; each run is audited and counts against the Explorer’s budget. | Dashboards | stays |
 | `dashboard.widget.caveats.sameDayDefinitionChange` | Same-day definition: a change spanning midnight is not counted, so these are a floor, not a total. | Dashboards | stays |
+| `dashboard.widget.caveats.secondSimLimit` | Second SIM: one slot in use means the other is empty or holds another operator’s SIM. The data cannot say which. | Dashboards | stays |
 | `dashboard.widget.caveats.setAsideFeedListed` | Set aside: the feed listed one of the number’s SIMs under several numbers that day. | Dashboards | stays |
 | `dashboard.widget.caveats.subscribersOverlapAcrossVendors` | Subscribers overlap across vendors: someone with two handsets is counted under both. | Dashboards | stays |
 | `dashboard.widget.caveats.thresholdOverrideIsFor` | A threshold override is for this widget only; the configured threshold never changes from here. | Dashboards | stays |
@@ -251,6 +273,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `dashboard.widget.help.recommendedForModels8` | Recommended for models: the unknown-device bucket is larger than any real model. | Dashboards | stays |
 | `dashboard.widget.timeScopes.currentBindingsOrEvent` | Current bindings, or the event log over the last N days of data or a date condition. | Dashboards | stays |
 | `dashboard.widget.timeScopes.dashboardsRangeAgainstBaseline` | The dashboard’s range against a baseline of the same length before it, or fixed dates. | Dashboards | stays |
+| `dashboard.widget.timeScopes.everyChangeSinceStart` | Every change since the first daily file, up to the newest planning run. | Dashboards | stays |
 | `dashboard.widget.timeScopes.everyDeliveredDayIn` | Every delivered day in the dashboard’s range; a missing day is a gap. | Dashboards | stays |
 | `dashboard.widget.timeScopes.firstSeenWithinDashboards` | First seen within the dashboard’s date range, counted back from the arrivals’ last day. | Dashboards | stays |
 | `dashboard.widget.timeScopes.movementDashboardsRangeShare` | Movement: the dashboard’s range. Share: the latest delivery. Growth: the first delivery against the latest. | Dashboards | stays |
@@ -259,7 +282,42 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `dashboard.widget.units.bindingsNumberSimHandsetFour` | Bindings (number + SIM + handset); the five sum to the active rows. | Dashboards | stays |
 | `dashboard.widget.units.metricsOwnAddOr` | The metric’s own: add or remove events, numbers changing SIM or handset, or active bindings. | Dashboards | stays |
 | `dashboard.widget.units.metricsOwnUnitBindings` | The metric’s own unit: bindings, or estimated subscribers, SIM cards or handsets, or a share of bindings. | Dashboards | stays |
+| `fewSims.help` | More than 20 handsets for each SIM that held them: a few devices that change their IMEI, not people buying a new model. | Devices | moved to the tip on the Few SIMs box |
+| `fewSims.leftOut` | {n} model seen on only a few SIMs is left out. \| {n} models seen on only a few SIMs are left out. | Devices | stays |
+| `fileMeasures.found` | {n} of {total} days is flagged. \| {n} of {total} days are flagged. | Data quality | stays |
+| `fileMeasures.rule` | A day is flagged when it is far outside its usual range, above or below. | Data quality | stays |
+| `fileMeasures.subtitle` | Usual is the middle value of the {n} file before it. \| Usual is the middle value of the {n} files before it. | Data quality | stays |
 | `filterBar.limit` | An export holds at most 10,000. Narrow the filters or the period. | Filterbar | stays |
+| `identifierExports.asked` | {n} row, asked for by {person}: “{why}” \| {n} rows, asked for by {person}: “{why}” | Identifier exports | stays |
+| `identifierExports.atOnce` | It downloads at once and leaves {n} row for today. \| It downloads at once and leaves {n} rows for today. | Identifier exports | stays |
+| `identifierExports.over` | This is more than the {n} row left for today, so a second person approves it first. \| This is more than the {n} rows left for today, so a second person approves it first. | Identifier exports | stays |
+| `identifierExports.pageHelp` | Every file that names numbers, SIMs or handsets: what it held, who asked for it and why, who approved it, and how often it was downloaded. | Identifier exports | moved to the page name tip |
+| `identifierExports.recorded` | The file names {kinds}. Your reason is kept in the audit log and shown to whoever approves it. | Identifier exports | stays |
+| `identifierExports.rule` | You may take out {n} row a day; {taken} used today. More than that, and every campaign list, needs a second person. \| You may take out {n} rows a day; {taken} used today. More than that, and every campaign list, needs a second person. | Identifier exports | stays |
+| `identifierExports.valid` | An approved file can be downloaded for {n} hour. \| An approved file can be downloaded for {n} hours. | Identifier exports | stays |
+| `imeiPairs.help` | Two IMEIs of one model on one number, as far apart as the maker puts the two radios of a phone. The rule is learned from the data, and each pair names its own. | Explorer | moved to the tip on the card’s title |
+| `imeiPairs.limits` | A second IMEI that was never used on this network cannot be shown. | Explorer | stays |
+| `imeiPairs.rule.general` | A pattern many models share. Nothing is learned for this model yet. | Explorer | stays |
+| `imeiPairs.rule.iphone` | Two IMEIs of one iPhone model on one number. That is one phone in about 95 of 100 cases. | Explorer | stays |
+| `imeiPairs.seenOn` | Seen on {n} phone of this model. \| Seen on {n} phones of this model. | Explorer | stays |
+| `importGate.behind` | {n} later day waits behind it \| {n} later days wait behind it | Imports | stays |
+| `importGate.behindLong` | {n} later day waits too, because days enter in order. \| {n} later days wait too, because days enter in order. | Imports | stays |
+| `importGate.refuseEffect` | Nothing of it is imported, and the day stays missing until a good file arrives. Your name and reason are recorded. | Imports | stays |
+| `importGate.releaseEffect` | It goes back into the queue and is imported as it is. Your name and reason are recorded. | Imports | stays |
+| `importGate.subtitle` | Usual is the middle value of the {n} file before it. \| Usual is the middle value of the {n} files before it. | Imports | stays |
+| `importGate.waiting` | {n} file waits for a decision. \| {n} files wait for a decision. | Imports | stays |
+| `lifecyclePairs.counted` | A phone’s two IMEIs count as one handset, on the {n} model whose pairs are known. \| A phone’s two IMEIs count as one handset, on the {n} models whose pairs are known. | Network planning | stays |
+| `lifecyclePairs.notYet` | In this delivery, a SIM moved to the other slot of the same phone still counts as a change. The next run counts it as one phone. | Network planning | stays |
+| `notes.description` | Everyone who sees a chart by day sees these notes. Never write a subscriber’s number. | Shared charts | stays |
+| `notifications.help` | Choose what the bell tells you about. Only what your permissions let you see is offered. | Notifications | moved to the page name tip |
+| `notifications.kinds.exportWaiting.when` | A colleague asks for a file of identifiers that needs a second person. | Notifications | stays |
+| `notifications.kinds.feedLate.when` | The newest day is more than 45 days old. Repeated each week it lasts. | Notifications | stays |
+| `notifications.kinds.importHeld.when` | It does not look like the files before it, so nothing of it is imported yet. | Notifications | stays |
+| `notifications.kinds.riskReady.when` | A new risk run is published, with the number of new entries. | Notifications | stays |
+| `notifications.text.exportWaiting` | {person} asks for a file of {n} row and needs a second person. \| {person} asks for a file of {n} rows and needs a second person. | Notifications | stays |
+| `notifications.text.feedLate` | The newest day in the data is {day}, {n} day ago. \| The newest day in the data is {day}, {n} days ago. | Notifications | stays |
+| `notifications.text.importHeld` | {file} waits for a decision: it does not look like the files before it. | Notifications | stays |
+| `notifications.text.riskReady` | Risk signals are ready for {day}, with {n} new entry. \| Risk signals are ready for {day}, with {n} new entries. | Notifications | stays |
 | `phrases.devices2` | An IMEI — one handset. Its first 8 digits are its model. | Devices | stays |
 | `phrases.devices3` | An IMSI — one SIM. Shows the handsets it has been in. | Devices | stays |
 | `phrases.devices4` | 15 digits, so it is read as an IMSI — though every IMSI here starts {prefix}. | Devices | stays |
@@ -270,6 +328,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `phrases.riskFloorProblem` | {setting} is {value}, below the storage floor {floor}: values between them are not stored. | Risk | stays |
 | `phrases.versioning` | /api/integration/v1. A change that would break a caller becomes v2 beside it; v1 does not change under anyone. | Shared | moved to the Connecting a system article (W10) |
 | `phrases.waitingDate` | {n} uploaded file waits for its date. \| {n} uploaded files wait for their dates. | Shared | stays |
+| `planningCards.slots` | Numbers, by the SIM slots of the phone our SIMs are in | Dashboards | stays |
 | `qualityCategories.invalid_imei.meaning` | The IMEI is neither 14 digits nor the '000000' sentinel - cut short, padded or not numeric. | Data quality | stays |
 | `qualityCategories.missing_imei.meaning` | The handset's identity is the feed's '000000': the network did not know the device. Stored, and left out of every count. | Data quality | stays |
 | `qualityCategories.orphan_remove.meaning` | The feed removed the binding when it did not hold it: a remove with no add before it, outside the initial dump. | Data quality | stays |
@@ -281,6 +340,8 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `risk.threshold.belowFloor` | Values below {floor} are not stored, so a threshold under {least} cannot be listed. The Explorer can count smaller values from the history. | Risk | stays |
 | `risk.threshold.notCalibrated` | This rule is not calibrated, so nothing is judged at its configured threshold. | Risk | stays |
 | `riskHeading.error` | The list could not be loaded. The figures above are not affected. | Risk | stays |
+| `riskLists.heldLong` | The list is more than a fifth longer than in the reference month, so every entry stays an anomaly. | Risk | stays |
+| `riskLists.rule` | An entry whose evidence is clean is a risk signal. An entry with any of its evidence set aside stays an anomaly. A list more than a fifth longer than in the reference month is held at anomaly as a whole. | Risk | stays |
 | `screens.audit.appendOnlySignInsAdministrativeChangesImports` | Append-only. Sign-ins, administrative changes, imports and every refused request. | audit | moved to the page name tip (W5) |
 | `screens.audit.intact` | The {n} entry still matches its seal, checked {when}. \| Every one of {n} entries still matches its seal, checked {when}. | Monitoring / Audit log | stays |
 | `screens.audit.subscriberNumbersAreNeverRecordedHereA` | Subscriber numbers are never recorded here. A lookup is audited as who, when and how many results — an audit log full of MSISDNs would be a second copy of the data it exists to protect. | Monitoring / Audit log | stays |
@@ -559,7 +620,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.risk.numbersWhoseSIMChangedCountedAndSet` | Numbers whose SIM changed: counted, and set aside as feed defects. Shaded days were flagged by the feed-quality monitor. | Risk | stays |
 | `screens.risk.observedNotProvenThisDataHasNo` | Observed, not proven. This data has no calls, traffic, location or time of day. “Not removed” means not yet removed by the feed, not that a SIM is in a handset today. | Risk | stays beside the risk figures (W5) |
 | `screens.risk.published` | Published {v0} | risk | stays with the rule version below the figures (W5) |
-| `screens.risk.screenedRows` | Rows matching those defects are set aside, and what remains is shown as an anomaly at most, never a risk signal. | Risk | moved to the flagged days tip (W9) |
+| `screens.risk.screenedRows` | Rows matching those defects are set aside. An entry that loses any of its evidence this way stays an anomaly; an entry whose evidence is clean is a risk signal. | Risk | moved to the flagged days tip (W9) |
 | `screens.risk.shareSetAside` | Above {share}% of an entity's adds set aside as feed defects, it is listed under data quality only. | Risk | stays |
 | `screens.risk.thresholdSource` | Thresholds are set in the server's Risk configuration and recorded with their measurements in ADR-014. A value is out of line when it is more than its threshold. | Risk | moved to the Thresholds article (W10) |
 | `screens.roles.aRoleIsANamedSetOf` | A role is a named set of permissions. Users receive the union of the roles they hold. | Roles | moved to the page name tip (W5) |
@@ -659,6 +720,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `service.permissionlookup_imeiHelp` | Resolve one handset to the SIMs and numbers bound to it, now and historically. | Shared API messages | stays |
 | `service.permissionlookup_imsiHelp` | Find the numbers and handsets bound to a SIM, by full IMSI or by a prefix of at least ten digits. | Shared API messages | stays |
 | `service.permissionlookup_subscriberHelp` | Resolve an individual MSISDN to the SIMs and handsets bound to it. This exposes raw identifiers for a named person, and is withheld from Viewer deliberately. | Shared API messages | stays |
+| `service.permissionnote_writeHelp` | Add a note to a day, and remove one’s own. Everyone who sees a chart by day sees its notes. | Shared API messages | stays |
 | `service.permissionplanning_viewHelp` | See the planning views: 2G/3G sunset readiness, 5G and band readiness, eSIM readiness, handset lifecycle, the IoT fleet and satellite devices - counts of numbers, bindings and handsets by device capability. A page of numbers also needs lookup.subscriber. | Shared API messages | stays |
 | `service.permissionrisk_viewHelp` | See the Risk signals page and the risk section of a number, SIM or handset: observed patterns judged against the configured thresholds. Lists that name individuals also need the matching lookup permission. Every list is audited. | Shared API messages | stays |
 | `service.permissiontac_activateHelp` | Promote an uploaded TAC snapshot to ACTIVE. Changes manufacturer and model names on every screen in the system. | Shared API messages | stays |
@@ -753,6 +815,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `service.riskNotCalibrated` | Risk thresholds are not calibrated yet. Each is cut from the measured distribution at the number of entities analysts can review (ADR-014); until then nothing is judged. | Risk | stays |
 | `service.riskNotComputed` | Risk measures have not been computed yet. The import worker computes them while it is idle; Sqm.Ingestion --refresh-risk computes them now. | Risk | stays |
 | `service.riskNotDeployed` | Risk signals are not deployed on this server (analytics migrations 023 and 024). | Risk | stays |
+| `service.riskSetAside` | {n} of {total} additions is set aside as a feed defect \| {n} of {total} additions are set aside as feed defects | Risk | stays |
 | `service.roleAuditorNote` | Reads every page and the audit log. Changes nothing, and cannot look up a subscriber. | Settings / Roles | stays |
 | `service.roleOperatorNote` | Everything an Analyst can do, plus submitting and re-running imports. Cannot activate a TAC version, delete an import, or administer the system. | Settings / Roles | stays |
 | `service.scopeLookUpNumbersSIMsIMSIOrICCIDAnd` | Look up numbers, SIMs (IMSI or ICCID) and handsets: their bindings, relationships, history and device models. | Integration / Clients | stays |
@@ -764,6 +827,10 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `shell.missingDays` | Data through {date} · {n} day missing \| Data through {date} · {n} days missing | Shared navigation | stays beside the data date (W5) |
 | `shell.riskObservation` | Observed, not proven: a level says how strong the evidence is, never that anyone did anything. | Shared navigation | stays above the overview figures (W5) |
 | `shell.uploadingTitle` | Uploading {n} file - open the Import Center to follow or cancel it \| Uploading {n} files - open the Import Center to follow or cancel them | Shared navigation | stays, as the upload indicator’s accessible description |
+| `slots.handsetsHelp` | Every active IMEI, so a phone with two IMEIs can count twice. | Network planning | moved to the tip on Handsets |
+| `slots.limit` | One slot in use means the other is empty or holds another operator’s SIM. The data cannot say which. | Network planning | stays |
+| `slots.notBuilt` | The second SIM was not counted for this delivery. The next planning run adds it. | Network planning | stays |
+| `slots.phonesNote` | A phone with two SIM slots has two IMEIs. Where the pair is known, it counts once. | Network planning | stays |
 | `stored.chain.changed` | The {source} entry {idEntry} no longer matches seal {idSeal}: the entry or a seal before it was changed. | Monitoring / Audit log | stays |
 | `stored.chain.shortened` | The chain ends at {idEnd}, but this server has seen it reach {idHighest}: the newest entries and their seals were removed. | Monitoring / Audit log | stays |
 | `stored.image.border` | {nWhite}% of the source border is white or transparent - a tight trim reads this way too; check the background | Devices | stays |

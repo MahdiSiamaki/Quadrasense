@@ -16,6 +16,8 @@ import TimelineView from '@/features/timeline/TimelineView.vue'
 import { formatFull } from '@/lib/format'
 import ColumnHeading from './ColumnHeading.vue'
 import RiskLevelBadge from './RiskLevelBadge.vue'
+import RiskLevels from './RiskLevels.vue'
+import RiskNew from './RiskNew.vue'
 import RiskListView from './RiskListView.vue'
 import RiskDailyChart from './RiskDailyChart.vue'
 
@@ -114,9 +116,12 @@ function drill(identifier: string) {
               <Card v-for="r in data.rules" :key="r.rule" :title="RULE_TITLES[r.rule] ?? r.rule">
                 <div class="flex flex-col gap-2 text-xs">
                   <template v-if="counts.get(r.rule)">
-                    <p class="tabular text-2xl font-semibold text-[var(--c-text)]">{{ formatFull(counts.get(r.rule)!.listed) }}</p>
+                    <p class="tabular flex items-baseline gap-2">
+                      <span class="text-2xl font-semibold text-[var(--c-text)]">{{ formatFull(counts.get(r.rule)!.listed) }}</span>
+                      <RiskNew :count="counts.get(r.rule)!.newEntries" :since="overview.data.value?.comparedWith ?? null" />
+                    </p>
                     <div class="flex flex-wrap items-center gap-2">
-                      <RiskLevelBadge :level="counts.get(r.rule)!.level" :capped="counts.get(r.rule)!.capped" compact />
+                      <RiskLevels :count="counts.get(r.rule)!" />
                       <span v-if="counts.get(r.rule)!.dataQuality > 0" class="tabular text-2xs text-[var(--c-text-muted)]">
                         {{ t('screens.risk.qualityCount', { n: formatFull(counts.get(r.rule)!.dataQuality) }) }}
                       </span>
@@ -175,7 +180,8 @@ function drill(identifier: string) {
                     <th scope="col" class="text-end font-medium"><ColumnHeading :label="t('screens.risk.thresholdMoreThan2')" /></th>
                     <th scope="col" class="text-end font-medium">{{ t('screens.risk.storedFrom2') }}</th>
                     <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.status.column.atMost') }}</th>
-                    <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.status.column.heldBy') }}</th>
+                    <th scope="col" class="text-end font-medium"><ColumnHeading :label="t('riskLists.length')" /></th>
+                    <th scope="col" class="font-medium">{{ t('riskLists.setAsideBy') }}</th>
                   </template>
                   <template #cells="{ row: r }">
                     <td>
@@ -200,6 +206,15 @@ function drill(identifier: string) {
                     </td>
                     <td class="tabular text-end">{{ formatFull(r.floor) }}</td>
                     <td><RiskLevelBadge :level="r.ceiling" compact /></td>
+                    <td class="tabular text-end">
+                      <template v-if="counts.get(r.rule)">
+                        {{ formatFull(counts.get(r.rule)!.listed) }}
+                        <span class="block text-2xs text-[var(--c-text-muted)]">{{ counts.get(r.rule)!.reference === null
+                          ? t('riskLists.noReference') : t('riskLists.reference', { n: formatFull(counts.get(r.rule)!.reference!) }) }}</span>
+                        <span v-if="counts.get(r.rule)!.capped" class="block text-2xs font-medium text-[var(--c-warning-text)]">{{ t('riskLists.held') }}</span>
+                      </template>
+                      <template v-else>—</template>
+                    </td>
                     <td class="text-2xs text-[var(--c-text-secondary)]">
                       <template v-if="r.cappingChecks.length">
                         {{ r.cappingChecks.map((c) => CHECK_LABELS[c] ?? c).join(', ') }}
@@ -213,6 +228,7 @@ function drill(identifier: string) {
                 </DataTable>
               </div>
               <p class="border-t px-4 py-2 text-2xs text-[var(--c-text-muted)]">
+                {{ t('riskLists.rule') }}
                 {{ data.maxDefectShare === null
                   ? t('screens.risk.allSetAside')
                   : t('screens.risk.shareSetAside', { share: formatFull(Math.round(data.maxDefectShare * 100)) }) }}

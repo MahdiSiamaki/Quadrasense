@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
+import type { CurrentUse } from './currentUse'
 
 /*
   These types mirror Sqm.Contracts. Once Phase 2 wires up openapi-typescript they
@@ -16,6 +17,11 @@ export interface KpiSummary {
   distinctSims: number
   /** Distinct 14-digit IMEI - handsets. Excludes the 000000 sentinel. */
   distinctDevices: number
+  /**
+   * The same IMEIs with a phone's two counted once, where its model's pair is known (ADR-037). Estimated.
+   * Null or absent until a planning run has learned the pairs.
+   */
+  physicalPhones?: number | null
   unknownDeviceBindings: number
   /** Numeric IMEI that is not 14 digits: a defect, distinct from the 000000 sentinel. */
   malformedImeiBindings: number
@@ -88,6 +94,8 @@ export interface LookupResult {
   /** Masked when the caller lacks identifier.reveal: the IMSI and IMEI are then redacted. */
   identifiers: 'Masked' | 'Full'
   bindings: BindingRow[]
+  /** What the number is on now; null when it holds nothing. */
+  current?: CurrentUse | null
 }
 
 export type Dimension =

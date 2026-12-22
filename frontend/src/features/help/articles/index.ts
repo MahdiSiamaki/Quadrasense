@@ -90,6 +90,7 @@ export const WIDGET_TYPES = [
   'quality.enrichment', 'quality.feedTrend', 'quality.flaggedDays', 'quality.signals',
   'ops.freshness', 'ops.recentImports', 'ops.importStatus', 'ops.workerHealth', 'ops.blockages', 'ops.tacVersion',
   'tools.explorerAggregate', 'tools.quickLookup', 'tools.modelNetworkAge',
+  'planning.classes', 'planning.iot', 'planning.lifecycle', 'planning.brands',
 ] as const
 export type WidgetType = (typeof WIDGET_TYPES)[number]
 
@@ -113,18 +114,26 @@ const topics: Record<TopicId, Place> = {
   administration: { topic: 'administration', page: '/settings/users', related: ['account'] },
 }
 
-const widgets = Object.fromEntries(WIDGET_TYPES.map((type) => [widgetArticle(type), { topic: 'dashboards', page: '/' } as Place]))
+/** What a card's own article leads on to, where there is something to lead to. */
+const next: Partial<Record<WidgetType, ArticleId[]>> = {
+  'planning.classes': ['planning', 'two-imeis'], 'planning.iot': ['planning'],
+  'planning.lifecycle': ['planning', 'two-imeis'], 'planning.brands': ['planning', 'planning-lifecycle'],
+}
+const widgets = Object.fromEntries(WIDGET_TYPES.map((type) =>
+  [widgetArticle(type), { topic: 'dashboards', page: '/', ...(next[type] ? { related: next[type] } : {}) } as Place]))
 
 export const links: Record<ArticleId, Place> = {
   ...topics,
   binding: { topic: 'counting', related: ['counting', 'reading-the-numbers'] },
   freshness: { topic: 'counting', related: ['imports', 'quality'] },
-  'reading-the-numbers': { topic: 'counting', related: ['binding'] },
+  'reading-the-numbers': { topic: 'counting', related: ['binding', 'two-imeis'] },
+  'two-imeis': { topic: 'counting', page: '/explorer', related: ['reading-the-numbers', 'explorer', 'planning'] },
   levels: { topic: 'risk', page: '/risk', related: ['risk', 'threshold'] },
   threshold: { topic: 'risk', page: '/risk', related: ['risk', 'levels'] },
   'importing-files': { topic: 'imports', page: '/imports', related: ['imports'] },
   logs: { topic: 'monitoring', page: '/monitoring/events', related: ['monitoring'] },
   'connecting-a-system': { topic: 'api', page: '/help/api-reference', related: ['api'] },
+  'identifier-exports': { topic: 'administration', page: '/settings/identifier-exports', related: ['explorer', 'risk', 'planning'] },
   ...widgets,
 } as Record<ArticleId, Place>
 

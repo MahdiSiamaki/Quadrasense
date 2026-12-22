@@ -5,12 +5,13 @@ import { formatSequence, formatSequenceBoth } from '@/lib/format'
 export interface TrendPoint {
   label: string
   heading: string
+  date: string | null
   values: Record<string, number>
 }
 
 /** A delivery with no values yet. */
 export function trendPoint(sequence: number, date: string | null): TrendPoint {
-  return { label: formatSequence(sequence, date), heading: formatSequenceBoth(sequence, date), values: {} }
+  return { label: formatSequence(sequence, date), heading: formatSequenceBoth(sequence, date), date, values: {} }
 }
 
 export interface TrendClass {
@@ -34,7 +35,7 @@ function deliveries(points: TrendPoint[] | PlanningTrendPoint[]) {
   const rows: Delivery[] = []
   for (const point of points) {
     if ('values' in point) {
-      rows.push({ label: point.label, heading: point.heading, date: null, counts: new Map([[0, point.values]]) })
+      rows.push({ label: point.label, heading: point.heading, date: point.date, counts: new Map([[0, point.values]]) })
       continue
     }
 

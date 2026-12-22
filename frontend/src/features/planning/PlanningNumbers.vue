@@ -3,7 +3,7 @@ import Notice from '@/design-system/Notice.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import { useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
-import { usePlanningNumbers, type PlanningFilter, type PlanningNumberPage } from '@/api/planning'
+import { usePlanningNumbers, type PlanningFilter, type PlanningNumberPage, type PlanningNumbersView } from '@/api/planning'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import { formatFull } from '@/lib/format'
@@ -20,7 +20,7 @@ const { t } = useI18n()
  * of 2026-10-21).
  */
 const props = defineProps<{
-  view: 'sunset' | 'esim'
+  view: PlanningNumbersView
   planningClass: string
   reason?: string | null
   run: number | null

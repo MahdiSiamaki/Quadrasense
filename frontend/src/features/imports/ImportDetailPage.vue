@@ -16,6 +16,7 @@ import DateText from '@/design-system/DateText.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import ImportProgressPanel from './ImportProgressPanel.vue'
 import EventTimeline from '@/design-system/EventTimeline.vue'
+import ImportHoldCard from './ImportHoldCard.vue'
 import FilePreview from './FilePreview.vue'
 import {
   useImportDetail,
@@ -59,7 +60,8 @@ const samples = useQuarantineSamples(jobId, openRule)
 const summary = computed(() => detail.data.value?.summary)
 const typicals = useStageDurations(() => summary.value?.sourceCode)
 
-const running = computed(() => (summary.value ? !isTerminal(summary.value.status) : false))
+const held = computed(() => summary.value?.status === 'Held')
+const running = computed(() => (summary.value ? !isTerminal(summary.value.status) && !held.value : false))
 
 /*
  * Cancel. Offered while the server says it would be taken (`cancellable`), and asked about first:
@@ -133,7 +135,7 @@ function toggleRule(summaryId: number) {
         </Button>
         <Button v-if="stopping" variant="danger" size="sm" pending>{{ t('screens.imports.stopping') }}</Button>
         <Button
-          v-if="!running && detail.data.value.isBlobPresent"
+          v-if="!running && !held && detail.data.value.isBlobPresent"
           size="sm"
           :pending="reprocess.isPending.value"
           @click="confirmingRepeat = true"
@@ -228,6 +230,8 @@ function toggleRule(summaryId: number) {
             </Button>
           </template>
         </Modal>
+
+        <ImportHoldCard v-if="detail.data.value.hold" :job-id="jobId" :hold="detail.data.value.hold" />
 
         <!-- Live progress. Only while something is actually happening; a finished job showing a
              full progress bar adds nothing the status badge has not already said. -->

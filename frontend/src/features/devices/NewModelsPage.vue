@@ -5,7 +5,10 @@ import { parseDay } from '@/lib/jalali'
 import { param, useFilterAddress, useFilterText } from '@/lib/useFilterAddress'
 import Search from '@/design-system/Search.vue'
 import Select from '@/design-system/Select.vue'
+import Button from '@/design-system/Button.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import FilterResults from '@/design-system/FilterResults.vue'
 import FilterBar from '@/design-system/FilterBar.vue'
 import { deviceVisit, newVisit, pageSize, throughDay, type Preset } from './deviceVisit'
@@ -41,7 +44,7 @@ const facets = useDeviceFacets()
 
 const visit = inject(deviceVisit)!
 visit.models = newVisit().models
-const { grain, preset, from, to, brand, deviceType, knownOnly, page } = toRefs(visit.models)
+const { grain, preset, from, to, brand, deviceType, knownOnly, fewSims, page } = toRefs(visit.models)
 const validDay = (v: string) => parseDay(v) === v
 const { address } = useFilterAddress({
   grain: param(grain, ['week', 'month']),
@@ -50,6 +53,7 @@ const { address } = useFilterAddress({
   brand: param(brand, v => v.length <= 100),
   deviceType: param(deviceType),
   knownOnly: param(knownOnly),
+  fewSims: param(fewSims),
 }, {
   page,
   restore() {
@@ -66,6 +70,7 @@ const chips = computed(() => [
   brand.value && { text: brand.value, remove: () => { brand.value = '' } },
   deviceType.value && { text: deviceType.value, remove: () => { deviceType.value = '' } },
   knownOnly.value && { text: t('dashboard.widget.labels.knownToGsmaOnly'), remove: () => { knownOnly.value = false } },
+  fewSims.value && { text: t('fewSims.shown'), remove: () => { fewSims.value = false } },
 ])
 const arrivals = useModelArrivals(grain, ready)
 
@@ -95,6 +100,7 @@ const query = computed(() => ({
   brand: brand.value.trim() || undefined,
   deviceType: deviceType.value || undefined,
   knownOnly: knownOnly.value,
+  fewSims: fewSims.value,
   page: page.value,
   pageSize,
 }))
@@ -164,11 +170,21 @@ const result = computed(() => list.data.value ?? null)
             </Select>
           </Field>
           <template #check>
-            <Checkbox v-model="knownOnly" :label="t('dashboard.widget.labels.knownToGsmaOnly')" />
+            <span class="flex flex-wrap items-center gap-x-4">
+              <Checkbox v-model="knownOnly" :label="t('dashboard.widget.labels.knownToGsmaOnly')" />
+              <span class="inline-flex items-center gap-1">
+                <Checkbox v-model="fewSims" :label="t('fewSims.show')" />
+                <HelpTip article="devices" :label="t('fewSims.mark')" :text="t('fewSims.help')" />
+              </span>
+            </span>
           </template>
         </FilterBar>
         <FilterResults :count="result?.total" :pending="list.isPlaceholderData.value" :failed="list.isError.value" :revision="list.dataUpdatedAt.value" />
         <Card flush :class="{ 'opacity-60': list.isPlaceholderData.value }">
+          <p v-if="result?.fewSimsLeftOut" class="flex flex-wrap items-center gap-x-2 border-b px-4 py-1.5 text-xs text-[var(--c-text-secondary)]">
+            {{ t('fewSims.leftOut', { n: formatFull(result.fewSimsLeftOut) }, result.fewSimsLeftOut) }}
+            <Button variant="link" size="sm" @click="fewSims = true">{{ t('fewSims.showThem') }}</Button>
+          </p>
           <div class="overflow-x-auto">
             <DataTable
               :busy="list.isFetching.value"
@@ -195,6 +211,7 @@ const result = computed(() => list.data.value ?? null)
                     {{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}
                   </RouterLink>
                   <span v-if="m.brand" class="text-[var(--c-text-secondary)]"> · {{ m.brand }}</span>
+                  <StatusBadge v-if="m.fewSims" tone="warning" :dot="false" compact class="ms-2">{{ t('fewSims.mark') }}</StatusBadge>
                 </td>
                 <td class="text-[var(--c-text-secondary)]">{{ m.deviceType ?? '—' }}</td>
                 <td class="tabular font-mono">{{ m.tac }}</td>

@@ -9,7 +9,8 @@ import { type RiskRule, RULE_TITLES, useRiskOverview } from '@/api/risk'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import WidgetBars from '../../components/WidgetBars.vue'
 import DateText from '@/design-system/DateText.vue'
-import RiskLevelBadge from '@/features/risk/RiskLevelBadge.vue'
+import RiskLevels from '@/features/risk/RiskLevels.vue'
+import RiskNew from '@/features/risk/RiskNew.vue'
 import { useWidgetData } from '@/features/dashboard/composables/useWidgetData'
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
@@ -43,6 +44,7 @@ const rules = computed(() => {
   const wanted = new Set<string>(props.instance.config.rules)
   return (status.data.value?.rules ?? []).filter((r) => wanted.has(r.rule))
 })
+const anyNew = computed(() => (data.value?.rules ?? []).some((c) => c.newEntries))
 const counts = computed(() => new Map((data.value?.rules ?? []).map((c) => [c.rule, c])))
 
 const bars = computed(() => {
@@ -90,8 +92,13 @@ const bars = computed(() => {
               <template v-else>{{ RULE_TITLES[r.rule] ?? r.rule }}</template>
             </td>
             <template v-if="counts.get(r.rule)">
-              <td class="tabular text-end font-medium">{{ formatFull(counts.get(r.rule)!.listed) }}</td>
-              <td><RiskLevelBadge :level="counts.get(r.rule)!.level" :capped="counts.get(r.rule)!.capped" compact /></td>
+              <td class="tabular text-end font-medium">
+                <span class="inline-flex items-baseline gap-2">
+                  <RiskNew :count="counts.get(r.rule)!.newEntries" :since="data?.comparedWith ?? null" brief />
+                  {{ formatFull(counts.get(r.rule)!.listed) }}
+                </span>
+              </td>
+              <td><span class="inline-flex flex-wrap items-center gap-1"><RiskLevels :count="counts.get(r.rule)!" /></span></td>
               <td class="tabular text-end text-[var(--c-text-secondary)]">{{ formatFull(counts.get(r.rule)!.dataQuality) }}</td>
             </template>
             <td v-else colspan="3" class="text-[var(--c-text-muted)]">
@@ -102,7 +109,10 @@ const bars = computed(() => {
       </div>
     </AsyncBoundary>
     <footer class="-mx-4 flex min-h-10 shrink-0 flex-wrap items-center gap-1 border-t px-4 text-xs text-[var(--c-text-secondary)]">
-      {{ t('dashboard.cards.risk.observed') }}
+      <span>{{ t('dashboard.cards.risk.observed') }}</span>
+      <span v-if="anyNew && data?.comparedWith">
+        <I18nT keypath="riskLists.newSince" scope="global"><template #day><DateText :value="data.comparedWith" /></template></I18nT>
+      </span>
       <RouterLink v-if="mode === 'view'" to="/risk" class="inline-flex min-h-6 items-center text-[var(--c-accent)] hover:underline">{{ t('dashboard.cards.risk.overview.open') }}</RouterLink>
     </footer>
   </div>

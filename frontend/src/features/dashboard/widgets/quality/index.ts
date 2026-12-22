@@ -37,6 +37,7 @@ export const definitions = [
 
   defineWidget<FeedTrendConfig>({
     type: 'quality.feedTrend',
+    byDay: true,
     growth: 'chart',
     tags: ['feed quality', 'trend', 'shifted imei', 'multi-number sim', 'malformed', 'daily', 'checks'],
     aliases: ['feed checks', 'data quality over time', 'file quality'],

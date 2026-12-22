@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import IdentifierExportDialog from '@/features/exports/IdentifierExportDialog.vue'
 import Notice from '@/design-system/Notice.vue'
 import Icon from '@/design-system/Icon.vue'
+import Checkbox from '@/design-system/Checkbox.vue'
 import HelpTip from '@/design-system/HelpTip.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import RiskTable from './RiskTable.vue'
@@ -21,6 +23,10 @@ import {
   riskDeviceBasis,
   useRiskExport,
   useRiskList,
+  useRiskOverview,
+  LEVEL_LABELS,
+  type RiskListLevel,
+  type RiskListRequest,
   type RiskListResult,
   type RiskRule,
   type RiskView,
@@ -57,9 +63,14 @@ const page = ref(1)
 const pageSize = ref(50)
 /** One GSMA device type, or '' for all. Not offered for numbers, which have no handset. */
 const deviceType = ref('')
+/** One level, or '' for both; and only what the run before did not have. */
+const level = ref<RiskListLevel | ''>('')
+const newOnly = ref(false)
 const hasDeviceType = computed(() => rule.value !== undefined && rule.value.list !== 'Numbers')
 
 const list = useRiskList(true)
+const overview = useRiskOverview(true)
+const heldAsWhole = computed(() => overview.data.value?.rules.find((r) => r.rule === selected.value)?.capped === true)
 
 // The analyses beside the list: where the threshold sits, and what the list is made of.
 const ruleName = computed(() => rule.value?.rule ?? null)
@@ -128,17 +139,26 @@ function apply() {
 
 watch(selected, () => {
   if (!rule.value?.hasDataQualityView) view.value = 'risk'
+  level.value = ''
   reset()
 }, { immediate: true, flush: 'sync' })
 const chips = computed(() => [
   deviceType.value && { text: deviceType.value, remove: () => { deviceType.value = '' } },
+  view.value === 'risk' && level.value && { text: LEVEL_LABELS[level.value], remove: () => { level.value = '' } },
+  view.value === 'risk' && newOnly.value && { text: t('riskLists.newOnly'), remove: () => { newOnly.value = false } },
 ])
 useFilterAddress({
   rule: param(selected, name => props.rules.some(r => r.rule === name)),
   view: param(view, v => v === 'risk' || (v === 'dataQuality' && !!rule.value?.hasDataQualityView)),
   deviceTypes: param(deviceType, v => hasDeviceType.value && props.deviceTypes.includes(v)),
+  level: param(level, ['RiskSignal', 'Anomaly']),
+  newOnly: param(newOnly),
   pageSize: param(pageSize, [50, 100, 500]),
 }, { page, privateFilters: [threshold, tacsThreshold], keep: ['tab'], scope: 'tab' })
+
+function narrowing() {
+  return view.value === 'risk' ? { level: level.value || null, newOnly: newOnly.value } : {}
+}
 
 // One change can replace the rule, reset both thresholds and go to page one.
 // Submit once after those synchronous changes. Each submission is audited.
@@ -152,20 +172,27 @@ function requestList() {
     page: page.value,
     pageSize: pageSize.value,
     deviceTypes: hasDeviceType.value && deviceType.value ? [deviceType.value] : [],
+    ...narrowing(),
   })
 }
-watch([selected, view, threshold, tacsThreshold, deviceType, page, pageSize], requestList, { immediate: true })
+watch([selected, view, threshold, tacsThreshold, deviceType, level, newOnly, page, pageSize], requestList, { immediate: true })
 
+/** The list on screen as a file: whole, not a page of it. */
+const wanted = computed<RiskListRequest>(() => ({
+  rule: selected.value,
+  view: view.value,
+  threshold: threshold.value !== rule.value?.threshold ? threshold.value : null,
+  tacsThreshold: tacsThreshold.value !== rule.value?.tacsThreshold ? tacsThreshold.value : null,
+  deviceTypes: hasDeviceType.value && deviceType.value ? [deviceType.value] : [],
+  ...narrowing(),
+}))
+const fileName = computed(() => `risk-${selected.value}-${view.value}.csv`)
+const asking = ref(false)
+
+/** A list whose identifiers are masked names nobody, so it needs no reason (NF-24). */
 async function exportCsv() {
-  if (!rule.value) return
-  const file = await exporter.mutateAsync({
-    rule: rule.value.rule,
-    view: view.value,
-    threshold: threshold.value !== rule.value.threshold ? threshold.value : null,
-    tacsThreshold: tacsThreshold.value !== rule.value.tacsThreshold ? tacsThreshold.value : null,
-    deviceTypes: hasDeviceType.value && deviceType.value ? [deviceType.value] : [],
-  })
-  saveFile(file, `risk-${rule.value.rule}-${view.value}.csv`)
+  if (!result.value?.masked) asking.value = true
+  else saveFile(await exporter.mutateAsync(wanted.value), fileName.value)
 }
 
 const error = computed(() => {
@@ -177,6 +204,8 @@ const error = computed(() => {
 function resetList() {
   reset()
   deviceType.value = ''
+  level.value = ''
+  newOnly.value = false
   page.value = 1
 }
 </script>
@@ -217,6 +246,13 @@ function resetList() {
           <option v-for="type in deviceTypes" :key="type" :value="type">{{ type }}</option>
         </Select>
       </Field>
+      <Field v-if="view === 'risk'" v-slot="{ control }" :label="t('riskLists.level')" class="w-36">
+        <Select v-bind="control" v-model="level">
+          <option value="">{{ t('dashboard.form.all') }}</option>
+          <option value="RiskSignal">{{ LEVEL_LABELS.RiskSignal }}</option>
+          <option value="Anomaly">{{ LEVEL_LABELS.Anomaly }}</option>
+        </Select>
+      </Field>
       <Field group :label="t('filterBar.show')">
         <span class="inline-flex items-center gap-1">
           <SegmentedControl v-model="view" :label="t('filterBar.show')" :options="[
@@ -235,6 +271,11 @@ function resetList() {
           />
         </span>
       </Field>
+      <template v-if="view === 'risk' && result?.comparedWith" #check>
+        <Checkbox v-model="newOnly">
+          <span><I18nT keypath="riskLists.newSince" scope="global"><template #day><DateText :value="result.comparedWith" /></template></I18nT></span>
+        </Checkbox>
+      </template>
     </FilterBar>
     <FilterResults :count="result?.total" :pending="list.isPending.value" :failed="!!error" :revision="list.submittedAt.value" />
 
@@ -300,12 +341,14 @@ function resetList() {
           <StatusBadge tone="warning" :dot="false">{{ t('riskHeading.flag', {
             n: formatFull(rule.flaggedDays.length), total: formatFull(rule.windowDays),
           }) }}</StatusBadge>
+          <StatusBadge v-if="heldAsWhole" tone="warning" :dot="false">{{ t('riskLists.held') }}</StatusBadge>
           <HelpTip :label="t('riskHeading.flagged')" article="risk" :text="t('screens.risk.screenedRows')">
             <I18nT keypath="screens.risk.flaggedWindow" scope="global" :plural="rule.flaggedDays.length">
               <template #n>{{ formatFull(rule.flaggedDays.length) }}</template>
               <template #checks>{{ rule.cappingChecks.map(c => CHECK_LABELS[c] ?? c).join(t('auth.noAccess.or')) }}</template>
               <template #period><DateText :value="rule.flaggedDays[0]" :to="rule.flaggedDays.at(-1)" /></template>
             </I18nT>{{ ' ' }}{{ t('screens.risk.screenedRows') }}
+            <template v-if="heldAsWhole">{{ ' ' }}{{ t('riskLists.heldLong') }}</template>
           </HelpTip>
         </span>
         <div class="ms-auto flex flex-wrap items-center gap-2">
@@ -359,5 +402,16 @@ function resetList() {
         </p>
       </template>
     </section>
+
+    <IdentifierExportDialog
+      v-if="result && !result.masked"
+      :open="asking"
+      :request="{ source: 'risk', list: wanted }"
+      :subject="{ source: 'risk', rule: selected, view, asOf: result.asOf }"
+      :identifiers="[result.kind]"
+      :rows="result.reachable"
+      :file-name="fileName"
+      @close="asking = false"
+    />
   </div>
 </template>

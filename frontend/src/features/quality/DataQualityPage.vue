@@ -5,7 +5,7 @@ import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { CHECK_LABELS, type QualitySignal, useFeedQuality, useQualitySignals } from '@/api/quality'
+import { CHECK_LABELS, MEASURE_LABELS, type QualitySignal, useFeedQuality, useQualitySignals } from '@/api/quality'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import BarChart from '@/design-system/BarChart.vue'
 import Card from '@/design-system/Card.vue'
@@ -13,6 +13,7 @@ import DateText from '@/design-system/DateText.vue'
 import KpiCard from '@/design-system/KpiCard.vue'
 import { formatDateTimeBoth, formatFull, formatPercent } from '@/lib/format'
 import HelpTip from '@/design-system/HelpTip.vue'
+import FileMeasuresCard from './FileMeasuresCard.vue'
 
 const { t, te } = useI18n()
 
@@ -229,6 +230,8 @@ function share(c: QualitySignal): string {
       </template>
     </AsyncBoundary>
 
+    <FileMeasuresCard />
+
     <Card :title="t('screens.quality.dayByDay')" :subtitle="t('screens.quality.eachDailyFileJudgedAgainstTheOrdinary')">
       <AsyncBoundary
         :is-loading="days.isPending.value"
@@ -254,18 +257,22 @@ function share(c: QualitySignal): string {
               <th scope="col" class="font-medium">{{ t('dashboard.cards.flaggedDays.outOfLine') }}</th>
             </template>
             <template #cells="{ row: d }">
-                              <td class="tabular whitespace-nowrap"><DateText :value="d.date" /></td>
-                              <td class="tabular text-end">{{ formatFull(d.rows) }}</td>
-                              <td>
-                                <span v-for="f in d.findings.filter((x) => x.flagged)" :key="f.check" class="block">
-                                  {{ CHECK_LABELS[f.check] }}:
-                                  <span class="tabular font-medium">{{ formatPercent(f.rate * 100, 2) }}</span>
-                                  <span class="text-[var(--c-text-muted)]">
-                {{ t('screens.quality.ordinaryRate', { rate: f.referenceMedian === null ? '—' : formatPercent(f.referenceMedian * 100, 2) }) }}
-              </span
-              >
-                                </span>
-                              </td>
+              <td class="tabular whitespace-nowrap"><DateText :value="d.date" /></td>
+              <td class="tabular text-end">{{ formatFull(d.rows) }}</td>
+              <td>
+                <span v-for="f in d.findings.filter((x) => x.flagged)" :key="f.check" class="block">
+                  {{ CHECK_LABELS[f.check] }}:
+                  <span class="tabular font-medium">{{ formatPercent(f.rate * 100, 2) }}</span>
+                  <span class="text-[var(--c-text-muted)]">
+                    {{ t('screens.quality.ordinaryRate', { rate: f.referenceMedian === null ? '—' : formatPercent(f.referenceMedian * 100, 2) }) }}
+                  </span>
+                </span>
+                <span v-for="f in d.unusual ?? []" :key="f.measure" class="block">
+                  {{ MEASURE_LABELS[f.measure] }}:
+                  <span class="tabular font-medium">{{ formatFull(f.value) }}</span>
+                  <span class="text-[var(--c-text-muted)]"> {{ t('screens.quality.ordinaryRate', { rate: formatFull(f.usual) }) }}</span>
+                </span>
+              </td>
             </template>
           </DataTable>
         </div>

@@ -13,19 +13,23 @@ import { serviceText } from '@/i18n/service'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, useId, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useEsim, useIot, usePlanningStatus, useSunset, type PlanningClass, type PlanningFilter, type PlanningModelTrendPoint } from '@/api/planning'
+import { useEsim, useIot, usePlanningStatus, useSunset, type PlanningFilter, type PlanningModelTrendPoint } from '@/api/planning'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import { formatDateTimeBoth, formatFull, formatPercent, formatSequenceBoth } from '@/lib/format'
-import CampaignRequestDialog from './CampaignRequestDialog.vue'
+import type { ExportSubject, IdentifierExportRequest } from '@/api/identifierExports'
+import IdentifierExportDialog from '@/features/exports/IdentifierExportDialog.vue'
+import { CLASS_COLORS, classSeries } from './classes'
 import PlanningBandsView from './PlanningBandsView.vue'
 import PlanningLifecycleView from './PlanningLifecycleView.vue'
 import PlanningBreakdown from './PlanningBreakdown.vue'
 import PlanningNtnView from './PlanningNtnView.vue'
 import PlanningNumbers from './PlanningNumbers.vue'
+import PlanningSlotsView from './PlanningSlotsView.vue'
+import NotesButton from '@/features/notes/NotesButton.vue'
 import DeliveryText from './DeliveryText.vue'
 import PlanningTrendChart from './PlanningTrendChart.vue'
 import { trendPoint, type TrendPoint } from './trend'
@@ -45,11 +49,12 @@ const { t } = useI18n()
 const { can } = useAuth()
 const route = useRoute()
 
-type Tab = 'sunset' | 'bands' | 'esim' | 'lifecycle' | 'iot' | 'ntn'
+type Tab = 'sunset' | 'bands' | 'esim' | 'slots' | 'lifecycle' | 'iot' | 'ntn'
 const TABS: { value: Tab; label: string }[] = [
   { value: 'sunset', get label() { return t('screens.planning.label2g3GSunset') } },
   { value: 'bands', get label() { return t('screens.planning.bandsAnd5G') } },
   { value: 'esim', get label() { return t('dashboard.widget.options.esim') } },
+  { value: 'slots', get label() { return t('slots.tab') } },
   { value: 'lifecycle', get label() { return t('screens.planning.lifecycle') } },
   { value: 'iot', get label() { return t('screens.planning.iotFleet') } },
   { value: 'ntn', get label() { return t('screens.planning.satellite') } },
@@ -164,18 +169,6 @@ const primary = computed(() => {
 const chosen = ref<Record<'sunset' | 'esim', string>>({ sunset: 'exposed', esim: 'capable' })
 const reason = ref<string | null>(null)
 
-const SUNSET_COLORS: Record<string, string> = {
-  'ready-lte': '--viz-3',
-  'ready-lpwan': '--viz-2',
-  exposed: '--viz-6',
-  'not-assessable': '--viz-null',
-}
-const ESIM_COLORS: Record<string, string> = { capable: '--viz-1', 'not-capable': '--viz-5', 'not-stated': '--viz-null' }
-
-function series(classes: PlanningClass[] | undefined, colors: Record<string, string>) {
-  return (classes ?? []).map((c) => ({ key: c.class, label: serviceText(c.label), color: colors[c.class] ?? '--viz-null' }))
-}
-
 // The filtered views have no trend. Published runs still identify the first delivery
 // of the next method for the selected run, even after more than one change.
 const methodChanges = computed(() => {
@@ -212,13 +205,22 @@ const canCampaign = computed(() => can(Permission.CampaignExport) && can(Permiss
 const requesting = ref<'sunset' | 'esim' | null>(null)
 const NOT_NARROWABLE = computed(() => t('phrases.olderDelivery'))
 
-
-
-const requestLabel = computed(() => {
-  if (requesting.value === 'esim') return serviceText(esim.data.value?.classes.find((c) => c.class === chosen.value.esim)?.label)
-  const label = serviceText(sunset.data.value?.classes.find((c) => c.class === chosen.value.sunset)?.label)
-  const why = serviceText(sunset.data.value?.notAssessable.find((r) => r.class === reason.value)?.label)
-  return why ? `${label}: ${why}` : label
+/** What the open request asks for, and the size of its class where the page already knows it. */
+const campaign = computed<{ request: IdentifierExportRequest; subject: ExportSubject; rows: number | null } | null>(() => {
+  const view = requesting.value ?? 'sunset'
+  const planningClass = chosen.value[view]
+  const why = view === 'sunset' && planningClass === 'not-assessable' ? reason.value : null
+  const data = view === 'esim' ? esim.data.value : sunset.data.value
+  if (!run.value) return null
+  return {
+    request: { source: 'campaign', view, class: planningClass, reason: why, runId: run.value.runId, ...filter.value },
+    subject: {
+      source: 'campaign', view, class: planningClass, reason: why,
+      filter: { vendor: filter.value.vendor ?? null, model: filter.value.model ?? null, deviceType: filter.value.deviceType ?? null },
+      asOfSequence: run.value.asOfSequence, asOfDate: run.value.asOfDate,
+    },
+    rows: why ? null : (data?.classes.find((c) => c.class === planningClass)?.numbers ?? null),
+  }
 })
 </script>
 
@@ -326,7 +328,7 @@ const requestLabel = computed(() => {
                     @click="chosen.sunset = c.class; reason = null"
                   >
                     <p class="flex items-center gap-2 text-xs text-[var(--c-text-secondary)]">
-                      <span class="size-2 rounded-full" :style="{ background: `var(${SUNSET_COLORS[c.class]})` }" aria-hidden="true" />
+                      <span class="size-2 rounded-full" :style="{ background: `var(${CLASS_COLORS[c.class]})` }" aria-hidden="true" />
                       {{ serviceText(c.label) }}
                     </p>
                     <p class="tabular mt-1 text-2xl font-semibold">{{ formatFull(c.numbers) }}</p>
@@ -387,10 +389,11 @@ const requestLabel = computed(() => {
 
                 <div class="grid gap-3 lg:grid-cols-2">
                   <Card :title="t('screens.planning.numbersByClassPerPlanningRun')" :subtitle="t('screens.planning.onePointPerDeliveryARunWas')">
+                    <template #actions><NotesButton /></template>
                     <PlanningTrendChart
                       v-if="!sunset.data.value.filtered && sunset.data.value.trend.length"
                       :points="sunset.data.value.trend"
-                      :series="series(sunset.data.value.classes, SUNSET_COLORS)"
+                      :series="classSeries('sunset', sunset.data.value.classes)"
                       :unit="t('risk.rules.SharedImeiNumbers30.unit')"
                     />
                     <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">
@@ -404,7 +407,7 @@ const requestLabel = computed(() => {
                     <PlanningTrendChart
                       fill
                       :points="modelPoints(sunset.data.value.modelTrend)"
-                      :series="series(sunset.data.value.classes, SUNSET_COLORS)"
+                      :series="classSeries('sunset', sunset.data.value.classes)"
                       :unit="t('units.bindings')"
                     />
                   </Card>
@@ -449,7 +452,7 @@ const requestLabel = computed(() => {
                     @click="chosen.esim = c.class"
                   >
                     <p class="flex items-center gap-2 text-xs text-[var(--c-text-secondary)]">
-                      <span class="size-2 rounded-full" :style="{ background: `var(${ESIM_COLORS[c.class]})` }" aria-hidden="true" />
+                      <span class="size-2 rounded-full" :style="{ background: `var(${CLASS_COLORS[c.class]})` }" aria-hidden="true" />
                       {{ serviceText(c.label) }}
                     </p>
                     <p class="tabular mt-1 text-2xl font-semibold">{{ formatFull(c.numbers) }}</p>
@@ -469,10 +472,11 @@ const requestLabel = computed(() => {
 
                 <div class="grid gap-3 lg:grid-cols-2">
                   <Card :title="t('screens.planning.numbersByClassPerPlanningRun')">
+                    <template #actions><NotesButton /></template>
                     <PlanningTrendChart
                       v-if="!esim.data.value.filtered && esim.data.value.trend.length"
                       :points="esim.data.value.trend"
-                      :series="series(esim.data.value.classes, ESIM_COLORS)"
+                      :series="classSeries('esim', esim.data.value.classes)"
                       :unit="t('risk.rules.SharedImeiNumbers30.unit')"
                     />
                     <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">
@@ -483,7 +487,7 @@ const requestLabel = computed(() => {
                     <PlanningTrendChart
                       fill
                       :points="modelPoints(esim.data.value.modelTrend)"
-                      :series="series(esim.data.value.classes, ESIM_COLORS)"
+                      :series="classSeries('esim', esim.data.value.classes)"
                       :unit="t('units.bindings')"
                     />
                   </Card>
@@ -517,6 +521,15 @@ const requestLabel = computed(() => {
             <PlanningBandsView
               v-else-if="tab === 'bands'"
               :run="run.runId"
+              :filter="filter"
+              :can-export="can(Permission.DataExport)"
+              :can-open-device="can(Permission.DeviceView)"
+            />
+
+            <!-- ====================================================== NF-06 -->
+            <PlanningSlotsView
+              v-else-if="tab === 'slots'"
+              :run="run"
               :filter="filter"
               :can-export="can(Permission.DataExport)"
               :can-open-device="can(Permission.DeviceView)"
@@ -599,15 +612,14 @@ const requestLabel = computed(() => {
             </template>
           </section>
 
-          <CampaignRequestDialog
-            v-if="canCampaign"
+          <IdentifierExportDialog
+            v-if="canCampaign && campaign"
             :open="requesting !== null"
-            :view="requesting ?? 'sunset'"
-            :planning-class="requesting === 'esim' ? chosen.esim : chosen.sunset"
-            :class-label="requestLabel"
-            :reason="requesting === 'sunset' && chosen.sunset === 'not-assessable' ? reason : null"
-            :run="run"
-            :filter="filter"
+            :request="campaign.request"
+            :subject="campaign.subject"
+            :identifiers="['msisdn']"
+            :rows="campaign.rows"
+            file-name="campaign.csv"
             @close="requesting = null"
           />
 

@@ -2,15 +2,16 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { LEVEL_LABELS, type RiskLevel } from '@/api/risk'
+import { formatFull } from '@/lib/format'
 
 /**
- * A risk level, always in words as well as colour.
+ * A risk level, always in words as well as colour; with `count`, how many are at it.
  *
  * Observation is neutral, Anomaly the accent (out of line, not evidence about anyone), Risk signal
  * the warning tone, and a suspected pattern the strongest. Danger red is not used: nothing the
  * system shows is a finding of fraud, and the colour would say otherwise.
  */
-const props = defineProps<{ level: RiskLevel; capped?: boolean; compact?: boolean }>()
+const props = defineProps<{ level: RiskLevel; capped?: boolean; compact?: boolean; count?: number }>()
 const { t } = useI18n()
 
 // fg for the words, dot for the dot: a mark keeps the plain status colour.
@@ -23,7 +24,10 @@ const TONES: Record<RiskLevel, { fg: string; dot: string; bg: string; weight: st
 }
 
 const tone = computed(() => TONES[props.level])
-const label = computed(() => (props.capped ? t('risk.heldByDefects', { level: LEVEL_LABELS[props.level] }) : LEVEL_LABELS[props.level]))
+const label = computed(() => {
+  if (props.count !== undefined) return t(`risk.counted.${props.level}`, { n: formatFull(props.count) }, props.count)
+  return props.capped ? t('risk.heldAsWhole', { level: LEVEL_LABELS[props.level] }) : LEVEL_LABELS[props.level]
+})
 </script>
 
 <template>

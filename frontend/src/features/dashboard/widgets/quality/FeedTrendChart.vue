@@ -12,6 +12,7 @@ import { chartColor } from '@/lib/chart-colors'
 import { legendPlace } from '@/lib/chart-legend'
 import { tooltipBounds } from '@/lib/chart-tooltip'
 import { leaveWheelToPage } from '@/lib/chart-zoom'
+import { noteMarks, notesAt, notesByDay, noteTooltip } from '@/lib/chart-notes'
 import { feedQualityMarkArea } from '@/lib/feed-quality-bands'
 import { axisDay, formatCompact, formatFull, formatPercent, plainDay } from '@/lib/format'
 import { useChartRevision } from '@/lib/appearance'
@@ -79,6 +80,7 @@ function render() {
   })
 
   const legend = legendPlace(series)
+  const noted = notesAt((day) => (!report && dates.includes(day) ? day : null))
 
   setThemedOption(
     chart.value,
@@ -97,7 +99,8 @@ function render() {
         formatter: (params: Array<{ dataIndex: number }>) => {
           const row = days[params[0]?.dataIndex ?? 0]
           if (!row) return ''
-          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>${t('charts.notDelivered')}`
+          const notes = noteTooltip(noted.get(row.date))
+          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>${t('charts.notDelivered')}${notes}`
           const lines = props.checks.map((c) => {
             const finding = row.findings.find((f) => f.check === c)
             const count = checkCount(row, c)
@@ -105,7 +108,7 @@ function render() {
             return `${CHECK_LABELS[c]} &nbsp; ${value}${finding?.flagged ? ` <em>${t('charts.feedTrend.flagged')}</em>` : ''}`
           })
           const file = t('charts.feedTrend.fileRows', { n: formatFull(row.rows) }, row.rows)
-          return [`<strong>${plainDay(row.date)}</strong>`, file, ...lines].join('<br/>')
+          return [`<strong>${plainDay(row.date)}</strong>`, file, ...lines].join('<br/>') + notes
         },
       },
       xAxis: {
@@ -122,7 +125,7 @@ function render() {
         splitLine: { lineStyle: { color: border, type: 'dashed' } },
       },
       dataZoom: report ? [] : [{ type: 'inside', start: props.zoomStart, end: 100 }],
-      series,
+      series: [...series, ...noteMarks(noted.keys())],
     },
     { notMerge: true },
   )
@@ -146,6 +149,7 @@ onBeforeUnmount(() => {
 })
 
 watch(() => [props.days, props.checks, props.measure, props.showReference, props.zoomStart], render, { deep: true })
+watch(notesByDay, render)
 watch(revision, () => requestAnimationFrame(render))
 </script>
 

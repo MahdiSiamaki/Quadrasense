@@ -2,14 +2,17 @@
 import Notice from '@/design-system/Notice.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
-import { useRelationshipExplorer } from '@/api/relationships'
+import { useRelationshipExplorer, type PairedHandset } from '@/api/relationships'
 import { ApiError } from '@/api/client'
 import { formatFull } from '@/lib/format'
 import DerivedIccid from './DerivedIccid.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
+import HelpTip from '@/design-system/HelpTip.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
 
 const { t } = useI18n()
 
@@ -63,6 +66,9 @@ const sections = computed(() => {
     { key: 'handsets', get title() { return t('dashboard.lens.units.handsets') }, get unit() { return t('dashboard.cards.risk.list.kind.imei') }, nodes: g.handsets },
   ].filter((s) => s.nodes.length > 0 || g.withheld.includes(s.key))
 })
+
+/** Not measured for this model: a pattern of other models, or two IMEIs of one iPhone model. */
+const likely = (pair: PairedHandset) => pair.rule === 'general' || pair.rule === 'iphone'
 
 function isWithheld(key: string): boolean {
   return graph.value?.withheld.includes(key) ?? false
@@ -188,6 +194,11 @@ function isWithheld(key: string): boolean {
                   <template #n><strong>{{ formatFull(pair.sharedSubscribers) }}</strong></template>
                 </I18nT>
               </span>
+              <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--c-text-secondary)]">
+                <StatusBadge :tone="likely(pair) ? 'warning' : 'success'" compact>{{ t(likely(pair) ? 'imeiPairs.likely' : 'imeiPairs.known') }}</StatusBadge>
+                {{ t(`imeiPairs.rule.${pair.rule}`, { step: formatFull(pair.step ?? 0) }) }}
+                <template v-if="pair.phonesLearned">{{ t('imeiPairs.seenOn', { n: formatFull(pair.phonesLearned) }, pair.phonesLearned) }}</template>
+              </span>
             </button>
           </li>
         </ul>
@@ -196,35 +207,14 @@ function isWithheld(key: string): boolean {
           {{ t('screens.lookup.noPairCouldBeShownForThis') }}
         </p>
 
-        <template #footer>
-          <!--
-            The caveat the product owner asked for, with its reason.
+        <template #help><HelpTip article="two-imeis" :label="t('screens.lookup.samePhysicalHandset')" :text="t('imeiPairs.help')" /></template>
 
-            It matters because absence here is not evidence of absence in the world: most dual-SIM
-            handsets on this network will never appear as a pair, and a reader who does not know
-            why would take "no pair" to mean "single-SIM phone".
-          -->
-          <div class="space-y-2 text-2xs text-[var(--c-text-muted)]">
-            <p>
-              <I18nT keypath="screens.lookup.evidence" scope="global">
-                <template #limit><strong>{{ t('screens.lookup.thisWillNotShowEveryRealPair') }}</strong></template>
-                <template #both><em>{{ t('screens.devices.and') }}</em></template>
-              </I18nT>
-            </p>
-            <p>
-              <I18nT keypath="screens.lookup.pairTypes" scope="global">
-                <template #adjacent><strong>{{ t('screens.lookup.adjacentSerialInOneTAC') }}</strong></template>
-                <template #zero><strong>{{ t('screens.lookup.zero') }}</strong></template>
-                <template #twin><strong>{{ t('screens.lookup.identicalSerialInATwinTAC') }}</strong></template>
-              </I18nT>
-            </p>
-            <p>
-              <I18nT keypath="screens.lookup.pairCoverage" scope="global">
-                <template #network><em>{{ t('screens.lookup.this') }}</em></template>
-                <template #negative><em>{{ t('screens.lookup.not') }}</em></template>
-              </I18nT>
-            </p>
-          </div>
+        <template #footer>
+          <!-- Absence here proves nothing: most dual-SIM handsets never show their second radio to this network. -->
+          <p class="text-xs text-pretty text-[var(--c-text-secondary)]">
+            {{ t('imeiPairs.limits') }}
+            <RouterLink to="/help/two-imeis" class="text-[var(--c-accent)] hover:underline">{{ t('imeiPairs.how') }}</RouterLink>
+          </p>
         </template>
       </Card>
     </template>

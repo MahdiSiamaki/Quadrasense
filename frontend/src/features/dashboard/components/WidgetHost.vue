@@ -32,6 +32,7 @@ import type { WidgetMode, WidgetSnapshotData } from '../types/widget'
 import type { ActionMenuItem } from './ActionMenu.vue'
 import WidgetFrame, { type FrameBadge } from './WidgetFrame.vue'
 import WidgetErrorBoundary from './WidgetErrorBoundary.vue'
+import NotesDialog from '@/features/notes/NotesDialog.vue'
 import { isArticle, widgetArticle } from '@/features/help/articles'
 
 const props = withDefaults(
@@ -156,13 +157,17 @@ const menu = computed<ActionMenuItem[]>(() => {
   }
   if (props.mode === 'view' && !blocked.value && definition.value) {
     const items: ActionMenuItem[] = []
-    const { type } = props.widget
+    const { type, config } = props.widget
     const route = type === 'risk.status' || type === 'risk.evidenceQuality' ? '/risk?tab=rules'
       : type === 'device.newModels' ? '/devices/new-models'
       : type === 'ops.recentImports' ? '/imports'
+      : type === 'planning.classes' ? '/planning?tab=' + String(config.view)
+      : type === 'planning.iot' ? '/planning?tab=iot'
+      : type === 'planning.lifecycle' || type === 'planning.brands' ? '/planning?tab=lifecycle'
       : type === 'risk.list' && rule.value ? '/risk?tab=' + listTab(rule.value.list) + '&rule=' + encodeURIComponent(rule.value.rule)
       : null
     if (route) items.push({ key: route, label: t('dashboard.card.openFull') })
+    if (definition.value.byDay) items.push({ key: 'notes', label: t('notes.open') })
     const exportsOk = can('data.export')
     const hint = exportsOk ? undefined : t('dashboard.page.needs', { permissions: listed(['data.export']) })
     if (definition.value.exports.csv) items.push({ key: 'export:csv', label: t('dashboard.card.downloadCsv'), disabled: !exportsOk, hint })
@@ -171,6 +176,12 @@ const menu = computed<ActionMenuItem[]>(() => {
   }
   return []
 })
+
+const notesOpen = ref(false)
+function act(key: string) {
+  if (key === 'notes') notesOpen.value = true
+  else emit('action', key)
+}
 
 /** Lazy mount: queries wait until the card is near the viewport, then stay enabled. */
 const root = ref<HTMLElement | null>(null)
@@ -209,7 +220,7 @@ onBeforeUnmount(() => observer?.disconnect())
       :chrome="blocked ? 'card' : (definition?.chrome ?? 'card')"
       :fit="mode === 'export' || mode === 'view' || mode === 'edit' || definition?.ignoreSavedHeight === true"
       :plot="definition?.growth === 'chart' && widget.config.display !== 'table'"
-      @action="emit('action', $event)"
+      @action="act"
     >
       <template v-if="!blocked && tip && mode !== 'export'" #help>
         <!-- The card's own article: what it counts, its options, how it is worked out and an example (W10). -->
@@ -243,5 +254,6 @@ onBeforeUnmount(() => observer?.disconnect())
         </component>
       </WidgetErrorBoundary>
     </WidgetFrame>
+    <NotesDialog v-if="definition?.byDay" :open="notesOpen" @close="notesOpen = false" />
   </div>
 </template>

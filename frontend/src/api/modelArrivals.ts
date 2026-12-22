@@ -47,6 +47,8 @@ export interface NewModel {
   /** Handsets now, estimated, from the latest delivery. */
   handsets: number | null
   sims: number | null
+  /** So many handsets on so few SIMs that they are a few devices changing their IMEI (IM-05). */
+  fewSims: boolean
 }
 
 export interface NewModelsResponse {
@@ -57,6 +59,8 @@ export interface NewModelsResponse {
   from: string
   to: string
   dataThrough: string | null
+  /** How many models like that this answer leaves out; 0 when they were asked for. */
+  fewSimsLeftOut: number
 }
 
 export interface NewModelsQuery {
@@ -65,6 +69,8 @@ export interface NewModelsQuery {
   brand?: string
   deviceType?: string
   knownOnly?: boolean
+  /** Show the models held by a handful of SIMs too. */
+  fewSims?: boolean
   page?: number
   pageSize?: number
 }

@@ -10,6 +10,7 @@ import { fillCalendar, isMissing } from '@/lib/calendar'
 import { edgeDateLabels } from '@/lib/chart-axis'
 import { chartColor, withAlpha } from '@/lib/chart-colors'
 import { legendPlace } from '@/lib/chart-legend'
+import { noteMarks, notesAt, notesByDay, noteTooltip } from '@/lib/chart-notes'
 import { feedQualityMarkArea, feedQualityTooltip } from '@/lib/feed-quality-bands'
 import { axisDay, formatCompact, formatFull, plainDay } from '@/lib/format'
 import { useChartRevision } from '@/lib/appearance'
@@ -92,6 +93,7 @@ function render() {
   const days = fillCalendar(props.days)
   const dates = days.map((d) => d.date)
   const series = drawn(days, dates)
+  const noted = notesAt((day) => (!report && dates.includes(day) ? day : null))
   const legend = legendPlace(series)
 
   setThemedOption(
@@ -112,14 +114,15 @@ function render() {
         formatter: (params: Array<{ dataIndex: number }>) => {
           const row = days[params[0]?.dataIndex ?? 0]
           if (!row) return ''
-          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>${t('charts.riskDaily.noFile')}`
+          const notes = noteTooltip(noted.get(row.date))
+          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>${t('charts.riskDaily.noFile')}${notes}`
           return (
             [
               `<strong>${plainDay(row.date)}</strong>`,
               `${t('charts.riskDaily.tooltipCounted')} &nbsp; ${formatFull(row.changes - row.setAside)}`,
               `${t('charts.riskDaily.tooltipSetAside')} &nbsp; ${formatFull(row.setAside)}`,
               `${t('charts.riskDaily.tooltipChanged')} &nbsp; <strong>${formatFull(row.changes)}</strong>`,
-            ].join('<br/>') + (props.showFlagged ? feedQualityTooltip(row.date, flagged.value) : '')
+            ].join('<br/>') + (props.showFlagged ? feedQualityTooltip(row.date, flagged.value) : '') + notes
           )
         },
       },
@@ -152,7 +155,7 @@ function render() {
           labelFormatter: (_: number, day: string) => axisDay(day),
         },
       ],
-      series,
+      series: [...series, ...noteMarks(noted.keys())],
     },
     { notMerge: true },
   )
@@ -176,6 +179,7 @@ onBeforeUnmount(() => {
 })
 
 watch(() => [props.days, props.series, props.showFlagged], render, { deep: true })
+watch(notesByDay, render)
 watch(revision, () => requestAnimationFrame(render))
 </script>
 

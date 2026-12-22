@@ -18,6 +18,7 @@ import Pagination from '@/design-system/Pagination.vue'
 import UploadDropzone from './UploadDropzone.vue'
 import ImportHistoryTable from './ImportHistoryTable.vue'
 import TacVersionPanel from './TacVersionPanel.vue'
+import HeldImportsNotice from './HeldImportsNotice.vue'
 import { RouterLink } from 'vue-router'
 import {
   useBlockages,
@@ -52,6 +53,7 @@ const page = ref(1)
 const STATUS_PRESETS = [
   { value: '', get label() { return t('dashboard.form.all') } },
   { value: 'Completed,PartiallyCompleted', get label() { return t('screens.imports.succeeded') } },
+  { value: 'Held', get label() { return t('imports.status.Held') } },
   { value: 'Failed,Quarantined', get label() { return t('imports.status.Failed') } },
   // Every non-terminal status. Deduplicating (a daily file) and Enriching (a TAC file) were
   // missing, so a job in either stage disappeared from "In flight" while it was running.
@@ -225,6 +227,8 @@ function refreshAfterUpload() {
         {{ t(health.data.value.queued > 0 ? 'screens.imports.diskQueued' : 'screens.imports.checkDisk', { n: formatFull(health.data.value.queued) }, health.data.value.queued) }}
       </p>
     </Notice>
+
+    <HeldImportsNotice />
 
     <!--
       The other silent state. Five days were uploaded and sat at "Queued" with a worker running,

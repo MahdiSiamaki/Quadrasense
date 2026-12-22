@@ -6,7 +6,7 @@
  * misread. The other three are the page's Enrichment breakdown, as cards.
  */
 import type { KpiSummary } from '@/api/dashboard'
-import { formatPercent } from '@/lib/format'
+import { formatDecimal, formatPercent } from '@/lib/format'
 import type { OptionId } from '@/features/dashboard/types/widget'
 import { presetDescription } from '@/features/dashboard/registry/words'
 import { i18n } from '@/i18n'
@@ -21,6 +21,7 @@ export const KPI_METRICS = [
   'distinctSubscribers',
   'distinctSims',
   'distinctDevices',
+  'physicalPhones',
   'unknownDeviceBindings',
   'malformedImeiBindings',
   'tacMatchedBindings',
@@ -44,7 +45,8 @@ export interface KpiMetricSpec {
   definition: string
   percent: boolean
   tone: 'default' | 'warning'
-  value: (kpi: KpiSummary) => number
+  /** Undefined where the API does not have it yet: the card then shows a dash, never a zero. */
+  value: (kpi: KpiSummary) => number | undefined
 }
 
 /**
@@ -167,6 +169,26 @@ export const KPI_METRIC_SPECS: Record<KpiMetric, KpiMetricSpec> = {
     percent: false,
     tone: 'default',
     value: (k) => k.distinctDevices,
+  },
+  /*
+    The same IMEIs with a phone's two counted once, where the pair is known (ADR-037). Its qualifier is the ratio,
+    because that is what separates it from the card before it: about 1.2 IMEIs a phone.
+  */
+  physicalPhones: {
+    get label() {
+      return word('labels.physicalPhones')
+    },
+    option: 'physicalPhonesEstimated',
+    get identifier() {
+      return word('imeiPairs')
+    },
+    qualifier: (k) => k.physicalPhones ? word('imeisEach', { n: formatDecimal(k.distinctDevices / k.physicalPhones, 2) }) : word('notCountedYet'),
+    get definition() {
+      return presetDescription('metric.kpi', 'physicalPhones')
+    },
+    percent: false,
+    tone: 'default',
+    value: (k) => k.physicalPhones ?? undefined,
   },
   unknownDeviceBindings: {
     get label() {

@@ -6,6 +6,7 @@ import Button from '@/design-system/Button.vue'
 import DataTable, { type DataColumn } from '@/design-system/DataTable.vue'
 import DateText from '@/design-system/DateText.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
 import { formatFull } from '@/lib/format'
 import RiskLevelBadge from './RiskLevelBadge.vue'
 import RiskMeasure from './RiskMeasure.vue'
@@ -58,7 +59,10 @@ async function copy(row: RiskRow) {
     :detail-label="r => t('riskTable.details', { id: r.key, row: formatFull(r.index + 1) })">
     <template #cell="{ row, column }">
       <template v-if="column.key === 'level'">
-        <RiskLevelBadge v-if="page.view === 'risk'" :level="row.level" compact />
+        <span v-if="page.view === 'risk'" class="flex flex-wrap items-center gap-1">
+          <RiskLevelBadge :level="row.level" compact />
+          <StatusBadge v-if="row.isNew" tone="accent" :dot="false" compact>{{ t('riskLists.new') }}</StatusBadge>
+        </span>
         <span v-else class="block text-xs leading-tight text-[var(--c-text-secondary)]">
           {{ t(row.assessable ? 'dashboard.cards.risk.list.overBeforeScreens' : 'dashboard.cards.risk.list.mostlySetAside') }}
         </span>

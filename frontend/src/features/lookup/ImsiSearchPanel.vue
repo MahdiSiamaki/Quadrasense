@@ -13,6 +13,7 @@ import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import ImsiSummaryCard from './ImsiSummaryCard.vue'
 import ImsiHistoryPanel from './ImsiHistoryPanel.vue'
+import CurrentUseCards from './CurrentUseCards.vue'
 import DerivedIccid from './DerivedIccid.vue'
 import {
   describeTerm,
@@ -256,6 +257,8 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
       >
         {{ t('screens.lookup.unusualImsi', { digits: formatFull(result.term.length), length: formatFull(IMSI_LENGTH) }) }}
       </p>
+
+      <CurrentUseCards v-if="result.current" :current="result.current" of="sim" />
 
       <ImsiSummaryCard v-if="result.summary" :summary="result.summary" :imsi="result.term" />
 

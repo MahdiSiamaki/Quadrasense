@@ -126,7 +126,7 @@ const caption = computed(() => {
             <template #n>{{ formatFull(result.total) }}</template>
             <template #from><DateText :value="result.from" /></template>
             <template #to><DateText :value="result.to" /></template>
-          </I18nT><template v-if="mode === 'view'">{{ ' ' }}<RouterLink to="/devices/new-models" class="text-[var(--c-accent)] hover:underline">
+          </I18nT><template v-if="result.fewSimsLeftOut">{{ ' ' }}{{ t('fewSims.leftOut', { n: formatFull(result.fewSimsLeftOut) }, result.fewSimsLeftOut) }}</template><template v-if="mode === 'view'">{{ ' ' }}<RouterLink to="/devices/new-models" class="text-[var(--c-accent)] hover:underline">
               {{ t('dashboard.cards.newModels.all') }}
             </RouterLink></template>
         </p>

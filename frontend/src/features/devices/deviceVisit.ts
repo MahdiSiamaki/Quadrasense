@@ -11,7 +11,7 @@ export function newVisit() {
     catalogue: {} as Record<string, string>,
     models: {
       grain: 'month' as 'month' | 'week',
-      preset: '30' as Preset, from: '', to: '', brand: '', deviceType: '', knownOnly: true, page: 1,
+      preset: '30' as Preset, from: '', to: '', brand: '', deviceType: '', knownOnly: true, fewSims: false, page: 1,
     },
   })
 }

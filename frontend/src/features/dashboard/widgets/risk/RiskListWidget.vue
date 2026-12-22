@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IdentifierExportDialog from '@/features/exports/IdentifierExportDialog.vue'
 import Notice from '@/design-system/Notice.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import { computed, ref, watch } from 'vue'
@@ -75,10 +76,14 @@ watch(
   },
 )
 
+const fileName = computed(() => `risk-${config.value.rule}-${result.value?.view ?? 'risk'}.csv`)
+const asking = ref(false)
+
+/** A file that names handsets, SIMs or numbers needs a reason; a masked one names nobody (NF-24). */
 async function exportCsv() {
   if (!canRun.value) return
-  const file = await exporter.mutateAsync(request())
-  saveFile(file, `risk-${config.value.rule}-${request().view}.csv`)
+  if (!result.value?.masked) asking.value = true
+  else saveFile(await exporter.mutateAsync(request()), fileName.value)
 }
 
 const error = computed(() => {
@@ -263,6 +268,16 @@ const thresholdKey = computed(() => {
       </p>
     </AsyncBoundary>
 
+    <IdentifierExportDialog
+      v-if="rule && result && !result.masked"
+      :open="asking"
+      :request="{ source: 'risk', list: request() }"
+      :subject="{ source: 'risk', rule: result.rule, view: result.view, asOf: result.asOf }"
+      :identifiers="[result.kind]"
+      :rows="result.reachable"
+      :file-name="fileName"
+      @close="asking = false"
+    />
     <EntityDialog :identifier="opened" :data-through="status.data.value?.dataThrough ?? null" @close="opened = null" />
   </div>
 </template>

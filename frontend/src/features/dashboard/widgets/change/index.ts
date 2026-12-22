@@ -15,6 +15,7 @@ const SHADING_NEEDS_IMPORT_VIEW = 'needsImportViewWithout'
 export const definitions = [
   defineWidget<ChangeDailyConfig>({
     type: 'change.daily',
+    byDay: true,
     growth: 'chart',
     tags: ['daily', 'change', 'adds', 'removes', 'net', 'flow', 'over time'],
     aliases: ['daily adds', 'daily removes', 'net change', 'activations', 'deactivations'],
@@ -39,6 +40,7 @@ export const definitions = [
 
   defineWidget<SimHandsetConfig>({
     type: 'change.simHandset',
+    byDay: true,
     growth: 'chart',
     tags: ['sim change', 'sim swap', 'handset change', 'device change', 'churn', 'daily'],
     aliases: ['SIM swap', 'device swap', 'handset swap', 'churn'],

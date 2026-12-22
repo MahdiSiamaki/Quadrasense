@@ -153,6 +153,49 @@ export interface NtnView {
   noData: PlanningNoData[]
 }
 
+/**
+ * NF-06. Whether our SIMs are in one slot of a two-SIM phone or in both. One slot in use means the other is
+ * empty or holds another operator's SIM: the data cannot say which.
+ */
+export interface SlotsView {
+  run: PlanningRun
+  filtered: boolean
+  /** False for a run built before the pairs were learned: everything below is empty, not zero. */
+  built: boolean
+  totalNumbers: number
+  classes: PlanningClass[]
+  trend: PlanningTrendPoint[]
+  /** Handsets counted as IMEIs, and the phones they are where a pair is known. Estimated. */
+  phones: { handsets: number; phones: number } | null
+  noData: PlanningNoData[]
+}
+
+/** NF-08. One brand's customers who changed their handset. */
+export interface BrandRow {
+  brand: string
+  /** Changed from a handset of this brand; `stayed` of them to another of its models. */
+  left: number
+  stayed: number
+  gained: number
+  lost: number
+  net: number
+  from: { brand: string; changes: number }[]
+  to: { brand: string; changes: number }[]
+  months: { month: string; stayedPercent: number | null; net: number }[]
+}
+
+export interface BrandsView {
+  run: PlanningRun
+  built: boolean
+  /** Whole months, newest first; the newest may still be running. */
+  months: string[]
+  month: string | null
+  changes: number
+  /** Changes to the same model again, which are left out. */
+  sameModel: number
+  rows: BrandRow[]
+}
+
 /** N4. Changes and ages are exact counts; the cohorts' shares are Kaplan-Meier estimates. */
 export interface LifecycleView {
   run: PlanningRun
@@ -170,6 +213,8 @@ export interface LifecycleView {
   /** Spells already running in the initial dump: their start is unknown. */
   dump: LifecycleCohort | null
   notAssessedNumbers: number
+  /** Models whose two IMEIs this run counts as one phone; null for a run from before it could. */
+  pairedModels: number | null
   deviceAge: LifecycleAge[]
   modelAge: LifecycleAge[]
   noData: PlanningNoData[]
@@ -238,8 +283,11 @@ export interface PlanningFilter {
   deviceType?: string
 }
 
-export type PlanningView = 'sunset' | 'esim' | 'iot' | 'bands' | 'ntn'
-export type PlanningBy = 'vendor' | 'model' | 'deviceType' | 'tac'
+/** The views that keep each number's class: they can list the numbers and ask for a campaign list. */
+export type PlanningNumbersView = 'sunset' | 'esim' | 'slots'
+export type PlanningView = PlanningNumbersView | 'iot' | 'bands' | 'ntn'
+/** `year` is the year GSMA gave the model its TAC, and only the slots view offers it. */
+export type PlanningBy = 'vendor' | 'model' | 'deviceType' | 'tac' | 'year'
 
 function params(run: number | null, filter: PlanningFilter) {
   return { run: run ?? undefined, vendor: filter.vendor, model: filter.model, deviceType: filter.deviceType }
@@ -277,6 +325,34 @@ export const useLifecycle = (run: MaybeRefOrGetter<number | null>, filter: Maybe
 
 export const useBands = (run: MaybeRefOrGetter<number | null>, filter: MaybeRefOrGetter<PlanningFilter>, enabled: MaybeRefOrGetter<boolean>) =>
   useView<BandsView>('bands', run, filter, enabled)
+
+export const useSlots = (run: MaybeRefOrGetter<number | null>, filter: MaybeRefOrGetter<PlanningFilter>, enabled: MaybeRefOrGetter<boolean>) =>
+  useView<SlotsView>('slots', run, filter, enabled)
+
+/** What the three class views have in common: enough for a dashboard card of any of them. */
+export type PlanningClassesView = Pick<SunsetView, 'run' | 'totalNumbers' | 'classes' | 'trend'> & { built?: boolean }
+
+/** One class view of the newest run, for a card whose view is a setting. */
+export function usePlanningClasses(view: MaybeRefOrGetter<PlanningNumbersView>, enabled: MaybeRefOrGetter<boolean>) {
+  return useQuery({
+    queryKey: computed(() => ['planning', toValue(view), null, {}]),
+    queryFn: ({ signal }) => api.get<PlanningClassesView>(`/api/v1/planning/${toValue(view)}`, undefined, signal),
+    enabled: computed(() => toValue(enabled)),
+    staleTime: 5 * 60_000,
+  })
+}
+
+/** `month` is a month of the answer's own list, or `latest` for its last whole one; null is the whole data. */
+export function usePlanningBrands(run: MaybeRefOrGetter<number | null>, month: MaybeRefOrGetter<string | null>, enabled: MaybeRefOrGetter<boolean> = true) {
+  return useQuery({
+    queryKey: computed(() => ['planning', 'brands', toValue(run), toValue(month)]),
+    queryFn: ({ signal }) =>
+      api.get<BrandsView>('/api/v1/planning/brands', { run: toValue(run) ?? undefined, month: toValue(month) ?? undefined }, signal),
+    enabled: computed(() => toValue(enabled)),
+    placeholderData: keepPreviousData,
+    staleTime: 5 * 60_000,
+  })
+}
 
 export const useNtn = (run: MaybeRefOrGetter<number | null>, filter: MaybeRefOrGetter<PlanningFilter>, enabled: MaybeRefOrGetter<boolean>) =>
   useView<NtnView>('ntn', run, filter, enabled)
@@ -321,7 +397,7 @@ export function useLifecycleExport() {
 
 export function usePlanningNumbers() {
   return useMutation({
-    mutationFn: (request: { view: 'sunset' | 'esim'; class: string; reason?: string | null; runId: number | null; page: number; pageSize: number } & PlanningFilter) =>
+    mutationFn: (request: { view: PlanningNumbersView; class: string; reason?: string | null; runId: number | null; page: number; pageSize: number } & PlanningFilter) =>
       api.post<PlanningNumberPage>('/api/v1/planning/numbers', request),
   })
 }

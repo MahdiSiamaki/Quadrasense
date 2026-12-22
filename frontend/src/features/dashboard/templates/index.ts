@@ -8,13 +8,14 @@ import { inEveryLanguage } from '../registry/words'
 import { compact } from '../composables/layout'
 import { dataOperations } from './dataOperations'
 import { devicePopulation } from './devicePopulation'
+import { management } from './management'
 import { securityRisk } from './securityRisk'
 import { support } from './support'
 import type { DashboardTemplate } from './types'
 
 export type { DashboardTemplate } from './types'
 
-export const TEMPLATES: readonly DashboardTemplate[] = [devicePopulation, securityRisk, support, dataOperations]
+export const TEMPLATES: readonly DashboardTemplate[] = [devicePopulation, management, securityRisk, support, dataOperations]
 
 /** What `/` opens when a person has chosen nothing. */
 export const DEFAULT_TEMPLATE_KEY = devicePopulation.key

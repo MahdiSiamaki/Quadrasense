@@ -3,6 +3,7 @@ import { computed, inject } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { headerSource } from './headerSource'
 import { RouterLink } from 'vue-router'
+import NotificationBell from '@/features/notifications/NotificationBell.vue'
 import UploadIndicator from '@/features/imports/UploadIndicator.vue'
 import BrandMark from '@/design-system/BrandMark.vue'
 import NavIcon from '@/design-system/NavIcon.vue'
@@ -51,5 +52,6 @@ const dateMessage = computed(() => missing.value ? 'shell.missingDays' : late.va
       </span>
     </RouterLink>
     <slot name="actions" />
+    <NotificationBell v-if="mountedInShell" />
   </div>
 </template>

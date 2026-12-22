@@ -138,6 +138,8 @@ export interface WidgetDefinition<C extends WidgetConfig = WidgetConfig> {
   chrome?: 'card' | 'bare'
   /** A chart expands its plot, a list adds whole rows, figures stay at the top. */
   growth: 'chart' | 'list' | 'figures'
+  /** Drawn by day: the notes on days are marked on it, and its menu opens them. */
+  byDay?: boolean
   /** Preserve the eleven types that have always ignored the stored height. */
   ignoreSavedHeight?: boolean
 }

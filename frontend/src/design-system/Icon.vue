@@ -20,6 +20,8 @@ const shapes = {
   undo: 'M9 4 4 9l5 5 M4 9h11a5.5 5.5 0 1 1 0 11h-4',
   code: 'm8 6-6 6 6 6 M16 6l6 6-6 6',
   star: 'm12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.8-5.4 2.8 1-6.1-4.4-4.3 6.1-.9Z',
+  bell: 'M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9 M10 20.5a2.3 2.3 0 0 0 4 0',
+  flag: 'M5 21V4 M5 4h11l-2 4 2 4H5',
   sparkle: 'M12 3v4 M12 17v4 M3 12h4 M17 12h4 M5.5 5.5l3 3 M15.5 15.5l3 3 M5.5 18.5l3-3 M15.5 8.5l3-3',
 }
 export type IconName = keyof typeof shapes

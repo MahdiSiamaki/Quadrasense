@@ -5,6 +5,7 @@ import FilterResults from '@/design-system/FilterResults.vue'
 import { serviceText } from '@/i18n/service'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { saveFile } from '@/api/client'
 import { useLifecycle, useLifecycleExport, type LifecycleTable, type PlanningFilter } from '@/api/planning'
 import Button from '@/design-system/Button.vue'
@@ -12,6 +13,7 @@ import Card from '@/design-system/Card.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import { formatFull, formatPercent } from '@/lib/format'
 import HelpTip from '@/design-system/HelpTip.vue'
+import PlanningBrandsCard from './PlanningBrandsCard.vue'
 
 const { t } = useI18n()
 
@@ -61,6 +63,7 @@ function pct(value: number | null) {
       <p v-for="n in data.noData" :key="n.topic" class="mt-1 text-xs text-[var(--c-text-secondary)]">{{ serviceText(n.reason) }}</p>
     </Notice>
     <template v-else-if="data">
+      <Notice v-if="data.pairedModels === null" tone="warning">{{ t('lifecyclePairs.notYet') }}</Notice>
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div v-for="k in data.kinds" :key="k.kind" class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4">
           <p class="text-xs text-[var(--c-text-secondary)]">{{ serviceText(k.label) }}</p>
@@ -83,12 +86,18 @@ function pct(value: number | null) {
         <template v-if="data.notAssessedNumbers">
           {{ ' ' }}{{ t('screens.planning.excludedNumbers', { n: formatFull(data.notAssessedNumbers) }, data.notAssessedNumbers) }}
         </template>
+        <template v-if="data.pairedModels">
+          {{ ' ' }}{{ t('lifecyclePairs.counted', { n: formatFull(data.pairedModels) }, data.pairedModels) }}
+          <RouterLink to="/help/two-imeis" class="text-[var(--c-accent)] hover:underline">{{ t('imeiPairs.how') }}</RouterLink>
+        </template>
       </p>
 
       <div v-for="n in data.noData" :key="n.topic" class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-xs">
         <p class="font-medium">{{ t('screens.planning.missingTopic', { topic: serviceText(n.topic) }) }}</p>
         <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ serviceText(n.reason) }}</p>
       </div>
+
+      <PlanningBrandsCard :run="run" :filtered="data.filtered" />
 
       <Card :title="t('screens.planning.whereNumbersMovedFromAndTo')" :subtitle="t('screens.planning.theLargestMovesANumberThatChanged')">
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -129,10 +138,10 @@ function pct(value: number | null) {
         <p v-if="data.filtered" class="py-4 text-xs text-[var(--c-text-secondary)]">
           {{ t('screens.planning.theCohortsAreTheWholeNetworkS') }}
         </p>
-        <div v-else-if="canExport" class="mb-2 flex justify-end">
-          <Button size="sm" variant="secondary" :pending="exporter.isPending.value" :disabled="!lifecycle.data.value || lifecycle.isPlaceholderData?.value || lifecycle.isError.value" @click="exportCsv('cohorts')">{{ t('dashboard.cards.run.export') }}</Button>
-        </div>
-        <div v-else class="overflow-x-auto">
+        <div v-else class="relative overflow-x-auto">
+          <div v-if="canExport" class="mb-2 flex justify-end">
+            <Button size="sm" variant="secondary" :pending="exporter.isPending.value" :disabled="!lifecycle.data.value || lifecycle.isPlaceholderData?.value || lifecycle.isError.value" @click="exportCsv('cohorts')">{{ t('dashboard.cards.run.export') }}</Button>
+          </div>
           <DataTable
             :label="t('screens.planning.timeToAChangeByTheMonth')"
             :rows="data.cohorts"

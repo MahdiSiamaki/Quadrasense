@@ -111,6 +111,7 @@ export const definitions = [
 
   defineWidget<SimChangeEvidenceConfig>({
     type: 'risk.simChangeEvidence',
+    byDay: true,
     growth: 'chart',
     tags: ['risk', 'sim change', 'evidence', 'set aside', 'feed defects', 'daily'],
     aliases: ['SIM swap evidence', 'counted vs set aside'],
