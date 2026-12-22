@@ -218,7 +218,7 @@ changed to **another model**:
 
 | # | Feature | Elsewhere | What our data says | Needs | Size |
 |---|---|---|---|---|---|
-| **NF-13** | **Notification centre.** A bell in the page header: file late or missing, import failed, day flagged, risk or planning run finished, a list waiting for your approval, backup overdue. Each person chooses. It works inside the product now; e-mail joins when the mail relay exists. (D2, X1) | Metabase, Soda | 2.7 | - | M |
+| **NF-13** | **Notification centre.** A bell in the page header: file late or missing, import failed, day flagged, risk or planning run finished, a list waiting for your approval, backup overdue. Each person chooses. It works inside the product now; e-mail joins when the mail relay exists. (D2, X1) | Metabase, Soda | 2.7: the newest day was 52 days old, and nobody had been told | - | M |
 | **NF-14** | **Tell me when.** A limit on any figure: above, below, or passing a goal | Metabase alerts | - | After NF-13 | S |
 | **NF-15** | **Monthly report.** After the month's last file: one PDF and its CSVs, in Persian and English. Downloaded in the product now, by e-mail later. (X1) | DIRBS monthly reports, Metabase subscriptions | - | Your choice of pages | M |
 | **NF-16** | **What changed, in sentences.** After each file: the few largest movements and what drove them, with a link to each. (October's "since my last visit") | Tableau Pulse, Metabase X-rays | - | - | M |
@@ -292,7 +292,7 @@ Backlog, unchanged: finished rows for filtered breakdowns.
 | # | Improvement | Why | Size |
 |---|---|---|---|
 | **IM-04** | **Filter the list by capability**: LTE, 5G, eSIM, satellite, SIM slots | The page shows them; the list cannot ask for them | S |
-| **IM-05** | **Mark a model held by a handful of SIMs**, and leave it out of New models unless asked | 2.9 | S |
+| **IM-05** | **Mark a model held by a handful of SIMs**, and leave it out of New models unless asked | 2.9: the largest new "model" is 79,303 handsets on 23 SIMs | S |
 | **IM-06** | **On the model's page: where its users came from, and went to** | Stored already for Lifecycle | S |
 | **IM-07** | **Vendor names: an editor with a preview** of what each change moves (October) | A table with no page. Phones sold as Nokia stand under three vendors: HMD, Nokia and Microsoft | M |
 
@@ -314,7 +314,7 @@ Backlog, unchanged: finished rows for filtered breakdowns.
 
 | # | Improvement | Why | Size |
 |---|---|---|---|
-| **IM-13** | **Learn how each model's two IMEIs relate** at each planning run, and keep it in a table. Use it in Lifecycle, in Explorer's pairs and wherever IMEIs are counted as phones. For iPhones, two IMEIs of one model on one number are one phone | 2.1. The replacement rates on the page change with it | M |
+| **IM-13** | **Learn how each model's two IMEIs relate** at each planning run, and keep it in a table. Use it in Lifecycle, in Explorer's pairs and wherever IMEIs are counted as phones. For iPhones, two IMEIs of one model on one number are one phone | 2.1: one in ten of the changes shown is not a change. The replacement rates on the page move with it | M |
 | **IM-14** | **Enter the operator's bands on a page** | They are a deployment setting today, and still empty | S |
 | **IM-15** | **Campaign lists from more views**: other slot, lifecycle age, IoT | The approval steps exist; only switch-off and eSIM use them | M |
 
@@ -326,7 +326,7 @@ Backlog, unchanged: time to a change per model; VoLTE; trackers (the last two cl
 
 | # | Improvement | Why | Size |
 |---|---|---|---|
-| **IM-16** | **Cap the entity, not the list.** With clean evidence it is a *Risk signal*; with any of it set aside it stays an *Anomaly*. A standing test compares each list with the reference month and brings the cap back by itself. RepeatedSimChange7 keeps its cap | 2.4 | S |
+| **IM-16** | **Cap the entity, not the list.** With clean evidence it is a *Risk signal*; with any of it set aside it stays an *Anomaly*. A standing test compares each list with the reference month and brings the cap back by itself. RepeatedSimChange7 keeps its cap | 2.4: five of the six lists are back to their clean length | S |
 | **IM-17** | **New since the last run**, and a filter for it (October) | Reviewers read the same 500 entries again | S |
 | **IM-18** | **What this limit would have listed before** (October) | The current distribution is shown beside each rule; earlier runs are not | M |
 
