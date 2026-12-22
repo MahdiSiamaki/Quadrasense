@@ -252,10 +252,10 @@ Never write "users" or "devices" without saying which unit. Samsung is 49,752,77
 questions. Distinct counts in the marts use `uniq()` (HyperLogLog, ~0.5% error) and the UI labels
 them *estimated* for that reason.
 
-Dual-SIM handsets carry **two IMEIs**, one per radio — 76.9% of bindings. Two pairing schemes are
-confirmed: Xiaomi/Redmi allocate the second IMEI as serial +1 within the same TAC, Samsung uses a
-twin TAC (+100) with an identical serial. A rule that handles only the first will silently miss
-every Samsung, which is how the second was found.
+Dual-SIM handsets carry **two IMEIs**, one per radio — 76.9% of bindings. **Which two are one phone is learned
+from the data for each model** (ADR-037, `docs/discovery/08-two-imeis-one-phone.md`), because no two patterns are
+enough: the next serial number in one TAC (Redmi, Poco) and a TAC 100 higher with the same serial number (Samsung)
+find only 56 of 100 pairs. Never write a maker's pattern into code; read `sqm.planning_imei_pair` of the published run.
 
 ## Git
 
@@ -294,6 +294,11 @@ Never force-push, and never push to `main` directly: it changes only through a m
 The full stack is Docker (`infra/docker-compose.yml`): ClickHouse on `localhost:18123`,
 PostgreSQL on `localhost:15432`. Uploaded originals live outside the repository, at the path in
 `ImportStorage:RootPath`.
+
+**The laptop's data ends at 2026-10-31 and stays there** (the owner, 2026-12-22): new daily files are imported on the
+department VM only, because the laptop has no room for them. It is good for testing code and measuring cost. A
+statement about today - how fresh the data is, what a list holds now - is read on the VM, read-only. No further full
+dump can be asked of the operator, so nothing may depend on one.
 
 **Away from that machine — in a cloud session, in CI, on a fresh clone — none of it is present.**
 That is expected and the test suite is built for it: `Sqm.Integration.Tests` probes for a database

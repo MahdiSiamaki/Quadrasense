@@ -8,7 +8,6 @@ import Select from '@/design-system/Select.vue'
 import Button from '@/design-system/Button.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
 import HelpTip from '@/design-system/HelpTip.vue'
-import StatusBadge from '@/design-system/StatusBadge.vue'
 import FilterResults from '@/design-system/FilterResults.vue'
 import FilterBar from '@/design-system/FilterBar.vue'
 import { deviceVisit, newVisit, pageSize, throughDay, type Preset } from './deviceVisit'
@@ -70,7 +69,7 @@ const chips = computed(() => [
   brand.value && { text: brand.value, remove: () => { brand.value = '' } },
   deviceType.value && { text: deviceType.value, remove: () => { deviceType.value = '' } },
   knownOnly.value && { text: t('dashboard.widget.labels.knownToGsmaOnly'), remove: () => { knownOnly.value = false } },
-  fewSims.value && { text: t('fewSims.shown'), remove: () => { fewSims.value = false } },
+  fewSims.value && { text: t('fewSims.show'), remove: () => { fewSims.value = false } },
 ])
 const arrivals = useModelArrivals(grain, ready)
 
@@ -181,52 +180,62 @@ const result = computed(() => list.data.value ?? null)
         </FilterBar>
         <FilterResults :count="result?.total" :pending="list.isPlaceholderData.value" :failed="list.isError.value" :revision="list.dataUpdatedAt.value" />
         <Card flush :class="{ 'opacity-60': list.isPlaceholderData.value }">
-          <p v-if="result?.fewSimsLeftOut" class="flex flex-wrap items-center gap-x-2 border-b px-4 py-1.5 text-xs text-[var(--c-text-secondary)]">
-            {{ t('fewSims.leftOut', { n: formatFull(result.fewSimsLeftOut) }, result.fewSimsLeftOut) }}
-            <Button variant="link" size="sm" @click="fewSims = true">{{ t('fewSims.showThem') }}</Button>
-          </p>
-          <div class="overflow-x-auto">
-            <DataTable
-              :busy="list.isFetching.value"
-              :label="t('pages.newModels')"
-              :rows="result?.rows ?? []"
-              :row-key="m => m.tac"
-              compact
-              two-lines
-            >
-              <template #headers>
-                <th scope="col" class="font-medium">{{ t('risk.columns.model') }}</th>
-                <th scope="col" class="font-medium">{{ t('dashboard.lens.filters.deviceType') }}</th>
-                <th scope="col" class="font-medium">{{ t('risk.columns.tac') }}</th>
-                <th scope="col" class="font-medium">{{ t('dashboard.cards.newModels.headers.firstSeen') }}</th>
-                <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.newModels.headers.networkAge') }}</th>
-                <th scope="col" class="text-end font-medium">{{ t('screens.devices.daysSeen') }}</th>
-                <th scope="col" class="text-end font-medium">{{ t('screens.devices.handsetsIMEIsOnDayOne') }}</th>
-                <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.newModels.headers.handsets') }}</th>
-                <th scope="col" class="text-end font-medium">{{ t('screens.devices.simsNowEst') }}</th>
-              </template>
-              <template #cells="{ row: m }">
-                <td>
-                  <RouterLink :to="`/devices/${m.tac}`" class="font-medium text-[var(--c-accent)] hover:underline">
-                    {{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}
-                  </RouterLink>
-                  <span v-if="m.brand" class="text-[var(--c-text-secondary)]"> · {{ m.brand }}</span>
-                  <StatusBadge v-if="m.fewSims" tone="warning" :dot="false" compact class="ms-2">{{ t('fewSims.mark') }}</StatusBadge>
-                </td>
-                <td class="text-[var(--c-text-secondary)]">{{ m.deviceType ?? '—' }}</td>
-                <td class="tabular font-mono">{{ m.tac }}</td>
-                <td class="tabular whitespace-nowrap"><DateText :value="m.firstSeen" /></td>
-                <td class="tabular text-end whitespace-nowrap">{{ networkAgeText(m.networkAgeDays, false) }}</td>
-                <td class="tabular text-end">{{ formatFull(m.daysSeen) }}</td>
-                <td class="tabular text-end">{{ formatFull(m.firstDayImeis) }}</td>
-                <td class="tabular text-end">{{ m.handsets === null ? '—' : formatFull(m.handsets) }}</td>
-                <td class="tabular text-end">{{ m.sims === null ? '—' : formatFull(m.sims) }}</td>
-              </template>
-              <template #summary v-if="result && result.rows.length === 0">
-                <td colspan="9" class="text-center text-[var(--c-text-muted)]">{{ t('dashboard.cards.newModels.none') }}</td>
-              </template>
-            </DataTable>
-          </div>
+          <AsyncBoundary
+            v-if="!result"
+            :is-loading="list.isPending.value"
+            :is-error="list.isError.value"
+            :error="list.error.value"
+            min-height="15rem"
+            class="p-4"
+            @retry="list.refetch()"
+          />
+          <template v-else>
+            <p v-if="result.fewSimsLeftOut" class="flex flex-wrap items-center gap-x-2 border-b px-4 py-1.5 text-xs text-[var(--c-text-secondary)]">
+              {{ t('fewSims.leftOut', { n: formatFull(result.fewSimsLeftOut) }, result.fewSimsLeftOut) }}
+              <Button variant="link" size="sm" @click="fewSims = true">{{ t('fewSims.showThem') }}</Button>
+            </p>
+            <div class="overflow-x-auto">
+              <DataTable
+                :busy="list.isFetching.value"
+                :label="t('pages.newModels')"
+                :rows="result.rows"
+                :row-key="m => m.tac"
+                compact
+                two-lines
+              >
+                <template #headers>
+                  <th scope="col" class="font-medium">{{ t('risk.columns.model') }}</th>
+                  <th scope="col" class="font-medium">{{ t('dashboard.lens.filters.deviceType') }}</th>
+                  <th scope="col" class="font-medium">{{ t('risk.columns.tac') }}</th>
+                  <th scope="col" class="font-medium">{{ t('dashboard.cards.newModels.headers.firstSeen') }}</th>
+                  <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.newModels.headers.networkAge') }}</th>
+                  <th scope="col" class="text-end font-medium">{{ t('screens.devices.daysSeen') }}</th>
+                  <th scope="col" class="text-end font-medium">{{ t('screens.devices.handsetsIMEIsOnDayOne') }}</th>
+                  <th scope="col" class="text-end font-medium">{{ t('dashboard.cards.newModels.headers.handsets') }}</th>
+                  <th scope="col" class="text-end font-medium">{{ t('screens.devices.simsNowEst') }}</th>
+                </template>
+                <template #cells="{ row: m }">
+                  <td>
+                    <RouterLink :to="`/devices/${m.tac}`" class="font-medium text-[var(--c-accent)] hover:underline">
+                      {{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}
+                    </RouterLink>
+                    <span v-if="m.brand" class="text-[var(--c-text-secondary)]"> · {{ m.brand }}</span>
+                  </td>
+                  <td class="text-[var(--c-text-secondary)]">{{ m.deviceType ?? '—' }}</td>
+                  <td class="tabular whitespace-nowrap font-mono">{{ m.tac }}</td>
+                  <td class="tabular whitespace-nowrap"><DateText :value="m.firstSeen" /></td>
+                  <td class="tabular text-end whitespace-nowrap">{{ networkAgeText(m.networkAgeDays, false) }}</td>
+                  <td class="tabular text-end">{{ formatFull(m.daysSeen) }}</td>
+                  <td class="tabular text-end">{{ formatFull(m.firstDayImeis) }}</td>
+                  <td class="tabular text-end">{{ m.handsets === null ? '—' : formatFull(m.handsets) }}</td>
+                  <td class="tabular text-end">{{ m.sims === null ? '—' : formatFull(m.sims) }}</td>
+                </template>
+                <template #summary v-if="result.rows.length === 0">
+                  <td colspan="9" class="text-center text-[var(--c-text-muted)]">{{ t('dashboard.cards.newModels.none') }}</td>
+                </template>
+              </DataTable>
+            </div>
+          </template>
           <Pagination
             v-if="result"
             :page="result.page"

@@ -780,7 +780,7 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
     /// <para>
     /// The rules are two constant arrays looked up by <c>transform</c>, not a join: the stage is read in key
     /// order, so a number's bindings arrive together and nothing is held, which a join would undo. On one real
-    /// chunk, 19.7 M bindings: 14 s and 300 MiB, against 46 s with a map per number (2026-12-22).
+    /// chunk, 19.7 M bindings: 12 s and 234 MiB, against 46 s with a map per number (2026-12-22).
     /// </para>
     /// </remarks>
     private string SpellSql(PlanningRun run, int chunk)

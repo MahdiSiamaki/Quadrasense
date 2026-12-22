@@ -22,6 +22,7 @@ const { t } = useI18n()
 const handset = computed(() => props.current.handset)
 const swap = computed(() => props.current.swap)
 const TONES = { certain: 'success', likely: 'accent', unclear: 'warning', none: 'neutral' } as const
+/** Without a handset to name, neither can its arrival be: the card says so in place of "no change seen". */
 const named = computed(() => handset.value.certainty === 'certain' || handset.value.certainty === 'likely')
 const reason = computed(() => t(`currentUse.why.${handset.value.certainty}`, { n: formatFull(handset.value.active) }, handset.value.active))
 </script>
@@ -69,11 +70,11 @@ const reason = computed(() => t(`currentUse.why.${handset.value.certainty}`, { n
               <I18nT keypath="currentUse.from" scope="global"><template #handset><bdi>{{ swap.previousHandset }}</bdi></template></I18nT>
             </span>
           </template>
-          <span v-else class="font-normal">{{ t('currentUse.noChange') }}</span>
+          <span v-else class="font-normal">{{ t(named ? 'currentUse.noChange' : 'currentUse.ownerChange.unknown') }}</span>
         </dd>
 
         <dt class="text-[var(--c-text-secondary)]">{{ t('currentUse.together') }}</dt>
-        <dd><DateText v-if="swap.togetherSince" :value="swap.togetherSince" /><template v-else>{{ t('currentUse.beforeData') }}</template></dd>
+        <dd><DateText v-if="swap.togetherSince" :value="swap.togetherSince" /><template v-else>{{ t(named ? 'currentUse.beforeData' : 'currentUse.ownerChange.unknown') }}</template></dd>
 
         <template v-if="of === 'number'">
           <dt class="text-[var(--c-text-secondary)]">{{ t('currentUse.owner') }}</dt>

@@ -447,8 +447,8 @@
       "size": { "w": 12, "h": 8, "minW": 4, "minH": 5 },
       "config": {
         "source": { "kind": "enum", "default": "any", "values": ["any", "SQM", "TAC"] },
-        "statuses": { "kind": "enumList", "default": [], "maxItems": 17,
-          "values": ["Uploaded", "Queued", "Validating", "Parsing", "Normalizing", "Deduplicating", "Enriching", "Importing", "Aggregating", "Finalizing", "Completed", "PartiallyCompleted", "Duplicate", "Failed", "Quarantined", "Cancelled", "Retrying"] },
+        "statuses": { "kind": "enumList", "default": [], "maxItems": 18,
+          "values": ["Uploaded", "Queued", "Validating", "Held", "Parsing", "Normalizing", "Deduplicating", "Enriching", "Importing", "Aggregating", "Finalizing", "Completed", "PartiallyCompleted", "Duplicate", "Failed", "Quarantined", "Cancelled", "Retrying"] },
         "limit": { "kind": "int", "default": 10, "min": 5, "max": 50 }
       }
     },

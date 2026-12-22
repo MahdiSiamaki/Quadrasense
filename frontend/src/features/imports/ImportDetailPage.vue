@@ -154,8 +154,8 @@ function toggleRule(summaryId: number) {
     >
       <div v-if="detail.data.value && summary" class="space-y-5">
         <p class="text-sm wrap-anywhere text-[var(--c-text-secondary)]">
-          {{ summary.sourceCode }}<template v-if="summary.businessDate"> · <DateText :value="summary.businessDate" /></template>
-          · {{ formatBytes(summary.fileBytes) }}
+          <bdi>{{ summary.sourceCode }}</bdi><template v-if="summary.businessDate"> · <DateText :value="summary.businessDate" /></template>
+          · <bdi>{{ formatBytes(summary.fileBytes) }}</bdi>
           · <I18nT keypath="screens.imports.uploader" scope="global">
             <template #actor><bdi>{{ summary.createdBy }}</bdi></template>
           </I18nT>

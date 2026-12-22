@@ -114,19 +114,24 @@ async function submit() {
           : t('screens.planning.approvalRequired', { n: formatFull(threshold) }, threshold) }}
         {{ t('screens.planning.nobodyApprovesTheirOwn') }}
       </p>
-      <div v-else-if="allowance" class="flex flex-col gap-2 border-t pt-3 text-xs">
+      <!-- Its room is kept while the allowance is read, so the buttons below stay where they are. -->
+      <div v-else class="flex flex-col gap-2 border-t pt-3 text-xs" :aria-busy="exports.isPending.value">
         <p class="flex flex-wrap justify-between gap-x-4 text-[var(--c-text-secondary)]">
           <span>{{ t('identifierExports.allowance') }}</span>
-          <span class="tabular">{{ t('identifierExports.taken', { taken: formatFull(allowance.taken), rows: formatFull(allowance.rows) }) }}</span>
+          <span v-if="allowance" class="tabular">{{ t('identifierExports.taken', { taken: formatFull(allowance.taken), rows: formatFull(allowance.rows) }) }}</span>
         </p>
         <div class="flex h-1.5 overflow-hidden rounded-full bg-[var(--c-surface-sunken)]" aria-hidden="true">
-          <span class="bg-[var(--c-border-strong)]" :style="{ width: part(allowance.taken) }" />
-          <span :class="over ? 'bg-[var(--c-warning)]' : 'bg-[var(--c-accent)]'" :style="{ width: part(rows ?? 0) }" />
+          <template v-if="allowance">
+            <span class="bg-[var(--c-border-strong)]" :style="{ width: part(allowance.taken) }" />
+            <span :class="over ? 'bg-[var(--c-warning)]' : 'bg-[var(--c-accent)]'" :style="{ width: part(rows ?? 0) }" />
+          </template>
         </div>
         <p class="text-pretty" :class="over ? 'text-[var(--c-warning-text)]' : 'text-[var(--c-text-secondary)]'">
-          {{ over
-            ? t('identifierExports.over', { n: formatFull(left ?? 0) }, left ?? 0)
-            : t('identifierExports.atOnce', { n: formatFull(Math.max(0, (left ?? 0) - (rows ?? 0))) }, Math.max(0, (left ?? 0) - (rows ?? 0))) }}
+          {{ !allowance
+            ? t(exports.isError.value ? 'identifierExports.unread' : 'states.loading')
+            : over
+              ? t('identifierExports.over', { n: formatFull(left ?? 0) }, left ?? 0)
+              : t('identifierExports.atOnce', { n: formatFull(Math.max(0, (left ?? 0) - (rows ?? 0))) }, Math.max(0, (left ?? 0) - (rows ?? 0))) }}
         </p>
       </div>
 

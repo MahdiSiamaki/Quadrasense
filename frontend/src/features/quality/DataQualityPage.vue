@@ -264,13 +264,13 @@ function share(c: QualitySignal): string {
                   {{ CHECK_LABELS[f.check] }}:
                   <span class="tabular font-medium">{{ formatPercent(f.rate * 100, 2) }}</span>
                   <span class="text-[var(--c-text-muted)]">
-                    {{ t('screens.quality.ordinaryRate', { rate: f.referenceMedian === null ? '—' : formatPercent(f.referenceMedian * 100, 2) }) }}
+                    {{ ' ' }}{{ t('screens.quality.ordinaryRate', { rate: f.referenceMedian === null ? '—' : formatPercent(f.referenceMedian * 100, 2) }) }}
                   </span>
                 </span>
                 <span v-for="f in d.unusual ?? []" :key="f.measure" class="block">
                   {{ MEASURE_LABELS[f.measure] }}:
                   <span class="tabular font-medium">{{ formatFull(f.value) }}</span>
-                  <span class="text-[var(--c-text-muted)]"> {{ t('screens.quality.ordinaryRate', { rate: formatFull(f.usual) }) }}</span>
+                  <span class="text-[var(--c-text-muted)]">{{ ' ' }}{{ t('screens.quality.ordinaryRate', { rate: formatFull(f.usual) }) }}</span>
                 </span>
               </td>
             </template>

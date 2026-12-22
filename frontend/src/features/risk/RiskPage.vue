@@ -178,7 +178,7 @@ function drill(identifier: string) {
                     <th scope="col" class="font-medium">{{ t('dashboard.widget.labels.rule') }}</th>
                     <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.status.column.window') }}</th>
                     <th scope="col" class="text-end font-medium"><ColumnHeading :label="t('screens.risk.thresholdMoreThan2')" /></th>
-                    <th scope="col" class="text-end font-medium">{{ t('screens.risk.storedFrom2') }}</th>
+                    <th scope="col" class="text-end font-medium [overflow-wrap:normal]">{{ t('screens.risk.storedFrom2') }}</th>
                     <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.status.column.atMost') }}</th>
                     <th scope="col" class="text-end font-medium"><ColumnHeading :label="t('riskLists.length')" /></th>
                     <th scope="col" class="font-medium">{{ t('riskLists.setAsideBy') }}</th>
@@ -209,7 +209,7 @@ function drill(identifier: string) {
                     <td class="tabular text-end">
                       <template v-if="counts.get(r.rule)">
                         {{ formatFull(counts.get(r.rule)!.listed) }}
-                        <span class="block text-2xs text-[var(--c-text-muted)]">{{ counts.get(r.rule)!.reference === null
+                        <span class="block text-2xs whitespace-nowrap text-[var(--c-text-muted)]">{{ counts.get(r.rule)!.reference === null
                           ? t('riskLists.noReference') : t('riskLists.reference', { n: formatFull(counts.get(r.rule)!.reference!) }) }}</span>
                         <span v-if="counts.get(r.rule)!.capped" class="block text-2xs font-medium text-[var(--c-warning-text)]">{{ t('riskLists.held') }}</span>
                       </template>
@@ -217,7 +217,7 @@ function drill(identifier: string) {
                     </td>
                     <td class="text-2xs text-[var(--c-text-secondary)]">
                       <template v-if="r.cappingChecks.length">
-                        {{ r.cappingChecks.map((c) => CHECK_LABELS[c] ?? c).join(', ') }}
+                        {{ r.cappingChecks.map((c) => CHECK_LABELS[c] ?? c).join(t('lists.separator')) }}
                         <template v-if="r.flaggedDays.length">
                            — {{ t('screens.risk.flaggedCount', { n: formatFull(r.flaggedDays.length) }, r.flaggedDays.length) }}
                         </template>

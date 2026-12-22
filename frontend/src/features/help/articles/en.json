@@ -3268,7 +3268,7 @@
       ],
       "limits": [
         "A TAC GSMA does not list is still a handset, counted everywhere, but its model is unknown. Images are proposed by a sourcing tool and shown only once a person has approved them.",
-        "New models leaves out models whose handsets were all held by a handful of SIMs, and shows them, marked **Few SIMs**, when you ask for them."
+        "New models leaves out models whose handsets were all held by a handful of SIMs. Press **Show them** to see only those."
       ],
       "misread": [
         "First seen is not a launch date, and network age is not the age of any handset: a model the initial dump already listed shows “at least”."

@@ -181,7 +181,9 @@ export interface RiskListResult {
   masked: boolean
   ruleSetVersion: string
   asOf: string
+  /** The run before this one, by its day, and how many of the entries it did not have. */
   comparedWith: string | null
+  newEntries: number | null
   elapsedMs: number
 }
 

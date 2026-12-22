@@ -72,8 +72,8 @@ const ratio = computed(() => (data.value?.phones ? data.value.phones.handsets / 
         </button>
       </div>
 
-      <div class="grid gap-3 lg:grid-cols-2">
-        <Card :title="t('screens.planning.numbersByClassPerPlanningRun')" :subtitle="t('slots.trendNote')">
+      <div class="grid items-start gap-3 lg:grid-cols-3">
+        <Card class="lg:col-span-2" :title="t('screens.planning.numbersByClassPerPlanningRun')" :subtitle="t('slots.trendNote')">
           <template #actions><NotesButton /></template>
           <PlanningTrendChart
             v-if="!data.filtered && data.trend.length"

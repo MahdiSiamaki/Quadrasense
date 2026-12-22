@@ -157,10 +157,10 @@ function correlationId(e: unknown): string | null {
               <IdentifierText :value="b.imei" kind="imei" />
             </td>
             <td>
-              <span v-if="b.marketingName">{{ b.marketingName }}</span>
+              <bdi v-if="b.marketingName">{{ b.marketingName }}</bdi>
               <span v-else class="text-[var(--c-text-muted)] italic">{{ t('screens.lookup.unknownDevice') }}</span>
               <span v-if="b.manufacturer" class="ms-1.5 text-xs text-[var(--c-text-muted)]">
-                {{ b.manufacturer }}
+                <bdi>{{ b.manufacturer }}</bdi>
               </span>
             </td>
             <td class="text-[var(--c-text-secondary)]">{{ b.deviceType ?? '—' }}</td>

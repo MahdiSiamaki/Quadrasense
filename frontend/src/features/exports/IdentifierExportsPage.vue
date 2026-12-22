@@ -75,11 +75,11 @@ const STATUS = computed<Record<IdentifierExport['status'], { text: string; tone:
 
 const columns = computed<DataColumn[]>(() => [
   { key: 'what', label: t('identifierExports.file') },
-  { key: 'rows', label: t('identifierExports.rows'), numeric: true },
+  { key: 'rows', label: t('identifierExports.rows'), numeric: true, nowrap: true },
   { key: 'why', label: t('screens.help.why') },
   { key: 'who', label: t('screens.planning.askedBy') },
   { key: 'status', label: t('dashboard.cards.risk.list.column.status') },
-  { key: 'actions', label: t('screens.explorer.actions') },
+  { key: 'actions', label: t('screens.explorer.actions'), numeric: true },
 ])
 </script>
 
@@ -142,7 +142,7 @@ const columns = computed<DataColumn[]>(() => [
                     </I18nT>
                   </p>
                 </template>
-                <div v-else class="flex flex-wrap justify-end gap-1.5">
+                <div v-else class="flex justify-end gap-1.5">
                   <Button v-if="r.canDownload" size="sm" variant="primary" :pending="download.isPending.value" @click="take(r)">
                     {{ t('actions.download') }}
                   </Button>

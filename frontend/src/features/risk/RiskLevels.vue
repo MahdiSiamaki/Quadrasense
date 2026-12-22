@@ -19,9 +19,8 @@ const { t } = useI18n()
       {{ t('riskLists.reference', { n: formatFull(count.reference) }) }}
     </span>
   </template>
-  <template v-else-if="count.listed">
+  <template v-else>
     <RiskLevelBadge v-if="count.signals" level="RiskSignal" :count="count.signals" compact />
     <RiskLevelBadge v-if="count.anomalies" level="Anomaly" :count="count.anomalies" compact />
   </template>
-  <RiskLevelBadge v-else :level="count.level" compact />
 </template>

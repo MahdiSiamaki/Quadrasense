@@ -193,6 +193,25 @@ Where one needs explaining, a Persian tooltip carries it.
 | Client secret | رمز کلاینت | Of an integration client |
 | Network planning · Operator bands | برنامه‌ریزی شبکه · باندهای اپراتور | Band identifiers keep their original form |
 | Data quality · Reference days | کیفیت داده · روزهای مرجع | The reference window for a feed check |
+| Pair of IMEIs · Radio (of a phone) | جفت IMEI · واحد رادیویی | The two IMEIs of one phone, one for each radio |
+| Known · Likely (a pair) | شناخته‌شده · محتمل | Learned for the model, or a pattern common to other models |
+| Serial number (in an IMEI) | شماره سریال | The six digits after the TAC. GSMA's word for it |
+| SIM slot · Second SIM | جایگاه سیم‌کارت · سیم‌کارت دوم | A tab of Network planning |
+| Physical phones | گوشی‌های فیزیکی | Beside گوشی‌ها, which counts IMEIs |
+| Current handset | گوشی فعلی | Of a number or a SIM |
+| Certain · Likely · Not clear | قطعی · محتمل · نامشخص | How sure the current handset is |
+| Swap check | بررسی تعویض | SIM and handset swap: تعویض سیم‌کارت · تعویض گوشی |
+| Brand retention | نگهداشت مشتری برندها | Which brands keep their customers: کدام برندها مشتریان خود را نگه می‌دارند |
+| Notification | اعلان | Not هشدار, which is an alert or a security notice |
+| Held (an import) | در انتظار تصمیم | A file the gate stopped. Import it anyway: با همین وضعیت وارد شود · Refuse the file: رد کردن فایل |
+| Usual · Usual range | معمول · محدودهٔ معمول | The middle value of the 28 files before a file |
+| Reference month | ماه مرجع | The clean month a risk list is compared with |
+| Held as a whole (a risk list) | کل فهرست در ناهنجاری | Every entry stays an anomaly, because the list is much longer than in the reference month |
+| New (an entry) | جدید | Not on the list in the run before |
+| Few SIMs (a model) | چند سیم‌کارت معدود | A few devices that change their IMEI, not people buying a new model |
+| Notes on days | یادداشت روزها | Marks on the charts by day |
+| Identifier exports · Allowance | خروجی شناسه‌ها · سهمیه | Files that name numbers, SIMs or handsets. Was Campaign lists: فهرست‌های کمپین remains one kind of them |
+| Management (template) · Readiness · IoT fleet | مدیریت · آمادگی · ناوگان IoT | The planning cards and the page that holds them |
 
 A name the product gave - a template's, a standard card's, a widget type's - is translated where it is read and
 stored in English, so that a dashboard reads the same to everyone who opens it (ADR-033, Decision 10). A name a person

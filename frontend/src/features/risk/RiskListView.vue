@@ -37,8 +37,8 @@ import Pagination from '@/design-system/Pagination.vue'
 import { formatFull } from '@/lib/format'
 import RiskDistributionChart from './RiskDistributionChart.vue'
 import RiskDailyChart from './RiskDailyChart.vue'
+import RiskNew from './RiskNew.vue'
 import DimensionTable from '@/design-system/DimensionTable.vue'
-import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import { useRiskDaily, useRiskDeviceTypes, useRiskDistribution } from '@/api/risk'
 
 const { t, locale } = useI18n()
@@ -66,6 +66,14 @@ const deviceType = ref('')
 /** One level, or '' for both; and only what the run before did not have. */
 const level = ref<RiskListLevel | ''>('')
 const newOnly = ref(false)
+/** What the list shows, as one choice: both risk levels, one of them, or what crossed through feed defects alone. */
+const shown = computed<RiskListLevel | 'dataQuality' | ''>({
+  get: () => (view.value === 'dataQuality' ? 'dataQuality' : level.value),
+  set: (value) => {
+    view.value = value === 'dataQuality' ? 'dataQuality' : 'risk'
+    level.value = value === 'dataQuality' ? '' : value
+  },
+})
 const hasDeviceType = computed(() => rule.value !== undefined && rule.value.list !== 'Numbers')
 
 const list = useRiskList(true)
@@ -246,35 +254,22 @@ function resetList() {
           <option v-for="type in deviceTypes" :key="type" :value="type">{{ type }}</option>
         </Select>
       </Field>
-      <Field v-if="view === 'risk'" v-slot="{ control }" :label="t('riskLists.level')" class="w-36">
-        <Select v-bind="control" v-model="level">
-          <option value="">{{ t('dashboard.form.all') }}</option>
-          <option value="RiskSignal">{{ LEVEL_LABELS.RiskSignal }}</option>
-          <option value="Anomaly">{{ LEVEL_LABELS.Anomaly }}</option>
-        </Select>
-      </Field>
-      <Field group :label="t('filterBar.show')">
-        <span class="inline-flex items-center gap-1">
-          <SegmentedControl v-model="view" :label="t('filterBar.show')" :options="[
-            { value: 'risk', label: t('dashboard.widget.options.risk') },
-            {
-              value: 'dataQuality',
-              label: t('dashboard.widget.options.dataQualityNotRisk'),
-              disabled: rule.hasDataQualityView ? null : t('dashboard.cards.risk.evidenceQuality.naTitle'),
-            },
-          ]" />
-          <!-- Why data quality cannot be chosen, said where a keyboard reaches it too (R26). -->
-          <HelpTip article="risk"
-            v-if="!rule.hasDataQualityView"
-            :label="t('dashboard.widget.options.dataQualityNotRisk')"
-            :text="t('dashboard.cards.risk.evidenceQuality.naTitle')"
-          />
-        </span>
+      <Field :label="t('filterBar.show')" class="w-56">
+        <!-- Why data quality cannot be chosen, said where a keyboard reaches it too (R26). -->
+        <template v-if="!rule.hasDataQualityView" #help>
+          <HelpTip article="risk" :label="t('dashboard.widget.options.dataQualityNotRisk')" :text="t('dashboard.cards.risk.evidenceQuality.naTitle')" />
+        </template>
+        <template #default="{ control }">
+          <Select v-bind="control" v-model="shown">
+            <option value="">{{ t('riskLists.both') }}</option>
+            <option value="RiskSignal">{{ LEVEL_LABELS.RiskSignal }}</option>
+            <option value="Anomaly">{{ LEVEL_LABELS.Anomaly }}</option>
+            <option value="dataQuality" :disabled="!rule.hasDataQualityView">{{ t('dashboard.widget.options.dataQualityNotRisk') }}</option>
+          </Select>
+        </template>
       </Field>
       <template v-if="view === 'risk' && result?.comparedWith" #check>
-        <Checkbox v-model="newOnly">
-          <span><I18nT keypath="riskLists.newSince" scope="global"><template #day><DateText :value="result.comparedWith" /></template></I18nT></span>
-        </Checkbox>
+        <Checkbox v-model="newOnly" :label="t('riskLists.newOnly')" />
       </template>
     </FilterBar>
     <FilterResults :count="result?.total" :pending="list.isPending.value" :failed="!!error" :revision="list.submittedAt.value" />
@@ -351,6 +346,7 @@ function resetList() {
             <template v-if="heldAsWhole">{{ ' ' }}{{ t('riskLists.heldLong') }}</template>
           </HelpTip>
         </span>
+        <RiskNew v-if="view === 'risk'" :count="result?.newEntries ?? null" :since="result?.comparedWith ?? null" />
         <div class="ms-auto flex flex-wrap items-center gap-2">
           <Button variant="ghost" :aria-expanded="showAnalysis" @click="showAnalysis = !showAnalysis">
             {{ showAnalysis ? t('screens.risk.hideTheAnalysis') : t('screens.risk.showTheAnalysis') }}

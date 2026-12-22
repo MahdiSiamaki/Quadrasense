@@ -4,7 +4,8 @@ The owner chose fifteen items of `../research/2026-12-feature-study.md` on 2026-
 approval, one build and one merge. This is the one document they are built from. What each item is for, and the figures behind it, are in
 the study; what is decided here is how each one looks, behaves and is served.
 
-State: **waiting for the owner's approval.** Nothing here is in the product until then.
+State: **waiting for the owner's approval.** Nothing here is in the product until then. The prototype is the product itself with these
+changes in it, on made-up data: `prototypes/app/` (how to run it: `prototypes/README.md`).
 
 ## Rules for all of them
 
@@ -13,21 +14,23 @@ State: **waiting for the owner's approval.** Nothing here is in the product unti
 - The server decides; the page shows. A level, a certainty, a hold or an allowance is never worked out in the browser.
 - The server sends facts (a code and its figures), and the page writes the sentence in the reader's language.
 - Aggregates stay free to export. Only files that name numbers, SIMs or handsets fall under NF-24.
+- Until a server answers a new field, the page shows what it shows today: a run counted the old way says so, and no figure is guessed.
 
 ## 1. IM-13 One phone, two IMEIs
 
-**Shown.** Explorer, Relationships, card *Same physical handset*: each pair says how it is known.
+**Shown.** Explorer, Relationships, card *Same physical handset*: each pair says how it is known, and whether it is *Known* or *Likely*.
 
-| Rule | Words |
-|---|---|
-| `nextSerial` | The model gives its second IMEI the next serial number. Seen on {n} phones of this model. |
-| `twinTac` | The model's other TAC, with the same serial number. Seen on {n} phones of this model. |
-| `step` | The model's second serial number is always {step} further on. Seen on {n} phones of this model. |
-| `general` | A pattern common to other models. Nothing is learned for this model yet, so take it as likely. |
-| `iphone` | Two IMEIs of one iPhone model on one number. That is one phone in about 95 of 100 cases, so take it as likely. |
+| Rule | Level | Words |
+|---|---|---|
+| `nextSerial` | Known | The model gives its second IMEI the next serial number. Seen on {n} phones of this model. |
+| `twinTac` | Known | The model's other TAC, with the same serial number. Seen on {n} phones of this model. |
+| `twinStep` | Known | The model's other TAC, with the serial number {step} apart. Seen on {n} phones of this model. |
+| `step` | Known | The model's second serial number is always {step} further on. Seen on {n} phones of this model. |
+| `general` | Likely | A pattern common to other models. Nothing is learned for this model yet. |
+| `iphone` | Likely | Two IMEIs of one iPhone model on one number. That is one phone in about 95 of 100 cases. |
 
-The long note about two makers' schemes goes; a link to the Help article replaces it. Lifecycle counts one phone's two IMEIs as one, and
-says for an older delivery that it did not yet.
+No pair is offered for a model GSMA gives one IMEI. The long note about two makers' schemes goes; a link to the Help article *Two IMEIs, one
+phone* replaces it. Lifecycle counts one phone's two IMEIs as one, and says for an older delivery that it did not yet.
 
 **Lost.** Lifecycle's figures change once, by about a fifth fewer changes. A list of iPhone pairs is marked *Likely*, never as a fact.
 
@@ -38,19 +41,22 @@ set aside. A standing test compares each list with its length in the clean refer
 whole again, without anyone deciding it. RepeatedSimChange7 is held today (103 entries against 49).
 
 **Shown.** Overview card: the count, then how many are risk signals and how many anomalies. A held list says *Held as a whole* and why.
-List: a Level filter. Rules tab: each rule's length against its reference.
+List: one choice, *Show* - both levels, risk signals, anomalies, or data quality - in place of the switch between risk and data quality.
+Rules tab: each rule's length against its reference.
 
-**Lost.** The simple sentence "no list is above Anomaly until corrected files arrive".
+**Lost.** The simple sentence "no list is above Anomaly until corrected files arrive". About 2,000 entries become risk signals where there
+were none, so somebody has to look at them.
 
 ## 3. IM-17 New since the last run
 
-A mark *New* beside the level, a filter *New since {day}*, and the number on the overview card. An entry is new when it is on the list at
-this threshold now and was not in the run before. The last two runs are already kept, so nothing new is stored.
+A mark *New* beside the level, a box *New entries only*, and the number on the overview card, above each list and on the dashboard's card. An
+entry is new when it is on the list at this threshold now and was not in the run before. The last two runs are already kept, so nothing new
+is stored.
 
 ## 4. IM-05 Models held by a handful of SIMs
 
 A model with more than 20 handsets for each SIM that held them is a few devices changing their IMEI, not a population. New models leaves
-it out, says how many it left out, and shows them, marked, when asked. The dashboard card does the same.
+it out, says how many it left out, and lists only those when asked. The dashboard card leaves them out and says how many.
 
 **Lost.** The largest "arrival" of the year disappears from the top of the list.
 
@@ -59,7 +65,7 @@ it out, says how many it left out, and shows them, marked, when asked. The dashb
 Rows in the file, SIM changes and handset changes, each against the middle value of the 28 files before it. A day further out than eight
 times the usual spread, in either direction, is flagged like any other and joins *Day by day*, the charts' marks and the notifications.
 
-**Shown.** Data quality, a card *The file against the 28 before it*: one chart, a choice of the three measures, the usual range as a band.
+**Shown.** Data quality, a card *Each file against the files before it*: one chart, a choice of the three measures, the usual range as a band.
 
 ## 6. NF-20 A gate before a file enters
 
@@ -99,7 +105,8 @@ No new page: Explorer's Simple mode already takes one number. Its Details open w
 - **Current handset.** The model, its IMEIs (both, when it is one phone), since when, and how sure: *Certain* (the only handset active),
   *Likely* (clearly the newest of several), *Not clear* (several arrived together; none is named).
 - **Swap check.** The last SIM change, the last handset change, how long this SIM and handset have been together, and whether the number
-  may have changed hands (30 days or more with no SIM before the present one). A change in the last 7 days is marked.
+  may have changed hands (30 days or more with no SIM before the present one). A change in the last 7 days is marked. Where no current
+  handset can be named, the two answers about a handset are *The data cannot say*.
 
 Exact to the day, never to the hour, and always "as of" the newest day in the data. A SIM (IMSI) gets the same two cards. The answers ride
 on the lookup that is already made and audited. Other systems do not get it yet: that needs the owner to name a caller.
@@ -108,7 +115,8 @@ on the lookup that is already made and audited. Other systems do not get it yet:
 
 Planning, a tab *Second SIM*: numbers whose phone has two IMEIs, by whether our SIMs are in one slot or in both, with the page's own
 breakdown (vendor, model, TAC, device type, and the model's year), trend, list of numbers and controlled list. What cannot be said is a
-class of its own: phones whose second IMEI is not known.
+class of its own: phones whose second IMEI is not known. A number with several phones counts once, in this order: both slots, one slot,
+second IMEI not known, one IMEI.
 
 **Honest limit, on the page.** One slot in use means the other is empty or holds another operator's SIM. The data cannot say which.
 
@@ -125,8 +133,8 @@ months.
 
 ## 13. IM-01 Planning on a dashboard
 
-A catalogue group *Planning* with four cards: *Readiness* (2G/3G sunset, eSIM or second SIM; as shares, a trend or a table), *IoT fleet*,
-*Handset changes* and *Brand retention*. They read the page's own runs, never the stored daily history whose definition changed. A
+The catalogue group *Network Planning* gains four cards: *Readiness* (2G/3G sunset, eSIM or second SIM; as shares, a trend or a table), *IoT
+fleet*, *Handset changes* and *Brand retention*. They read the page's own runs, never the stored daily history whose definition changed. A
 template *Management* puts them with the key figures on one page.
 
 ## 14. NF-17 Notes on the time axis
@@ -140,9 +148,10 @@ everybody who sees a chart sees its notes.
 
 Every file that names numbers, SIMs or handsets - from Explorer, a risk list or Planning - asks for a reason first and says how much of
 the day's allowance is left. Within the allowance it downloads at once. Over it, a second person decides, as for a campaign list. Campaign
-lists keep their stricter rule: always a second person.
+lists keep their stricter rule: always a second person. A list whose identifiers are masked names nobody and is exported as before.
 
-The allowance proposed is 10,000 rows for each person each day: what one Explorer export can hold today, so ordinary work does not change.
+The allowance proposed is 10,000 rows for each person each day, from midnight in Tehran: what one Explorer export can hold today, so ordinary
+work does not change. An approved file is made when it is downloaded, and never holds more rows than were approved.
 
 Settings, *Campaign lists* becomes *Identifier exports* and lists every one of them: what, how many, why, who, decided by whom, downloaded
 how often.
@@ -152,34 +161,44 @@ how often.
 New or wider answers. Everything else stays as it is.
 
 ```
-GET  /api/v1/notifications                     { items: [{ id, kind, raisedAt, read, facts, to }], unread }
+GET  /api/v1/notifications                     { items: [{ id, kind, raisedAt, read, facts: { day, n, file, person, checks, decision }, to }], unread }
 POST /api/v1/notifications/read                { ids | null }            null marks all
 GET  /api/v1/notifications/choices             { kinds: [{ kind, on }] } only the kinds this person may be told
 PUT  /api/v1/notifications/choices             { off: [kind] }
 
-GET  /api/v1/imports/held                      [{ jobId, originalFileName, businessDate, heldAt, waitingBehind, measures }]
+GET  /api/v1/imports/held                      [{ jobId, sourceCode, originalFileName, businessDate, heldAt, waitingBehind, measures }]
 GET  /api/v1/imports/{id}                      + hold: { heldAt, files, waitingBehind, measures, decision, decidedBy, decidedAt, reason }
+     measures                                  [{ measure: rows | addedShare | noHandsetShare | malformedShare, value, usual, low, high, out }]
 POST /api/v1/imports/{id}/release | /refuse    { reason }
 
-GET  /api/v1/quality/file-measures             { files, measures: [{ measure, days: [{ day, value, usual, low, high, flagged }] }] }
+GET  /api/v1/quality/file-measures             { files, measures: [{ measure, days: [{ date, value, usual, low, high, flagged }] }] }
+GET  /api/v1/quality/feed                      days + unusual: [{ measure: rows | simChanges | handsetChanges, value, usual }]
 
-GET  /api/v1/risk/overview                     + comparedWith; rules + signals, anomalies, newEntries, reference, heldAsWhole
-POST /api/v1/risk/list                         + level, newOnly;  result + comparedWith; rows + isNew
-GET  /api/v1/devices/new-models                + fewSims;  result + fewSimsLeftOut; rows + fewSims
+GET  /api/v1/risk/overview                     + comparedWith; rules + signals, anomalies, newEntries, reference; `capped` = held as a whole
+POST /api/v1/risk/list                         + level, newOnly;  result + comparedWith, newEntries; rows + isNew
+     reason                                    + setAside, additions
+GET  /api/v1/devices/new-models                + fewSims (only those);  result + fewSimsLeftOut
 
-POST /api/v1/lookup/subscriber                 + current: { asOf, handset, swap }
-POST /api/v1/lookup/imsi                       + current, for one complete IMSI
+POST /api/v1/lookup/msisdn                     + current: { asOf, handset, swap }
+POST /api/v1/lookup/imsi/search                + current, for one complete IMSI
+     handset                                   { certainty: certain | likely | unclear | none, imeis, marketingName, manufacturer, deviceType, since, active }
+     swap                                      { simChanged, handsetChanged, previousHandset, togetherSince, ownerChange: none | possible | unknown,
+                                                 daysWithoutSim, recent, recentDays }
 POST /api/v1/relationships/explore             paired + rule, phonesLearned, step
 
-GET  /api/v1/planning/slots                    classes, trend, phones: { imeis, phones }
-GET  /api/v1/planning/brands?month=            months, rows: [{ brand, left, stayed, gained, lost, net, from, to, months }]
-GET  /api/v1/planning/lifecycle                + pairing: { models } | null
+GET  /api/v1/planning/slots                    built, classes, trend, phones: { handsets, phones } | null, noData
+GET  /api/v1/planning/brands?month=            built, months, month, changes, sameModel,
+                                               rows: [{ brand, left, stayed, gained, lost, net, from, to, months }]   month=latest: the newest
+GET  /api/v1/planning/lifecycle                + pairedModels: null for a run that did not pair
      breakdown, numbers                        + view "slots", + by "year" for it
+     dashboard key figures                     + physicalPhones
 
-GET  /api/v1/notes                             [{ id, day, kind, text, facts, author, createdAt, mine }]
-POST /api/v1/notes  DELETE /api/v1/notes/{id}
+GET  /api/v1/notes                             [{ id, day, kind: person | gsmaVersion | countingMethod, text, facts, author, mine }]
+POST /api/v1/notes { day, text }   DELETE /api/v1/notes/{id}
 
 GET  /api/v1/identifier-exports                { requests, allowance: { rows, taken }, campaignThreshold, validHours }
-POST /api/v1/identifier-exports                { source: explorer | risk | campaign, …the query, purpose }
-POST /api/v1/identifier-exports/{id}/approve | reject | withdraw | download
+     request                                   { id, subject, identifiers, rowCount, purpose, requestedBy, requestedAt, needsApproval, status, decidedBy,
+                                                 decidedAt, decisionNote, expiresAt, downloads, canDownload, canDecide }
+POST /api/v1/identifier-exports                { source: explorer, query | source: risk, list | source: campaign, view, class, ..., purpose }
+POST /api/v1/identifier-exports/{id}/approve | reject { note } | withdraw | download
 ```

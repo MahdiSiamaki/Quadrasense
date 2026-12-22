@@ -5135,14 +5135,13 @@
     "newSince": "New since {day}",
     "newOnly": "New entries only",
     "new": "New",
-    "level": "Level",
-    "newCountSince": "{n} new since {day} | {n} new since {day}"
+    "newCountSince": "{n} new since {day} | {n} new since {day}",
+    "both": "Risk signals and anomalies"
   },
   "fewSims": {
-    "show": "Include models on a few SIMs",
+    "show": "Only models on a few SIMs",
     "mark": "Few SIMs",
     "help": "More than 20 handsets for each SIM that held them: a few devices that change their IMEI, not people buying a new model.",
-    "shown": "With models on a few SIMs",
     "leftOut": "{n} model seen on only a few SIMs is left out. | {n} models seen on only a few SIMs are left out.",
     "showThem": "Show them"
   },
@@ -5274,7 +5273,8 @@
     "waiting": "Waiting ({n})",
     "approveTitle": "Approve this file?",
     "rejectTitle": "Reject this file?",
-    "asked": "{n} row, asked for by {person}: “{why}” | {n} rows, asked for by {person}: “{why}”"
+    "asked": "{n} row, asked for by {person}: “{why}” | {n} rows, asked for by {person}: “{why}”",
+    "unread": "Your allowance could not be read. It is checked when you export."
   },
   "planningCards": {
     "sunset": "Numbers, by what a 2G and 3G switch-off would leave them",
