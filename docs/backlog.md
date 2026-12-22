@@ -24,9 +24,10 @@ Reviewed on the local backlog branch. The product owner deferred device type and
 Items that exist only because of the laptop are in `docs/operations/dedicated-hardware.md`, not
 here.
 
-`docs/research/2026-10-feature-research.md` (2026-10-21) lists some forty further candidates - new
-features and improvements, with international references - awaiting the owner's choice. An item
-moves here once it is chosen or deferred with a reason.
+`docs/research/2026-12-feature-study.md` (2026-12-22) lists 28 new features and 24 improvements, each with
+its evidence and a size, awaiting the owner's choice. It says what became of every item of
+`docs/research/2026-10-feature-research.md` and replaces that list's order. An item moves here once it is
+chosen or deferred with a reason.
 
 Built and removed on 2026-11-27, by the security work of ADR-026 to ADR-031: the captcha (ab855e0, 1b1121e),
 ClickHouse least privilege (5dfafee), the synthetic data generator (0a174f5), image scanning and the patch
