@@ -89,6 +89,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Documentation
 
+- How long the daily population rebuild takes on the department VM: 23 and 25 minutes after its first two imports,
+  and the backlog row that proposes a shorter pass ([#147])
 - A study of what to add next: 28 new features and 24 improvements with their evidence and a recommended order, a
   judgement of every module, and what became of October's list; nothing in it is approved or built ([#146])
 - CLAUDE.md's traps: a line's lone point on a category axis is drawn only where an axis label falls, unless the chart
@@ -303,6 +305,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#147]: https://github.com/MahdiSiamaki/Quadrasense/pull/147
 [#146]: https://github.com/MahdiSiamaki/Quadrasense/pull/146
 [#145]: https://github.com/MahdiSiamaki/Quadrasense/pull/145
 [#144]: https://github.com/MahdiSiamaki/Quadrasense/pull/144

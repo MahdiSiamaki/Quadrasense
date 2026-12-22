@@ -94,6 +94,8 @@ raised the estimated population by 1,173,187, from 109,286,675 to 110,459,862.
 The file net for that day was 1,083,180.
 
 The rebuild SQL took 936 seconds with a peak of 481 MiB on the development engine.
+On the department VM it ran after the first two imports that had it (2026-12-21): 1,374
+and 1,473 seconds, at 617 and 638 MiB. It published 298 days there.
 It read the physical history table and wrote one aggregate row to an isolated
 database. Running the worker against the already verified result took 1.4 seconds.
 Budget the full pass after a change. Keep the table in binding-key order and check
