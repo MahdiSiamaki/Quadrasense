@@ -5,6 +5,7 @@
 says what it is, why (with the evidence or the international system it comes from), what data it
 needs, a rough effort, and the decision it waits on. Section 6 lists the questions whose answers
 decide the order.
+**Followed by:** `2026-12-feature-study.md` (2026-12-22), which says what became of each item.
 **Method:** an inventory of what the system does today; figures measured on the served delivery;
 and comparable international systems - national device registries (CEIR / DIRBS), the GSMA's device
 and network services, device-analytics products, telecom fraud practice, BI and data-observability
