@@ -167,14 +167,20 @@ SIMs and its threshold 3.4%, above every day measured since: the check would fla
 numbers the module SIMs really carry, which binding is true when a number is on two SIMs, and what changed
 on 27 July are questions for the operator. The days already delivered are not corrected.
 
+**The files of 29 and 30 November are cleaner than any before them (the VM, measured 2026-12-23).** They hold no malformed
+IMEI and no row without a handset; each of the 296 files before them had at least 865 and 77. On the same two days the
+multi-number SIMs doubled, from 41,953 to 79,402 and 106,913, and the numbers that changed SIM went from 16,025 to 33,537
+and 41,026. Something changed where the files are made. No check says so, because none expects a minimum of bad rows, and
+what it was is a question for the operator.
+
 ## The file as a whole (2026-12-23)
 
 The four checks read what is inside the rows. None of them sees a file of half its size, or a day on which ten times as many people changed
 SIM. So three measures of the whole file joined them: its **rows**, and the **SIM changes** and **handset changes** it caused.
 
 They are not judged against the reference days. A file's size and its changes move with the network, and with the feed itself: the
-middle file had 10.5 million rows in September and 7.1 million in the last eleven days of October, and nothing is wrong with them. Each file is compared with **the 28 files before it**
-(`FileRules` in `Sqm.Domain` is the whole rule):
+middle file had 10.5 million rows in September and 7.1 million in the last eleven days of October, and nothing is wrong with
+them. Each file is compared with **the 28 files before it** (`FileRules` in `Sqm.Domain` is the whole rule):
 
 - *Usual* is the middle value of those files. The *spread* is the middle distance from it, times 1.4826, which makes it read as a standard
   deviation does, and at least 2% of the middle. One strange file among the 28 moves neither.
