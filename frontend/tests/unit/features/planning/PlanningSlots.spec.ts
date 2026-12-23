@@ -49,6 +49,13 @@ describe('the second SIM', () => {
     expect(page.getComponent({ name: 'PlanningBreakdown' }).props('planningClass')).toBe('both-slots')
   })
 
+  // 1.47 million numbers with an iPhone are in one slot by their other phone (2026-10-31): iPhones have no rule.
+  it('says under a filter that the class is still by all the handsets of a number', () => {
+    const note = 'Narrowed to numbers holding such a handset: their class is still decided by all their handsets'
+    expect(draw().text()).not.toContain(note)
+    expect(draw({ filtered: true, trend: [] }).text()).toContain(note)
+  })
+
   it('sets the phones beside the handsets they are counted from', () => {
     expect(draw().get('dl').findAll('dd').map((d) => d.text())).toEqual(['1,160', '1,000', '1.16'])
     expect(draw({ phones: null }).find('dl').exists()).toBe(false)

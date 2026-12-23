@@ -586,6 +586,22 @@ It is computed with the numbers: for each chunk of models, their handsets in use
 (`planning_slot_handset`), each beside the place its rule names, then the class of each number when the numbers are classed (`planning_number.slot`,
 migration 040). A run made before 2026-12-23 has no such class and the page says so instead of showing zeros.
 
+### What it found (the laptop, the delivery of 2026-10-31)
+
+| Class | Numbers | Share |
+|---|---:|---:|
+| Our SIM in one slot | 38,033,137 | 50.9% |
+| Our SIMs in both slots | 20,968,397 | 28.1% |
+| Second IMEI not known | 8,202,394 | 11.0% |
+| Phone with one IMEI | 7,445,484 | 10.0% |
+| **Numbers holding a handset** | **74,649,412** | |
+
+- **The more handsets a number still has, the more often it is in both slots**: 28.2% of the answered cases with one handset, 40.6% with two, 56.0% with
+  three, 90.5% with six or more. The feed removes an old handset late or never, and one of them with both slots ours is enough. So *both slots* is
+  rather too high. The surest are the 29.0 million of the 38.0 whose number has a single handset.
+- **By maker, a number stands under every handset it holds, in the number's own class.** 1.47 million numbers with an iPhone are in *one slot* by their
+  other phone. Of the numbers with nothing but iPhones, none is. The page says so under a filter, and Help.
+
 ## 9. Physical phones (NF-07) (built 2026-12-23)
 
 The Handsets figure counts IMEIs, and a phone with two slots has two. **Physical phones = handsets in use, less the pairs whose two IMEIs are both

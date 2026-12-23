@@ -3319,7 +3319,8 @@
         "A capability missing from a GSMA record stays unknown. A list above the size the server sets waits for a second person, and nobody may approve their own request; until that size is set, every list does."
       ],
       "misread": [
-        "Unknown is not unsupported: a handset whose GSMA record is silent may well have the capability."
+        "Unknown is not unsupported: a handset whose GSMA record is silent may well have the capability.",
+        "A number’s class comes from all its handsets together, so a model can be listed in a class that is not its own. An iPhone is under Our SIM in one slot when the number also has another phone in use."
       ]
     }
   },
@@ -3538,38 +3539,38 @@
               "rows": [
                 [
                   "Two or more",
-                  "77%",
+                  "79%",
                   "Looks for the pair."
                 ],
                 [
                   "One",
-                  "5%",
+                  "6%",
                   "Never shows a pair."
                 ],
                 [
                   "Nothing about it",
-                  "13%",
+                  "14%",
                   "Looks for the pair if the device is a phone."
                 ],
                 [
                   "The model is not in the catalogue",
-                  "5%",
+                  "0.1%",
                   "Learns nothing. Shows a likely pair at most."
                 ]
               ]
             }
           },
-          "The record says how many, never which two. And where it says nothing, about half of the handsets turn out to have pairs. So the record is a starting point, not the proof."
+          "The shares are of the handsets in use on [[2026-10-31]]. The record says how many, never which two. And where it says nothing, about half of the handsets are of models that turn out to have pairs. So the record is a starting point, not the proof."
         ]
       },
       {
         "id": "evidence",
         "title": "How a rule is learned",
         "blocks": [
-          "The proof comes from the phones. When someone moves a SIM from one slot to the other, the same number appears with both IMEIs of the phone. Each planning run goes through the whole history and looks for that:",
+          "The proof comes from the phones. When someone moves a SIM from one slot to the other, the same number appears with both IMEIs of the phone. Each planning run takes about 1.6 million numbers, spread over all number ranges, and looks for that in their whole history:",
           {
             "steps": [
-              "It takes every number that has had exactly two IMEIs of one model, at any time since the data began.",
+              "Of these it keeps every number that has had exactly two IMEIs of one model, at any time since the data began.",
               "It measures how far apart the two are: the two TACs, and the distance between the two serial numbers.",
               "It counts, for each model, how many different phones show the same distance.",
               "A distance that at least **three different phones** show becomes a rule of the model."
@@ -3704,12 +3705,13 @@
               ]
             }
           },
-          "Three other checks agree:",
+          "Four other checks agree:",
           {
             "list": [
               "**Coverage.** The rules find 98.5% of the phones whose two IMEIs appear on one number. The two patterns used before found 55.8%.",
               "**A second witness.** If two IMEIs are one phone, other numbers that used the phone often show both as well. That was so for 56% to 60% of the known pairs, and for only 2% to 3% of pairs known to be two separate phones.",
-              "**Later data.** Of the new pairs that appeared in November 2026, 99% followed a rule learned before that month."
+              "**Later data.** Of the new pairs that appeared in November 2026, 99% followed a rule learned before that month.",
+              "**Learned twice.** Learned again from other numbers, most of them new, the rules came out the same for 99 of every 100 phones. Only rare models differed."
             ]
           }
         ]
@@ -3736,7 +3738,7 @@
           {
             "list": [
               "**A second IMEI never used here.** If the other slot has always held another operator’s SIM, or none, its IMEI never reaches our files. The rules can say what it would be, but the system shows only IMEIs it has seen.",
-              "**A model with no rule yet.** That is about 1 in 100 of the handsets to which GSMA’s record gives two IMEIs, and about 1 in 8 where the record says nothing.",
+              "**A model with no rule yet.** iPhones aside, that is about 1 in 100 of the phones to which GSMA’s record gives two IMEIs, and about 1 in 8 of the phones it says nothing about.",
               "**A changed or copied IMEI.** The system reads the IMEI the network reported. A phone whose IMEI was altered can look like half of another phone.",
               "**Who owns the phone.** A pair says that two IMEIs are one device. It says nothing about a person."
             ]
@@ -3958,7 +3960,7 @@
               [
                 "Second SIM",
                 "Phone with one IMEI",
-                "By GSMA’s record, the phone has one."
+                "By GSMA’s record it has one. Devices that are not phones are here too, when their record does not say."
               ]
             ]
           }

@@ -78,6 +78,11 @@ number:
 | iPhone, two TACs | 1.6% |
 | Two Samsungs known to be separate | 2.3% to 3.0% |
 
+**A third test: learned twice** (added 2026-12-23). The first planning run built with these rules learned them anew, from stretches of numbers of
+which 87% were not in the sample above. It found 5,991 rules against 6,068. 5,254 are in both, and they hold 99.0% of the phones behind the one
+set and 99.1% of those behind the other. What only one sample has are rare models, 3 to 12 phones for each rule. Of the rules within one TAC that
+both samples are sure of, 2,096, every one puts the other IMEI on the same side.
+
 ## 4. How much they cover
 
 - **On numbers they were not learned from,** the rules find 626,179 of 635,509 phones that showed both IMEIs: 98.5%. The two old patterns find
@@ -87,7 +92,8 @@ number:
 - **By maker:** Redmi 94% next serial number and 6% a distance; Poco, Xiaomi and Realme all the next; Samsung two thirds another TAC and one
   third the TAC 100 higher; Nokia 54% a distance, 43% the next; Huawei 94% and Honor 84% a distance.
 - **What the catalogue says** about the number of IMEIs: two or more for 77% of the handsets, one for 5.0%, nothing for 12.6%, and 5.3% are not
-  in it. Where it says one, it is contradicted on 7 TACs with 0.1% of the handsets, so a model with one IMEI never gets a pair. Where it says
+  in it. That base has the shifted IMEIs of the autumn in it; of the handsets the product counts as in use on 31 October 2026 it is 79.4%, 6.2%, 14.3%
+  and 0.08%. Where it says one, it is contradicted on 7 TACs with 0.1% of the handsets, so a model with one IMEI never gets a pair. Where it says
   nothing, half the handsets are on models with proven pairs.
 
 ## 5. What it changes in Lifecycle

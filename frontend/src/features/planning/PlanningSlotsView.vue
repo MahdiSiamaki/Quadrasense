@@ -53,6 +53,8 @@ const ratio = computed(() => (data.value?.phones ? data.value.phones.handsets / 
     <Notice v-else-if="data && !data.built">{{ t('slots.notBuilt') }}</Notice>
     <template v-else-if="data">
       <Notice>{{ t('slots.limit') }}</Notice>
+      <!-- The class is the number's, by all its handsets: under a filter on iPhones one slot is another phone's. -->
+      <p v-if="data.filtered" class="text-xs text-[var(--c-text-secondary)]">{{ t('screens.planning.narrowedToNumbersHoldingSuchAHandset') }}</p>
 
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <button
