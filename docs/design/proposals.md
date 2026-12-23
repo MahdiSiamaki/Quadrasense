@@ -1,7 +1,7 @@
 # Proposals and decisions
 
 > **The owner approved proposals 1 to 9 and the corrections F1 to F12 and S1 to S7 on 2026-12-14**, in version A wherever there was a
-> choice. **Proposal 10 is waiting for the owner.** This page is the record: what was decided, why, and what it costs. What to build is
+> choice, **and proposal 10 on 2026-12-23**, as its prototype shows it. This page is the record: what was decided, why, and what it costs. What to build is
 > only in [`roadmap.md`](roadmap.md) for the first round, and in [`first-and-second-group.md`](first-and-second-group.md) for proposal 10.
 
 The evidence is in [`audit.md`](audit.md), by the issue numbers used below. The owner decided from the pictures at commit `0630f5a`,
@@ -24,7 +24,7 @@ which also holds the versions that were not chosen. Each proposal had been drawn
 | F1, F2 | Wrong figures on Network planning | Correct them | - | **Built 2026-12-14** | W1 |
 | F3 to F9, F11, F12 | The other faults | Correct them | - | Approved 2026-12-14 | W1b, W2, W3, W7 |
 | S1 to S7 | Smaller corrections | Make them | - | Approved 2026-12-14 | W2, W5, W7 |
-| 10 | Fifteen features: the first and second groups of the feature study | As the prototype shows them | - | **Waiting** | One feature |
+| 10 | Fifteen features: the first and second groups of the feature study | As the prototype shows them | - | Approved 2026-12-23 | One feature |
 
 **Three earlier decisions change** when their package is built, and stay true until then:
 
@@ -168,7 +168,8 @@ not.
 [`first-and-second-group.md`](first-and-second-group.md). **Prototype:** the product itself with the changes in it, on made-up data
 ([`prototypes/app`](prototypes/README.md#the-product-itself-as-a-prototype)).
 
-The owner chose the first two groups of the study on 2026-12-22 and asked for one prototype, one approval, one build and one merge.
+The owner chose the first two groups of the study on 2026-12-22 and asked for one prototype, one approval, one build and one merge. **Approved
+on 2026-12-23, all fifteen and the five decisions below, as the prototype shows them.**
 
 **What is wrong.** Some figures count one phone twice, or show a few devices that change their IMEI as the year's largest new model. A
 late, short or damaged file tells nobody. And each audience lacks one answer that the data already holds.

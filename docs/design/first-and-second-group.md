@@ -4,8 +4,8 @@ The owner chose fifteen items of `../research/2026-12-feature-study.md` on 2026-
 approval, one build and one merge. This is the one document they are built from. What each item is for, and the figures behind it, are in
 the study; what is decided here is how each one looks, behaves and is served.
 
-State: **waiting for the owner's approval.** Nothing here is in the product until then. The prototype is the product itself with these
-changes in it, on made-up data: `prototypes/app/` (how to run it: `prototypes/README.md`).
+State: **approved by the owner on 2026-12-23**, all of it, with the five decisions named in `proposals.md`. The prototype is the product
+itself with these changes in it, on made-up data: `prototypes/app/` (how to run it: `prototypes/README.md`).
 
 ## Rules for all of them
 

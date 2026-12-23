@@ -167,6 +167,10 @@ settles it. Every proposal with its decision, its reason and the versions not ch
 | The browser's date field in English, a Jalali one in Persian | ADR-033, Decision 8 |
 | Motion: two curves, five durations, one switch | [`16-ui-design-system.md`](16-ui-design-system.md), Motion |
 | Personal appearance: nine settings in one contract | ADR-023 |
+| A bell in every page's header, with a panel of what happened in the last 30 days, and a choice of what to be told | [`first-and-second-group.md`](../design/first-and-second-group.md), 7 |
+| A day with a note: a thin line with a flag on every chart by day, its words in the tooltip, *Notes* in the chart's menu | The same, 14 |
+| Certainty in words beside the figure: *Known* and *Likely* for a pair, *Certain*, *Likely* and *Not clear* for a handset | The same, 1 and 8 |
+| One dialog for every file that names a number, a SIM or a handset: a reason, and what is left of the day's allowance | The same, 15; ADR-038 |
 | Dashboards, widgets, filtered views and exports | ADR-016, ADR-017 |
 
 **Approved by the owner on 2026-12-14, and not built yet.** Until its package is merged, the table above says what is true. Then the row
@@ -252,4 +256,5 @@ What each named skill or library is good for, its licence, its state and whether
 | 2026-12-19 | **The Help Center's examples are rounded real figures**: one named day, three significant digits, GSMA's public vendor and model names, every MSISDN, IMSI, IMEI and ICCID made up in its own shape, and no group under 1,000 | **Decided** (the owner) |
 | 2026-12-19 | **Device class mix stays a split of 100%**: counted by subscribers, the card says that one person with two classes is in each, and its article says why Distribution's shares run higher | **Decided** (the owner) |
 | 2026-12-19 | **No range badge on an operations card**: it shows the system's state, not the data's days. Quick lookup keeps "Current population", and the Explorer card says "Days set by its query" | **Decided** (the owner) |
+| 2026-12-23 | **Fifteen features as one** (proposal 10): the first two groups of the feature study, with five decisions: 10,000 rows of identifiers a person a day, who decides about a held file, who writes notes, iPhone pairs as *Likely*, and the swap check inside the product only | **Approved** (the owner), on a prototype that was the product itself on made-up data |
 | 2026-12-21 | **A day with no delivered neighbour is drawn as a dot** on Active network population: before the population is first built only the latest KPI's day has a value, and the card showed an empty plot; a day between two gaps had been hidden the same way since 2026-10-09 | **Approved** (the owner) |
