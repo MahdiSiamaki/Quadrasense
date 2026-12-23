@@ -33,8 +33,20 @@ public sealed record NewModelInfo(
     int DaysSeen, long FirstDayImeis, long? Handsets, long? Sims);
 
 /// <summary>A page of models first seen in a period.</summary>
+/// <param name="Rows">The page.</param>
+/// <param name="Total">Models that match.</param>
+/// <param name="Page">From 1.</param>
+/// <param name="PageSize">Rows per page.</param>
+/// <param name="From">yyyy-MM-dd.</param>
+/// <param name="To">yyyy-MM-dd.</param>
+/// <param name="DataThrough">yyyy-MM-dd, the latest day written.</param>
+/// <param name="FewSimsLeftOut">
+/// Models left out because so many handsets on so few SIMs are a few devices changing their IMEI; 0 when those
+/// are the ones listed.
+/// </param>
 public sealed record NewModelsResponse(
-    IReadOnlyList<NewModelInfo> Rows, long Total, int Page, int PageSize, string From, string To, string? DataThrough);
+    IReadOnlyList<NewModelInfo> Rows, long Total, int Page, int PageSize, string From, string To, string? DataThrough,
+    long FewSimsLeftOut);
 
 /// <summary>Models first seen in one month or week.</summary>
 /// <param name="PeriodStart">yyyy-MM-dd.</param>

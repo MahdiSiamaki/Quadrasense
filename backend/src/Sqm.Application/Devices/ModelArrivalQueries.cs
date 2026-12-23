@@ -51,9 +51,10 @@ public static class ModelArrivalQueries
 
     /// <summary>The reader's query: blank text filters are none, and a brand is matched trimmed.</summary>
     public static NewModelQuery Query(
-        DateOnly start, DateOnly end, string? brand, string? deviceType, bool knownOnly, int page, int pageSize) =>
+        DateOnly start, DateOnly end, string? brand, string? deviceType, bool knownOnly, int page, int pageSize,
+        bool fewSims = false) =>
         new(start, end, string.IsNullOrWhiteSpace(brand) ? null : brand.Trim(),
-            string.IsNullOrWhiteSpace(deviceType) ? null : deviceType, knownOnly, page, pageSize);
+            string.IsNullOrWhiteSpace(deviceType) ? null : deviceType, knownOnly, page, pageSize, fewSims);
 
     /// <summary>A page of models first seen in a period.</summary>
     public static NewModelsResponse NewModels(NewModelPage result, NewModelQuery query, DateOnly through)
@@ -65,7 +66,7 @@ public static class ModelArrivalQueries
             [.. result.Rows.Select(r => new NewModelInfo(
                 r.Tac, r.Brand, r.Model, r.DeviceType, Iso(r.FirstSeen)!, NetworkAge.Days(r.FirstSeen, false, through),
                 r.DaysSeen, r.FirstDayImeis, r.Handsets, r.Sims))],
-            result.Total, query.Page, query.PageSize, Iso(query.From)!, Iso(query.To)!, Iso(through));
+            result.Total, query.Page, query.PageSize, Iso(query.From)!, Iso(query.To)!, Iso(through), result.LeftOut);
     }
 
     /// <summary>First appearances per month or week.</summary>

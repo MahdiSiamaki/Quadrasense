@@ -188,6 +188,28 @@ public sealed class ModelArrivalTests : IAsyncLifetime
         Assert.Equal(["35000003"], (await reader.ListAsync(Query(brand: "aPPle"), ct)).Rows.Select(r => r.Tac));
         Assert.Empty((await reader.ListAsync(Query() with { From = May2.AddDays(1), To = May2.AddDays(5) }, ct)).Rows);
 
+        // Twenty handsets to a SIM is still a model people bought; one more is a device changing its IMEI.
+        await QueryAsync($"INSERT INTO {_database}.agg_device_model (seq, data_date, tac, bindings, handsets, sims, subscribers) VALUES (2, '2026-05-02', '35000002', 60, 40, 2, 2)");
+        var all = await reader.ListAsync(Query(), ct);
+        Assert.Equal((2, 0), (all.Total, all.LeftOut));
+        await QueryAsync($"ALTER TABLE {_database}.agg_device_model UPDATE handsets = 41 WHERE tac = '35000002' SETTINGS mutations_sync = 2");
+
+        var kept = await reader.ListAsync(Query(), ct);
+        Assert.Equal(["35000003"], kept.Rows.Select(r => r.Tac));
+        Assert.Equal((1, 1), (kept.Total, kept.LeftOut));
+        var few = await reader.ListAsync(Query() with { FewSims = true }, ct);
+        Assert.Equal(["35000002"], few.Rows.Select(r => r.Tac));
+        Assert.Equal((1, 0), (few.Total, few.LeftOut));
+
+        // Left out of an empty list, it is still counted; and a filter that leaves it out does not count it.
+        var modems = await reader.ListAsync(Query(type: "Modem"), ct);
+        Assert.Empty(modems.Rows);
+        Assert.Equal((0, 1), (modems.Total, modems.LeftOut));
+        Assert.Equal(0, (await reader.ListAsync(Query(type: "Smartphone"), ct)).LeftOut);
+
+        // The months count what the list lists.
+        Assert.Equal([new ModelArrivalPeriod(May1, 2, 1)], await reader.ArrivalsAsync(weekly: false, ct));
+        await QueryAsync($"ALTER TABLE {_database}.agg_device_model UPDATE handsets = 40 WHERE tac = '35000002' SETTINGS mutations_sync = 2");
         Assert.Equal([new ModelArrivalPeriod(May1, 3, 2)], await reader.ArrivalsAsync(weekly: false, ct));
 
         Assert.Equal(new ModelFirstSeen("35000001", true, May2, 1), await reader.FirstSeenAsync("35000001", ct));

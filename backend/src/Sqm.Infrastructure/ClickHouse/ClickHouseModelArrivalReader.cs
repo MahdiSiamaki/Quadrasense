@@ -27,6 +27,15 @@ public sealed class ClickHouseModelArrivalReader : IModelArrivalReader
         FROM tac_day GROUP BY tac
         """;
 
+    // Each model's handsets and SIMs in the latest ready delivery, beside the first appearances in f.
+    private const string InUse = """
+        LEFT JOIN (SELECT tac, handsets, sims FROM agg_device_model
+                   WHERE seq = (SELECT max(seq) FROM mart_ready)) AS m ON m.tac = f.tac
+        """;
+
+    private static readonly string OnFewSims =
+        $"coalesce(m.sims > 0 AND m.handsets > {NewModelQuery.HandsetsPerSim} * m.sims, 0)";
+
     private readonly ClickHouseJsonQuery _query;
 
     /// <summary>Creates the reader over the analytics connection.</summary>
@@ -77,34 +86,36 @@ public sealed class ClickHouseModelArrivalReader : IModelArrivalReader
             ["type"] = query.DeviceType ?? string.Empty,
             ["limit"] = query.PageSize.ToString(CultureInfo.InvariantCulture),
             ["offset"] = ((long)(query.Page - 1) * query.PageSize).ToString(CultureInfo.InvariantCulture),
+            ["few"] = query.FewSims ? "1" : "0",
         };
 
+        // The models not asked for sort last and are dropped below, not filtered here: when they are all that
+        // matches, they still say how many they are.
         var result = await _query.ExecuteAsync($$"""
             SELECT f.tac, t.brand, t.model, t.device_type, f.first_day, f.days_seen, f.first_day_imeis,
-                   m.handsets, m.sims, count() OVER () AS total
+                   m.handsets, m.sims,
+                   {{OnFewSims}} AS on_few,
+                   countIf(on_few = 0) OVER () AS many, countIf(on_few = 1) OVER () AS few
             FROM ({{Firsts}}) AS f
             LEFT JOIN (SELECT tac,
                               nullIf(coalesce(nullIf(brandName, ''), manufacturer), '') AS brand,
                               nullIf(marketingName, '')                                 AS model,
                               nullIf(deviceType, '')                                    AS device_type
                        FROM tac) AS t ON t.tac = f.tac
-            LEFT JOIN (SELECT tac, handsets, sims FROM agg_device_model
-                       WHERE seq = (SELECT max(seq) FROM mart_ready)) AS m ON m.tac = f.tac
+            {{InUse}}
             WHERE f.in_dump = 0 AND f.days_seen > 0
               AND f.first_day BETWEEN {from:Date} AND {to:Date}
               {{(query.KnownOnly ? "AND t.tac IS NOT NULL" : string.Empty)}}
               AND ({brand:String} = '' OR positionCaseInsensitiveUTF8(coalesce(t.brand, ''), {brand:String}) > 0)
               AND ({type:String} = '' OR t.device_type = {type:String})
-            ORDER BY f.first_day DESC, m.handsets DESC NULLS LAST, f.tac
+            ORDER BY on_few != {few:UInt8}, f.first_day DESC, m.handsets DESC NULLS LAST, f.tac
             LIMIT {limit:UInt32} OFFSET {offset:UInt64}
             SETTINGS join_use_nulls = 1
             """, parameters, ct, Budget).ConfigureAwait(false);
 
-        long total = 0;
-        var rows = result.Rows.Select(r =>
-        {
-            total = ClickHouseJsonResult.Int64(r, 9);
-            return new NewModelRow(
+        var rows = result.Rows
+            .Where(r => ClickHouseJsonResult.Int32(r, 9) == 1 == query.FewSims)
+            .Select(r => new NewModelRow(
                 ClickHouseJsonResult.Text(r, 0)!,
                 ClickHouseJsonResult.Text(r, 1),
                 ClickHouseJsonResult.Text(r, 2),
@@ -113,10 +124,13 @@ public sealed class ClickHouseModelArrivalReader : IModelArrivalReader
                 ClickHouseJsonResult.Int32(r, 5),
                 ClickHouseJsonResult.Int64(r, 6),
                 r[7].ValueKind == System.Text.Json.JsonValueKind.Null ? null : ClickHouseJsonResult.Int64(r, 7),
-                r[8].ValueKind == System.Text.Json.JsonValueKind.Null ? null : ClickHouseJsonResult.Int64(r, 8));
-        }).ToList();
+                r[8].ValueKind == System.Text.Json.JsonValueKind.Null ? null : ClickHouseJsonResult.Int64(r, 8)))
+            .ToList();
 
-        return new NewModelPage(rows, total, result.ElapsedMs);
+        var (many, few) = result.Rows.Count > 0
+            ? (ClickHouseJsonResult.Int64(result.Rows[0], 10), ClickHouseJsonResult.Int64(result.Rows[0], 11))
+            : (0, 0);
+        return new NewModelPage(rows, query.FewSims ? few : many, query.FewSims ? 0 : few, result.ElapsedMs);
     }
 
     /// <inheritdoc />
@@ -126,7 +140,8 @@ public sealed class ClickHouseModelArrivalReader : IModelArrivalReader
         var result = await _query.ExecuteAsync($$"""
             SELECT {{period}} AS p, count(), countIf(f.tac IN (SELECT tac FROM tac))
             FROM ({{Firsts}}) AS f
-            WHERE f.in_dump = 0 AND f.days_seen > 0
+            {{InUse}}
+            WHERE f.in_dump = 0 AND f.days_seen > 0 AND NOT {{OnFewSims}}
             GROUP BY p ORDER BY p
             """, NoParameters, ct, Budget).ConfigureAwait(false);
 
