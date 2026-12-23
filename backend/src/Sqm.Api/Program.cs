@@ -160,6 +160,7 @@ builder.Services.AddScoped<Sqm.Application.Dashboards.IWidgetDataLoader>(sp =>
         sp.GetRequiredService<Sqm.Application.Quality.IQualityReader>(),
         sp.GetRequiredService<Sqm.Application.Devices.IModelArrivalReader>(),
         sp.GetRequiredService<IDeviceImageStore>(),
+        sp.GetRequiredService<Sqm.Application.Planning.IPlanningReader>(),
         sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<Sqm.Application.Quality.FeedQualityOptions>>().Value,
         () => sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<Sqm.Application.Risk.RiskOptions>>().CurrentValue,
         sp.GetRequiredService<TimeProvider>()));

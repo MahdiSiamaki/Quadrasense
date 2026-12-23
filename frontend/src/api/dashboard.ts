@@ -22,6 +22,8 @@ export interface KpiSummary {
    * Null or absent until a planning run has learned the pairs.
    */
   physicalPhones?: number | null
+  /** That run's handsets for each of those phones: of one day, where `distinctDevices` may be of a later one. */
+  imeisPerPhone?: number | null
   unknownDeviceBindings: number
   /** Numeric IMEI that is not 14 digits: a defect, distinct from the 000000 sentinel. */
   malformedImeiBindings: number

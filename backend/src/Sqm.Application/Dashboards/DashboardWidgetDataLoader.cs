@@ -4,6 +4,7 @@ using Sqm.Application.Abstractions;
 using Sqm.Application.DataImport;
 using Sqm.Application.Devices;
 using Sqm.Application.Identity;
+using Sqm.Application.Planning;
 using Sqm.Application.Quality;
 using Sqm.Application.Risk;
 using Sqm.Contracts.Dashboard;
@@ -48,6 +49,7 @@ public sealed partial class DashboardWidgetDataLoader : IWidgetDataLoader
     private readonly IQualityReader _quality;
     private readonly IModelArrivalReader _arrivals;
     private readonly IDeviceImageStore _images;
+    private readonly IPlanningReader _planning;
     private readonly FeedQualityOptions _feedOptions;
     private readonly Func<RiskOptions> _riskOptions;
     private readonly TimeProvider _clock;
@@ -57,8 +59,8 @@ public sealed partial class DashboardWidgetDataLoader : IWidgetDataLoader
     /// <remarks>The rule set is a function: it is read per request, as the risk routes read it.</remarks>
     public DashboardWidgetDataLoader(
         IDeviceAnalyticsStore analytics, IImportJobRepository imports, IRiskReader risk, IFeedQualityReader feed,
-        IQualityReader quality, IModelArrivalReader arrivals, IDeviceImageStore images, FeedQualityOptions feedOptions,
-        Func<RiskOptions> riskOptions, TimeProvider clock)
+        IQualityReader quality, IModelArrivalReader arrivals, IDeviceImageStore images, IPlanningReader planning,
+        FeedQualityOptions feedOptions, Func<RiskOptions> riskOptions, TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(analytics);
         ArgumentNullException.ThrowIfNull(imports);
@@ -67,6 +69,7 @@ public sealed partial class DashboardWidgetDataLoader : IWidgetDataLoader
         ArgumentNullException.ThrowIfNull(quality);
         ArgumentNullException.ThrowIfNull(arrivals);
         ArgumentNullException.ThrowIfNull(images);
+        ArgumentNullException.ThrowIfNull(planning);
         ArgumentNullException.ThrowIfNull(feedOptions);
         ArgumentNullException.ThrowIfNull(riskOptions);
         ArgumentNullException.ThrowIfNull(clock);
@@ -78,6 +81,7 @@ public sealed partial class DashboardWidgetDataLoader : IWidgetDataLoader
         _quality = quality;
         _arrivals = arrivals;
         _images = images;
+        _planning = planning;
         _feedOptions = feedOptions;
         _riskOptions = riskOptions;
         _clock = clock;
@@ -130,6 +134,10 @@ public sealed partial class DashboardWidgetDataLoader : IWidgetDataLoader
             "ops.importStatus" or "ops.workerHealth" => await WorkerHealthAsync(context, ct).ConfigureAwait(false),
             "ops.blockages" => await BlockagesAsync(c, context, ct).ConfigureAwait(false),
             "ops.tacVersion" => await TacVersionAsync(ct).ConfigureAwait(false),
+            "planning.classes" => await PlanningClassesAsync(c, ct).ConfigureAwait(false),
+            "planning.iot" => await PlanningIotAsync(c, ct).ConfigureAwait(false),
+            "planning.lifecycle" => await PlanningLifecycleAsync(c, ct).ConfigureAwait(false),
+            "planning.brands" => await PlanningBrandsAsync(c, ct).ConfigureAwait(false),
             "tools.modelNetworkAge" => await ModelNetworkAgeAsync(c, ct).ConfigureAwait(false),
             "risk.list" or "tools.explorerAggregate" => new WidgetDataResult(
                 "interactive", "Runs only on request, through its own audited endpoint: run it on the dashboard and export it from its own menu.",
@@ -141,17 +149,18 @@ public sealed partial class DashboardWidgetDataLoader : IWidgetDataLoader
 
     // ------------------------------------------------------------------ overview
 
-    private static readonly Dictionary<string, (string Label, Func<KpiSummary, double> Value)> KpiMetrics =
-        new Dictionary<string, (string, Func<KpiSummary, double>)>(StringComparer.Ordinal)
+    private static readonly Dictionary<string, (string Label, Func<KpiSummary, double?> Value)> KpiMetrics =
+        new Dictionary<string, (string, Func<KpiSummary, double?>)>(StringComparer.Ordinal)
         {
             ["activeBindings"] = ("Active bindings", k => k.ActiveBindings),
             ["distinctSubscribers"] = ("Subscribers (estimated)", k => k.DistinctSubscribers),
             ["distinctSims"] = ("SIM cards (estimated)", k => k.DistinctSims),
             ["distinctDevices"] = ("Handsets (estimated)", k => k.DistinctDevices),
+            ["physicalPhones"] = ("Physical phones (estimated)", k => k.PhysicalPhones),
             ["unknownDeviceBindings"] = ("Unknown device, bindings", k => k.UnknownDeviceBindings),
             ["malformedImeiBindings"] = ("Malformed IMEI, bindings", k => k.MalformedImeiBindings),
             ["tacMatchedBindings"] = ("Enriched from GSMA, bindings", k => k.TacMatchedBindings),
-            ["unregisteredTacBindings"] = ("Unregistered TAC, bindings", UnregisteredTac),
+            ["unregisteredTacBindings"] = ("Unregistered TAC, bindings", k => UnregisteredTac(k)),
             ["tacCoveragePercent"] = ("TAC coverage, % of bindings", k => k.TacCoveragePercent),
         };
 
@@ -165,7 +174,8 @@ public sealed partial class DashboardWidgetDataLoader : IWidgetDataLoader
         _ = c;
         var kpi = await KpiSummaryAsync(Filter(lens), ct).ConfigureAwait(false);
         var rows = metrics.Where(KpiMetrics.ContainsKey).Select(m => Row(KpiMetrics[m].Label, KpiMetrics[m].Value(kpi))).ToList();
-        return Done(Data(("kpi", kpi)), Iso(kpi.DeliveryDate), [Estimated], Table(["Figure", "Value"], rows, Visible, "The figures the card shows."));
+        IReadOnlyList<string> notes = metrics.Contains("physicalPhones", StringComparer.Ordinal) ? [Estimated, PhonesOfARun] : [Estimated];
+        return Done(Data(("kpi", kpi)), Iso(kpi.DeliveryDate), notes, Table(["Figure", "Value"], rows, Visible, "The figures the card shows."));
     }
 
     private async Task<WidgetDataResult> PopulationTrendAsync(Config c, DashboardLens lens, WidgetLoadContext context, CancellationToken ct)

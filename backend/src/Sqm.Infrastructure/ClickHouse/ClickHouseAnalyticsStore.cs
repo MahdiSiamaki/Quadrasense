@@ -129,6 +129,13 @@ public sealed partial class ClickHouseAnalyticsStore : IDeviceAnalyticsStore
     {
         ArgumentNullException.ThrowIfNull(filter);
 
+        var kpi = await GetCountedKpiAsync(filter, ct).ConfigureAwait(false);
+        return await WithPhysicalPhonesAsync(kpi, filter, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>The figures the delivery's own marts hold.</summary>
+    private async Task<KpiSummary> GetCountedKpiAsync(DashboardFilter filter, CancellationToken ct)
+    {
         var wholeNetwork =
             MartRouting.CanUseMart(filter) &&
             string.IsNullOrWhiteSpace(filter.Manufacturer) &&

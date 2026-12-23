@@ -88,7 +88,7 @@ public sealed class DashboardDefinitionValidatorTests
     [Fact]
     public void The_contract_loads_with_every_type_it_names()
     {
-        Assert.Equal(33, Contract.Types.Count);
+        Assert.Equal(37, Contract.Types.Count);
         Assert.Contains("risk.list", Contract.Types.Keys);
         Assert.All(Contract.Types.Values, t => Assert.True(t.Size.MinW <= t.Size.W && t.Size.MinH <= t.Size.H, t.Type));
     }

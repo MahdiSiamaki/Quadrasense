@@ -29,7 +29,7 @@ on('GET /dashboard/kpi', ({ query }): KpiSummary => {
   const all = query.get('includeUnknownDevice') === 'true' && left === 1 ? ACTIVE + unknown : ACTIVE
   return {
     activeBindings: cut(all, left), distinctSubscribers: cut(75_000_000, left), distinctSims: cut(76_300_000, left), distinctDevices: cut(81_900_000, left),
-    ...(today ? {} : { physicalPhones: cut(70_600_000, left) }),
+    ...(today ? {} : { physicalPhones: cut(70_600_000, left), imeisPerPhone: 1.16 }),
     unknownDeviceBindings: unknown, malformedImeiBindings: 41_100, invalidImeiBindings: 224_000, setAsideBindings: 5_665_100,
     tacMatchedBindings: cut(110_376_000, left), tacCoveragePercent: 99.888, deliverySequence: 298, deliveryDate: NEWEST,
   }

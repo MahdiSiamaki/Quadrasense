@@ -182,7 +182,8 @@ export const KPI_METRIC_SPECS: Record<KpiMetric, KpiMetricSpec> = {
     get identifier() {
       return word('imeiPairs')
     },
-    qualifier: (k) => k.physicalPhones ? word('imeisEach', { n: formatDecimal(k.distinctDevices / k.physicalPhones, 2) }) : word('notCountedYet'),
+    qualifier: (k) => k.physicalPhones == null ? word('notCountedYet')
+      : k.imeisPerPhone ? word('imeisEach', { n: formatDecimal(k.imeisPerPhone, 2) }) : word('replaced'),
     get definition() {
       return presetDescription('metric.kpi', 'physicalPhones')
     },
