@@ -14,6 +14,9 @@ const facts = computed(() => props.item.facts)
 const message = computed(() => {
   const { kind } = props.item
   if (kind === 'exportDecided' && facts.value.decision === 'rejected') return 'notifications.text.exportRejected'
+  // Nothing to compare with yet, and no backup to name.
+  if (kind === 'riskReady' && (facts.value.n ?? null) === null) return 'notifications.text.riskReadyAlone'
+  if (kind === 'backupOverdue' && !facts.value.day) return 'notifications.text.backupNever'
   return `notifications.text.${kind}`
 })
 const checks = computed(() => (facts.value.checks ?? []).map(checkLabel).join(t('lists.separator')))

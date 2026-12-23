@@ -293,6 +293,17 @@ if (builder.Configuration.GetValue("Security:Notices:Enabled", true))
     builder.Services.AddHostedService(sp => sp.GetRequiredService<Sqm.Api.Operations.SecurityNoticeService>());
 }
 
+// What the product tells the people who work with it (NF-13), and the notes they write on days (NF-17).
+builder.Services.Configure<Sqm.Application.Notifications.NotificationOptions>(
+    builder.Configuration.GetSection(Sqm.Application.Notifications.NotificationOptions.SectionName));
+builder.Services.AddSingleton<Sqm.Application.Notifications.INotificationStore, Sqm.Infrastructure.Operations.PostgresNotificationStore>();
+builder.Services.AddSingleton<Sqm.Application.Notes.IDayNoteStore, Sqm.Infrastructure.Identity.PostgresDayNoteStore>();
+builder.Services.AddSingleton<Sqm.Api.Operations.NotificationService>();
+if (builder.Configuration.GetValue("Notifications:Enabled", true))
+{
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<Sqm.Api.Operations.NotificationService>());
+}
+
 // The integration API (ADR-024): registered systems, their tokens, CRM's declared events, PI's event feed
 // and each day's binding changes. PostgreSQL holds the first four; the changes are read from ClickHouse.
 builder.Services.Configure<Sqm.Application.Integration.IntegrationOptions>(
@@ -493,6 +504,8 @@ app.MapRoleEndpoints();
 app.MapAuditEndpoints();
 app.MapMonitoringEndpoints();
 app.MapSecurityEndpoints();
+app.MapNotificationEndpoints();
+app.MapNoteEndpoints();
 Sqm.Api.Operations.MetricsEndpoint.Map(app);
 
 app.MapDashboardEndpoints();

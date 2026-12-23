@@ -4997,7 +4997,15 @@
     "riskSetAsideChanges": "{n} of {total} SIM changes is set aside as a feed defect | {n} of {total} SIM changes are set aside as feed defects",
     "riskWhole": "The list holds {n} entries against {reference} in the reference month, so it is held as a whole.",
     "errorNothingToCompareWith": "Nothing to compare with",
-    "errorNoRunOfAnEarlierDayIsKept": "No run of an earlier day is kept, so no entry can be called new yet."
+    "errorNoRunOfAnEarlierDayIsKept": "No run of an earlier day is kept, so no entry can be called new yet.",
+    "errorChooseADay": "Choose a day",
+    "errorTheDayTheNoteIsAbout": "The day the note is about, today or earlier.",
+    "errorSayWhatHappened": "Say what happened",
+    "errorWrite3To120Characters": "Write 3 to 120 characters.",
+    "errorANoteNamesNobody": "A note names nobody",
+    "errorEveryoneWhoSeesAChartByDay": "Everyone who sees a chart by day sees its notes. Leave out the number, the SIM or the handset.",
+    "errorNotYourNote": "Not your note",
+    "errorItWasRemovedAlreadyOrSomebodyElse": "It was removed already, or somebody else wrote it."
   },
   "notifications": {
     "title": "Notifications",
@@ -5021,7 +5029,9 @@
       "exportWaiting": "{person} asks for a file of {n} row and needs a second person. | {person} asks for a file of {n} rows and needs a second person.",
       "exportDecided": "{person} approved your request. The file is ready to download.",
       "exportRejected": "{person} rejected your request for a file.",
-      "backupOverdue": "The last good backup is from {day}."
+      "backupOverdue": "The last good backup is from {day}.",
+      "riskReadyAlone": "Risk signals are ready for {day}.",
+      "backupNever": "No backup has succeeded yet."
     },
     "groups": {
       "file": "Daily files",

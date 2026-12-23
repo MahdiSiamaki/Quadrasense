@@ -4997,7 +4997,15 @@
     "riskSetAsideChanges": "{n} مورد از {total} تعویض سیم‌کارت به‌عنوان نقص دادهٔ ورودی کنار گذاشته شد | {n} مورد از {total} تعویض سیم‌کارت به‌عنوان نقص دادهٔ ورودی کنار گذاشته شد",
     "riskWhole": "این فهرست {n} مورد دارد و در ماه مرجع {reference} مورد داشت. به همین دلیل کل فهرست در سطح ناهنجاری می‌ماند.",
     "errorNothingToCompareWith": "چیزی برای مقایسه نیست",
-    "errorNoRunOfAnEarlierDayIsKept": "اجرایی از روزهای پیش نگه داشته نشده است و هنوز نمی‌توان موردی را جدید خواند."
+    "errorNoRunOfAnEarlierDayIsKept": "اجرایی از روزهای پیش نگه داشته نشده است و هنوز نمی‌توان موردی را جدید خواند.",
+    "errorChooseADay": "روز را انتخاب کنید",
+    "errorTheDayTheNoteIsAbout": "روزی که یادداشت دربارهٔ آن است، امروز یا پیش از آن.",
+    "errorSayWhatHappened": "بنویسید چه رخ داد",
+    "errorWrite3To120Characters": "بین ۳ تا ۱۲۰ نویسه بنویسید.",
+    "errorANoteNamesNobody": "یادداشت نباید مشترکی را معرفی کند",
+    "errorEveryoneWhoSeesAChartByDay": "هر کس نموداری را به تفکیک روز ببیند یادداشت‌های آن را هم می‌بیند. شماره، سیم‌کارت یا دستگاه را ننویسید.",
+    "errorNotYourNote": "این یادداشت از آن شما نیست",
+    "errorItWasRemovedAlreadyOrSomebodyElse": "پیش‌تر حذف شده است یا شخص دیگری آن را نوشته است."
   },
   "notifications": {
     "title": "اعلان‌ها",
@@ -5021,7 +5029,9 @@
       "exportWaiting": "{person} فایلی با {n} ردیف خواسته است و به تأیید شخص دوم نیاز دارد. | {person} فایلی با {n} ردیف خواسته است و به تأیید شخص دوم نیاز دارد.",
       "exportDecided": "{person} درخواست شما را تأیید کرد. فایل آمادهٔ دانلود است.",
       "exportRejected": "{person} درخواست فایل شما را رد کرد.",
-      "backupOverdue": "آخرین نسخهٔ پشتیبان سالم مربوط به {day} است."
+      "backupOverdue": "آخرین نسخهٔ پشتیبان سالم مربوط به {day} است.",
+      "riskReadyAlone": "نشانه‌های ریسک برای {day} آماده است.",
+      "backupNever": "هنوز هیچ نسخهٔ پشتیبان سالمی گرفته نشده است."
     },
     "groups": {
       "file": "فایل‌های روزانه",

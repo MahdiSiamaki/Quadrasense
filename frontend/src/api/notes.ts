@@ -14,7 +14,7 @@ export interface ChartNote {
   day: string
   kind: 'person' | 'gsmaVersion' | 'countingMethod'
   text: string | null
-  facts: { version?: string }
+  facts: { version?: string | null }
   author: string | null
   /** Whether this person wrote it, and so may remove it. */
   mine: boolean

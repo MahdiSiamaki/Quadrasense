@@ -147,6 +147,13 @@ public static class Permissions
     /// <summary>Edit, share and delete anybody's dashboard: an administrator's override.</summary>
     public const string DashboardManage = "dashboard.manage";
 
+    /// <summary>Write a note on a day, and remove one's own.</summary>
+    /// <remarks>
+    /// Reading needs nothing more than the chart: a note says what happened on a day, to everyone who sees
+    /// that day. Analyst and Administrator. See db/operational/migrations/034_notifications_and_notes.sql.
+    /// </remarks>
+    public const string NoteWrite = "note.write";
+
     // ------------------------------------------------------------------ imports
     /// <summary>Open the Import Center and read job history.</summary>
     public const string ImportView = "import.view";
@@ -203,7 +210,7 @@ public static class Permissions
     {
         DashboardView, LookupSubscriber, DataExport, LookupImsi, IdentifierReveal, ExplorerQuery, RiskView, PlanningView,
         CampaignExport, CampaignApprove,
-        DashboardCreate, DashboardEdit, DashboardShare, DashboardManage,
+        DashboardCreate, DashboardEdit, DashboardShare, DashboardManage, NoteWrite,
         DeviceView, LookupImei, DeviceIdentifiers, DeviceImageManage,
         ImportView, ImportUploadSqm, ImportUploadTac, ImportReprocess, ImportCancel, ImportDelete,
         TacActivate, TacRollback,

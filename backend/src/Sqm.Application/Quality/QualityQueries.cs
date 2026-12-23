@@ -64,7 +64,8 @@ public static class QualityQueries
             [.. FileRules.Judge(files, measure).Select(d => new FileMeasureDayInfo(d.Date, d.Value, d.Usual, d.Low, d.High, d.Flagged))]))]);
     }
 
-    private static string NameOf(FileMeasure measure) => measure switch
+    /// <summary>A measure's code, as the interface knows it.</summary>
+    internal static string NameOf(FileMeasure measure) => measure switch
     {
         FileMeasure.Rows => "rows",
         FileMeasure.SimChanges => "simChanges",

@@ -23,14 +23,15 @@ export const NOTIFICATION_KINDS = [
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number]
 
+/** Only the ones its kind has; the server writes the others as null. */
 export interface NotificationFacts {
-  day?: string
-  n?: number
-  file?: string
-  person?: string
+  day?: string | null
+  n?: number | null
+  file?: string | null
+  person?: string | null
   /** The checks that flagged a day, by code. */
-  checks?: string[]
-  decision?: 'approved' | 'rejected'
+  checks?: string[] | null
+  decision?: 'approved' | 'rejected' | null
 }
 
 export interface Notification {
