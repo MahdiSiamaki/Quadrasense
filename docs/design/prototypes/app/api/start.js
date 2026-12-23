@@ -4,8 +4,8 @@
   The address says what to show, ahead of the page's own route: `#~lang=fa&theme=dark&state=empty&item=NF-20~/imports`.
   It is read once and taken off, so the router sees its own route and nothing else. A reload keeps the choice (window.name).
 
-  The page keeps nothing in this browser: both storages are replaced by ones in memory. A prototype must not change the
-  settings of the real product, and a frame may not be allowed a storage at all.
+  The page keeps nothing in this browser: both storages and the cookies are replaced by ones in memory. A prototype must not
+  change the settings of the real product, and a frame may not be allowed to keep anything: there, reading one throws.
 */
 ;(function () {
   var hash = location.hash
@@ -40,4 +40,5 @@
   var appearance = { language: window.__prototype.language, theme: window.__prototype.theme }
   var stores = { localStorage: memory({ 'sqm.appearance': JSON.stringify(appearance), 'sqm.appearance.owner': '1' }), sessionStorage: memory({}) }
   for (var name in stores) Object.defineProperty(window, name, { configurable: true, value: stores[name] })
+  Object.defineProperty(document, 'cookie', { configurable: true, get: function () { return '' }, set: function () {} })
 })()
