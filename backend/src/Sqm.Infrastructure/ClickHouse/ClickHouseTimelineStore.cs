@@ -132,7 +132,7 @@ public sealed partial class ClickHouseTimelineStore : ITimelineStore
         // a never-changed binding last, which is where an unconfirmed one belongs.
         var sql = $$"""
             SELECT
-                h.msisdn, h.imsi, h.imei, h.tac, t.brand, t.model, h.in_dump, h.events, c.active, h.total
+                h.msisdn, h.imsi, h.imei, h.tac, t.brand, t.model, h.in_dump, h.events, c.active, h.total, t.type
             FROM (
                 SELECT msisdn, imsi, imei,
                        if(length(imei) = 14, substring(imei, 1, 8), '') AS tac,
@@ -153,7 +153,8 @@ public sealed partial class ClickHouseTimelineStore : ITimelineStore
             LEFT JOIN (
                 SELECT tac,
                        nullIf(coalesce(nullIf(brandName, ''), manufacturer), '') AS brand,
-                       nullIf(marketingName, '')                                 AS model
+                       nullIf(marketingName, '')                                 AS model,
+                       nullIf(deviceType, '')                                    AS type
                 FROM tac
             ) AS t ON t.tac = h.tac
             ORDER BY h.last_date DESC, h.first_date DESC, h.msisdn, h.imsi, h.imei
@@ -185,7 +186,8 @@ public sealed partial class ClickHouseTimelineStore : ITimelineStore
                 ClickHouseJsonResult.NullIfEmpty(row, 5),
                 ClickHouseJsonResult.Int32(row, 6) == 1,
                 Events(row[7]),
-                row[8].ValueKind != JsonValueKind.Null && ClickHouseJsonResult.Int32(row, 8) == 1));
+                row[8].ValueKind != JsonValueKind.Null && ClickHouseJsonResult.Int32(row, 8) == 1,
+                ClickHouseJsonResult.NullIfEmpty(row, 10)));
 
             total = ClickHouseJsonResult.Int64(row, 9);
         }

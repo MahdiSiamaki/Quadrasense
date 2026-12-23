@@ -5210,7 +5210,8 @@
       "unknown": "The data cannot say"
     },
     "asOf": "As of {day}, the newest day in the data. Exact to the day, not to the hour.",
-    "mark": "Current"
+    "mark": "Current",
+    "firstSeen": "First seen {day}"
   },
   "imeiPairs": {
     "help": "Two IMEIs of one model on one number, as far apart as the maker puts the two radios of a phone. The rule is learned from the data, and each pair names its own.",

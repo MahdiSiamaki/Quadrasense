@@ -112,6 +112,11 @@ No new page: Explorer's Simple mode already takes one number. Its Details open w
 Exact to the day, never to the hour, and always "as of" the newest day in the data. A SIM (IMSI) gets the same two cards. The answers ride
 on the lookup that is already made and audited. Other systems do not get it yet: that needs the owner to name a caller.
 
+**How it is worked out.** The newest sighting decides, not "active": every add is one, also of a binding the feed never removed. One of
+several handsets is *Likely* when it was seen at least 14 days after every other. A change is another SIM or handset coming; a removal and
+return with nobody in between is none. Where the feed never removed an earlier SIM, the number's owner is *The data cannot say*. A number
+first seen on a known day says so instead of *No change seen*.
+
 ## 10. NF-06 The second SIM
 
 Planning, a tab *Second SIM*: numbers whose phone has two IMEIs, by whether our SIMs are in one slot or in both, with the page's own
@@ -182,8 +187,8 @@ GET  /api/v1/devices/new-models                + fewSims (only those);  result +
 
 POST /api/v1/lookup/msisdn                     + current: { asOf, handset, swap }
 POST /api/v1/lookup/imsi/search                + current, for one complete IMSI
-     handset                                   { certainty: certain | likely | unclear | none, imeis, marketingName, manufacturer, deviceType, since, active }
-     swap                                      { simChanged, handsetChanged, previousHandset, togetherSince, ownerChange: none | possible | unknown,
+     handset                                   { certainty: certain | likely | unclear | none, imeis, marketingName, brand, deviceType, since, active }
+     swap                                      { simChanged, simSince, handsetChanged, previousHandset, togetherSince, ownerChange: none | possible | unknown,
                                                  daysWithoutSim, recent, recentDays }
 POST /api/v1/relationships/explore             paired + rule, phonesLearned, step
 

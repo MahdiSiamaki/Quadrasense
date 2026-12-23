@@ -1,3 +1,4 @@
+using Sqm.Application.Lookup;
 using Sqm.Contracts.Dashboard;
 using Sqm.Contracts.Lookup;
 using Sqm.Domain.Identifiers;
@@ -64,6 +65,12 @@ public interface IDeviceAnalyticsStore
     /// </remarks>
     Task<ImsiHistoryOutcome> GetImsiHistoryAsync(
         ulong imsi, DateOnly? fromDate, DateOnly? toDate, int limit, CancellationToken ct);
+
+    /// <summary>
+    /// The latest published planning run's rules for these handsets' TACs, whichever side of a pair they are,
+    /// and those of the TACs that GSMA gives one IMEI (ADR-037).
+    /// </summary>
+    Task<ImeiPairRules> GetImeiPairRulesAsync(IEnumerable<string> imeis, CancellationToken ct);
 
     // ---------------------------------------------------------------- devices
 

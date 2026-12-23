@@ -102,11 +102,11 @@ function currentUse(rows: Held[]): CurrentUse {
   return {
     asOf: NEWEST,
     handset: {
-      certainty, imeis: first && certainty !== 'unclear' ? distinct(first, 'imei') : [], marketingName: certainty === 'unclear' ? null : (model?.name ?? null), manufacturer: certainty === 'unclear' ? null : (model?.brand ?? null),
+      certainty, imeis: first && certainty !== 'unclear' ? distinct(first, 'imei') : [], marketingName: certainty === 'unclear' ? null : (model?.name ?? null), brand: certainty === 'unclear' ? null : (model?.brand ?? null),
       deviceType: certainty === 'unclear' ? null : (model?.type ?? null), since: first && certainty !== 'unclear' ? arrived(first) : null, active: active.length,
     },
     swap: {
-      simChanged, handsetChanged, previousHandset: handsetChanged && previous ? (modelOf(previous[0]!.imei)?.name ?? null) : null,
+      simChanged, simSince: since(latest), handsetChanged, previousHandset: handsetChanged && previous ? (modelOf(previous[0]!.imei)?.name ?? null) : null,
       togetherSince: first && certainty !== 'unclear' ? start(first) : null, ownerChange: !simChanged && rows.some((h) => h.from === null) ? 'none' : gap === null ? 'unknown' : gap >= 30 ? 'possible' : 'none',
       daysWithoutSim: gap !== null && gap >= 30 ? gap : null, recent, recentDays: 7,
     },

@@ -22,6 +22,8 @@ const { t } = useI18n()
 const handset = computed(() => props.current.handset)
 const swap = computed(() => props.current.swap)
 const TONES = { certain: 'success', likely: 'accent', unclear: 'warning', none: 'neutral' } as const
+/** A number asks when another SIM came; a SIM, when it came to its number. */
+const simDay = computed(() => (props.of === 'sim' ? swap.value.simSince : swap.value.simChanged))
 /** Without a handset to name, neither can its arrival be: the card says so in place of "no change seen". */
 const named = computed(() => handset.value.certainty === 'certain' || handset.value.certainty === 'likely')
 const reason = computed(() => t(`currentUse.why.${handset.value.certainty}`, { n: formatFull(handset.value.active) }, handset.value.active))
@@ -37,7 +39,7 @@ const reason = computed(() => t(`currentUse.why.${handset.value.certainty}`, { n
       <template v-if="named">
         <p class="text-lg font-semibold"><bdi>{{ handset.marketingName ?? t('screens.lookup.unknownDevice') }}</bdi></p>
         <p class="text-xs text-[var(--c-text-secondary)]">
-          <bdi>{{ [handset.manufacturer, handset.deviceType].filter(Boolean).join(' · ') }}</bdi>
+          <bdi>{{ [handset.brand, handset.deviceType].filter(Boolean).join(' · ') }}</bdi>
         </p>
         <dl class="mt-3 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-sm">
           <dt class="text-[var(--c-text-secondary)]">{{ t('currentUse.imeis', handset.imeis.length) }}</dt>
@@ -60,7 +62,13 @@ const reason = computed(() => t(`currentUse.why.${handset.value.certainty}`, { n
       </template>
       <dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
         <dt class="text-[var(--c-text-secondary)]">{{ t(of === 'sim' ? 'currentUse.simCame' : 'currentUse.simChanged') }}</dt>
-        <dd class="font-medium"><DateText v-if="swap.simChanged" :value="swap.simChanged" /><span v-else class="font-normal">{{ t('currentUse.noChange') }}</span></dd>
+        <dd class="font-medium">
+          <DateText v-if="simDay" :value="simDay" />
+          <span v-else class="font-normal">
+            <I18nT v-if="swap.simSince" keypath="currentUse.firstSeen" scope="global"><template #day><DateText :value="swap.simSince" /></template></I18nT>
+            <template v-else>{{ t(of === 'sim' ? 'currentUse.beforeData' : 'currentUse.noChange') }}</template>
+          </span>
+        </dd>
 
         <dt class="text-[var(--c-text-secondary)]">{{ t('currentUse.handsetChanged') }}</dt>
         <dd class="font-medium">

@@ -72,8 +72,8 @@ public sealed class BindingHistoryTests : IAsyncLifetime
                 await QueryAsync($"CREATE TABLE {_database}.{table} AS sqm.{table}");
             }
 
-            // sqm.tac is a view over the active GSMA version; the timeline reads four of its columns.
-            await QueryAsync($"CREATE TABLE {_database}.tac (tac String, brandName String, manufacturer String, marketingName String) ENGINE = Memory");
+            // sqm.tac is a view over the active GSMA version; the timeline reads five of its columns.
+            await QueryAsync($"CREATE TABLE {_database}.tac (tac String, brandName String, manufacturer String, marketingName String, deviceType String) ENGINE = Memory");
 
             // Current state's copies follow it as they do in production, for the timeline's "active".
             await QueryAsync($"CREATE MATERIALIZED VIEW {_database}.mv_by_imsi TO {_database}.binding_by_imsi AS SELECT imsi, msisdn, imei, active, last_change_seq, last_change_date FROM {_database}.binding_current");
@@ -363,7 +363,7 @@ public sealed class BindingHistoryTests : IAsyncLifetime
 
         await QueryAsync($"INSERT INTO {_database}.binding_snapshot (msisdn, imsi, imei) VALUES {K(1)}");
         await QueryAsync($"INSERT INTO {_database}.binding_current (msisdn, imsi, imei, active, last_change_seq, last_change_date) SELECT msisdn, imsi, imei, 1, 0, NULL FROM {_database}.binding_snapshot");
-        await QueryAsync($"INSERT INTO {_database}.tac (tac, brandName, manufacturer, marketingName) VALUES ('35000000', 'Samsung', 'Samsung Korea', 'Galaxy A32')");
+        await QueryAsync($"INSERT INTO {_database}.tac (tac, brandName, manufacturer, marketingName, deviceType) VALUES ('35000000', 'Samsung', 'Samsung Korea', 'Galaxy A32', 'Smartphone')");
 
         await ImportAsync(store, May1, Row(1, "remove"), Row(2, "add"));
         await ImportAsync(store, May4, Row(1, "add"));
@@ -377,7 +377,7 @@ public sealed class BindingHistoryTests : IAsyncLifetime
         var byImei = await reader.GetAsync(TimelineCentre.Imei, "35000000000001", 100, ct);
         var binding = Assert.Single(byImei.Bindings);
         Assert.Equal((9_120_000_001UL, 432_110_000_000_001UL, true, true), (binding.Msisdn, binding.Imsi, binding.InDump, binding.Active));
-        Assert.Equal(("35000000", "Samsung", "Galaxy A32"), (binding.Tac, binding.Brand, binding.Model));
+        Assert.Equal(("35000000", "Samsung", "Galaxy A32", "Smartphone"), (binding.Tac, binding.Brand, binding.Model, binding.DeviceType));
 
         var timeline = TimelineBuilder.Build(
             TimelineCentre.Imei, "35000000000001", byImei, new TimelineVisibility(true, true, true, (_, v) => v, false), 100, May4);

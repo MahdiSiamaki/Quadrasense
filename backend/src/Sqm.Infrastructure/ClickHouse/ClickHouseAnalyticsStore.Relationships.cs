@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Sqm.Application.Abstractions;
+using Sqm.Application.Lookup;
 using Sqm.Application.Planning;
 using Sqm.Contracts.Lookup;
 
@@ -202,7 +203,7 @@ public sealed partial class ClickHouseAnalyticsStore
 
         // A candidate may stand at a rule's distance from two of the handsets: it is tested against each.
         var probes = numbersByHandset.Keys.Take(MaxPairProbes).ToList();
-        var (rules, oneImei) = await ReadPairRulesAsync(probes, ct).ConfigureAwait(false);
+        var (rules, oneImei) = await GetImeiPairRulesAsync(probes, ct).ConfigureAwait(false);
         probes.RemoveAll(imei => oneImei.Contains(imei[..8]));
 
         var found = new Dictionary<string, FoundPair>(StringComparer.Ordinal);
@@ -327,17 +328,13 @@ public sealed partial class ClickHouseAnalyticsStore
         }
     }
 
-    /// <summary>
-    /// The latest published planning run's rules for these handsets' TACs, whichever side of a pair they
-    /// are, and those of the TACs that GSMA gives one IMEI.
-    /// </summary>
-    private async Task<(IReadOnlyList<ImeiPairRule> Rules, IReadOnlySet<string> OneImei)> ReadPairRulesAsync(
-        IEnumerable<string> imeis, CancellationToken ct)
+    /// <inheritdoc />
+    public async Task<ImeiPairRules> GetImeiPairRulesAsync(IEnumerable<string> imeis, CancellationToken ct)
     {
         var tacs = imeis.Where(i => i.Length == 14 && i.All(char.IsAsciiDigit)).Select(i => i[..8]).Distinct(StringComparer.Ordinal).ToList();
         if (tacs.Count == 0)
         {
-            return ([], new HashSet<string>());
+            return ImeiPairRules.None;
         }
 
         var result = await JsonQuery.ExecuteAsync("""
@@ -352,7 +349,7 @@ public sealed partial class ClickHouseAnalyticsStore
             ct).ConfigureAwait(false);
 
         var rows = result.Rows.ToLookup(row => ClickHouseJsonResult.NullIfEmpty(row, 1) is null);
-        return (
+        return new ImeiPairRules(
             [.. rows[false].Select(row => new ImeiPairRule(
                 ClickHouseJsonResult.Text(row, 0) ?? "", ClickHouseJsonResult.Text(row, 1) ?? "",
                 ClickHouseJsonResult.UInt64(row, 2), ClickHouseJsonResult.Int64(row, 3)))],

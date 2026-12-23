@@ -13,7 +13,7 @@ export interface CurrentHandset {
   /** The phone's IMEIs: both, where the two are known to be one phone. Masked as the rest of the answer. */
   imeis: string[]
   marketingName: string | null
-  manufacturer: string | null
+  brand: string | null
   deviceType: string | null
   /** The day it came; null when it was there in the first load. */
   since: string | null
@@ -22,9 +22,12 @@ export interface CurrentHandset {
 }
 
 export interface SwapCheck {
-  /** The last day another SIM came (for a SIM: the day it came to its number); null when none has since the first load. */
+  /** The last day another SIM came to the number (for a SIM: another number); null when none has been seen to. */
   simChanged: string | null
+  /** Since when the SIM has been on the number; null when it was there in the first load. */
+  simSince: string | null
   handsetChanged: string | null
+  /** The model before that, where only one can be meant. */
   previousHandset: string | null
   /** Since when this SIM and this handset have been together; null when since before the daily files. */
   togetherSince: string | null
@@ -32,7 +35,7 @@ export interface SwapCheck {
   ownerChange: 'none' | 'possible' | 'unknown'
   /** Days without any SIM before the present one, where that is why. */
   daysWithoutSim: number | null
-  /** The SIM or the handset changed within the last `recentDays` days of the data. */
+  /** The SIM or the handset came within the last `recentDays` days of the data. */
   recent: boolean
   recentDays: number
 }

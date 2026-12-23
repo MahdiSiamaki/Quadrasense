@@ -81,6 +81,9 @@ builder.Services.AddHttpClient(ClickHouseAnalyticsStore.HttpClientName, client =
     .AddHttpMessageHandler(() => new AbandonedQueryCanceller());
 
 builder.Services.AddSingleton<IDeviceAnalyticsStore, ClickHouseAnalyticsStore>();
+builder.Services.AddSingleton(sp => new Sqm.Application.Lookup.CurrentUseReader(
+    sp.GetRequiredService<Sqm.Application.Timeline.ITimelineStore>(), sp.GetRequiredService<IDeviceAnalyticsStore>(),
+    sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<Sqm.Application.Timeline.TimelineOptions>>().Value));
 
 // Each day's file judged against the ordinary days. TryAdd, because the in-process worker
 // registers the same reader and options for the import's own check - one instance, one judgement.
