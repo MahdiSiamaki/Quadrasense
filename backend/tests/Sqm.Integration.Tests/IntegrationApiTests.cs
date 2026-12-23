@@ -143,6 +143,7 @@ public sealed class IntegrationApiTests : IClassFixture<WebApplicationFactory<Pr
                     RiskFamily.Imei, Imei, ImeiWindow: new RiskImeiWindowMeasures(37, 39, 3, 32, 43, 2, 20, 6, _riskRun!.AsOf),
                     DeviceType: "Modem")),
                 "GetLinkedAsync" => Task.FromResult<IReadOnlyList<RiskEntityMeasures>>([]),
+                "CountAsync" => Task.FromResult<IReadOnlyList<RiskRuleCount>>([]),
                 _ => throw new NotSupportedException(method.Name),
             }));
         }));

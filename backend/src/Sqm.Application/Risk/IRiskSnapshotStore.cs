@@ -117,6 +117,9 @@ public interface IRiskSnapshotStore
     /// </summary>
     Task FailAsync(RiskRun run, string reason, CancellationToken ct);
 
-    /// <summary>Drops every run's rows except the newest published one, its predecessor and any running one.</summary>
+    /// <summary>
+    /// Drops every run's rows except the newest published one, its predecessor, any running one, and the lists of
+    /// the last published run of an earlier day, which new entries are told from.
+    /// </summary>
     Task<int> DropOldRunsAsync(CancellationToken ct);
 }

@@ -4993,7 +4993,11 @@
     "errorSayWhy": "Say why",
     "errorGiveAReasonOf10To500": "Give a reason of 10 to 500 characters.",
     "errorItDoesNotWaitForADecision": "It does not wait for a decision",
-    "errorSomebodyHasDecidedAboutThisFile": "Somebody has decided about this file, or it was never held."
+    "errorSomebodyHasDecidedAboutThisFile": "Somebody has decided about this file, or it was never held.",
+    "riskSetAsideChanges": "{n} of {total} SIM changes is set aside as a feed defect | {n} of {total} SIM changes are set aside as feed defects",
+    "riskWhole": "The list holds {n} entries against {reference} in the reference month, so it is held as a whole.",
+    "errorNothingToCompareWith": "Nothing to compare with",
+    "errorNoRunOfAnEarlierDayIsKept": "No run of an earlier day is kept, so no entry can be called new yet."
   },
   "notifications": {
     "title": "Notifications",

@@ -16,7 +16,13 @@ namespace Sqm.Api.Endpoints;
 /// <para>
 /// <b>Judged when read.</b> The worker stores counts (analytics migration 024); every level and every
 /// reason here comes from <see cref="RiskRules"/>, applied to the returned rows with the configured rule
-/// set and the days the feed-quality monitor flagged. A threshold change needs no recompute.
+/// set, the lists held as a whole and the days the feed-quality monitor flagged. A threshold change needs no
+/// recompute.
+/// </para>
+/// <para>
+/// <b>A list speaks for its own rule.</b> An entry stands at the level the list's rule gives it, so the levels on
+/// the page, the filter by level and the counts of the overview are one thing; the entity route gives the
+/// highest level of all its rules.
 /// </para>
 /// <para>
 /// <b>Nothing is judged on invented numbers.</b> Until a threshold is cut from the measured
@@ -159,6 +165,7 @@ public static class RiskEndpoints
         {
             ["returned"] = rows.Count,
             ["total"] = page.Total,
+            ["new"] = page.New,
             ["elapsedMs"] = page.ElapsedMs,
             ["rowsRead"] = page.RowsRead,
         }), ct).ConfigureAwait(false);
@@ -168,7 +175,8 @@ public static class RiskEndpoints
             list.Query.Threshold.Value, list.Query.Threshold.Tacs, list.Overridden,
             PageColumns(RiskEvaluation.ListOf(list.Query.Rule)), rows,
             page.Total, Math.Min(page.Total, MaxReachable), list.Query.Page, list.Query.PageSize,
-            !list.Reveal, list.Context.Settings.Version, Iso(list.Run.AsOf)!, page.ElapsedMs));
+            !list.Reveal, list.Context.Settings.Version, Iso(list.Run.AsOf)!,
+            Iso(list.Query.Before?.AsOf), list.Query.Before is null ? null : page.New, page.ElapsedMs));
     }
 
     private static async Task<IResult> ExportAsync(
@@ -291,8 +299,10 @@ public static class RiskEndpoints
         var list = RiskEvaluation.ListOf(RiskRules.Catalogue.First(s => s.Family == unit).Rule);
         var columns = Columns(list);
 
+        var (settings, _) = await RiskQueries.JudgingAsync(reader, context, null, ct).ConfigureAwait(false);
+
         RiskAssessment Judge(RiskEntityMeasures e) => RiskRules.Assess(
-            RiskEvaluation.Evidence(e, run.AsOf, context.State.DaysWithData), context.Settings, context.Flagged);
+            RiskEvaluation.Evidence(e, run.AsOf, context.State.DaysWithData), settings, context.Flagged);
 
         var assessment = stored is null ? null : Judge(stored);
         var level = assessment?.Level ?? RiskLevel.Observation;
@@ -333,14 +343,23 @@ public static class RiskEndpoints
             _ => Unavailable(answer.Reason),
         };
 
-    /// <summary>A checked list request: who, which run, which rule and thresholds.</summary>
+    /// <summary>A checked list request: who, which run, which rule, thresholds and level.</summary>
+    /// <param name="User">Who asked.</param>
+    /// <param name="Context">The rule set and the published run.</param>
+    /// <param name="Run">The run the list is read from.</param>
+    /// <param name="Query">What the reader is asked.</param>
+    /// <param name="Level">The one level asked for, or null for both.</param>
+    /// <param name="Judging">The rule set with the lists held as a whole.</param>
+    /// <param name="Overridden">The request brought a threshold of its own.</param>
+    /// <param name="Reveal">The keys are shown in full.</param>
     private sealed record PreparedList(
-        AuthenticatedUser User, RiskContext Context, RiskPublishedRun Run, RiskListQuery Query, bool Overridden, bool Reveal)
+        AuthenticatedUser User, RiskContext Context, RiskPublishedRun Run, RiskListQuery Query, RiskLevel? Level, RiskSettings Judging,
+        bool Overridden, bool Reveal)
     {
         /// <summary>The rule set with this request's threshold in place of the configured one.</summary>
-        public RiskSettings Settings { get; } = Context.Settings with
+        public RiskSettings Settings { get; } = Judging with
         {
-            Thresholds = new Dictionary<RiskRule, RiskThreshold>(Context.Settings.Thresholds) { [Query.Rule] = Query.Threshold },
+            Thresholds = new Dictionary<RiskRule, RiskThreshold>(Judging.Thresholds) { [Query.Rule] = Query.Threshold },
         };
     }
 
@@ -368,6 +387,22 @@ public static class RiskEndpoints
         if (view is null)
         {
             errors["view"] = ["\"risk\" or \"dataQuality\"."];
+        }
+
+        var level = request.Level switch
+        {
+            null or "" => (RiskLevel?)null,
+            nameof(RiskLevel.RiskSignal) => RiskLevel.RiskSignal,
+            nameof(RiskLevel.Anomaly) => RiskLevel.Anomaly,
+            _ => RiskLevel.Observation,
+        };
+        if (level == RiskLevel.Observation)
+        {
+            errors["level"] = ["\"RiskSignal\" or \"Anomaly\"."];
+        }
+        else if (view == RiskView.DataQuality && (level is not null || request.NewOnly))
+        {
+            errors["view"] = ["The data-quality view has no levels and marks nothing new."];
         }
 
         if (request.PageSize is < 1 or > MaxPageSize)
@@ -451,23 +486,47 @@ public static class RiskEndpoints
                         + "risk measures. The Explorer can count smaller values directly from the history."));
         }
 
-        var query = new RiskListQuery(
-            rule, view.Value, new RiskThreshold(threshold, tacs), context.Settings.MaxDefectShare, request.Page, request.PageSize, types);
+        var before = view == RiskView.Risk ? context.State.Before : null;
+        if (request.NewOnly && before is null)
+        {
+            return (null, Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: "Nothing to compare with",
+                detail: "No run of an earlier day is kept, so no entry can be called new yet."));
+        }
 
-        return (new PreparedList(user, context, run, query, overridden, user.Can(Permissions.IdentifierReveal)), null);
+        var (judging, _) = await RiskQueries.JudgingAsync(reader, context, spec.Family, ct).ConfigureAwait(false);
+        var query = new RiskListQuery(
+            rule, view.Value, new RiskThreshold(threshold, tacs), context.Settings.MaxDefectShare, request.Page, request.PageSize, types,
+            Evidence(level, spec, judging), before, request.NewOnly);
+
+        return (new PreparedList(user, context, run, query, level, judging, overridden, user.Can(Permissions.IdentifierReveal)), null);
     }
+
+    /// <summary>
+    /// A level as the reader can filter on it. Clean evidence is a risk signal and mixed evidence an anomaly, except
+    /// on an all-time list and on one held as a whole, where every entry is an anomaly.
+    /// </summary>
+    private static RiskEvidenceFilter Evidence(RiskLevel? level, RiskRuleSpec spec, RiskSettings judging) => level switch
+    {
+        null => RiskEvidenceFilter.Any,
+        RiskLevel.RiskSignal when !spec.Windowed || judging.Held!.ContainsKey(spec.Rule) => RiskEvidenceFilter.None,
+        RiskLevel.RiskSignal => RiskEvidenceFilter.Clean,
+        _ when !spec.Windowed || judging.Held!.ContainsKey(spec.Rule) => RiskEvidenceFilter.Any,
+        _ => RiskEvidenceFilter.Mixed,
+    };
 
     private static RiskListRow Row(RiskEntityMeasures entity, PreparedList list, bool page = false)
     {
         var assessment = RiskRules.Assess(
             RiskEvaluation.Evidence(entity, list.Run.AsOf, list.Context.State.DaysWithData), list.Settings, list.Context.Flagged);
+        var own = assessment.Reasons.First(r => r.Rule == list.Query.Rule);
 
         return new RiskListRow(
             list.Reveal ? entity.Key : Mask(entity.Family, entity.Key),
             list.Reveal,
-            assessment.Level.ToString(),
+            own.Level.ToString(),
             assessment.Assessable,
-            [.. assessment.Reasons.Select(Reason)],
+            entity.IsNew,
+            [Reason(own), .. assessment.Reasons.Where(r => r.Rule != own.Rule).Select(Reason)],
             page ? PageValues(entity) : Values(entity));
     }
 
@@ -482,7 +541,7 @@ public static class RiskEndpoints
         value is IReadOnlyList<string> tags ? string.Join(" ", tags) : value;
 
     private static RiskReasonInfo Reason(RiskReason r) =>
-        new(r.Rule.ToString(), r.Level.ToString(), r.Value, r.Threshold, r.Capped, r.Text);
+        new(r.Rule.ToString(), r.Level.ToString(), r.Value, r.Threshold, r.Capped, r.Text, r.SetAside, r.Additions);
 
     // Only the interactive list needs these measures. CSV and both identifier
     // routes use the original columns and values, including their order.
@@ -654,6 +713,8 @@ public static class RiskEndpoints
             ["threshold"] = list.Query.Threshold.Value,
             ["tacsThreshold"] = list.Query.Threshold.Tacs,
             ["overridden"] = list.Overridden,
+            ["level"] = list.Level?.ToString(),
+            ["newOnly"] = list.Query.NewOnly,
             ["page"] = list.Query.Page,
             ["pageSize"] = list.Query.PageSize,
             ["masked"] = !list.Reveal,

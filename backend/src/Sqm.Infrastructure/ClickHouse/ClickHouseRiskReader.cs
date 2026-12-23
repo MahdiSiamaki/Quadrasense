@@ -80,12 +80,20 @@ public sealed partial class ClickHouseRiskReader : IRiskReader
             return new RiskReadState(true, null, null, dataThrough, withData);
         }
 
-        var row = published.Rows[0];
-        var run = new RiskPublishedRun(
-            ClickHouseJsonResult.UInt64(row, 0),
-            ClickHouseJsonResult.Date(row, 1)!.Value,
-            ClickHouseJsonResult.UInt64(row, 2),
-            DateTimeOffset.Parse(ClickHouseJsonResult.Text(row, 3)!, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal));
+        var run = Run(published.Rows[0]);
+
+        // What an entry is new against: the last run of an earlier day, if its rows are still kept.
+        var earlier = await _query.ExecuteAsync("""
+            SELECT run_id, as_of, fingerprint, toString(updated_at)
+            FROM risk_run FINAL
+            WHERE state = 'published' AND run_id < {run:UInt64} AND as_of < {asOf:Date}
+              AND run_id IN (SELECT DISTINCT run_id FROM risk_sim_window)
+            ORDER BY run_id DESC LIMIT 1
+            """, new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["run"] = run.RunId.ToString(CultureInfo.InvariantCulture),
+            ["asOf"] = Day(run.AsOf),
+        }, ct, Budget).ConfigureAwait(false);
 
         var tac = await _query.ExecuteAsync(RiskSnapshotSql.TacVersion(string.Empty), NoParameters, ct).ConfigureAwait(false);
         var tacVersion = tac.Rows.Count == 0 ? 0 : ClickHouseJsonResult.Int32(tac.Rows[0], 0);
@@ -98,8 +106,14 @@ public sealed partial class ClickHouseRiskReader : IRiskReader
               + "version activated, or the storage floors changed. New measures are computed while the import "
               + "worker is idle.";
 
-        return new RiskReadState(true, run, stale, dataThrough, withData);
+        return new RiskReadState(true, run, stale, dataThrough, withData, earlier.Rows.Count == 0 ? null : Run(earlier.Rows[0]));
     }
+
+    private static RiskPublishedRun Run(JsonElement row) => new(
+        ClickHouseJsonResult.UInt64(row, 0),
+        ClickHouseJsonResult.Date(row, 1)!.Value,
+        ClickHouseJsonResult.UInt64(row, 2),
+        DateTimeOffset.Parse(ClickHouseJsonResult.Text(row, 3)!, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal));
 
     /// <inheritdoc />
     public async Task<RiskListPage> ListAsync(RiskPublishedRun run, RiskListQuery query, CancellationToken ct)
@@ -108,11 +122,30 @@ public sealed partial class ClickHouseRiskReader : IRiskReader
         ArgumentNullException.ThrowIfNull(query);
 
         var list = RiskEvaluation.ListOf(query.Rule);
-        var parameters = Parameters(run, query.Threshold, query.MaxDefectShare);
+        var parameters = Parameters(run, query.Before, query.Threshold, query.MaxDefectShare);
         parameters["limit"] = query.PageSize.ToString(CultureInfo.InvariantCulture);
         parameters["offset"] = ((long)(query.Page - 1) * query.PageSize).ToString(CultureInfo.InvariantCulture);
 
+        // New is told from the whole list at these thresholds, before anything narrows it: an entry whose device
+        // type or evidence changed was on the list already.
+        var isNew = query.Before is null ? "0" : New(query.Rule, Condition(query.Rule, query.View));
         var condition = Condition(query.Rule, query.View);
+        if (query.Evidence != RiskEvidenceFilter.Any)
+        {
+            var (_, _, _, aside) = Columns(query.Rule);
+            condition += query.Evidence switch
+            {
+                RiskEvidenceFilter.Clean => $" AND {aside} = 0",
+                RiskEvidenceFilter.Mixed => $" AND {aside} > 0",
+                _ => " AND 0",
+            };
+        }
+
+        if (query.NewOnly)
+        {
+            condition += $" AND {isNew}";
+        }
+
         if (query.DeviceTypes is { Count: > 0 } types && list != RiskList.Numbers)
         {
             // The TAC is the handset's own for an IMEI, the most frequent one in 20 days for a SIM.
@@ -122,31 +155,32 @@ public sealed partial class ClickHouseRiskReader : IRiskReader
         }
         var order = Order(query.Rule, query.View);
 
+        var totals = $"count() OVER () AS total, {isNew} AS is_new, countIf({isNew}) OVER () AS new_total";
         var sql = list switch
         {
             RiskList.Sims => $$"""
-                SELECT {{SimColumns}}, count() OVER () AS total
+                SELECT {{SimColumns}}, {{totals}}
                 FROM risk_sim_window
                 WHERE run_id = {run:UInt64} AND {{condition}}
                 ORDER BY {{order}} DESC, imsi
                 LIMIT {limit:UInt32} OFFSET {offset:UInt64}
                 """,
             RiskList.ImeiWindow => $$"""
-                SELECT {{ImeiWindowColumns}}, count() OVER () AS total
+                SELECT {{ImeiWindowColumns}}, {{totals}}
                 FROM risk_imei_window
                 WHERE run_id = {run:UInt64} AND {{condition}}
                 ORDER BY {{order}} DESC, imei
                 LIMIT {limit:UInt32} OFFSET {offset:UInt64}
                 """,
             RiskList.ImeiLifetime => $$"""
-                SELECT {{ImeiLifetimeColumns}}, count() OVER () AS total
+                SELECT {{ImeiLifetimeColumns}}, {{totals}}
                 FROM risk_imei_lifetime
                 WHERE run_id = {run:UInt64} AND {{condition}}
                 ORDER BY {{order}} DESC, imei
                 LIMIT {limit:UInt32} OFFSET {offset:UInt64}
                 """,
             _ => $$"""
-                SELECT {{NumberColumns}}, count() OVER () AS total
+                SELECT {{NumberColumns}}, {{totals}}
                 FROM risk_sim_change_day
                 WHERE data_date BETWEEN {from7:Date} AND {asOf:Date}
                 GROUP BY msisdn
@@ -159,7 +193,7 @@ public sealed partial class ClickHouseRiskReader : IRiskReader
         var result = await _query.ExecuteAsync(sql, parameters, ct, Budget).ConfigureAwait(false);
 
         var rows = new List<RiskEntityMeasures>(result.Rows.Count);
-        long total = 0;
+        long total = 0, fresh = 0;
         var width = list switch
         {
             RiskList.Sims => SimWidth,
@@ -170,14 +204,16 @@ public sealed partial class ClickHouseRiskReader : IRiskReader
 
         foreach (var row in result.Rows)
         {
-            rows.Add(list switch
+            var entity = list switch
             {
                 RiskList.Sims => Sim(row),
                 RiskList.ImeiWindow => new RiskEntityMeasures(RiskFamily.Imei, ClickHouseJsonResult.Text(row, 0)!, ImeiWindow: ImeiWindow(row, 1)),
                 RiskList.ImeiLifetime => new RiskEntityMeasures(RiskFamily.Imei, ClickHouseJsonResult.Text(row, 0)!, ImeiLifetime: ImeiLifetime(row, 1)),
                 _ => Number(row),
-            });
+            };
             total = ClickHouseJsonResult.Int64(row, width);
+            rows.Add(entity with { IsNew = ClickHouseJsonResult.Int64(row, width + 1) != 0 });
+            fresh = ClickHouseJsonResult.Int64(row, width + 2);
         }
 
         var rowsRead = result.RowsRead;
@@ -187,7 +223,7 @@ public sealed partial class ClickHouseRiskReader : IRiskReader
         }
 
         LogList(query.Rule, query.View, rows.Count, total, rowsRead, result.ElapsedMs);
-        return new RiskListPage(rows, total, result.ElapsedMs, rowsRead);
+        return new RiskListPage(rows, total, fresh, result.ElapsedMs, rowsRead);
     }
 
     /// <inheritdoc />
@@ -206,7 +242,8 @@ public sealed partial class ClickHouseRiskReader : IRiskReader
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<RiskRuleCount>> CountAsync(
-        RiskPublishedRun run, IReadOnlyDictionary<RiskRule, RiskThreshold> thresholds, double maxDefectShare, CancellationToken ct)
+        RiskPublishedRun run, RiskPublishedRun? before, IReadOnlyDictionary<RiskRule, RiskThreshold> thresholds, double maxDefectShare,
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(run);
         ArgumentNullException.ThrowIfNull(thresholds);
@@ -215,7 +252,7 @@ public sealed partial class ClickHouseRiskReader : IRiskReader
 
         foreach (var group in thresholds.GroupBy(t => RiskEvaluation.ListOf(t.Key)))
         {
-            var parameters = Parameters(run, new RiskThreshold(0), maxDefectShare);
+            var parameters = Parameters(run, before, new RiskThreshold(0), maxDefectShare);
             var columns = new List<string>();
             var rules = group.Select(g => g.Key).OrderBy(r => r).ToList();
 
@@ -226,7 +263,10 @@ public sealed partial class ClickHouseRiskReader : IRiskReader
                 parameters["t_" + name] = threshold.Value.ToString(CultureInfo.InvariantCulture);
                 parameters["tt_" + name] = (threshold.Tacs ?? 0).ToString(CultureInfo.InvariantCulture);
 
-                columns.Add($"countIf({Condition(rule, RiskView.Risk, name)})");
+                var listed = Condition(rule, RiskView.Risk, name);
+                columns.Add($"countIf({listed})");
+                columns.Add($"countIf({listed} AND {Columns(rule).Aside} = 0)");
+                columns.Add(before is null ? "0" : $"countIf({listed} AND {New(rule, listed)})");
                 columns.Add(RiskEvaluation.HasDataQualityView(rule) ? $"countIf({Condition(rule, RiskView.DataQuality, name)})" : "0");
             }
 
@@ -242,8 +282,12 @@ public sealed partial class ClickHouseRiskReader : IRiskReader
                 $"SELECT {string.Join(", ", columns)} FROM ({source})", parameters, ct, Budget).ConfigureAwait(false);
 
             var row = result.Rows[0];
-            counts.AddRange(rules.Select((rule, i) =>
-                new RiskRuleCount(rule, ClickHouseJsonResult.Int64(row, 2 * i), ClickHouseJsonResult.Int64(row, (2 * i) + 1))));
+            counts.AddRange(rules.Select((rule, i) => new RiskRuleCount(
+                rule,
+                Risk: ClickHouseJsonResult.Int64(row, 4 * i),
+                Clean: ClickHouseJsonResult.Int64(row, (4 * i) + 1),
+                New: ClickHouseJsonResult.Int64(row, (4 * i) + 2),
+                DataQuality: ClickHouseJsonResult.Int64(row, (4 * i) + 3))));
         }
 
         return [.. counts.OrderBy(c => c.Rule)];
@@ -255,7 +299,7 @@ public sealed partial class ClickHouseRiskReader : IRiskReader
         ArgumentNullException.ThrowIfNull(run);
         ArgumentNullException.ThrowIfNull(key);
 
-        var parameters = Parameters(run, new RiskThreshold(0), 1);
+        var parameters = Parameters(run, null, new RiskThreshold(0), 1);
         parameters["key"] = key;
 
         switch (family)
@@ -437,22 +481,50 @@ public sealed partial class ClickHouseRiskReader : IRiskReader
         return $"({rawOnly} OR ({crossed} AND NOT {assessable}))";
     }
 
+    /// <summary>True for a row that was not on the rule's list in the run compared with: the same condition, over that run's rows.</summary>
+    private static string New(RiskRule rule, string condition)
+    {
+        var (key, source) = RiskEvaluation.ListOf(rule) switch
+        {
+            RiskList.Sims => ("imsi", "risk_sim_window WHERE run_id = {before:UInt64} AND "),
+            RiskList.ImeiWindow => ("imei", "risk_imei_window WHERE run_id = {before:UInt64} AND "),
+            RiskList.ImeiLifetime => ("imei", "risk_imei_lifetime WHERE run_id = {before:UInt64} AND "),
+            _ => ("msisdn", $"(SELECT {NumberColumns} FROM risk_sim_change_day "
+                + "WHERE data_date BETWEEN {before7:Date} AND {beforeTo:Date} GROUP BY msisdn) WHERE "),
+        };
+
+        return $"({key} NOT IN (SELECT {key} FROM {source}{condition}))";
+    }
+
     private static string Order(RiskRule rule, RiskView view)
     {
         var (value, raw, _, _) = Columns(rule);
         return view == RiskView.DataQuality && raw is not null ? raw : value;
     }
 
-    private static Dictionary<string, string> Parameters(RiskPublishedRun run, RiskThreshold threshold, double share) =>
-        new(StringComparer.Ordinal)
+    private static Dictionary<string, string> Parameters(RiskPublishedRun run, RiskPublishedRun? before, RiskThreshold threshold, double share)
+    {
+        var parameters = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["run"] = run.RunId.ToString(CultureInfo.InvariantCulture),
-            ["asOf"] = run.AsOf.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["from7"] = run.AsOf.AddDays(-6).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["asOf"] = Day(run.AsOf),
+            ["from7"] = Day(run.AsOf.AddDays(-6)),
             ["t"] = threshold.Value.ToString(CultureInfo.InvariantCulture),
             ["tt"] = (threshold.Tacs ?? 0).ToString(CultureInfo.InvariantCulture),
             ["share"] = share.ToString("R", CultureInfo.InvariantCulture),
         };
+
+        if (before is not null)
+        {
+            parameters["before"] = before.RunId.ToString(CultureInfo.InvariantCulture);
+            parameters["before7"] = Day(before.AsOf.AddDays(-6));
+            parameters["beforeTo"] = Day(before.AsOf);
+        }
+
+        return parameters;
+    }
+
+    private static string Day(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     // ------------------------------------------------------------------ rows
 

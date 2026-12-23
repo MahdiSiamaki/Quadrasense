@@ -129,19 +129,39 @@ on the list.** The shifted IMEIs ended on 2026-10-20, and the lists came back to
 | RapidDeviceChange7 | 488 | 616 | 508 | 486 (96%) |
 | SharedImeiSims30 | 500 | 581 | 514 | 443 (86%) |
 | SharedImeiNumbers30 | 500 | 579 | 514 | 443 (86%) |
-| RepeatedSimChange7 | 49 | 1,556 | 103 | held as a whole |
+| RepeatedSimChange7 | 49 | 1,556 | 102 | held as a whole |
 
 - **An entry is judged by its own evidence.** With none of its additions set aside it is a Risk signal, also in a window with flagged days.
   With any of them set aside it is an Anomaly, and the reason says how many of how many. Above `MaxDefectShare` it is not assessable, as
   before.
 - **A standing test keeps the caution where it is needed.** A list more than a fifth longer than in the reference month is held as a whole:
   every entry on it is an Anomaly, and the list says so with the two lengths. Nobody has to decide it, and nobody has to undo it. On
-  2026-10-31 it holds RepeatedSimChange7 (103 against 49). The fifth is a judgement: the longest of the other lists was 4% over.
-- **The reference is the length at the configured threshold.** A list asked for with a threshold of its own is not measured against it.
+  2026-10-31 it holds RepeatedSimChange7 (102 against 49; the study counted 103, one of which is mostly set aside and so not on the list).
+  The fifth is a judgement: the longest of the other lists was 4% over.
+- **The hold is decided at the configured threshold**, where the reference was measured (`Risk:References`, part of the rule set's version).
+  A list asked for with a threshold of its own is held when the configured one is.
+- **A list speaks for its own rule.** One entity can be a risk signal by one rule and an anomaly by another, held one. On a list an entry
+  stands at the level that list's rule gives it, with that rule's reason first, so the levels on the page, the choice of a level and the
+  overview's counts are one thing. The entity's own answer, and what the integration API serves, is the highest level of all its rules.
 - **The all-time rules keep their ceiling.** They have no window and stop at Anomaly, as before.
-- **A Suspected pattern is possible again.** It needs risk signals of two families on linked entities, and with every list capped there were none.
+- **A Suspected pattern is possible again.** It needs risk signals of two families on linked entities, and with every list capped there were
+  none. On the run of 2026-10-31, 30 of the 705 SIMs and 14 of the 443 handsets that are risk signals are linked to each other.
 - **Why not keep the cap on the list:** it hid 1,989 entries with clean evidence behind the same label as entries that are mostly feed
   defects. The set-aside rows can make a list miss an entity. They cannot add one.
+
+## New since the last run, 2026-12-23
+
+The product owner's decision (IM-17). An entry is **new** when it is on a rule's list now, at the threshold the list is read with, and was not
+on that rule's list in the last run **of an earlier day**.
+
+- **Why an earlier day, and not simply the run before.** A run is built again for the same day whenever a day is corrected, a GSMA version
+  comes into use or the definition changes: one day of November was built three times. Told from the run before it, a rebuilt run has nothing
+  new, and the entries of that day would lose their mark within hours.
+- **What is kept for it.** The rows of the two newest runs were kept already. The last run of an earlier day is now kept beside them, its
+  lists only: the quality categories, most of a run's size, are not compared.
+- **What it costs.** Nothing is stored for an entry. A list tests its rows against the other run's rows with the same condition: 20 to 40 ms a
+  statement on the laptop, over the runs of October.
+- **What it does not say.** New is about this list and this threshold. An entity can be new here and have been on another list for months.
 
 ## Measured on the real data, 2026-10-02
 

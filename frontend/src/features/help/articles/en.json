@@ -55,7 +55,7 @@
     "short": "Numbers, SIMs and handsets whose observed changes are out of line with the rest of the network.",
     "parts": {
       "what": "Each rule counts one kind of change, such as SIMs added to one handset in 30 days, and lists what passes its threshold.",
-      "use": "Start at Overview, open a rule’s list, then open an identifier to see its history. Narrow a list by level, or to what is **New** since the run before. You can change the threshold for your own view. The configured one stays as it is.",
+      "use": "Start at Overview, open a rule’s list, then open an identifier to see its history. Narrow a list by level, or to what is **New** since the last run of an earlier day. You can change the threshold for your own view. The configured one stays as it is.",
       "how": "Thresholds come from measured data. Rows matching a known fault in the daily files are set aside before counting. The level tells you how strong the evidence is.",
       "limits": "An entry with evidence set aside stays at Anomaly, and a list much longer than its reference month is held there as a whole. The data quality list shows counts that crossed the threshold only before screening or had too much evidence set aside. A list exported with its identifiers asks for a reason: see [Identifier exports](/help/identifier-exports).",
       "misread": "A level never says that anyone did anything. A repair shop and a fraudster can look the same because both put many SIMs in one handset."
@@ -2506,7 +2506,7 @@
             ],
             [
               "New",
-              "How many of the entries were not on the list in the run before, at the same threshold."
+              "How many of the entries were not on the list in the last run of an earlier day, at the same threshold. A run repeated for the same day changes nothing."
             ],
             [
               "Data quality (not risk)",

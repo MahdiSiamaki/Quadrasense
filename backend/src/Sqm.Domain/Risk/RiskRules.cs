@@ -15,12 +15,12 @@ public enum RiskLevel
     Observation = 0,
 
     /// <summary>
-    /// Out of line, but not evidence about a subscriber: an all-time count, a crossing in a window that
-    /// overlaps days the feed-quality monitor flagged, or a day of the whole population.
+    /// Out of line, but not evidence about a subscriber: an all-time count, a crossing with part of its
+    /// evidence set aside as feed defects or on a list held as a whole, or a day of the whole population.
     /// </summary>
     Anomaly = 1,
 
-    /// <summary>A threshold crossed in a clean window, on clean evidence.</summary>
+    /// <summary>A threshold crossed on clean evidence.</summary>
     RiskSignal = 2,
 
     /// <summary>Risk signals of two different families on linked entities.</summary>
@@ -78,8 +78,8 @@ public enum RiskRule
 /// <param name="Unit">The counted unit, named the way the UI names it.</param>
 /// <param name="What">The rest of the sentence: what was counted, relative to the entity.</param>
 /// <param name="RelevantChecks">
-/// The feed-quality checks whose flagged days cap this rule at <see cref="RiskLevel.Anomaly"/> when
-/// its window overlaps them.
+/// The feed-quality checks whose defects can inflate the count. Their rows are set aside, and their
+/// flagged days are named when the whole list is held.
 /// </param>
 public sealed record RiskRuleSpec(
     RiskRule Rule,
@@ -136,10 +136,17 @@ public sealed record RiskThreshold(long Value, long? Tacs = null);
 /// data-quality view only.
 /// </param>
 /// <param name="Version">A short hash of the whole rule set, quoted in every reason.</param>
+/// <param name="Held">The lists held as a whole now, each with its two lengths; null for none.</param>
 public sealed record RiskSettings(
     IReadOnlyDictionary<RiskRule, RiskThreshold> Thresholds,
     double MaxDefectShare,
-    string Version);
+    string Version,
+    IReadOnlyDictionary<RiskRule, RiskHold>? Held = null);
+
+/// <summary>Why a whole list is held at <see cref="RiskLevel.Anomaly"/>: it is much longer than it was in the clean reference month.</summary>
+/// <param name="Listed">Entries on the list now, at the configured threshold.</param>
+/// <param name="Reference">Entries on it in the reference month, at the same threshold.</param>
+public sealed record RiskHold(long Listed, long Reference);
 
 /// <summary>A day the feed-quality monitor flagged, and for what.</summary>
 /// <param name="Date">The day.</param>
@@ -151,9 +158,13 @@ public sealed record FlaggedDay(DateOnly Date, FeedQualityCheck Check);
 /// <param name="Level">What this rule alone says.</param>
 /// <param name="Value">The measured value.</param>
 /// <param name="Threshold">The threshold it was compared with; null when the rule has none.</param>
-/// <param name="Capped">True when the level was held at Anomaly by flagged feed days.</param>
+/// <param name="Capped">True when the threshold was crossed and feed defects held the level at Anomaly.</param>
 /// <param name="Text">The explanation, written by the server.</param>
-public sealed record RiskReason(RiskRule Rule, RiskLevel Level, long Value, long? Threshold, bool Capped, string Text);
+/// <param name="SetAside">When that is the reason: how many of the entity's additions were set aside.</param>
+/// <param name="Additions">And of how many.</param>
+public sealed record RiskReason(
+    RiskRule Rule, RiskLevel Level, long Value, long? Threshold, bool Capped, string Text,
+    long? SetAside = null, long? Additions = null);
 
 /// <summary>An entity's level, and every reason behind it.</summary>
 /// <param name="Level">The highest level any rule gave.</param>
@@ -179,10 +190,16 @@ public sealed record RiskAssessment(RiskLevel Level, bool Assessable, IReadOnlyL
 /// that would need every event since the dump. Product owner's decision, 2026-10-02.
 /// </para>
 /// <para>
-/// <b>Why flagged days cap a window.</b> Row-level screens are not proven complete: rows matching no
-/// known defect signature rose by about half after 2026-09-16. Until a measurement shows the cleaned
-/// recent distribution matches the clean reference, a window that overlaps days flagged for a check
-/// relevant to the rule shows an Anomaly, never a Risk Signal. Product owner's decision, 2026-10-02.
+/// <b>Each entity by its own evidence.</b> With nothing of it set aside as a feed defect, a crossing is a
+/// Risk Signal, also in a window with flagged days; with any of it set aside, an Anomaly that says how
+/// much. Product owner's decision, 2026-12-22 (ADR-014, "The cap"): until then one flagged day capped
+/// every entity of the list, and 1,989 of them had nothing set aside.
+/// </para>
+/// <para>
+/// <b>Why a whole list can still be held.</b> Row-level screens are not proven complete: rows matching no
+/// known defect signature rose by about half after 2026-09-16. A defect the screens miss shows as a list
+/// that grows, so a list much longer than in the clean reference month is held at Anomaly until it is
+/// not (<see cref="Held"/>).
 /// </para>
 /// </remarks>
 public static class RiskRules
@@ -234,7 +251,7 @@ public static class RiskRules
                     $"{measure.Rule} counts on {spec.Family}, not on {evidence.Family}.", nameof(evidence));
             }
 
-            reasons.Add(Judge(spec, measure, settings, flagged, assessable));
+            reasons.Add(Judge(spec, measure, evidence, settings, flagged, assessable));
         }
 
         reasons.Sort((a, b) => b.Level != a.Level
@@ -244,6 +261,17 @@ public static class RiskRules
         var level = reasons.Count == 0 ? RiskLevel.Observation : reasons[0].Level;
         return new RiskAssessment(level, assessable, reasons);
     }
+
+    /// <summary>
+    /// The standing test: a windowed list more than a fifth longer than in the clean reference month is held
+    /// as a whole. Nobody decides it, and nobody undoes it: it holds while it is true.
+    /// </summary>
+    /// <param name="rule">The list's rule.</param>
+    /// <param name="listed">Entries on the list, at the configured threshold.</param>
+    /// <param name="reference">Its length in the reference month, or null when none was measured.</param>
+    /// <returns>The two lengths when the list is held, otherwise null.</returns>
+    public static RiskHold? Held(RiskRule rule, long listed, long? reference) =>
+        Spec(rule).Windowed && reference is { } length && listed * 5 > length * 6 ? new RiskHold(listed, length) : null;
 
     /// <summary>
     /// The level of a group of linked entities - a SIM with its number and its IMEIs: a Suspicious
@@ -268,7 +296,7 @@ public static class RiskRules
     }
 
     private static RiskReason Judge(
-        RiskRuleSpec spec, RiskMeasure measure, RiskSettings settings, List<FlaggedDay> flagged, bool assessable)
+        RiskRuleSpec spec, RiskMeasure measure, RiskEvidence evidence, RiskSettings settings, List<FlaggedDay> flagged, bool assessable)
     {
         var window = measure.Window;
         if (spec.Windowed && window is null)
@@ -308,25 +336,52 @@ public static class RiskRules
                 + "as feed defects, so it is not assessed as a risk.");
         }
 
-        var overlapping = flagged
-            .Where(f => window!.Contains(f.Date) && spec.RelevantChecks.Contains(f.Check))
-            .ToList();
-
-        if (overlapping.Count > 0)
+        if (settings.Held?.GetValueOrDefault(spec.Rule) is { } hold)
         {
-            var days = overlapping.Select(f => f.Date).Distinct().Order().ToList();
-            // In the order the feed-quality findings are reported, so the two pages read alike.
-            var checks = string.Join(", ", FeedQualityRules.Checks
-                .Where(c => overlapping.Any(f => f.Check == c))
-                .Select(Name));
             return new RiskReason(spec.Rule, RiskLevel.Anomaly, measure.Value, threshold.Value, true,
-                Invariant($"{counted} ({limit}; rules {settings.Version}). Shown as an anomaly: {days.Count} of the window's days ")
-                + Invariant($"are flagged by the feed-quality monitor ({checks}; {days[0]:yyyy-MM-dd} to {days[^1]:yyyy-MM-dd}), ")
-                + "so the count may carry feed defects.");
+                $"{counted} ({limit}; rules {settings.Version}). {WhyHeld(spec, window!, hold, flagged)}");
+        }
+
+        if (evidence.AddsSetAside > 0)
+        {
+            return new RiskReason(spec.Rule, RiskLevel.Anomaly, measure.Value, threshold.Value, true,
+                $"{counted} ({limit}; rules {settings.Version}). {SetAside(spec.Family, evidence)}",
+                evidence.AddsSetAside, evidence.AddsInWindow);
         }
 
         return new RiskReason(spec.Rule, RiskLevel.RiskSignal, measure.Value, threshold.Value, false,
             $"Potential risk signal: {Lower(counted)} ({limit}; rules {settings.Version}).");
+    }
+
+    /// <summary>The flagged days that explain a held list, or its two lengths when no day of the window is flagged.</summary>
+    private static string WhyHeld(RiskRuleSpec spec, RiskWindow window, RiskHold hold, List<FlaggedDay> flagged)
+    {
+        var overlapping = flagged
+            .Where(f => window.Contains(f.Date) && spec.RelevantChecks.Contains(f.Check))
+            .ToList();
+
+        if (overlapping.Count == 0)
+        {
+            return Invariant($"Shown as an anomaly: this list holds {hold.Listed:N0} entries against {hold.Reference:N0} in the ")
+                + "clean reference month, so it is held as a whole.";
+        }
+
+        var days = overlapping.Select(f => f.Date).Distinct().Order().ToList();
+        // In the order the feed-quality findings are reported, so the two pages read alike.
+        var checks = string.Join(", ", FeedQualityRules.Checks
+            .Where(c => overlapping.Any(f => f.Check == c))
+            .Select(Name));
+        return Invariant($"Shown as an anomaly: {days.Count} of the window's days ")
+            + Invariant($"are flagged by the feed-quality monitor ({checks}; {days[0]:yyyy-MM-dd} to {days[^1]:yyyy-MM-dd}), ")
+            + "so the count may carry feed defects.";
+    }
+
+    private static string SetAside(RiskFamily family, RiskEvidence evidence)
+    {
+        var what = family == RiskFamily.Number ? "SIM changes" : "additions";
+        return evidence.AddsSetAside == 1
+            ? Invariant($"1 of its {evidence.AddsInWindow:N0} {what} was set aside as a feed defect.")
+            : Invariant($"{evidence.AddsSetAside:N0} of its {evidence.AddsInWindow:N0} {what} were set aside as feed defects.");
     }
 
     private static string Counted(RiskRuleSpec spec, RiskMeasure measure, RiskWindow? window)

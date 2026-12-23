@@ -38,10 +38,11 @@ phone* replaces it. Lifecycle counts one phone's two IMEIs as one, and says for 
 
 An entry whose evidence is clean is a *Risk signal*. An entry with any of its evidence set aside stays an *Anomaly* and says how much was
 set aside. A standing test compares each list with its length in the clean reference month; a list more than a fifth longer is held as a
-whole again, without anyone deciding it. RepeatedSimChange7 is held today (103 entries against 49).
+whole again, without anyone deciding it. RepeatedSimChange7 is held today (102 entries against 49).
 
 **Shown.** Overview card: the count, then how many are risk signals and how many anomalies. A held list says *Held as a whole* and why.
 List: one choice, *Show* - both levels, risk signals, anomalies, or data quality - in place of the switch between risk and data quality.
+An entry on a list has the level that list's rule gives it; an entity's own page, the highest of all its rules.
 Rules tab: each rule's length against its reference.
 
 **Lost.** The simple sentence "no list is above Anomaly until corrected files arrive". About 2,000 entries become risk signals where there
@@ -50,8 +51,8 @@ were none, so somebody has to look at them.
 ## 3. IM-17 New since the last run
 
 A mark *New* beside the level, a box *New entries only*, and the number on the overview card, above each list and on the dashboard's card. An
-entry is new when it is on the list at this threshold now and was not in the run before. The last two runs are already kept, so nothing new
-is stored.
+entry is new when it is on the list at this threshold now and was not in the last run of an earlier day. (Written here first as "the run
+before". A run is built again for the same day, and told from that one nothing would be new: ADR-014.)
 
 ## 4. IM-05 Models held by a handful of SIMs
 
@@ -172,7 +173,7 @@ GET  /api/v1/imports/{id}                      + hold: { heldAt, files, waitingB
 POST /api/v1/imports/{id}/release | /refuse    { reason }
 
 GET  /api/v1/quality/file-measures             { files, measures: [{ measure, days: [{ date, value, usual, low, high, flagged }] }] }
-GET  /api/v1/quality/feed                      days + unusual: [{ measure: rows | simChanges | handsetChanges, value, usual }]
+GET  /api/v1/quality/days                      days + unusual: [{ measure: rows | simChanges | handsetChanges, value, usual }]
 
 GET  /api/v1/risk/overview                     + comparedWith; rules + signals, anomalies, newEntries, reference; `capped` = held as a whole
 POST /api/v1/risk/list                         + level, newOnly;  result + comparedWith, newEntries; rows + isNew

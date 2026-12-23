@@ -31,6 +31,12 @@ public sealed class RiskOptions
     public RiskThresholdOptions Thresholds { get; set; } = new();
 
     /// <summary>
+    /// How long each windowed list was in the clean reference month, at these thresholds. A list more than a
+    /// fifth longer is held at Anomaly as a whole; one without a length here is never held.
+    /// </summary>
+    public RiskReferenceOptions References { get; set; } = new();
+
+    /// <summary>
     /// Above this share of an entity's adds set aside as feed defects, it is not assessable and is
     /// listed under data quality only. Unset until measured (M5).
     /// </summary>
@@ -71,6 +77,18 @@ public sealed class RiskOptions
         return map;
     }
 
+    /// <summary>Each windowed list's length in the clean reference month, or null when none is set.</summary>
+    public long? Reference(RiskRule rule) => rule switch
+    {
+        RiskRule.SharedImeiSims30 => References.SharedImeiSims30,
+        RiskRule.SharedImeiNumbers30 => References.SharedImeiNumbers30,
+        RiskRule.HighDeviceCount30 => References.HighDeviceCount30,
+        RiskRule.RapidDeviceChange7 => References.RapidDeviceChange7,
+        RiskRule.Randomisation20 => References.Randomisation20,
+        RiskRule.RepeatedSimChange7 => References.RepeatedSimChange7,
+        _ => null,
+    };
+
     /// <summary>The settings the domain judges with, carrying this rule set's version.</summary>
     public RiskSettings Settings() => new(ThresholdsByRule(), MaxDefectShare ?? 1.0, Version());
 
@@ -79,13 +97,15 @@ public sealed class RiskOptions
     {
         var t = Thresholds;
         var f = Floors;
+        var r = References;
         var text = string.Join('|',
             t.SharedImeiSims30, t.SharedImeiNumbers30, t.SharedImeiSimsEver, t.SharedImeiSimsNotRemoved,
             t.HighDeviceCount30, t.RapidDeviceChange7, t.Randomisation20Imeis, t.Randomisation20Tacs,
             t.RepeatedSimChange7,
             MaxDefectShare?.ToString("R", CultureInfo.InvariantCulture),
             f.SimImeis30, f.ImeiSims30, f.ImeiSimsEver, f.ImeiSimsNotRemoved,
-            RiskComputeOptions.DefinitionVersion);
+            RiskComputeOptions.DefinitionVersion,
+            r.SharedImeiSims30, r.SharedImeiNumbers30, r.HighDeviceCount30, r.RapidDeviceChange7, r.Randomisation20, r.RepeatedSimChange7);
 
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..8];
     }
@@ -166,6 +186,28 @@ public sealed class RiskThresholdOptions
     public long? Randomisation20Tacs { get; set; }
 
     /// <summary>F3: SIM changes on a number in 7 days.</summary>
+    public long? RepeatedSimChange7 { get; set; }
+}
+
+/// <summary>Each windowed list's length in the clean reference month. Counted at the configured thresholds: change both together.</summary>
+public sealed class RiskReferenceOptions
+{
+    /// <summary>F1: IMEIs over the threshold of SIMs in 30 days.</summary>
+    public long? SharedImeiSims30 { get; set; }
+
+    /// <summary>F1: IMEIs over the threshold of numbers in 30 days.</summary>
+    public long? SharedImeiNumbers30 { get; set; }
+
+    /// <summary>F2: SIMs over the threshold of IMEIs in 30 days.</summary>
+    public long? HighDeviceCount30 { get; set; }
+
+    /// <summary>F2: SIMs over the threshold of IMEIs in 7 days.</summary>
+    public long? RapidDeviceChange7 { get; set; }
+
+    /// <summary>F2: SIMs over both randomisation thresholds in 20 days.</summary>
+    public long? Randomisation20 { get; set; }
+
+    /// <summary>F3: numbers over the threshold of SIM changes in 7 days.</summary>
     public long? RepeatedSimChange7 { get; set; }
 }
 

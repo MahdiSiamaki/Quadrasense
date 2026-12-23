@@ -16,7 +16,7 @@ public sealed partial class ClickHouseRiskReader
 
         var list = RiskEvaluation.ListOf(rule);
         var (value, raw, _, _) = Columns(rule);
-        var parameters = Parameters(run, new RiskThreshold(0), 1);
+        var parameters = Parameters(run, null, new RiskThreshold(0), 1);
         parameters["edges"] = "[" + string.Join(",", edges.Select(e => e.ToString(CultureInfo.InvariantCulture))) + "]";
 
         // A row's bucket is how many edges its value reaches; 0 means below the first edge. The raw
@@ -72,7 +72,7 @@ public sealed partial class ClickHouseRiskReader
             _ => ("risk_imei_lifetime", "substring(imei, 1, 8)"),
         };
 
-        var parameters = Parameters(run, query.Threshold, query.MaxDefectShare);
+        var parameters = Parameters(run, null, query.Threshold, query.MaxDefectShare);
         var result = await _query.ExecuteAsync($$"""
             SELECT coalesce(nullIf(t.deviceType, ''), 'Not in GSMA') AS type, count() AS entities
             FROM (SELECT {{tac}} AS tac FROM {{table}} WHERE run_id = {run:UInt64} AND {{Condition(query.Rule, query.View)}}) AS l

@@ -467,14 +467,18 @@ public sealed class RiskSnapshotTests : IAsyncLifetime
         Assert.Equal([M(1)], Keys(changes));
         Assert.Equal(new RiskNumberMeasures(3, 4, May(29)), changes.Rows[0].Number);
 
-        var counts = await reader.CountAsync(published, new Dictionary<RiskRule, Sqm.Domain.Risk.RiskThreshold>
+        var counts = await reader.CountAsync(published, null, new Dictionary<RiskRule, Sqm.Domain.Risk.RiskThreshold>
         {
             [RiskRule.HighDeviceCount30] = new(3),
             [RiskRule.SharedImeiSimsEver] = new(1),
             [RiskRule.RepeatedSimChange7] = new(0),
         }, 1.0, ct);
         Assert.Equal(
-            [new RiskRuleCount(RiskRule.SharedImeiSimsEver, 1, 0), new RiskRuleCount(RiskRule.HighDeviceCount30, 0, 1), new RiskRuleCount(RiskRule.RepeatedSimChange7, 2, 0)],
+            [
+                new RiskRuleCount(RiskRule.SharedImeiSimsEver, Risk: 1, Clean: 1, New: 0, DataQuality: 0),
+                new RiskRuleCount(RiskRule.HighDeviceCount30, Risk: 0, Clean: 0, New: 0, DataQuality: 1),
+                new RiskRuleCount(RiskRule.RepeatedSimChange7, Risk: 2, Clean: 1, New: 0, DataQuality: 0),   // number 1 with a day set aside
+            ],
             counts);
 
         var entity = await reader.GetEntityAsync(published, Sqm.Domain.Risk.RiskFamily.Imei, P1, ct);
@@ -506,6 +510,91 @@ public sealed class RiskSnapshotTests : IAsyncLifetime
         Assert.Equal(corrected.Stale, response.Run!.Stale);
         Assert.Equal("risk.measuresChanged", response.Run.StaleCode);
         Assert.Equal("2026-05-31", response.Run.AsOf);
+    }
+
+    /// <summary>
+    /// A run is built again for the same day whenever a day is corrected or a GSMA version comes into use. Told from
+    /// that one, nothing would be new the morning after; told from the last run of an earlier day, the entries that
+    /// reached the list today stay marked until tomorrow.
+    /// </summary>
+    [Fact]
+    public async Task New_entries_are_told_from_the_last_run_of_an_earlier_day_which_is_kept_for_it()
+    {
+        if (_unavailable is not null)
+        {
+            Assert.Skip(_unavailable);
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        var store = Store();
+        await SeedAsync(store);
+
+        // Number 1 has its three changes by 31 May; number 2 reaches three on 1 June.
+        await QueryAsync($"""
+            INSERT INTO {_database}.risk_sim_change_day (data_date, msisdn, new_count, old_count, set_aside, computed_at)
+            SELECT toDate(d), n, 1, 1, 'none', now64(3) FROM values('d String, n UInt64',
+                ('2026-05-27', {M(1)}), ('2026-05-28', {M(1)}), ('2026-05-29', {M(1)}),
+                ('2026-05-30', {M(2)}), ('2026-05-31', {M(2)}), ('2026-06-01', {M(2)}))
+            """);
+
+        var settings = Settings();
+        var reader = Reader();
+        async Task<RiskReadState> PublishAsync()
+        {
+            var run = await BuildAsync(store, settings);
+            Assert.Null(await store.TryPublishAsync(run, settings, ct));
+            await store.DropOldRunsAsync(ct);
+            var state = await reader.GetStateAsync(settings.Floors, ct);
+            Assert.Equal(run.RunId, state.Run?.RunId);
+            return state;
+        }
+
+        async Task<string[]> NewAsync(RiskReadState state, RiskRule rule)
+        {
+            var query = Query(rule, RiskView.Risk, 2) with { Before = state.Before };
+            var all = await reader.ListAsync(state.Run!, query, ct);
+            var alone = await reader.ListAsync(state.Run!, query with { NewOnly = true }, ct);
+
+            // The mark, its count, the filter and the overview's count are one thing.
+            var marked = all.Rows.Where(r => r.IsNew).Select(r => r.Key).ToArray();
+            Assert.Equal(marked, Keys(alone));
+            Assert.Equal((marked.Length, marked.Length), (all.New, alone.Total));
+            var counted = Assert.Single(await reader.CountAsync(
+                state.Run!, state.Before, new Dictionary<RiskRule, Sqm.Domain.Risk.RiskThreshold> { [rule] = new(2) }, 1.0, ct));
+            Assert.Equal((all.Total, all.New), (counted.Risk, counted.New));
+            return marked;
+        }
+
+        var first = await PublishAsync();
+        Assert.Null(first.Before);
+        Assert.Empty(await NewAsync(first, RiskRule.HighDeviceCount30));
+
+        // 1 June: SIM 6 is added to a third handset. SIM 1 was on the list already.
+        var june = new DateOnly(2026, 6, 1);
+        await ImportAsync(store, june, Add(7, 6, P15));
+        var second = await PublishAsync();
+        Assert.Equal((first.Run!.RunId, May(31)), (second.Before?.RunId, second.Before?.AsOf));
+        Assert.Equal([S(6)], await NewAsync(second, RiskRule.HighDeviceCount30));
+        Assert.Equal([M(2)], await NewAsync(second, RiskRule.RepeatedSimChange7));
+
+        // By the evidence: two of SIM 1's five additions are set aside, none of SIM 6's three.
+        var list = Query(RiskRule.HighDeviceCount30, RiskView.Risk, 2);
+        Assert.Equal([S(6)], Keys(await reader.ListAsync(second.Run!, list with { Evidence = RiskEvidenceFilter.Clean }, ct)));
+        Assert.Equal([S(1)], Keys(await reader.ListAsync(second.Run!, list with { Evidence = RiskEvidenceFilter.Mixed }, ct)));
+        Assert.Empty(Keys(await reader.ListAsync(second.Run!, list with { Evidence = RiskEvidenceFilter.None }, ct)));
+
+        // The same day again, corrected: still told from 31 May.
+        await ImportAsync(store, june, Add(7, 6, P15), Add(8, 8, P31[..^1] + "2"));
+        var again = await PublishAsync();
+        Assert.Equal((june, first.Run.RunId), (again.Run!.AsOf, again.Before?.RunId));
+        Assert.Equal([S(6)], await NewAsync(again, RiskRule.HighDeviceCount30));
+
+        // The next day the comparison moves on.
+        await ImportAsync(store, june.AddDays(1), Add(8, 8, P31[..^1] + "3"));
+        var next = await PublishAsync();
+        Assert.Equal(again.Run.RunId, next.Before?.RunId);
+        Assert.Empty(await NewAsync(next, RiskRule.RepeatedSimChange7));
     }
 
     [Fact]
@@ -575,7 +664,7 @@ public sealed class RiskSnapshotTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Old_runs_are_dropped_but_the_two_newest_published_and_a_running_one_are_kept()
+    public async Task Old_runs_are_dropped_but_the_two_newest_published_a_running_one_and_the_lists_of_the_day_before_are_kept()
     {
         if (_unavailable is not null)
         {
@@ -586,17 +675,25 @@ public sealed class RiskSnapshotTests : IAsyncLifetime
         var ct = TestContext.Current.CancellationToken;
         var store = Store();
 
-        // Ledger rows and one data row per run, written directly: what is kept depends on the ledger only.
-        foreach (var (runId, state) in new[] { (1, "published"), (2, "abandoned"), (3, "published"), (4, "published"), (5, "running"), (6, "failed") })
+        // Ledger rows and one data row per run and table, written directly: what is kept depends on the ledger only.
+        // Runs 3 and 4 are of one day, 0 and 1 of earlier ones.
+        foreach (var (runId, day, state) in new[]
+        {
+            (0, "05-29", "published"), (1, "05-30", "published"), (2, "05-30", "abandoned"), (3, "05-31", "published"), (4, "05-31", "published"),
+            (5, "05-31", "running"), (6, "05-31", "failed"),
+        })
         {
             await QueryAsync($"""
                 INSERT INTO {_database}.risk_run (run_id, as_of, fingerprint, tac_version_id, state, chunks, sim_cuts, imei_cuts, done, note, updated_at)
-                VALUES ({runId}, '2026-05-31', 0, 1, '{state}', 1, [], [], [], '', now64(3))
+                VALUES ({runId}, '2026-{day}', 0, 1, '{state}', 1, [], [], [], '', now64(3))
                 """);
             await QueryAsync($"INSERT INTO {_database}.risk_sim_window (run_id, chunk, imsi) VALUES ({runId}, 0, {runId})");
+            await QueryAsync($"INSERT INTO {_database}.quality_chunk (run_id, chunk) VALUES ({runId}, 0)");
         }
 
-        Assert.Equal(3, await store.DropOldRunsAsync(ct));
-        Assert.Equal("3\n4\n5", await QueryAsync($"SELECT run_id FROM {_database}.risk_sim_window ORDER BY run_id FORMAT TSV"));
+        // The lists of the last run of an earlier day stay, for what is new since; its quality categories go.
+        Assert.Equal(7, await store.DropOldRunsAsync(ct));
+        Assert.Equal("1\n3\n4\n5", await QueryAsync($"SELECT run_id FROM {_database}.risk_sim_window ORDER BY run_id FORMAT TSV"));
+        Assert.Equal("3\n4\n5", await QueryAsync($"SELECT run_id FROM {_database}.quality_chunk ORDER BY run_id FORMAT TSV"));
     }
 }

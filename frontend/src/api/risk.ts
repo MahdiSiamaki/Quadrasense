@@ -402,9 +402,12 @@ export function riskReason(reason: RiskReason | undefined): string {
   }
   parts.push(t('service.riskVersion', { version: version[1] }))
   const caveat = text.slice(version.index + version[0].length).trim()
+  const whole = /^Shown as an anomaly: this list holds ([\d,]+) entries against ([\d,]+) in the clean reference month, so it is held as a whole\.$/.exec(caveat)
   if (reason.setAside && reason.additions) {
-    parts.push(t('service.riskSetAside', { n: formatFull(reason.setAside), total: formatFull(reason.additions) }, reason.setAside))
-  } else if (caveat.startsWith('An all-time count accumulates ')) parts.push(t('service.riskLifetime'))
+    const said = reason.rule === 'RepeatedSimChange7' ? 'service.riskSetAsideChanges' : 'service.riskSetAside'
+    parts.push(t(said, { n: formatFull(reason.setAside), total: formatFull(reason.additions) }, reason.setAside))
+  } else if (whole) parts.push(t('service.riskWhole', { n: count(whole[1]!), reference: count(whole[2]!) }))
+  else if (caveat.startsWith('An all-time count accumulates ')) parts.push(t('service.riskLifetime'))
   else if (caveat.startsWith("Most of this entity's evidence ")) parts.push(t('service.riskDefects'))
   else if (caveat) {
     const flagged = /^Shown as an anomaly: (\d+) of the window's days are flagged by the feed-quality monitor \(([^;]+); (\d{4}-\d\d-\d\d) to (\d{4}-\d\d-\d\d)\), so the count may carry feed defects\.$/.exec(caveat)

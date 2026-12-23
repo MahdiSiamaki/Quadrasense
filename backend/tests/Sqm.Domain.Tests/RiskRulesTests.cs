@@ -30,6 +30,10 @@ public sealed class RiskRulesTests
 
     private static RiskEvidence Sim(params RiskMeasure[] measures) => new(RiskFamily.Sim, measures);
 
+    /// <summary>The same rule set with one list held as a whole.</summary>
+    private static RiskSettings Holding(RiskRule rule, long listed, long reference) =>
+        Settings() with { Held = new Dictionary<RiskRule, RiskHold> { [rule] = new(listed, reference) } };
+
     private static RiskAssessment Assess(RiskEvidence evidence, params FlaggedDay[] flagged) =>
         RiskRules.Assess(evidence, Settings(), flagged);
 
@@ -55,44 +59,81 @@ public sealed class RiskRulesTests
         Assert.DoesNotContain("fraud", result.Reasons[0].Text, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Every window since 28 July overlaps days flagged for SIMs with several numbers.</summary>
+    /// <summary>
+    /// Every window since 28 July overlaps days flagged for SIMs with several numbers. An entity none of whose
+    /// evidence was set aside is judged by it all the same (ADR-014, "The cap").
+    /// </summary>
     [Fact]
-    public void A_crossing_in_a_window_that_overlaps_a_relevant_flagged_day_is_held_at_anomaly()
+    public void Flagged_days_do_not_hold_back_an_entity_whose_own_evidence_is_clean()
     {
         var result = Assess(
-            Sim(new RiskMeasure(RiskRule.HighDeviceCount30, 61, Window(30))),
+            new RiskEvidence(RiskFamily.Sim, [new RiskMeasure(RiskRule.HighDeviceCount30, 61, Window(30))], AddsInWindow: 70),
             new FlaggedDay(new DateOnly(2026, 9, 20), FeedQualityCheck.MultiNumberSim),
             new FlaggedDay(new DateOnly(2026, 9, 22), FeedQualityCheck.ShiftedImei));
 
-        Assert.Equal(RiskLevel.Anomaly, result.Level);
-        Assert.True(result.Reasons[0].Capped);
-        Assert.Contains("2 of the window's days are flagged by the feed-quality monitor (shifted IMEIs, "
-            + "SIMs with several numbers; 2026-09-20 to 2026-09-22)", result.Reasons[0].Text, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_flagged_day_outside_the_window_or_for_another_check_does_not_hold_it_back()
-    {
-        var result = Assess(
-            Sim(new RiskMeasure(RiskRule.RapidDeviceChange7, 11, Window(7))),
-            new FlaggedDay(new DateOnly(2026, 9, 1), FeedQualityCheck.MultiNumberSim),    // before the 7 days
-            new FlaggedDay(new DateOnly(2026, 9, 25), FeedQualityCheck.UnknownDevice));  // not relevant to SIMs
-
         Assert.Equal(RiskLevel.RiskSignal, result.Level);
+        Assert.Equal((false, null, null), (result.Reasons[0].Capped, result.Reasons[0].SetAside, result.Reasons[0].Additions));
+    }
+
+    [Theory]
+    [InlineData(RiskFamily.Sim, RiskRule.HighDeviceCount30, 1, "1 of its 70 additions was set aside as a feed defect.")]
+    [InlineData(RiskFamily.Sim, RiskRule.HighDeviceCount30, 9, "9 of its 70 additions were set aside as feed defects.")]
+    [InlineData(RiskFamily.Number, RiskRule.RepeatedSimChange7, 2, "2 of its 70 SIM changes were set aside as feed defects.")]
+    public void Any_evidence_set_aside_keeps_an_entity_at_anomaly_and_the_reason_says_how_much(
+        RiskFamily family, RiskRule rule, long setAside, string says)
+    {
+        var result = RiskRules.Assess(
+            new RiskEvidence(family, [new RiskMeasure(rule, 61, Window(30))], AddsInWindow: 70, AddsSetAside: setAside), Settings(), []);
+
+        var reason = result.Reasons[0];
+        Assert.Equal((RiskLevel.Anomaly, true), (result.Level, result.Assessable));
+        Assert.Equal((true, setAside, 70L), (reason.Capped, reason.SetAside, reason.Additions));
+        Assert.EndsWith("rules 3f2a9c01). " + says, reason.Text, StringComparison.Ordinal);
+    }
+
+    /// <summary>More than a fifth longer than in the clean month, which only a windowed rule was measured in.</summary>
+    [Theory]
+    [InlineData(RiskRule.RepeatedSimChange7, 103, 49L, true)]    // 31 October 2026
+    [InlineData(RiskRule.RepeatedSimChange7, 58, 49L, false)]
+    [InlineData(RiskRule.RepeatedSimChange7, 59, 49L, true)]
+    [InlineData(RiskRule.SharedImeiSims30, 600, 500L, false)]    // exactly a fifth
+    [InlineData(RiskRule.SharedImeiSims30, 601, 500L, true)]
+    [InlineData(RiskRule.HighDeviceCount30, 5_000, null, false)]
+    [InlineData(RiskRule.SharedImeiSimsEver, 5_000, 500L, false)]
+    public void A_list_much_longer_than_in_the_reference_month_is_held(RiskRule rule, long listed, long? reference, bool held) =>
+        Assert.Equal(held ? new RiskHold(listed, reference!.Value) : null, RiskRules.Held(rule, listed, reference));
+
+    [Fact]
+    public void A_held_list_keeps_clean_entries_at_anomaly_and_names_the_flagged_days_that_can_explain_it()
+    {
+        var evidence = Sim(new RiskMeasure(RiskRule.HighDeviceCount30, 61, Window(30)), new RiskMeasure(RiskRule.RapidDeviceChange7, 12, Window(7)));
+        var result = RiskRules.Assess(evidence, Holding(RiskRule.HighDeviceCount30, 700, 493),
+        [
+            new FlaggedDay(new DateOnly(2026, 9, 20), FeedQualityCheck.MultiNumberSim),
+            new FlaggedDay(new DateOnly(2026, 9, 22), FeedQualityCheck.ShiftedImei),
+            new FlaggedDay(new DateOnly(2026, 8, 1), FeedQualityCheck.MultiNumberSim),   // before the 30 days
+            new FlaggedDay(new DateOnly(2026, 9, 25), FeedQualityCheck.UnknownDevice),   // cannot inflate this count
+        ]);
+
+        // Only the held rule: the other one still speaks for the entity.
+        Assert.Equal((RiskLevel.RiskSignal, RiskRule.RapidDeviceChange7), (result.Level, result.Reasons[0].Rule));
+        var held = result.Reasons.Single(r => r.Rule == RiskRule.HighDeviceCount30);
+        Assert.Equal((RiskLevel.Anomaly, true), (held.Level, held.Capped));
+        Assert.EndsWith("Shown as an anomaly: 2 of the window's days are flagged by the feed-quality monitor (shifted IMEIs, "
+            + "SIMs with several numbers; 2026-09-20 to 2026-09-22), so the count may carry feed defects.", held.Text, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_number_is_held_back_only_by_the_check_that_can_inflate_sim_changes()
+    public void A_held_list_with_no_flagged_day_says_its_two_lengths()
     {
-        var shiftedOnly = RiskRules.Assess(
+        var result = RiskRules.Assess(
             new RiskEvidence(RiskFamily.Number, [new RiskMeasure(RiskRule.RepeatedSimChange7, 3, Window(7))]),
-            Settings(), [new FlaggedDay(new DateOnly(2026, 9, 24), FeedQualityCheck.ShiftedImei)]);
-        var multiNumber = RiskRules.Assess(
-            new RiskEvidence(RiskFamily.Number, [new RiskMeasure(RiskRule.RepeatedSimChange7, 3, Window(7))]),
-            Settings(), [new FlaggedDay(new DateOnly(2026, 9, 24), FeedQualityCheck.MultiNumberSim)]);
+            Holding(RiskRule.RepeatedSimChange7, 1_103, 49),
+            [new FlaggedDay(new DateOnly(2026, 9, 24), FeedQualityCheck.ShiftedImei)]);   // cannot inflate SIM changes
 
-        Assert.Equal(RiskLevel.RiskSignal, shiftedOnly.Level);
-        Assert.Equal(RiskLevel.Anomaly, multiNumber.Level);
+        Assert.Equal(RiskLevel.Anomaly, result.Level);
+        Assert.EndsWith("Shown as an anomaly: this list holds 1,103 entries against 49 in the clean reference month, so it is "
+            + "held as a whole.", result.Reasons[0].Text, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -187,7 +228,7 @@ public sealed class RiskRulesTests
     private static readonly string[] Forbidden = ["fraud", "cloned", "sim box", "simbox", "criminal", "user", "phone ", "device"];
 
     /// <summary>
-    /// Every combination of rule, value, window coverage, defect share and flagged day: the system's
+    /// Every combination of rule, value, window coverage, defect share, flagged day and hold: the system's
     /// highest word is Risk Signal for one entity, Suspicious Pattern for linked ones - never fraud.
     /// </summary>
     [Fact]
@@ -207,9 +248,10 @@ public sealed class RiskRulesTests
         foreach (var value in values)
         foreach (var flag in flags)
         foreach (var setAside in new long[] { 0, 400, 900 })
+        foreach (var settings in new[] { Settings(), Holding(spec.Rule, 700, 493) })
         {
             var measure = new RiskMeasure(spec.Rule, value, spec.WindowDays is { } w ? Window(w) : null, Tacs: value);
-            var result = RiskRules.Assess(new RiskEvidence(spec.Family, [measure], 1_000, setAside), Settings(), flag);
+            var result = RiskRules.Assess(new RiskEvidence(spec.Family, [measure], 1_000, setAside), settings, flag);
 
             Assert.True(result.Level <= RiskLevel.RiskSignal, $"{spec.Rule} {value}: {result.Level}");
             Assert.All(result.Reasons, r => Assert.All(Forbidden, word => Assert.DoesNotContain(word, r.Text, StringComparison.OrdinalIgnoreCase)));

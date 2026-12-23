@@ -335,11 +335,22 @@ public sealed partial class ClickHouseIngestionStore : IRiskSnapshotStore
         keep.UnionWith(await IdsAsync(
             $"SELECT run_id FROM {_database}.risk_run FINAL WHERE state = 'running'", ct).ConfigureAwait(false));
 
+        // The lists also mark what is new since the last run of an earlier day, and a run is built again for the
+        // same day: on the department VM, 28 November 2026 was published on 5, 6 and 7 December. The quality
+        // categories are not compared, and are most of a run's size.
+        var earlier = await IdsAsync($"""
+            SELECT run_id FROM {_database}.risk_run FINAL
+            WHERE state = 'published'
+              AND as_of < (SELECT argMax(as_of, run_id) FROM {_database}.risk_run FINAL WHERE state = 'published')
+            ORDER BY run_id DESC LIMIT 1
+            """, ct).ConfigureAwait(false);
+
         var dropped = 0;
         foreach (var table in RiskSnapshotTables)
         {
+            var kept = table == Target(RiskTable.Quality) ? keep : [.. keep, .. earlier];
             var partitions = await PairsAsync($"SELECT DISTINCT run_id, chunk FROM {_database}.{table}", ct).ConfigureAwait(false);
-            foreach (var (runId, chunk) in partitions.Where(p => !keep.Contains(p.RunId)))
+            foreach (var (runId, chunk) in partitions.Where(p => !kept.Contains(p.RunId)))
             {
                 await ExecuteHttpAsync(
                     $"ALTER TABLE {_database}.{table} DROP PARTITION ({runId}, {chunk})", NoParameters, ct).ConfigureAwait(false);

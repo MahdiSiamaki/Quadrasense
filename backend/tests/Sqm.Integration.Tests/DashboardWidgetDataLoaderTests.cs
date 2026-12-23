@@ -195,11 +195,14 @@ public sealed class DashboardWidgetDataLoaderTests
     public async Task Risk_overview_keeps_every_rule_the_card_lists_an_uncalibrated_one_too()
     {
         var partly = new RiskOptions { Thresholds = new RiskThresholdOptions { SharedImeiSims30 = 9 } };
-        var loader = Loader(risk: Published(), riskOptions: partly, counts: [new(RiskRule.SharedImeiSims30, 5, 1)]);
+        var run = Published() with { Before = new RiskPublishedRun(0, new DateOnly(2026, 9, 28), 6, DateTimeOffset.UtcNow) };
+        var loader = Loader(risk: run, riskOptions: partly, counts: [new(RiskRule.SharedImeiSims30, Risk: 5, Clean: 3, New: 2, DataQuality: 1)]);
         var result = await LoadAsync(loader, "risk.overview", """{"rules":["SharedImeiSims30","HighDeviceCount30"],"display":"table"}""");
 
         Assert.Equal("ok", result.Status);
         Assert.Equal(2, result.Table!.Rows.Count);
+        Assert.Equal([5L, 2L, "RiskSignal", 3L, 2L, false, 1L, null], result.Table.Rows[0].Skip(1).ToArray());
+        Assert.EndsWith(" New: not on the list on 2026-09-28.", result.Table.ScopeNote, StringComparison.Ordinal);
         Assert.Equal("Not calibrated: nothing is judged.", result.Table.Rows[1][^1]);
         EveryRowFitsTheHeadings(result.Table);
     }

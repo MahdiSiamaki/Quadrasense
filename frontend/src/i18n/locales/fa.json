@@ -4993,7 +4993,11 @@
     "errorSayWhy": "دلیل را بنویسید",
     "errorGiveAReasonOf10To500": "دلیلی بین ۱۰ تا ۵۰۰ نویسه بنویسید.",
     "errorItDoesNotWaitForADecision": "این فایل در انتظار تصمیم نیست",
-    "errorSomebodyHasDecidedAboutThisFile": "پیش‌تر دربارهٔ این فایل تصمیم گرفته شده یا این فایل هرگز در انتظار تصمیم نبوده است."
+    "errorSomebodyHasDecidedAboutThisFile": "پیش‌تر دربارهٔ این فایل تصمیم گرفته شده یا این فایل هرگز در انتظار تصمیم نبوده است.",
+    "riskSetAsideChanges": "{n} مورد از {total} تعویض سیم‌کارت به‌عنوان نقص دادهٔ ورودی کنار گذاشته شد | {n} مورد از {total} تعویض سیم‌کارت به‌عنوان نقص دادهٔ ورودی کنار گذاشته شد",
+    "riskWhole": "این فهرست {n} مورد دارد و در ماه مرجع {reference} مورد داشت. به همین دلیل کل فهرست در سطح ناهنجاری می‌ماند.",
+    "errorNothingToCompareWith": "چیزی برای مقایسه نیست",
+    "errorNoRunOfAnEarlierDayIsKept": "اجرایی از روزهای پیش نگه داشته نشده است و هنوز نمی‌توان موردی را جدید خواند."
   },
   "notifications": {
     "title": "اعلان‌ها",

@@ -207,7 +207,7 @@ Where one needs explaining, a Persian tooltip carries it.
 | Usual · Usual range | معمول · محدودهٔ معمول | The middle value of the 28 files before a file |
 | Reference month | ماه مرجع | The clean month a risk list is compared with |
 | Held as a whole (a risk list) | کل فهرست در ناهنجاری | Every entry stays an anomaly, because the list is much longer than in the reference month |
-| New (an entry) | جدید | Not on the list in the run before |
+| New (an entry) | جدید | Not on the list in the last run of an earlier day |
 | Few SIMs (a model) | چند سیم‌کارت معدود | A few devices that change their IMEI, not people buying a new model |
 | Notes on days | یادداشت روزها | Marks on the charts by day |
 | Identifier exports · Allowance | خروجی شناسه‌ها · سهمیه | Files that name numbers, SIMs or handsets. Was Campaign lists: فهرست‌های کمپین remains one kind of them |
