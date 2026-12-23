@@ -34,6 +34,10 @@ public static class Permissions
     public const string LookupSubscriber = "lookup.subscriber";
 
     /// <summary>Download query results as a file.</summary>
+    /// <remarks>
+    /// A file that names numbers, SIMs or handsets is asked for with a reason, and over the person's daily allowance a
+    /// second person decides (ADR-038). A file of counts needs neither.
+    /// </remarks>
     public const string DataExport = "data.export";
 
     /// <summary>Find the numbers and handsets bound to a SIM, by IMSI or IMSI prefix.</summary>
@@ -125,7 +129,11 @@ public static class Permissions
     /// </remarks>
     public const string CampaignExport = "campaign.export";
 
-    /// <summary>Approve or reject another person's campaign list request - never one's own.</summary>
+    /// <summary>Approve or reject another person's request for a file that names somebody - never one's own.</summary>
+    /// <remarks>
+    /// Every campaign list, and since 2026-12-23 any other file over its requester's daily allowance (ADR-038,
+    /// db/operational/migrations/035_identifier_exports.sql). The code kept its first name: roles are granted by it.
+    /// </remarks>
     public const string CampaignApprove = "campaign.approve";
 
     // --------------------------------------------------------------- dashboards

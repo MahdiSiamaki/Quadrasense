@@ -535,18 +535,26 @@ public sealed class RiskEndpointTests : IClassFixture<WebApplicationFactory<Prog
             sims.Split('\r')[0].TrimStart('\uFEFF'));
     }
 
+    /// <summary>A list that names somebody is asked for with a reason (ADR-038, <see cref="IdentifierExportEndpointTests"/>).</summary>
     [Fact]
-    public async Task Export_needs_data_export()
+    public async Task Export_needs_data_export_and_names_nobody()
     {
         var (status, _, _) = await SendAsync(HttpMethod.Post, "/api/v1/risk/export", new { rule = "HighDeviceCount30" });
         Assert.Equal(HttpStatusCode.Forbidden, status);
 
-        _held = [.. _held, Permissions.DataExport, Permissions.IdentifierReveal];
+        _held = [.. _held, Permissions.DataExport];
         var (ok, _, csv) = await SendAsync(HttpMethod.Post, "/api/v1/risk/export", new { rule = "HighDeviceCount30" });
         Assert.Equal(HttpStatusCode.OK, ok);
-        // A list of SIMs carries each one's ICCID, derived from its IMSI, right after it.
-        Assert.Contains(Sim + ",8998110100023456789,RiskSignal,true,40,50", csv, StringComparison.Ordinal);
+        // A list of SIMs carries each one's ICCID, derived from its IMSI, right after it - masked as the IMSI is.
+        Assert.Contains("43211******6789,899811*********6789,RiskSignal,true,40,50", csv, StringComparison.Ordinal);
         Assert.Equal(RiskEndpointsMaxReachable, _lists[^1].PageSize);
+
+        _held = [.. _held, Permissions.IdentifierReveal];
+        var (refused, body, _) = await SendAsync(HttpMethod.Post, "/api/v1/risk/export", new { rule = "HighDeviceCount30" });
+        Assert.Equal(HttpStatusCode.Forbidden, refused);
+        Assert.Contains("a reason is asked for first", body.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        Assert.Single(_lists);
+        Assert.Equal((Permissions.DataExport, AuditOutcome.Denied), (_audited[^1].Action, _audited[^1].Outcome));
     }
 
     private const int RiskEndpointsMaxReachable = 10_000;

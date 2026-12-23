@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Extensions.Options;
 using Sqm.Api.Auth;
 using Sqm.Api.Infrastructure;
+using Sqm.Application.IdentifierExports;
 using Sqm.Application.Identity;
 using Sqm.Application.Quality;
 using Sqm.Application.Risk;
@@ -84,7 +85,7 @@ public static class RiskEndpoints
         builder.MapPost("/export", ExportAsync)
             .RequireAuthorization(PermissionPolicyProvider.Prefix + Permissions.DataExport)
             .WithName("ExportRisk")
-            .WithSummary("A rule's list as CSV, up to the rows paging can reach.");
+            .WithSummary("A rule's list as CSV, up to the rows paging can reach. Only when it is masked: a file that names somebody needs a reason.");
 
         return app;
     }
@@ -179,6 +180,7 @@ public static class RiskEndpoints
             Iso(list.Query.Before?.AsOf), list.Query.Before is null ? null : page.New, page.ElapsedMs));
     }
 
+    /// <summary>The list as CSV for somebody it is masked for. One that names somebody is asked for with a reason instead.</summary>
     private static async Task<IResult> ExportAsync(
         RiskListRequest request, HttpContext http, IRiskReader reader, IFeedQualityReader quality,
         IOptions<FeedQualityOptions> qualityOptions, IOptionsMonitor<RiskOptions> riskOptions, IAuditLog audit,
@@ -194,8 +196,78 @@ public static class RiskEndpoints
             return refusal!;
         }
 
-        // Every row paging can reach, in one statement: the same rows, masked the same way.
-        var page = await reader.ListAsync(list.Run, list.Query with { Page = 1, PageSize = MaxReachable }, ct).ConfigureAwait(false);
+        if (list.Reveal)
+        {
+            await audit.WriteAsync(Entry(list.User, http, Permissions.DataExport, AuditOutcome.Denied, list, new() { ["why"] = "no reason given" }), ct)
+                .ConfigureAwait(false);
+            return IdentifierExportEndpoints.NeedsReason();
+        }
+
+        var (file, page) = await FileAsync(list, MaxReachable, reader, ct).ConfigureAwait(false);
+        await audit.WriteAsync(Entry(list.User, http, Permissions.DataExport, AuditOutcome.Success, list, new()
+        {
+            ["exported"] = page.Rows.Count,
+            ["total"] = page.Total,
+            ["elapsedMs"] = page.ElapsedMs,
+        }), ct).ConfigureAwait(false);
+
+        return file;
+    }
+
+    /// <summary>A file of a list that names somebody: what it is made from, what it names and how many rows it holds now.</summary>
+    internal static async Task<ExportCheck> CheckFileAsync(
+        RiskListRequest? request, HttpContext http, ExportServices services, CancellationToken ct)
+    {
+        if (request is null)
+        {
+            return ExportCheck.Refused(IdentifierExportEndpoints.Invalid("list", "The list to export."));
+        }
+
+        var (list, refusal) = await PrepareAsync(
+            request with { Page = 1, PageSize = 1 }, http, services.Risk, services.Quality, services.QualityOptions, services.RiskOptions,
+            services.Audit, export: true, ct).ConfigureAwait(false);
+        if (list is null)
+        {
+            return ExportCheck.Refused(refusal!);
+        }
+
+        if (!list.Reveal)
+        {
+            return ExportCheck.Refused(IdentifierExportEndpoints.NamesNobody());
+        }
+
+        var page = await services.Risk.ListAsync(list.Run, list.Query, ct).ConfigureAwait(false);
+        return new ExportCheck(
+            new RiskExportDefinition(
+                request with { Rule = list.Query.Rule.ToString(), View = ViewName(list.Query.View), Page = 1 }, Iso(list.Run.AsOf)),
+            [Kind(RiskRules.Spec(list.Query.Rule).Family)], Math.Min(page.Total, MaxReachable), null);
+    }
+
+    /// <summary>Makes the file of a list, of at most <paramref name="atMost"/> rows.</summary>
+    internal static async Task<ExportFile> MakeFileAsync(
+        RiskListRequest request, long atMost, HttpContext http, ExportServices services, CancellationToken ct)
+    {
+        var (list, refusal) = await PrepareAsync(
+            request with { Page = 1, PageSize = MaxPageSize }, http, services.Risk, services.Quality, services.QualityOptions, services.RiskOptions,
+            services.Audit, export: true, ct).ConfigureAwait(false);
+        if (list is null)
+        {
+            return new ExportFile(refusal!, null);
+        }
+
+        var (file, page) = await FileAsync(list, (int)Math.Min(atMost, MaxReachable), services.Risk, ct).ConfigureAwait(false);
+        return new ExportFile(file, page.Rows.Count);
+    }
+
+    /// <summary>Whether a person may see the unit a rule's list names.</summary>
+    internal static bool MayList(string rule, AuthenticatedUser user) =>
+        Enum.TryParse<RiskRule>(rule, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed)
+        && user.Can(LookupPermission(RiskRules.Spec(parsed).Family));
+
+    /// <summary>The list's first rows as CSV, in one statement: the rows of the page, masked the same way.</summary>
+    private static async Task<(IResult File, RiskListPage Page)> FileAsync(PreparedList list, int atMost, IRiskReader reader, CancellationToken ct)
+    {
+        var page = await reader.ListAsync(list.Run, list.Query with { Page = 1, PageSize = atMost }, ct).ConfigureAwait(false);
         var rows = page.Rows.Select(r => (Entity: r, Row: Row(r, list))).ToList();
         var columns = Columns(RiskEvaluation.ListOf(list.Query.Rule));
 
@@ -216,15 +288,8 @@ public static class RiskEndpoints
                 Iso(list.Run.AsOf), list.Context.Settings.Version,
             ]));
 
-        await audit.WriteAsync(Entry(list.User, http, Permissions.DataExport, AuditOutcome.Success, list, new()
-        {
-            ["exported"] = rows.Count,
-            ["total"] = page.Total,
-            ["elapsedMs"] = page.ElapsedMs,
-        }), ct).ConfigureAwait(false);
-
         var name = string.Create(CultureInfo.InvariantCulture, $"risk-{list.Query.Rule}-{ViewName(list.Query.View)}-{list.Run.AsOf:yyyy-MM-dd}.csv");
-        return Results.File(csv, "text/csv; charset=utf-8", name);
+        return (Results.File(csv, "text/csv; charset=utf-8", name), page);
     }
 
     private static async Task<IResult> EntityAsync(

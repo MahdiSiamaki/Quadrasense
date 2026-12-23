@@ -311,21 +311,23 @@ On the department VM, the first index the worker wrote on its own (delivery 236,
 chunk. A chunk took 3.2-5.3 s to write (299 MiB at most), 0.9-1.7 s to merge and 0.1-0.3 s to check:
 2.9 minutes a run in all.
 
-## 4. Campaign lists - the controlled export (built 2026-10-27)
+## 4. Campaign lists - the controlled export (built 2026-10-27, one rule with every other file since ADR-038)
 
 The product owner's decision: a list of numbers may leave the system for a campaign, with controls.
-Operational migration 021 holds the requests (`campaign.export_request`); Settings > Campaign lists
-shows them.
+Since ADR-038 every file that names somebody - from Explorer and the risk lists too - is asked for,
+decided, made and audited in the one way this list was. Operational migrations 021 and 035 hold the
+requests (`campaign.export_request`); Settings > Identifier exports shows them.
 
 1. **Ask.** `campaign.export` (with `lookup.subscriber`) asks for one class of one planning run - the
    class on screen, with its filters - and states a reason of 10 to 1,000 characters. The server
    counts the list with the same condition the download will read, so the size on the request is the
    size of the file.
-2. **Approve.** A list of more than `CampaignExport:ApprovalThreshold` numbers waits for someone with
+2. **Approve.** A list of more than `IdentifierExport:CampaignThreshold` numbers waits for someone with
    `campaign.approve` - never its requester: the store's conditional UPDATE refuses it and a CHECK on
    the table (`ck_export_four_eyes`) would refuse it again. The threshold is **0** by default, so
-   every list waits for a second person until the owner sets a size.
-3. **Download.** The requester, once approved, for `CampaignExport:ValidHours` (72). The file is
+   every list waits for a second person until the owner sets a size. A list under it is a file like any
+   other, and takes from its requester's daily allowance.
+3. **Download.** The requester, once approved, for `IdentifierExport:ValidHours` (72). The file is
    streamed line by line from the run it was counted on - never held whole in memory - and refused
    (410) once that run no longer holds its numbers. Numbers are masked without `identifier.reveal`.
 

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Sqm.Api.Auth;
 using Sqm.Application.Abstractions;
 using Sqm.Application.Explorer;
+using Sqm.Application.IdentifierExports;
 using Sqm.Application.Identity;
 using Sqm.Contracts.Explorer;
 using Sqm.Domain.Identifiers;
@@ -89,7 +90,7 @@ public static class ExplorerEndpoints
         builder.MapPost("/export", ExportAsync)
             .RequireAuthorization(PermissionPolicyProvider.Prefix + Permissions.DataExport)
             .WithName("ExportExplorerQuery")
-            .WithSummary("The query's rows as CSV, up to the rows paging can reach.");
+            .WithSummary("The query's rows as CSV, up to the rows paging can reach. Only when they name nobody: other files need a reason.");
 
         builder.MapGet("/saved", ListSavedAsync)
             .WithName("ListSavedExplorerQueries")
@@ -136,7 +137,8 @@ public static class ExplorerEndpoints
     }
 
     /// <summary>
-    /// The rows as CSV: every row paging can reach, in one run, masked and audited as the page would be.
+    /// The rows as CSV: every row paging can reach, in one run, masked and audited as the page would be. A file that
+    /// names somebody is asked for with a reason instead (<see cref="IdentifierExportEndpoints"/>).
     /// </summary>
     private static async Task<IResult> ExportAsync(
         ExplorerQueryRequest request, HttpContext http, IExplorerEngine engine, IAuditLog audit,
@@ -144,69 +146,152 @@ public static class ExplorerEndpoints
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        // One run of up to the reachable rows, rather than twenty pages of five hundred: the same
-        // budget applies either way, and one run cannot see the data change between pages.
-        var limits = options.Value;
-        var exportLimits = new ExplorerOptions
-        {
-            MaxPageSize = limits.MaxReachableRows, MaxReachableRows = limits.MaxReachableRows,
-            MaxConditions = limits.MaxConditions, MaxDepth = limits.MaxDepth, MaxInValues = limits.MaxInValues,
-        };
-
-        var (query, refusal) = await CheckAsync(
-            request with { Page = 1, PageSize = limits.MaxReachableRows }, http, audit, exportLimits, ct).ConfigureAwait(false);
+        var (query, refusal) = await CheckRowsAsync(request, options.Value.MaxReachableRows, http, audit, options.Value, ct).ConfigureAwait(false);
         if (query is null)
         {
             return refusal!;
         }
 
         var user = CurrentUser.Require(http);
+        if (Named(query, user).Count > 0)
+        {
+            await audit.WriteAsync(Entry(user, http, AuditOutcome.Denied, query, new() { ["why"] = "no reason given" })
+                with { Action = Permissions.DataExport }, ct).ConfigureAwait(false);
+            return IdentifierExportEndpoints.NeedsReason();
+        }
+
+        var (rows, refused) = await RunRowsAsync(query, http, engine, audit, ct).ConfigureAwait(false);
+        if (rows is null)
+        {
+            return refused!;
+        }
+
+        // The export is the act the security model says is always audited: who, what shape,
+        // how many rows - and, as everywhere, not the values.
+        await audit.WriteAsync(Entry(user, http, AuditOutcome.Success, query, new()
+        {
+            ["rows"] = rows.Rows.Count,
+            ["total"] = rows.Total,
+            ["masked"] = !user.Can(Permissions.IdentifierReveal),
+            ["rowsRead"] = rows.RowsRead,
+        }) with { Action = Permissions.DataExport }, ct).ConfigureAwait(false);
+
+        return File(query, rows, user, clock);
+    }
+
+    /// <summary>A file of a query's rows that names somebody: what it is made from, what it names and how many rows it holds now.</summary>
+    internal static async Task<ExportCheck> CheckFileAsync(
+        ExplorerQueryRequest? request, HttpContext http, ExportServices services, CancellationToken ct)
+    {
+        if (request is null)
+        {
+            return ExportCheck.Refused(IdentifierExportEndpoints.Invalid("query", "The query to export."));
+        }
+
+        var limits = services.ExplorerLimits.Value;
+        var (query, refusal) = await CheckRowsAsync(request, 1, http, services.Audit, limits, ct).ConfigureAwait(false);
+        if (query is null)
+        {
+            return ExportCheck.Refused(refusal!);
+        }
+
+        var named = Named(query, CurrentUser.Require(http));
+        if (named.Count == 0)
+        {
+            return ExportCheck.Refused(IdentifierExportEndpoints.NamesNobody());
+        }
+
+        var (rows, refused) = await RunRowsAsync(query, http, services.Explorer, services.Audit, ct).ConfigureAwait(false);
+        return rows is null
+            ? ExportCheck.Refused(refused!)
+            : new ExportCheck(
+                new ExplorerExportDefinition(request with { Page = 1 }, Conditions(query)), named, Math.Min(rows.Total, limits.MaxReachableRows), null);
+    }
+
+    /// <summary>Makes the file of a query, of at most <paramref name="atMost"/> rows.</summary>
+    internal static async Task<ExportFile> MakeFileAsync(
+        ExplorerQueryRequest request, long atMost, HttpContext http, ExportServices services, CancellationToken ct)
+    {
+        var limits = services.ExplorerLimits.Value;
+        var (query, refusal) = await CheckRowsAsync(
+            request, (int)Math.Min(atMost, limits.MaxReachableRows), http, services.Audit, limits, ct).ConfigureAwait(false);
+        if (query is null)
+        {
+            return new ExportFile(refusal!, null);
+        }
+
+        var (rows, refused) = await RunRowsAsync(query, http, services.Explorer, services.Audit, ct).ConfigureAwait(false);
+        return rows is null
+            ? new ExportFile(refused!, null)
+            : new ExportFile(File(query, rows, CurrentUser.Require(http), services.Clock), rows.Rows.Count);
+    }
+
+    /// <summary>Whether a person holds what a query's own fields need. One that no longer runs is refused when it is run.</summary>
+    internal static bool MayRun(ExplorerQueryRequest request, AuthenticatedUser user, ExplorerOptions limits) =>
+        ExplorerValidator.Check(request with { Page = 1, PageSize = 1 }, limits).Query?.Permissions.All(user.Can) ?? true;
+
+    /// <summary>
+    /// The query as one run of up to <paramref name="rows"/> rows, rather than twenty pages of five hundred: the same
+    /// budget applies either way, and one run cannot see the data change between pages.
+    /// </summary>
+    private static Task<(CheckedExplorerQuery? Query, IResult? Refusal)> CheckRowsAsync(
+        ExplorerQueryRequest request, int rows, HttpContext http, IAuditLog audit, ExplorerOptions limits, CancellationToken ct) =>
+        CheckAsync(request with { Page = 1, PageSize = rows }, http, audit, new ExplorerOptions
+        {
+            MaxPageSize = limits.MaxReachableRows, MaxReachableRows = limits.MaxReachableRows,
+            MaxConditions = limits.MaxConditions, MaxDepth = limits.MaxDepth, MaxInValues = limits.MaxInValues,
+        }, ct);
+
+    private static async Task<(ExplorerRows? Rows, IResult? Refusal)> RunRowsAsync(
+        CheckedExplorerQuery query, HttpContext http, IExplorerEngine engine, IAuditLog audit, CancellationToken ct)
+    {
+        var user = CurrentUser.Require(http);
         if (!UserSlots.TryEnter(user.UserId))
         {
-            return Busy("You already have two Explorer queries running; wait for one to finish.");
+            return (null, Busy("You already have two Explorer queries running; wait for one to finish."));
         }
 
         try
         {
-            var rows = await engine.RunAsync(query, ct).ConfigureAwait(false);
-            var reveal = user.Can(Permissions.IdentifierReveal);
-
-            var csv = Infrastructure.CsvExport.Write(
-                ExportHeaders(query.Columns),
-                rows.Rows.Select(r => ExportRow(r, query.Columns, reveal)));
-
-            // The export is the act the security model says is always audited: who, what shape,
-            // how many rows - and, as everywhere, not the values.
-            var entry = Entry(user, http, AuditOutcome.Success, query, new()
-            {
-                ["rows"] = rows.Rows.Count,
-                ["total"] = rows.Total,
-                ["masked"] = !reveal,
-                ["rowsRead"] = rows.RowsRead,
-            }) with { Action = Permissions.DataExport };
-            await audit.WriteAsync(entry, ct).ConfigureAwait(false);
-
-            var stamp = clock.GetUtcNow().ToString("yyyyMMdd-HHmm", System.Globalization.CultureInfo.InvariantCulture);
-            return Results.File(csv, "text/csv; charset=utf-8",
-                $"explorer-{query.Definition.Dataset.ToString().ToLowerInvariant()}-{stamp}.csv");
+            return (await engine.RunAsync(query, ct).ConfigureAwait(false), null);
         }
         catch (ExplorerRefusedException ex)
         {
             await audit.WriteAsync(Entry(user, http, AuditOutcome.Failure, query, new() { ["refused"] = ex.Message })
                 with { Action = Permissions.DataExport }, ct).ConfigureAwait(false);
 
-            return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: "Over the query budget",
-                detail: ex.Message, extensions: new Dictionary<string, object?> { ["plan"] = ex.Plan });
+            return (null, Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: "Over the query budget",
+                detail: ex.Message, extensions: new Dictionary<string, object?> { ["plan"] = ex.Plan }));
         }
         catch (ExplorerBusyException ex)
         {
-            return Busy(ex.Message);
+            return (null, Busy(ex.Message));
         }
         finally
         {
             UserSlots.Exit(user.UserId);
         }
     }
+
+    private static IResult File(CheckedExplorerQuery query, ExplorerRows rows, AuthenticatedUser user, TimeProvider clock)
+    {
+        var reveal = user.Can(Permissions.IdentifierReveal);
+        var stamp = clock.GetUtcNow().ToString("yyyyMMdd-HHmm", System.Globalization.CultureInfo.InvariantCulture);
+        return Results.File(
+            Infrastructure.CsvExport.Write(ExportHeaders(query.Columns), rows.Rows.Select(r => ExportRow(r, query.Columns, reveal))),
+            "text/csv; charset=utf-8", $"explorer-{query.Definition.Dataset.ToString().ToLowerInvariant()}-{stamp}.csv");
+    }
+
+    /// <summary>What a query's rows name for this person: msisdn, imsi, imei. Masked for somebody without identifier.reveal, they name nobody.</summary>
+    private static IReadOnlyList<string> Named(CheckedExplorerQuery query, AuthenticatedUser user) =>
+        user.Can(Permissions.IdentifierReveal)
+            ? [.. query.Columns.Where(c => IsIdentifier(c.Type)).Select(c => c.Type.ToString().ToLowerInvariant()).Distinct(StringComparer.Ordinal)]
+            : [];
+
+    /// <summary>The labels of the fields a query narrows by, and never a value.</summary>
+    private static IReadOnlyList<string> Conditions(CheckedExplorerQuery query) =>
+        [.. Fields(query.Where).Concat(Fields(query.Having)).Distinct(StringComparer.Ordinal)
+            .Select(name => query.Definition.Fields.TryGetValue(name, out var field) ? field.Label : name)];
 
     // ------------------------------------------------------------------ My Queries
 

@@ -138,7 +138,7 @@ const requests: IdentifierExport[] = [
     purpose: wrote('The 2G and 3G migration campaign, first wave', 'موج اول کمپین مهاجرت از 2G و 3G'),
   }),
   asked({
-    id: 87, subject: { source: 'explorer', dataset: 'Events', conditions: ['Date', 'Brand'] }, rowCount: 24_300, requestedBy: ME, requestedAt: ago(260), status: 'pending',
+    id: 87, subject: { source: 'explorer', dataset: 'Events', conditions: ['Date', 'Brand'] }, rowCount: 9_700, requestedBy: ME, requestedAt: ago(260), status: 'pending',
     identifiers: ['msisdn', 'imsi'], purpose: wrote('SIMs that moved to new handsets in the autumn campaign', 'سیم‌کارت‌هایی که در کمپین پاییز به گوشی تازه رفته‌اند'),
   }),
   asked({
@@ -150,7 +150,7 @@ const requests: IdentifierExport[] = [
     canDownload: true, expiresAt: ago(-60 * 20), purpose: wrote('Offer an eSIM to people whose phone takes one', 'پیشنهاد سیم‌کارت الکترونیکی به دارندگان گوشی سازگار'),
   }),
   asked({
-    id: 83, subject: { source: 'explorer', dataset: 'Bindings', conditions: ['TAC'] }, rowCount: 96_000, requestedBy: NIMA, requestedAt: ago(60 * 80), status: 'rejected',
+    id: 83, subject: { source: 'explorer', dataset: 'Bindings', conditions: ['TAC'] }, rowCount: 10_000, requestedBy: NIMA, requestedAt: ago(60 * 80), status: 'rejected',
     decidedBy: REZA, decidedAt: ago(60 * 76), decisionNote: wrote('Counts are enough for this; no numbers are needed', 'برای این کار شمارش کافی است و به شماره‌ها نیازی نیست'),
     identifiers: ['msisdn', 'imei'], purpose: wrote('Check how many people have the A12', 'بررسی تعداد دارندگان A12'),
   }),

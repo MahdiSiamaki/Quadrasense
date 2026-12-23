@@ -190,24 +190,28 @@ describe('English that Persian pages translate by exact match', () => {
     // Match quoted SQL values before statement terminators. A description can contain a semicolon.
     const insert = /INSERT INTO auth\.permission\s*\([^)]*\)\s*VALUES(?:'(?:''|[^'])*'|[^';])*/gi
     const permissionRow = /\(\s*'((?:''|[^'])+)'\s*,\s*'((?:''|[^'])+)'\s*,\s*'((?:''|[^'])+)'\s*,\s*'((?:''|[^'])+)'\s*,\s*(?:true|false)\s*,\s*\d+\s*\)/gi
-    const codes = new Set<string>()
-    const missing: string[] = []
+    // A later migration may word a permission anew, and its words are then the ones the dialog shows.
+    const update = /UPDATE auth\.permission\s+SET display_name = '((?:''|[^'])+)',\s*description = '((?:''|[^'])+)'\s+WHERE code = '([^']+)'/gi
+    const words = new Map<string, string[]>()
+    for (const file of sources('../db/operational/migrations', '.sql')) {
+      const sql = file.replace(/--.*$/gm, '')
+      for (const [statement] of sql.matchAll(insert)) {
+        const rows = [...statement.matchAll(permissionRow)]
+        expect(rows.length).toBeGreaterThan(0)
+        for (const [, code, ...labels] of rows) words.set(code!, labels)
+      }
+      const renamed = [...sql.matchAll(update)]
+      expect(renamed.length, 'an update of a permission this test cannot read').toBe(sql.match(/UPDATE auth\.permission\b/gi)?.length ?? 0)
+      for (const [, name, description, code] of renamed) {
+        expect(words.has(code!), code).toBe(true)
+        words.set(code!, [name!, description!])
+      }
+    }
     setLanguage('fa')
     try {
-      for (const sql of sources('../db/operational/migrations', '.sql')) {
-        for (const [statement] of sql.replace(/--.*$/gm, '').matchAll(insert)) {
-          const rows = [...statement.matchAll(permissionRow)]
-          expect(rows.length).toBeGreaterThan(0)
-          for (const [, code, ...labels] of rows) {
-            codes.add(code!)
-            for (const label of labels) {
-              const text = normal(label.replaceAll("''", "'"))
-              if (!/[آ-ی]/.test(serviceText(text))) missing.push(code + ' ' + text)
-            }
-          }
-        }
-      }
-      expect(codes.size).toBeGreaterThanOrEqual(33)
+      const missing = [...words].flatMap(([code, labels]) => labels.map(label => normal(label.replaceAll("''", "'")))
+        .filter(text => !/[آ-ی]/.test(serviceText(text))).map(text => code + ' ' + text))
+      expect(words.size).toBeGreaterThanOrEqual(33)
       expect(missing).toEqual([])
     } finally {
       setLanguage('en')

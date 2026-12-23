@@ -112,14 +112,16 @@ builder.Services.Configure<Sqm.Application.Risk.RiskOptions>(
     builder.Configuration.GetSection(Sqm.Application.Risk.RiskOptions.SectionName));
 builder.Services.AddSingleton<Sqm.Application.Risk.IRiskReader, Sqm.Infrastructure.ClickHouse.ClickHouseRiskReader>();
 
-// Network planning: the reader of the worker's planning snapshot (analytics migrations 029, 030), and
-// the controlled export of campaign lists from it (operational migration 021).
+// Network planning: the reader of the worker's planning snapshot (analytics migrations 029, 030).
 builder.Services.AddSingleton<Sqm.Application.Planning.IPlanningReader, Sqm.Infrastructure.ClickHouse.ClickHousePlanningReader>();
 builder.Services.Configure<Sqm.Application.Planning.OperatorBandsOptions>(
     builder.Configuration.GetSection(Sqm.Application.Planning.OperatorBandsOptions.SectionName));
-builder.Services.Configure<Sqm.Application.Campaigns.CampaignExportOptions>(
-    builder.Configuration.GetSection(Sqm.Application.Campaigns.CampaignExportOptions.SectionName));
-builder.Services.AddSingleton<Sqm.Application.Campaigns.ICampaignExportStore, Sqm.Infrastructure.Identity.PostgresCampaignExportStore>();
+
+// Files that name numbers, SIMs or handsets, wherever they are made: one rule (ADR-038) and the
+// requests it is kept with (operational migrations 021 and 035).
+builder.Services.Configure<Sqm.Application.IdentifierExports.IdentifierExportOptions>(
+    builder.Configuration.GetSection(Sqm.Application.IdentifierExports.IdentifierExportOptions.SectionName));
+builder.Services.AddSingleton<Sqm.Application.IdentifierExports.IIdentifierExportStore, Sqm.Infrastructure.Identity.PostgresIdentifierExportStore>();
 
 // New models and network age (analytics migration 025).
 builder.Services.AddSingleton<Sqm.Application.Devices.IModelArrivalReader, Sqm.Infrastructure.ClickHouse.ClickHouseModelArrivalReader>();
@@ -526,7 +528,7 @@ app.MapExplorerEndpoints();
 app.MapTimelineEndpoints();
 app.MapRiskEndpoints();
 app.MapPlanningEndpoints();
-app.MapCampaignExportEndpoints();
+app.MapIdentifierExportEndpoints();
 app.MapModelArrivalEndpoints();
 app.MapDeviceImageReviewEndpoints();
 
