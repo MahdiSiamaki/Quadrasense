@@ -8,7 +8,7 @@
 export type Certainty = 'certain' | 'likely' | 'unclear' | 'none'
 
 export interface CurrentHandset {
-  /** `certain`: the only handset still on it. `likely`: the newest of several. `unclear`: several arrived together. */
+  /** `certain`: the only handset still on it. `likely`: clearly the newest of several. `unclear`: none is clearly the one in use. */
   certainty: Certainty
   /** The phone's IMEIs: both, where the two are known to be one phone. Masked as the rest of the answer. */
   imeis: string[]

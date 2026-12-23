@@ -25,8 +25,18 @@ public sealed record ImeiPairRules(IReadOnlyList<ImeiPairRule> Rules, IReadOnlyS
 /// that is how a SIM back in a handset it never officially left shows itself.
 /// </para>
 /// <para>
-/// <b>A change is another one coming, never a gap.</b> A SIM removed for a week and added again in the same handset
-/// has not changed. So since when it has been this one is the first sighting after the last of any other.
+/// <b>A handset tried is not a change.</b> Of 46,659 handsets that turned up beside another one on a number, 73% were
+/// gone after a day and 88% within six (laptop, February to September 2026). So one that was in front of the present
+/// one for less than a week counts for nothing, as in Planning (docs/architecture/19-network-planning.md), and one
+/// that has just come beside another is not named before it has stayed a week: until then it is the wrong one twice
+/// out of three times.
+/// </para>
+/// <para>
+/// <b>A SIM is stricter.</b> A number is on one SIM at a time, so another SIM that took this one's place is a change
+/// even for a day. Only one that appeared beside it, for less than a week, is none.
+/// </para>
+/// <para>
+/// <b>A gap is not a change either.</b> A SIM removed for a week and added again in the same handset has not changed.
 /// </para>
 /// <para>
 /// Pure. The history and the pairs of IMEIs are read by <see cref="CurrentUseReader"/>.
@@ -36,6 +46,9 @@ public static class CurrentUseBuilder
 {
     /// <summary>One of several handsets is named when it was seen at least so many days after every other.</summary>
     internal const int ClearlyLaterDays = 14;
+
+    /// <summary>A stay shorter than this was a try: Planning's own rule for a change of handset.</summary>
+    internal const int SettledDays = 7;
 
     /// <summary>A change is marked for so many days, the newest day of the data being the first of them.</summary>
     internal const int RecentDays = 7;
@@ -77,10 +90,10 @@ public static class CurrentUseBuilder
         // The binding seen last says both which handset and which SIM.
         var active = held.Where(h => h.Binding.Active).ToList();
         var last = (active.Count > 0 ? active : held).OrderByDescending(h => h.LastAdd).ThenByDescending(h => h.FirstSeen).First();
-        var phone = Stay.Of(phones.First(p => p.Held.Contains(last)), last, phones);
-        var sim = Stay.Of(others.First(s => s.Held.Contains(last)), last, others);
+        var phone = Stay.Of(phones.First(p => p.Held.Contains(last)), phones, tried: true);
+        var sim = Stay.Of(others.First(s => s.Held.Contains(last)), others, tried: false);
 
-        var (certainty, count) = Certainty(phones);
+        var (certainty, count) = Certainty(phone, phones, asOf);
         var named = certainty is CurrentUseWords.Certain or CurrentUseWords.Likely;
         var (ownerChange, daysWithout) = centre == TimelineCentre.Msisdn
             ? Owner(sim, others, held.Any(h => h.Binding.InDump))
@@ -100,7 +113,7 @@ public static class CurrentUseBuilder
                 named ? phone.Before : null,
                 named ? Later(phone.Since, sim.Since) : null,
                 ownerChange, daysWithout,
-                Recent(phone.Since, asOf) || Recent(sim.Since, asOf),
+                Recent(phone.Since, asOf) || Recent(sim.Since, asOf) || Newcomer(phones, asOf) || Newcomer(others, asOf),
                 RecentDays));
     }
 
@@ -108,21 +121,22 @@ public static class CurrentUseBuilder
         [.. held.GroupBy(key).Select(g => new Holder([.. g]))];
 
     /// <summary>Whether the handset seen last can be named, and how many the feed has not removed.</summary>
-    private static (string Certainty, int Active) Certainty(IEnumerable<Holder> phones)
+    private static (string Certainty, int Active) Certainty(Stay phone, IReadOnlyList<Holder> phones, DateOnly asOf)
     {
-        var seen = phones.Where(p => p.Active)
-            .Select(p => p.Held.Where(h => h.Binding.Active).Max(h => h.LastAdd))
-            .OrderByDescending(day => day).ToList();
-
-        return (seen.Count switch
+        var active = phones.Where(p => p.Active).ToList();
+        if (active.Count < 2)
         {
-            0 => CurrentUseWords.None,
-            1 => CurrentUseWords.Certain,
+            return (active.Count == 0 ? CurrentUseWords.None : CurrentUseWords.Certain, active.Count);
+        }
 
-            // One from the first load was last seen at the end of its window, as far as anyone can say.
-            _ => seen[0] is { } newest && Days(seen[1] ?? InitialDump.WindowEnd, newest) >= ClearlyLaterDays
-                ? CurrentUseWords.Likely : CurrentUseWords.Unclear,
-        }, seen.Count);
+        static DateOnly? Seen(Holder p) => p.Held.Where(h => h.Binding.Active).Max(h => h.LastAdd);
+
+        // One from the first load was last seen at the end of its window, as far as anyone can say.
+        var next = active.Where(p => p != phone.Now).Max(Seen) ?? InitialDump.WindowEnd;
+        var clear = Seen(phone.Now) is { } newest && Days(next, newest) >= ClearlyLaterDays;
+        var settled = phone.Since is not { } since || Days(since, asOf) >= SettledDays;
+
+        return (clear && settled ? CurrentUseWords.Likely : CurrentUseWords.Unclear, active.Count);
     }
 
     /// <summary>Whether the number may have been given to somebody else before the present SIM came.</summary>
@@ -151,6 +165,11 @@ public static class CurrentUseBuilder
         return without >= OwnerGapDays ? (CurrentUseWords.OwnerPossible, without) : (CurrentUseWords.OwnerNone, null);
     }
 
+    /// <summary>One has just come beside another and is still there: too early to say what it is, and worth a look.</summary>
+    private static bool Newcomer(IReadOnlyList<Holder> all, DateOnly asOf) =>
+        all.Any(h => h.Active && h.Stays is [.., { End: null, StartsInDump: false } stay] && Recent(stay.Start, asOf)
+            && all.Any(o => o != h && o.On(stay.Start)));
+
     private static int Days(DateOnly from, DateOnly to) => to.DayNumber - from.DayNumber;
 
     private static bool Recent(DateOnly? day, DateOnly asOf) => day is { } d && Days(d, asOf) < RecentDays;
@@ -176,21 +195,53 @@ public static class CurrentUseBuilder
         public DateOnly? LastAdd => Adds.Count > 0 ? Adds[^1] : null;
 
         public DateOnly FirstSeen => Life.FirstSeen ?? DateOnly.MaxValue;
+
+        public bool On(DateOnly day) => Life.Periods.Any(p => p.Start <= day && (p.End is null || p.End > day));
+
+        public DateOnly? SeenBy(DateOnly day) => Adds.Select(a => (DateOnly?)a).LastOrDefault(a => a <= day);
     }
 
-    /// <summary>One handset, SIM or number among the bindings, and the days it was seen there.</summary>
-    private sealed class Holder(IReadOnlyList<Held> held)
+    /// <summary>How things stood at the end of a day: whether it was there, and when what was there had last been seen.</summary>
+    private readonly record struct Standing(DateOnly Day, bool On, DateOnly? Seen);
+
+    /// <summary>One handset, SIM or number among the bindings: its stays there, and the days it was seen.</summary>
+    private sealed class Holder
     {
-        public IReadOnlyList<Held> Held { get; } = held;
+        public Holder(IReadOnlyList<Held> held)
+        {
+            Held = held;
+            Adds = [.. held.SelectMany(h => h.Adds).Distinct().Order()];
+            Stays = LifetimePeriods.Union(held.SelectMany(h => h.Life.Periods));
+            InFirstLoad = held.Any(h => h.Binding.InDump);
+            Active = held.Any(h => h.Binding.Active);
+            Standings =
+            [
+                .. Adds.Concat(held.SelectMany(h => h.Life.Periods).SelectMany(p => p.End is { } end ? [p.Start, end] : new[] { p.Start })).Distinct().Order()
+                    .Select(day =>
+                    {
+                        var on = held.Where(h => h.On(day)).ToList();
+                        return new Standing(day, on.Count > 0, on.Max(h => h.SeenBy(day)));
+                    }),
+            ];
+        }
 
-        public IReadOnlyList<DateOnly> Adds { get; } = [.. held.SelectMany(h => h.Adds).Distinct().Order()];
+        public IReadOnlyList<Held> Held { get; }
 
-        public bool InFirstLoad { get; } = held.Any(h => h.Binding.InDump);
+        public IReadOnlyList<DateOnly> Adds { get; }
 
-        public bool Active { get; } = held.Any(h => h.Binding.Active);
+        public IReadOnlyList<LifetimePeriod> Stays { get; }
+
+        public bool InFirstLoad { get; }
+
+        public bool Active { get; }
+
+        /// <summary>Its standing at the end of every day something was said of it.</summary>
+        public List<Standing> Standings { get; }
 
         /// <summary>The day the feed removed the last of it; null while it has not.</summary>
         public DateOnly? Gone => Active ? null : Held.Max(h => h.Life.LastChange);
+
+        public bool On(DateOnly day) => Held.Any(h => h.On(day));
     }
 
     /// <summary>How long it has been this one, and which one it was before.</summary>
@@ -200,36 +251,78 @@ public static class CurrentUseBuilder
     /// <param name="Before">The model before, when only one can be meant.</param>
     private sealed record Stay(Holder Now, DateOnly? Since, DateOnly? Changed, string? Before)
     {
-        public static Stay Of(Holder now, Held last, IReadOnlyList<Holder> all)
+        /// <param name="now">The one seen last.</param>
+        /// <param name="all">It and the others.</param>
+        /// <param name="tried">Whether a short turn of another counts for nothing even while this one was gone.</param>
+        public static Stay Of(Holder now, IReadOnlyList<Holder> all, bool tried)
         {
-            var others = all.Where(h => h != now).ToList();
+            var before = all.Where(other => other != now)
+                .Select(other => (Other: other, Turn: LastTurn(other, now, tried)))
+                .Where(b => b.Turn is not null)
+                .Select(b => (b.Other, b.Turn!.Value.Ended, b.Turn!.Value.Since))
+                .ToList();
 
-            // Seen after it and removed since: it has been this one again from the day the feed removed that.
-            var after = others.SelectMany(h => h.Held).Where(h => h.Adds.Count > 0 && (last.LastAdd is null || h.LastAdd > last.LastAdd)).ToList();
-            if (after.Count > 0)
+            if (before.Count == 0)
             {
-                var back = after.Max(h => h.Life.LastChange);
-                return new Stay(now, back, back, Name(after.Where(h => h.Life.LastChange == back)));
+                return new Stay(now, now.InFirstLoad || now.Adds.Count == 0 ? null : now.Adds[0], null, null);
             }
 
-            // Otherwise from its first sighting after the last of any other.
-            var before = others.SelectMany(h => h.Adds).Where(day => day < last.LastAdd).Select(day => (DateOnly?)day).Max();
-            if (before is { } other)
-            {
-                var since = now.Adds.First(day => day > other);
-                return new Stay(now, since, since, Name(others.SelectMany(h => h.Held).Where(h => h.Adds.Contains(other))));
-            }
-
-            if (now.InFirstLoad || now.Adds.Count == 0)
-            {
-                return new Stay(now, null, null, null);
-            }
-
-            var earlier = others.Where(h => h.InFirstLoad).SelectMany(h => h.Held).ToList();
-            return new Stay(now, now.Adds[0], earlier.Count > 0 ? now.Adds[0] : null, Name(earlier));
+            var changed = before.Max(b => b.Since);
+            var latest = before.Where(b => b.Since == changed).Max(b => b.Ended);
+            var names = before.Where(b => b.Since == changed && b.Ended == latest)
+                .SelectMany(b => b.Other.Held).Select(h => h.Binding.Model).Distinct(StringComparer.Ordinal).ToList();
+            return new Stay(now, changed, changed, names is [var only] ? only : null);
         }
 
-        private static string? Name(IEnumerable<Held> held) =>
-            held.Select(h => h.Binding.Model).Distinct(StringComparer.Ordinal).ToList() is [var only] ? only : null;
+        /// <summary>
+        /// The last time another one was in front of this one - there, and seen after it or without it: the day that
+        /// ended, and the day from which it has been this one because of it. A short turn is left out: always when
+        /// <paramref name="tried"/>, otherwise only where this one stood beside it.
+        /// </summary>
+        private static (DateOnly Ended, DateOnly Since)? LastTurn(Holder other, Holder now, bool tried)
+        {
+            (DateOnly, DateOnly)? turn = null;
+            DateOnly? from = null;
+            bool front = false, beside = true, opening = true;
+            Standing o = default, n = default;
+
+            for (int i = 0, j = 0; i < other.Standings.Count || j < now.Standings.Count; opening = false)
+            {
+                var day = i >= other.Standings.Count || (j < now.Standings.Count && now.Standings[j].Day < other.Standings[i].Day)
+                    ? now.Standings[j].Day : other.Standings[i].Day;
+                if (i < other.Standings.Count && other.Standings[i].Day == day)
+                {
+                    o = other.Standings[i++];
+                }
+
+                if (j < now.Standings.Count && now.Standings[j].Day == day)
+                {
+                    n = now.Standings[j++];
+                }
+
+                var ahead = o.On && (!n.On || Nullable.Compare(o.Seen, n.Seen) > 0);
+                if (ahead)
+                {
+                    if (!front)
+                    {
+                        // Where the first load begins, nobody knows for how long it had been there.
+                        (front, beside, from) = (true, true, opening && other.InFirstLoad ? null : day);
+                    }
+
+                    beside &= n.On;
+                }
+                else if (front)
+                {
+                    front = false;
+                    var since = n.On ? day : now.Adds.Select(a => (DateOnly?)a).FirstOrDefault(a => a > day);
+                    if (since is { } taken && (from is not { } start || Days(start, day) >= SettledDays || (!tried && !beside)))
+                    {
+                        turn = (day, taken);
+                    }
+                }
+            }
+
+            return turn;
+        }
     }
 }

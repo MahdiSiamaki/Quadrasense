@@ -101,11 +101,58 @@ public sealed class CurrentUseBuilderTests
     }
 
     [Fact]
-    public void Two_handsets_before_it_leave_the_previous_one_unnamed()
+    public void The_previous_handset_is_the_one_in_front_last_and_two_that_cannot_be_told_apart_are_not_named()
     {
         var use = Of(B(SimA, Nokia, "dump", "-05-13"), B(SimA, A54, "dump", "-02-20"), B(SimA, Redmi, "+05-12"));
+        Assert.Equal((D("05-12"), "G21"), (use.Swap.HandsetChanged, use.Swap.PreviousHandset));
 
+        use = Of(B(SimA, Nokia, "dump"), B(SimA, A54, "dump"), B(SimA, Redmi, "+05-12"));
         Assert.Equal((D("05-12"), null), (use.Swap.HandsetChanged, use.Swap.PreviousHandset));
+    }
+
+    [Theory]
+    [InlineData("+11-23", "likely", "Redmi Note 13", false)]
+    [InlineData("+11-24", "unclear", null, true)]
+    public void One_that_has_just_come_beside_another_is_not_named_before_it_has_stayed_a_week(string came, string certainty, string? model, bool recent)
+    {
+        var use = Of(B(SimA, Nokia, "dump"), B(SimA, Redmi, came));
+
+        Assert.Equal((certainty, model, 2), (use.Handset.Certainty, use.Handset.MarketingName, use.Handset.Active));
+        Assert.Equal((model is null ? null : D("11-23"), recent), (use.Swap.HandsetChanged, use.Swap.Recent));
+    }
+
+    [Fact]
+    public void One_that_has_just_come_is_marked_even_when_the_other_was_seen_after_it()
+    {
+        var use = Of(B(SimA, Nokia, "dump", "+11-29"), B(SimA, Redmi, "+11-28"));
+
+        Assert.Equal(("unclear", null, true), (use.Handset.Certainty, use.Swap.HandsetChanged, use.Swap.Recent));
+    }
+
+    [Fact]
+    public void A_sighting_the_feed_took_back_does_not_put_a_handset_in_front()
+    {
+        // The Nokia was seen last with another SIM, and that was removed the day after: the Redmi is the one in use.
+        var use = Of(B(SimA, Nokia, "dump"), B(SimB, Nokia, "+08-01", "-08-02"), B(SimA, Redmi, "+06-01"));
+
+        Assert.Equal(("likely", "Redmi Note 13"), (use.Handset.Certainty, use.Handset.MarketingName));
+        Assert.Equal((D("06-01"), "G21"), (use.Swap.HandsetChanged, use.Swap.PreviousHandset));
+    }
+
+    [Fact]
+    public void A_number_without_an_active_SIM_still_says_when_its_last_one_came()
+    {
+        var use = Of(B(SimA, Nokia, "dump", "-06-01"), B(SimB, Nokia, "+05-01", "-05-02"));
+
+        Assert.Equal(("none", D("05-01")), (use.Handset.Certainty, use.Swap.SimChanged));
+    }
+
+    [Fact]
+    public void An_earlier_try_does_not_say_since_when_it_is_in_use()
+    {
+        var use = Of(B(SimA, Nokia, "dump", "-05-12"), B(SimA, Redmi, "+03-01", "-03-02", "+05-12"));
+
+        Assert.Equal((D("05-12"), D("05-12"), "G21"), (use.Handset.Since, use.Swap.HandsetChanged, use.Swap.PreviousHandset));
     }
 
     [Fact]
@@ -119,12 +166,37 @@ public sealed class CurrentUseBuilderTests
     }
 
     [Fact]
-    public void A_handset_that_came_and_went_is_a_change_on_the_day_it_went()
+    public void A_handset_tried_for_less_than_a_week_is_no_change_and_one_that_stayed_a_week_is()
     {
-        var use = Of(B(SimA, Nokia, "dump"), B(SimA, Redmi, "+11-20", "-11-26"));
+        var tried = Of(B(SimA, Nokia, "dump"), B(SimA, Redmi, "+11-20", "-11-26"));
+        Assert.Equal(("certain", "G21", null), (tried.Handset.Certainty, tried.Handset.MarketingName, tried.Handset.Since));
+        Assert.Equal((null, null, null, false), (tried.Swap.HandsetChanged, tried.Swap.PreviousHandset, tried.Swap.TogetherSince, tried.Swap.Recent));
 
-        Assert.Equal(("certain", "G21", D("11-26")), (use.Handset.Certainty, use.Handset.MarketingName, use.Handset.Since));
-        Assert.Equal((D("11-26"), "Redmi Note 13", true), (use.Swap.HandsetChanged, use.Swap.PreviousHandset, use.Swap.Recent));
+        var used = Of(B(SimA, Nokia, "dump"), B(SimA, Redmi, "+11-20", "-11-27"));
+        Assert.Equal((D("11-27"), D("11-27"), "Redmi Note 13", true), (used.Handset.Since, used.Swap.HandsetChanged, used.Swap.PreviousHandset, used.Swap.Recent));
+
+        // Also when the feed took the first handset away meanwhile: it is back, not new.
+        var between = Of(B(SimA, Nokia, "dump", "-11-20", "+11-26"), B(SimA, Redmi, "+11-20", "-11-26"));
+        Assert.Equal((null, null, false), (between.Handset.Since, between.Swap.HandsetChanged, between.Swap.Recent));
+    }
+
+    [Fact]
+    public void Another_SIM_in_its_place_is_a_change_even_for_a_day_but_not_one_that_appeared_beside_it()
+    {
+        var replaced = Of(B(SimA, Nokia, "dump", "-11-26", "+11-27"), B(SimB, Nokia, "+11-26", "-11-27"));
+        Assert.Equal((D("11-27"), D("11-27"), "none", true), (replaced.Swap.SimChanged, replaced.Swap.SimSince, replaced.Swap.OwnerChange, replaced.Swap.Recent));
+
+        var beside = Of(B(SimA, Nokia, "dump"), B(SimB, Redmi, "+11-26", "-11-27"));
+        Assert.Equal((null, null, "none", false), (beside.Swap.SimChanged, beside.Swap.SimSince, beside.Swap.OwnerChange, beside.Swap.Recent));
+    }
+
+    [Fact]
+    public void Another_SIM_that_is_there_now_is_a_change_at_once()
+    {
+        var use = Of(B(SimA, Nokia, "dump"), B(SimB, Redmi, "+11-29"));
+
+        // The first SIM was never removed, so nobody can say whether the number has a new owner.
+        Assert.Equal((D("11-29"), "unknown", true), (use.Swap.SimChanged, use.Swap.OwnerChange, use.Swap.Recent));
     }
 
     [Fact]

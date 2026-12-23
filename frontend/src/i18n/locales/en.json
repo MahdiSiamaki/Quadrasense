@@ -5177,7 +5177,7 @@
   },
   "currentUse": {
     "handset": "Current handset",
-    "handsetHelp": "The handset in use now, from the bindings the feed has not removed. When there are several, the newest is named only if it arrived clearly later than the rest.",
+    "handsetHelp": "The handset in use now, from the bindings the feed has not removed. When there are several, the newest is named only if it arrived clearly later than the rest and has stayed a week.",
     "certainty": {
       "certain": "Certain",
       "likely": "Likely",
@@ -5187,14 +5187,14 @@
     "why": {
       "certain": "It is the only active handset.",
       "likely": "{n} handset is active. This one arrived clearly later than the rest. | {n} handsets are active. This one arrived clearly later than the rest.",
-      "unclear": "{n} handset is active and none is clearly the newest, so none is named. | {n} handsets are active and none is clearly the newest, so none is named. All of them are in the list below.",
+      "unclear": "{n} handset is active and it is not clear that it is the one in use, so none is named. | {n} handsets are active and none is clearly the one in use, so none is named. All of them are in the list below.",
       "none": "No handset is active."
     },
     "imeis": "IMEI | IMEIs",
     "since": "Since",
     "beforeData": "Before the daily files began",
     "swap": "Swap check",
-    "swapHelp": "When the SIM or the handset last changed. Look here before you change anything sensitive on the account.",
+    "swapHelp": "When the SIM or the handset last changed. A handset tried for less than a week is not a change. Look here before you change anything sensitive on the account.",
     "recent": "Changed in the last {n} day | Changed in the last {n} days",
     "notRecent": "No change in the last {n} day | No change in the last {n} days",
     "simChanged": "SIM changed",

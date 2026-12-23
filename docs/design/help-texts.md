@@ -43,13 +43,13 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `charts.feedFlaggedMonth` | Feed looked wrong on {n} day of this month: {reasons}. Figures may be distorted. \| Feed looked wrong on {n} days of this month: {reasons}. Figures may be distorted. | Shared charts | stays |
 | `charts.feedFlaggedWeek` | Feed looked wrong on {n} day of this week: {reasons}. Figures may be distorted. \| Feed looked wrong on {n} days of this week: {reasons}. Figures may be distorted. | Shared charts | stays |
 | `currentUse.asOf` | As of {day}, the newest day in the data. Exact to the day, not to the hour. | Explorer | stays |
-| `currentUse.handsetHelp` | The handset in use now, from the bindings the feed has not removed. When there are several, the newest is named only if it arrived clearly later than the rest. | Explorer | moved to the tip on the card’s title |
+| `currentUse.handsetHelp` | The handset in use now, from the bindings the feed has not removed. When there are several, the newest is named only if it arrived clearly later than the rest and has stayed a week. | Explorer | moved to the tip on the card’s title |
 | `currentUse.notRecent` | No change in the last {n} day \| No change in the last {n} days | Explorer | stays |
 | `currentUse.ownerChange.possible` | Possibly: {n} day without a SIM before this one \| Possibly: {n} days without a SIM before this one | Explorer | stays |
 | `currentUse.recent` | Changed in the last {n} day \| Changed in the last {n} days | Explorer | stays |
-| `currentUse.swapHelp` | When the SIM or the handset last changed. Look here before you change anything sensitive on the account. | Explorer | moved to the tip on the card’s title |
+| `currentUse.swapHelp` | When the SIM or the handset last changed. A handset tried for less than a week is not a change. Look here before you change anything sensitive on the account. | Explorer | moved to the tip on the card’s title |
 | `currentUse.why.likely` | {n} handset is active. This one arrived clearly later than the rest. \| {n} handsets are active. This one arrived clearly later than the rest. | Explorer | stays |
-| `currentUse.why.unclear` | {n} handset is active and none is clearly the newest, so none is named. \| {n} handsets are active and none is clearly the newest, so none is named. All of them are in the list below. | Explorer | stays |
+| `currentUse.why.unclear` | {n} handset is active and it is not clear that it is the one in use, so none is named. \| {n} handsets are active and none is clearly the one in use, so none is named. All of them are in the list below. | Explorer | stays |
 | `dashboard.card.blockedEdit` | Remove it from the card's menu, or keep it for those who can see it. | Dashboards | stays |
 | `dashboard.card.broken` | This card could not be loaded. The rest of the dashboard is not affected. | Dashboards | stays |
 | `dashboard.card.currentPopulationNote` | A figure for the latest refreshed delivery; the dashboard's range ({range}) does not apply. | Dashboards | read aloud with its badge, and moved to the Dashboards article (W10) |

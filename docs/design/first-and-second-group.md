@@ -104,7 +104,7 @@ Inside the product only. E-mail joins when the mail relay exists. The security n
 No new page: Explorer's Simple mode already takes one number. Its Details open with two cards.
 
 - **Current handset.** The model, its IMEIs (both, when it is one phone), since when, and how sure: *Certain* (the only handset active),
-  *Likely* (clearly the newest of several), *Not clear* (several arrived together; none is named).
+  *Likely* (clearly the newest of several, and there for a week), *Not clear* (none is clearly the one in use; none is named).
 - **Swap check.** The last SIM change, the last handset change, how long this SIM and handset have been together, and whether the number
   may have changed hands (30 days or more with no SIM before the present one). A change in the last 7 days is marked. Where no current
   handset can be named, the two answers about a handset are *The data cannot say*.
@@ -113,9 +113,18 @@ Exact to the day, never to the hour, and always "as of" the newest day in the da
 on the lookup that is already made and audited. Other systems do not get it yet: that needs the owner to name a caller.
 
 **How it is worked out.** The newest sighting decides, not "active": every add is one, also of a binding the feed never removed. One of
-several handsets is *Likely* when it was seen at least 14 days after every other. A change is another SIM or handset coming; a removal and
-return with nobody in between is none. Where the feed never removed an earlier SIM, the number's owner is *The data cannot say*. A number
-first seen on a known day says so instead of *No change seen*.
+several handsets is *Likely* when it was seen at least 14 days after every other and has been there for 7 days: of the handsets that had
+come beside another one within the week, two in three were gone three weeks later. **A handset tried for less than 7 days is not a
+change**, Planning's own rule (`docs/architecture/19-network-planning.md`): of 46,659 handsets that turned up beside another one on a
+number, 73% were gone after a day and 88% within six. A SIM is stricter: another SIM in the place of this one is a change even for a day,
+and only one that appeared beside it for less than 7 days is none. A SIM or handset that came beside another one in the last 7 days and is
+still there is marked, though it is too early to name it. A removal and return with nobody in between is no change. Where the feed never
+removed an earlier SIM, the number's owner is *The data cannot say*. A number first seen on a known day says so instead of *No change seen*.
+
+Measured on 100 stretches drawn at random from the laptop's data (31 October 2026): of 12,418 numbers with a handset, 93.4% have it named.
+Judged on four earlier days against the three weeks after each, a handset called *Likely* was still there in 89.4% of the cases and one
+called *Certain* in 90.0%. A change of handset since January is shown for 31% of them; before the rule on tried handsets it was 57%, in an
+earlier sample of 14,114 numbers.
 
 ## 10. NF-06 The second SIM
 

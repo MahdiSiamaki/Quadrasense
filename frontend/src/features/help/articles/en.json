@@ -3289,7 +3289,8 @@
       ],
       "how": [
         "The server estimates a question’s cost before it runs and refuses one over the limit. Counts are exact. On the current bindings, rows with no handset are left out unless the question names an IMEI or a TAC.",
-        "Current handset is Certain when one handset is active, Likely when one arrived clearly later than the others, and Not clear when several arrived together: then none is named. A phone’s two IMEIs count as one, where [the pair is known](/help/two-imeis)."
+        "Current handset is Certain when one handset is active. It is Likely when several are, and one was seen at least 14 days after every other and has been there for a week. Otherwise it is Not clear, and none is named. A phone’s two IMEIs count as one, where [the pair is known](/help/two-imeis).",
+        "A handset tried for less than a week is not a change. Of 100 handsets that turn up beside another one on a number, 88 are gone within six days. A SIM is judged more strictly: another SIM in the place of the present one is a change even for a day."
       ],
       "limits": [
         "Each run is audited with its field names, never their values. Exporting needs `data.export`, and a file that names numbers, SIMs or handsets also asks for a reason and uses your daily allowance: see [Identifier exports](/help/identifier-exports). Showing identifiers in full needs `identifier.reveal`. The swap check is exact to the day, not to the hour, and speaks for the newest day in the data."

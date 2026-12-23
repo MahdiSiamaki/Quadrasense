@@ -26,12 +26,14 @@ public sealed record CurrentHandset(
 /// <summary>When the SIM and the handset last changed.</summary>
 /// <param name="SimChanged">The day another SIM came to the number; null when none has been seen to. For a SIM: another number.</param>
 /// <param name="SimSince">Since when the SIM has been on the number; null when it was there in the first load.</param>
-/// <param name="HandsetChanged">The day another handset came; null when none has been seen to, or none is named.</param>
+/// <param name="HandsetChanged">The day another handset came to stay; null when none has been seen to, or none is named. One
+/// tried for less than a week is not counted.</param>
 /// <param name="PreviousHandset">The model before that, where only one can be meant.</param>
 /// <param name="TogetherSince">Since when this SIM and this handset have been together; null when since the first load, or no handset is named.</param>
 /// <param name="OwnerChange">Whether the number may have been given to somebody else: one of <see cref="CurrentUseWords"/>'s last three.</param>
 /// <param name="DaysWithoutSim">The days without any SIM before the present one, where that is why.</param>
-/// <param name="Recent">The SIM or the handset came within the last <paramref name="RecentDays"/> days of the data.</param>
+/// <param name="Recent">The SIM or the handset came within the last <paramref name="RecentDays"/> days of the data, or another one
+/// did and is still there.</param>
 /// <param name="RecentDays">How many days that is.</param>
 public sealed record SwapCheck(
     DateOnly? SimChanged, DateOnly? SimSince, DateOnly? HandsetChanged, string? PreviousHandset, DateOnly? TogetherSince,
@@ -46,7 +48,7 @@ public static class CurrentUseWords
     /// <summary>The newest of several, by a clear margin.</summary>
     public const string Likely = "likely";
 
-    /// <summary>Several arrived together, so none is named.</summary>
+    /// <summary>Several are on it and none is clearly the one in use, so none is named.</summary>
     public const string Unclear = "unclear";
 
     /// <summary>No handset is on it.</summary>
