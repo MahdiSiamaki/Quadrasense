@@ -122,6 +122,67 @@ public sealed record EsimResponse(
     IReadOnlyList<PlanningModelTrendPoint> ModelTrend,
     IReadOnlyList<PlanningNoData> NoData);
 
+/// <summary>The second SIM, for one delivery: whether our SIMs are in one slot of a phone or in both.</summary>
+/// <param name="Run">The delivery.</param>
+/// <param name="Filtered">As for <see cref="SunsetResponse"/>.</param>
+/// <param name="Built">False for a run from before it was counted: everything below is empty, not zero.</param>
+/// <param name="TotalNumbers">Numbers with an active binding.</param>
+/// <param name="Classes">
+/// Our SIM in one slot, our SIMs in both, a phone with one IMEI, a second IMEI that is not known. A number
+/// with several handsets is counted once, by the first of: both slots, one slot, not known, one IMEI.
+/// </param>
+/// <param name="Trend">The classes in every published run that counted them.</param>
+/// <param name="Phones">The handsets in use and the phones they are; null where the run does not hold it.</param>
+/// <param name="NoData">What the data cannot say.</param>
+public sealed record SlotsResponse(
+    PlanningRunInfo Run,
+    bool Filtered,
+    bool Built,
+    long TotalNumbers,
+    IReadOnlyList<PlanningClassRow> Classes,
+    IReadOnlyList<PlanningTrendPoint> Trend,
+    PlanningPhones? Phones,
+    IReadOnlyList<PlanningNoData> NoData);
+
+/// <summary>Physical phones: a phone's two IMEIs counted once, where the pair is known (ADR-037).</summary>
+/// <param name="Handsets">Handsets in use, as IMEIs. Exact.</param>
+/// <param name="Phones">The phones they are, at most: a pair that is not known still counts as two.</param>
+public sealed record PlanningPhones(long Handsets, long Phones);
+
+/// <summary>One brand's customers who changed handset.</summary>
+/// <param name="Brand">The vendor, as every breakdown names it.</param>
+/// <param name="Left">Changes from a handset of this brand to one of another model.</param>
+/// <param name="Stayed">Of those, to another handset of the brand.</param>
+/// <param name="Gained">Changes from another brand to this one.</param>
+/// <param name="Lost">Changes from this brand to another.</param>
+/// <param name="Net">Gained less lost.</param>
+/// <param name="From">The brands most came from.</param>
+/// <param name="To">The brands most left for.</param>
+/// <param name="Months">Each month of the run, whichever month is asked for.</param>
+public sealed record PlanningBrandRow(
+    string Brand, long Left, long Stayed, long Gained, long Lost, long Net,
+    IReadOnlyList<PlanningBrandMove> From, IReadOnlyList<PlanningBrandMove> To, IReadOnlyList<PlanningBrandMonth> Months);
+
+/// <summary>Changes from or to one other brand.</summary>
+public sealed record PlanningBrandMove(string Brand, long Changes);
+
+/// <summary>One month of a brand: the share that stayed, null where nobody changed, and the net.</summary>
+public sealed record PlanningBrandMonth(string Month, double? StayedPercent, long Net);
+
+/// <summary>Which brands keep their customers, for one run.</summary>
+/// <param name="Run">The run.</param>
+/// <param name="Built">
+/// False for a run that counted a phone's two IMEIs as two handsets, or no longer holds its changes.
+/// </param>
+/// <param name="Months">The months the run's changes fall in, yyyy-MM, oldest first.</param>
+/// <param name="Month">The month the rows are for; null for all of them.</param>
+/// <param name="Changes">Changes of handset with both brands known, a change to the same model left out.</param>
+/// <param name="SameModel">Changes to the same model again, which are left out.</param>
+/// <param name="Rows">The brands most changed from.</param>
+public sealed record BrandsResponse(
+    PlanningRunInfo Run, bool Built, IReadOnlyList<string> Months, string? Month, long Changes, long SameModel,
+    IReadOnlyList<PlanningBrandRow> Rows);
+
 /// <summary>A breakdown of one class by vendor, model or device type, a page of it.</summary>
 public sealed record PlanningBreakdownResponse(
     PlanningRunInfo Run, string View, string Class, string By, IReadOnlyList<PlanningBreakdownRow> Rows, long Total);
@@ -282,6 +343,10 @@ public sealed record LifecycleAgeRow(string Key, string Label, long Handsets, do
 /// <param name="Cohorts">Time to a change, per month the spells began. Unfiltered only.</param>
 /// <param name="Dump">The spells already running in the initial dump: their start is unknown.</param>
 /// <param name="NotAssessedNumbers">Numbers with more than 20 handsets in their history, not read as changes.</param>
+/// <param name="PairedModels">
+/// Models whose phones' two IMEIs this run counts as one handset (ADR-037); null for a run from before it
+/// could, whose changes include a SIM moved to the same phone's other slot.
+/// </param>
 /// <param name="DeviceAge">Handsets held now, by the month the network first saw them.</param>
 /// <param name="ModelAge">Handsets held now, by their model's GSMA allocation year.</param>
 /// <param name="NoData">Purchase and manufacture dates.</param>
@@ -298,6 +363,7 @@ public sealed record LifecycleResponse(
     IReadOnlyList<LifecycleCohortRow> Cohorts,
     LifecycleCohortRow? Dump,
     long NotAssessedNumbers,
+    long? PairedModels,
     IReadOnlyList<LifecycleAgeRow> DeviceAge,
     IReadOnlyList<LifecycleAgeRow> ModelAge,
     IReadOnlyList<PlanningNoData> NoData);

@@ -82,6 +82,28 @@ public sealed class ClickHousePlanningReader : IPlanningReader
         (2, "not-stated", "Not stated for at least one handset"),
     ];
 
+    /// <summary>The slot classes of planning_number.slot (analytics migration 040).</summary>
+    public static readonly IReadOnlyList<(int Code, string Key, string Label)> SlotClasses =
+    [
+        (2, "one-slot", "Our SIM in one slot"),
+        (1, "both-slots", "Our SIMs in both slots"),
+        (4, "single-sim", "Phone with one IMEI"),
+        (3, "not-known", "Second IMEI not known"),
+    ];
+
+    /// <summary>
+    /// A view with one class per number: the column its class is in, the table its models are broken down
+    /// in, and the condition that a row of either is a number holding a handset (ADR-020).
+    /// </summary>
+    private sealed record NumberView(string Column, IReadOnlyList<(int Code, string Key, string Label)> Classes, string Breakdown, string Holds);
+
+    private static NumberView NumbersOf(string view) => view switch
+    {
+        "esim" => new("esim", EsimClasses, "planning_breakdown", HoldsAHandset),
+        "slots" => new("slot", SlotClasses, "planning_slot_breakdown", "slot != 0"),
+        _ => new("sunset", SunsetClasses, "planning_breakdown", HoldsAHandset),
+    };
+
     // ------------------------------------------------------------------ status
 
     /// <inheritdoc />
@@ -154,7 +176,7 @@ public sealed class ClickHousePlanningReader : IPlanningReader
             return null;
         }
 
-        var (classRows, total) = await ClassesAsync(run, "sunset", SunsetClasses, filter, ct).ConfigureAwait(false);
+        var (classRows, total) = await ClassesAsync(run, "sunset", filter, ct).ConfigureAwait(false);
         var notAssessable = await ReasonsAsync(run, filter, total, ct).ConfigureAwait(false);
 
         long gsmOnly = 0, iot = 0, paired = 0;
@@ -179,7 +201,7 @@ public sealed class ClickHousePlanningReader : IPlanningReader
             }
         }
 
-        var trend = filter.Any ? [] : await TrendAsync("sunset", SunsetClasses, ct).ConfigureAwait(false);
+        var trend = filter.Any ? [] : await TrendAsync("sunset", ct).ConfigureAwait(false);
         var modelTrend = await ModelTrendAsync(
             "multiIf(r.tac = '', 'not-assessable', r.sunset = 1, 'ready-lte', r.sunset = 2, 'ready-lpwan', r.sunset = 3, 'exposed', 'not-assessable')",
             filter, ct).ConfigureAwait(false);
@@ -206,8 +228,8 @@ public sealed class ClickHousePlanningReader : IPlanningReader
             return null;
         }
 
-        var (classRows, total) = await ClassesAsync(run, "esim", EsimClasses, filter, ct).ConfigureAwait(false);
-        var trend = filter.Any ? [] : await TrendAsync("esim", EsimClasses, ct).ConfigureAwait(false);
+        var (classRows, total) = await ClassesAsync(run, "esim", filter, ct).ConfigureAwait(false);
+        var trend = filter.Any ? [] : await TrendAsync("esim", ct).ConfigureAwait(false);
         var modelTrend = await ModelTrendAsync(
             "multiIf(r.tac = '', 'not-stated', r.esim = 1, 'capable', r.esim = 0, 'not-capable', 'not-stated')",
             filter, ct).ConfigureAwait(false);
@@ -220,6 +242,52 @@ public sealed class ClickHousePlanningReader : IPlanningReader
         ];
 
         return new EsimResponse(run, filter.Any, total, classRows, trend, modelTrend, noData);
+    }
+
+    // ------------------------------------------------------------------ the second SIM
+
+    /// <inheritdoc />
+    public async Task<SlotsResponse?> GetSlotsAsync(ulong? runId, PlanningFilter filter, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        if (await RunAsync(runId, ct).ConfigureAwait(false) is not { } run)
+        {
+            return null;
+        }
+
+        var parameters = FilterParameters(filter);
+        parameters["run"] = Id(run);
+
+        // Written for every run since migration 040, and kept when the run's own rows are dropped.
+        var kept = await _query.ExecuteAsync("""
+            SELECT class, handsets FROM planning_summary FINAL
+            WHERE run_id = {run:UInt64} AND measure = 'phones' ORDER BY class
+            """, parameters, ct, Budget).ConfigureAwait(false);
+        if (kept.Rows.Count < 2)
+        {
+            return new SlotsResponse(run, filter.Any, Built: false, 0, [], [], null, []);
+        }
+
+        var (classRows, total) = await ClassesAsync(run, "slots", filter, ct).ConfigureAwait(false);
+        PlanningPhones? phones = null;
+        if (!filter.Any)
+        {
+            phones = new PlanningPhones(ClickHouseJsonResult.Int64(kept.Rows[0], 1), ClickHouseJsonResult.Int64(kept.Rows[1], 1));
+        }
+        else if (run.HasNumbers)
+        {
+            // A phone with only one of its IMEIs among the models chosen is one handset of them already.
+            var chosen = await _query.ExecuteAsync($$"""
+                SELECT (SELECT sum(handsets) FROM planning_device_age WHERE run_id = {run:UInt64} AND tac IN ({{MatchingTacs}})),
+                       (SELECT sum(phones) FROM planning_phone_pair
+                        WHERE run_id = {run:UInt64} AND tac IN ({{MatchingTacs}}) AND other_tac IN ({{MatchingTacs}}))
+                """, parameters, ct, Budget).ConfigureAwait(false);
+            var handsets = ClickHouseJsonResult.Int64(chosen.Rows[0], 0);
+            phones = new PlanningPhones(handsets, handsets - ClickHouseJsonResult.Int64(chosen.Rows[0], 1));
+        }
+
+        var trend = filter.Any ? [] : await TrendAsync("slots", ct).ConfigureAwait(false);
+        return new SlotsResponse(run, filter.Any, Built: true, total, classRows, trend, phones, []);
     }
 
     // ------------------------------------------------------------------ N5
@@ -493,6 +561,12 @@ public sealed class ClickHousePlanningReader : IPlanningReader
         (4, "same-model", "The same model again"),
     ];
 
+    /// <summary>What a breakdown calls a model the catalogue does not name.</summary>
+    private const string UnknownTac = "(unknown TAC)";
+
+    /// <summary>What it calls a model whose record states no allocation date, or that has no record.</summary>
+    private const string UnknownYear = "(unknown year)";
+
     /// <summary>A model's vendor, as the breakdowns name it; looked up by TAC.</summary>
     private const string VendorOfTac = """
         SELECT t.tac AS tac, coalesce(nullIf(v.vendor_canonical, ''), nullIf(t.manufacturer, ''), '(unknown TAC)') AS name
@@ -521,7 +595,7 @@ public sealed class ClickHousePlanningReader : IPlanningReader
         if (ClickHouseJsonResult.Int64(held.Rows[0], 0) == 0)
         {
             return new LifecycleResponse(
-                run, filter.Any, Built: false, null, null, 0, [], [], [], [], null, 0, [], [],
+                run, filter.Any, Built: false, null, null, 0, [], [], [], [], null, 0, null, [], [],
                 [new("This run", "It was built before the lifecycle measures existed, so it holds none. The import worker builds a "
                     + "run with them when it is idle; until it is published there is nothing to show here.")]);
         }
@@ -632,7 +706,112 @@ public sealed class ClickHousePlanningReader : IPlanningReader
         return new LifecycleResponse(
             run, filter.Any, Built: true, months.Count > 0 ? Month(months[0]) : null, months.Count > 0 ? Month(months[^1]) : null, changes,
             [.. ChangeKinds.Select(k => new LifecycleKindRow(k.Key, k.Label, byKind.GetValueOrDefault(k.Code), Percent(byKind.GetValueOrDefault(k.Code), changes)))],
-            vendorMoves, modelMoves, cohorts, dump, notAssessed, deviceAge, modelAge, noData);
+            vendorMoves, modelMoves, cohorts, dump, notAssessed, await PairedModelsAsync(run, ct).ConfigureAwait(false),
+            deviceAge, modelAge, noData);
+    }
+
+    /// <summary>
+    /// The models whose phones' two IMEIs the run counts as one handset; null for a run from before the
+    /// pairs were learned, which holds no rule (analytics migration 039).
+    /// </summary>
+    private async Task<long?> PairedModelsAsync(PlanningRunInfo run, CancellationToken ct)
+    {
+        var parameters = new Dictionary<string, string>(StringComparer.Ordinal) { ["run"] = Id(run) };
+        var result = await _query.ExecuteAsync("""
+            SELECT uniqExact(if(t.marketingName = '', p.tac, concat(upper(t.brandName), ' ', t.marketingName)))
+            FROM planning_imei_pair AS p LEFT JOIN tac AS t ON t.tac = p.tac
+            WHERE p.run_id = {run:UInt64}
+            """, parameters, ct, Budget).ConfigureAwait(false);
+        return ClickHouseJsonResult.Int64(result.Rows[0], 0) is > 0 and var models ? models : null;
+    }
+
+    /// <summary>Rows of the brand table, at most: as many as a dashboard's card can be asked for.</summary>
+    private const int MaxBrands = 20;
+
+    /// <inheritdoc />
+    public async Task<BrandsResponse?> GetBrandsAsync(ulong? runId, string? month, CancellationToken ct)
+    {
+        if (await RunAsync(runId, ct).ConfigureAwait(false) is not { } run)
+        {
+            return null;
+        }
+
+        // Before the pairs were learned a SIM moved to the phone's other slot was a change of handset.
+        if (!run.HasNumbers || await PairedModelsAsync(run, ct).ConfigureAwait(false) is null)
+        {
+            return new BrandsResponse(run, Built: false, [], null, 0, 0, []);
+        }
+
+        var parameters = new Dictionary<string, string>(StringComparer.Ordinal) { ["run"] = Id(run) };
+        var result = await _query.ExecuteAsync($$"""
+            SELECT toString(c.month), if(f.tac = '', '', f.name) AS a, if(t2.tac = '', '', t2.name) AS b, toUInt8(c.kind = 4) AS same, sum(c.changes)
+            FROM (SELECT month, from_tac, to_tac, kind, changes FROM planning_change WHERE run_id = {run:UInt64}) AS c
+            LEFT JOIN ({{VendorOfTac}}) AS f ON f.tac = c.from_tac
+            LEFT JOIN ({{VendorOfTac}}) AS t2 ON t2.tac = c.to_tac
+            GROUP BY c.month, a, b, same
+            """, parameters, ct, Budget).ConfigureAwait(false);
+        var moves = result.Rows.Select(r => new BrandMove(
+            Month(ClickHouseJsonResult.Text(r, 0) ?? string.Empty),
+            ClickHouseJsonResult.Text(r, 1) ?? string.Empty, ClickHouseJsonResult.Text(r, 2) ?? string.Empty,
+            ClickHouseJsonResult.Int32(r, 3) == 1, ClickHouseJsonResult.Int64(r, 4)))
+            .Where(m => m.From is not ("" or UnknownTac) && m.To is not ("" or UnknownTac))
+            .ToList();
+
+        var months = moves.Select(m => m.Month).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        var chosen = month == "latest" ? LastWhole(months, run.AsOfDate) : month;
+        var changes = moves.Where(m => !m.SameModel).ToList();
+        var asked = changes.Where(m => chosen is null || m.Month == chosen).ToList();
+        var rows = asked.GroupBy(m => m.From, StringComparer.Ordinal)
+            .Select(g => (Brand: g.Key, Left: g.Sum(m => m.Changes)))
+            .OrderByDescending(b => b.Left).ThenBy(b => b.Brand, StringComparer.Ordinal).Take(MaxBrands)
+            .Select(b => BrandRow(b.Brand, asked, changes, months)).ToList();
+
+        return new BrandsResponse(
+            run, Built: true, months, chosen, asked.Sum(m => m.Changes),
+            moves.Where(m => m.SameModel && (chosen is null || m.Month == chosen)).Sum(m => m.Changes), rows);
+    }
+
+    /// <summary>Changes of handset from one brand to another, or to the same one, in a month.</summary>
+    private sealed record BrandMove(string Month, string From, string To, bool SameModel, long Changes);
+
+    private static PlanningBrandRow BrandRow(string brand, List<BrandMove> asked, List<BrandMove> all, List<string> months)
+    {
+        var stayed = asked.Where(m => m.From == brand && m.To == brand).Sum(m => m.Changes);
+        var to = Others(asked.Where(m => m.From == brand && m.To != brand).Select(m => (m.To, m.Changes)));
+        var from = Others(asked.Where(m => m.To == brand && m.From != brand).Select(m => (m.From, m.Changes)));
+        var (gained, lost) = (from.Sum(m => m.Changes), to.Sum(m => m.Changes));
+
+        var byMonth = all.Where(m => m.From == brand || m.To == brand).ToLookup(m => m.Month, StringComparer.Ordinal);
+        var history = months.Select(month =>
+        {
+            var left = byMonth[month].Where(m => m.From == brand).Sum(m => m.Changes);
+            var kept = byMonth[month].Where(m => m.From == brand && m.To == brand).Sum(m => m.Changes);
+            var won = byMonth[month].Where(m => m.From != brand).Sum(m => m.Changes);
+            return new PlanningBrandMonth(month, left == 0 ? null : Percent(kept, left), won - (left - kept));
+        });
+
+        return new PlanningBrandRow(brand, stayed + lost, stayed, gained, lost, gained - lost, [.. from.Take(5)], [.. to.Take(5)], [.. history]);
+    }
+
+    private static List<PlanningBrandMove> Others(IEnumerable<(string Brand, long Changes)> moves) =>
+        [.. moves.GroupBy(m => m.Brand, StringComparer.Ordinal).Select(g => new PlanningBrandMove(g.Key, g.Sum(m => m.Changes)))
+            .OrderByDescending(m => m.Changes).ThenBy(m => m.Brand, StringComparer.Ordinal)];
+
+    /// <summary>
+    /// The newest month the run saw to its end. A new handset counts once it has stayed
+    /// <see cref="PlanningOptions.MinStayDays"/> days, so a month's last changes are only known that much
+    /// after it: until then the newest month is short of them.
+    /// </summary>
+    private static string? LastWhole(List<string> months, string? asOf)
+    {
+        if (asOf is null)
+        {
+            return months.LastOrDefault();
+        }
+
+        var seen = DateOnly.ParseExact(asOf, "yyyy-MM-dd", CultureInfo.InvariantCulture).AddDays(1 - PlanningOptions.MinStayDays);
+        return months.LastOrDefault(m => DateOnly.ParseExact(m + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture).AddMonths(1) <= seen)
+            ?? months.LastOrDefault();
     }
 
     private static double? Pct(double? share) => share is { } s ? Math.Round(100 * s, 2) : null;
@@ -658,8 +837,10 @@ public sealed class ClickHousePlanningReader : IPlanningReader
             "vendor" => "coalesce(nullIf(v.vendor_canonical, ''), nullIf(t.manufacturer, ''), '(unknown TAC)')",
             "model" => "coalesce(nullIf(t.marketingName, ''), '(unknown TAC)')",
             "deviceType" => "coalesce(nullIf(t.deviceType, ''), '(unknown TAC)')",
+            "year" => $"if(coalesce(toYear(r.allocation_date), 1970) = 1970, '{UnknownYear}', toString(toYear(r.allocation_date)))",
             _ => "b.tac",
         };
+        var unknown = by == "year" ? UnknownYear : UnknownTac;
         var tac = by is "tac" or "model" ? "any(b.tac)" : "''";
 
         var problems = bands.Problems();
@@ -690,23 +871,22 @@ public sealed class ClickHousePlanningReader : IPlanningReader
                 return new PlanningBreakdownResponse(run, view, planningClass, by, [], 0);
             }
 
-            var classes = view == "esim" ? EsimClasses : SunsetClasses;
-            if (classes.FirstOrDefault(c => c.Key == planningClass) is not { Key: not null } chosen)
+            var of = NumbersOf(view);
+            if (of.Classes.FirstOrDefault(c => c.Key == planningClass) is not { Key: not null } chosen)
             {
                 return new PlanningBreakdownResponse(run, view, planningClass, by, [], 0);
             }
 
-            var column = view == "esim" ? "esim" : "sunset";
             source = $$"""
-                SELECT tac, numbers, bindings, handsets FROM planning_breakdown
-                WHERE run_id = {run:UInt64} AND {{column}} = {{chosen.Code}} AND {{HoldsAHandset}}
+                SELECT tac, numbers, bindings, handsets FROM {{of.Breakdown}}
+                WHERE run_id = {run:UInt64} AND {{of.Column}} = {{chosen.Code}} AND {{of.Holds}}
                 """;
         }
 
-        const string Names = """
-            LEFT JOIN tac AS t ON t.tac = b.tac
-            LEFT JOIN (SELECT * FROM tac_vendor_map FINAL) AS v ON v.raw_manufacturer = t.manufacturer
-            """;
+        // What names a model beside its own record: its vendor's canonical name, or its allocation date.
+        var beside = by == "year"
+            ? "LEFT JOIN (SELECT tac, allocation_date FROM tac_radio_active) AS r ON r.tac = t.tac"
+            : "LEFT JOIN (SELECT * FROM tac_vendor_map FINAL) AS v ON v.raw_manufacturer = t.manufacturer";
 
         // Two passes, so the only uniq() states read are the page's: first the largest groups by active
         // bindings - an exact sum, no state read - then the numbers and handsets of the TACs in those
@@ -716,7 +896,8 @@ public sealed class ClickHousePlanningReader : IPlanningReader
         var largest = await _query.ExecuteAsync($$"""
             SELECT {{key}} AS k, sum(b.bindings) AS bindings, count() OVER () AS total
             FROM (SELECT tac, bindings FROM ({{source}})) AS b
-            {{Names}}
+            LEFT JOIN tac AS t ON t.tac = b.tac
+            {{beside}}
             WHERE 1 {{match}}
             GROUP BY k
             ORDER BY bindings DESC, k
@@ -729,20 +910,20 @@ public sealed class ClickHousePlanningReader : IPlanningReader
 
         parameters["keys"] = StringArray(largest.Rows.Select(r => ClickHouseJsonResult.Text(r, 0) ?? string.Empty));
 
-        // The page's TACs. A key read from the catalogue names its TACs through the catalogue, and
-        // "(unknown TAC)" is every TAC the catalogue lacks, the unknown device's '' among them.
+        // The page's TACs. A key read from the catalogue names its TACs through the catalogue, and the
+        // unknown one is every TAC the catalogue lacks as well, the unknown device's '' among them.
         var pageTacs = by == "tac"
             ? "tac IN {keys:Array(String)}"
             : $$"""
                 (tac IN (SELECT t.tac FROM tac AS t
-                         LEFT JOIN (SELECT * FROM tac_vendor_map FINAL) AS v ON v.raw_manufacturer = t.manufacturer
+                         {{beside}}
                          WHERE {{key}} IN {keys:Array(String)})
-                 OR (has({keys:Array(String)}, '(unknown TAC)') AND tac NOT IN (SELECT tac FROM tac)))
+                 OR (has({keys:Array(String)}, '{{unknown}}') AND tac NOT IN (SELECT tac FROM tac)))
                 """;
 
         // The page's names, looked up rather than joined: see ModelRows.
         var named = by == "tac" ? "t.tac IN {keys:Array(String)}" : $"{key} IN {{keys:Array(String)}}";
-        var pageKey = by == "tac" ? "b.tac" : "transform(b.tac, names.1, names.2, '(unknown TAC)')";
+        var pageKey = by == "tac" ? "b.tac" : $"transform(b.tac, names.1, names.2, '{unknown}')";
         var pageLabel = by == "tac"
             ? "any(coalesce(nullIf(transform(b.tac, names.1, names.3, ''), ''), if(b.tac = '', '(unknown device)', '(unknown TAC)')))"
             : "k";
@@ -755,7 +936,7 @@ public sealed class ClickHousePlanningReader : IPlanningReader
         string Page(string measures, string order) => $$"""
             WITH (SELECT (groupArray(t.tac), groupArray({{(by == "tac" ? "t.tac" : key)}}), groupArray(t.marketingName))
                   FROM tac AS t
-                  LEFT JOIN (SELECT * FROM tac_vendor_map FINAL) AS v ON v.raw_manufacturer = t.manufacturer
+                  {{beside}}
                   WHERE {{named}}) AS names
             SELECT {{pageKey}} AS k, {{measures}}
             FROM ({{source}} AND {{pageTacs}}) AS b
@@ -777,10 +958,16 @@ public sealed class ClickHousePlanningReader : IPlanningReader
             var k = ClickHouseJsonResult.Text(r, 0) ?? string.Empty;
             return new PlanningBreakdownRow(
                 k,
-                ClickHouseJsonResult.Text(r, 1) ?? string.Empty,
+                k == UnknownYear ? "Not stated, or a TAC the catalogue lacks" : ClickHouseJsonResult.Text(r, 1) ?? string.Empty,
                 ClickHouseJsonResult.NullIfEmpty(r, 2),
                 ClickHouseJsonResult.Int64(r, 3), ClickHouseJsonResult.Int64(r, 4), handsetsOf.GetValueOrDefault(k));
         }).ToList();
+        if (by == "year")
+        {
+            // Newest first; the unknown year's bracket sorts after every digit.
+            list.Sort((a, b) => string.CompareOrdinal(b.Key, a.Key));
+        }
+
         var total = ClickHouseJsonResult.Int64(largest.Rows[0], 2);
 
         return new PlanningBreakdownResponse(run, view, planningClass, by, list, total);
@@ -1083,14 +1270,14 @@ public sealed class ClickHousePlanningReader : IPlanningReader
     /// <summary>The condition that selects one class's numbers, or null when the class is not one of the view's.</summary>
     private static string? ClassCondition(string view, string planningClass, string? reason)
     {
-        var classes = view == "esim" ? EsimClasses : SunsetClasses;
-        if (classes.FirstOrDefault(c => c.Key == planningClass) is not { Key: not null } chosen)
+        var of = NumbersOf(view);
+        if (of.Classes.FirstOrDefault(c => c.Key == planningClass) is not { Key: not null } chosen)
         {
             return null;
         }
 
-        var condition = $"{(view == "esim" ? "esim" : "sunset")} = {chosen.Code} AND {HoldsAHandset}";
-        if (view != "esim" && reason is not null && Reasons.FirstOrDefault(r => r.Key == reason) is { Key: not null } why)
+        var condition = $"{of.Column} = {chosen.Code} AND {of.Holds}";
+        if (of.Column == "sunset" && reason is not null && Reasons.FirstOrDefault(r => r.Key == reason) is { Key: not null } why)
         {
             condition += $" AND reason = {why.Code}";
         }
@@ -1216,19 +1403,19 @@ public sealed class ClickHousePlanningReader : IPlanningReader
 
     /// <summary>A view's classes for one run: exact from the summary, or merged from the breakdown when filtered.</summary>
     private async Task<(List<PlanningClassRow> Rows, long Total)> ClassesAsync(
-        PlanningRunInfo run, string measure, IReadOnlyList<(int Code, string Key, string Label)> classes, PlanningFilter filter, CancellationToken ct)
+        PlanningRunInfo run, string measure, PlanningFilter filter, CancellationToken ct)
     {
         var parameters = FilterParameters(filter);
         parameters["run"] = Id(run);
         parameters["measure"] = measure;
-        var column = measure == "esim" ? "esim" : "sunset";
+        var of = NumbersOf(measure);
 
         var result = filter.Any
             ? await _query.ExecuteAsync($$"""
-                SELECT {{column}}, uniqMerge(numbers), sum(bindings), uniqMerge(handsets)
-                FROM planning_breakdown
-                WHERE run_id = {run:UInt64} AND {{HoldsAHandset}} AND tac IN ({{MatchingTacs}})
-                GROUP BY {{column}}
+                SELECT {{of.Column}}, uniqMerge(numbers), sum(bindings), uniqMerge(handsets)
+                FROM {{of.Breakdown}}
+                WHERE run_id = {run:UInt64} AND {{of.Holds}} AND tac IN ({{MatchingTacs}})
+                GROUP BY {{of.Column}}
                 """, parameters, ct, Budget).ConfigureAwait(false)
             : await _query.ExecuteAsync($$"""
                 SELECT class, sum(numbers), sum(bindings), sum(handsets)
@@ -1259,8 +1446,8 @@ public sealed class ClickHousePlanningReader : IPlanningReader
         if (filter.Any)
         {
             var all = await _query.ExecuteAsync($$"""
-                SELECT uniqMerge(numbers) FROM planning_breakdown
-                WHERE run_id = {run:UInt64} AND {{HoldsAHandset}} AND tac IN ({{MatchingTacs}})
+                SELECT uniqMerge(numbers) FROM {{of.Breakdown}}
+                WHERE run_id = {run:UInt64} AND {{of.Holds}} AND tac IN ({{MatchingTacs}})
                 """, parameters, ct, Budget).ConfigureAwait(false);
             total = ClickHouseJsonResult.Int64(all.Rows[0], 0);
         }
@@ -1269,7 +1456,7 @@ public sealed class ClickHousePlanningReader : IPlanningReader
             total = byClass.Values.Sum(v => v.Numbers);
         }
 
-        var rows = classes.Select(c =>
+        var rows = of.Classes.Select(c =>
         {
             var v = byClass.GetValueOrDefault(c.Code);
             return new PlanningClassRow(c.Key, c.Label, v.Numbers, v.Bindings, v.Handsets, Percent(v.Numbers, total));
@@ -1306,8 +1493,7 @@ public sealed class ClickHousePlanningReader : IPlanningReader
         })];
     }
 
-    private async Task<List<PlanningTrendPoint>> TrendAsync(
-        string measure, IReadOnlyList<(int Code, string Key, string Label)> classes, CancellationToken ct)
+    private async Task<List<PlanningTrendPoint>> TrendAsync(string measure, CancellationToken ct)
     {
         var parameters = new Dictionary<string, string>(StringComparer.Ordinal) { ["measure"] = measure };
 
@@ -1337,7 +1523,7 @@ public sealed class ClickHousePlanningReader : IPlanningReader
             ORDER BY s.as_of_date, s.as_of_seq, r.method, s.class
             """, parameters, ct, Budget).ConfigureAwait(false);
 
-        var keys = classes.ToDictionary(c => c.Code, c => c.Key);
+        var keys = NumbersOf(measure).Classes.ToDictionary(c => c.Code, c => c.Key);
         return [.. result.Rows.Select(r => new PlanningTrendPoint(
             ClickHouseJsonResult.Int32(r, 0), DateText(ClickHouseJsonResult.Text(r, 1)),
             keys.GetValueOrDefault(ClickHouseJsonResult.Int32(r, 2), "other"),

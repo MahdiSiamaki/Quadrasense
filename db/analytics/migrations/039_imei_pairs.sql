@@ -30,8 +30,8 @@ ENGINE = MergeTree
 PARTITION BY (run_id, chunk)
 ORDER BY (low, high);
 
--- The rules a run used. chunk is always 0: the rules are the run's, and the column lets an old run be
--- dropped as the other planning tables' rows are.
+-- The rules a run used. A rule's chunk is the one that looks the rule's models up in the whole network
+-- (migration 040): two TACs that a rule joins are always in the same one. Rows of distance 0 are in chunk 0.
 CREATE TABLE IF NOT EXISTS sqm.planning_imei_pair
 (
     run_id          UInt64,
@@ -39,7 +39,13 @@ CREATE TABLE IF NOT EXISTS sqm.planning_imei_pair
     tac             String,          -- the lower IMEI's TAC
     other_tac       String,          -- the higher IMEI's; the same when both are in one TAC
     distance        UInt64,          -- higher IMEI - lower IMEI; 0 when there is no fixed distance
-    phones          UInt32           -- the different phones it was learned from; 0 where GSMA's record is why
+    phones          UInt32,          -- the different phones it was learned from; 0 where GSMA's record is why
+    -- Whether an IMEI alone says where its phone's other one is, with no number that held both:
+    --   0  no: the model has several distances, or its lower IMEIs are on either side
+    --   1  yes. Between two TACs the TAC says it. In one TAC the serials go by stretches of `distance`,
+    --      by turns the lower and the higher IMEIs, and the lower are in the even stretches
+    --   2  yes, and the lower are in the odd ones
+    side            UInt8 DEFAULT 0
 )
 ENGINE = MergeTree
 PARTITION BY (run_id, chunk)

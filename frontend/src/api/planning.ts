@@ -187,7 +187,7 @@ export interface BrandRow {
 export interface BrandsView {
   run: PlanningRun
   built: boolean
-  /** Whole months, newest first; the newest may still be running. */
+  /** The months the changes fall in, oldest first; the newest may still be running. */
   months: string[]
   month: string | null
   changes: number

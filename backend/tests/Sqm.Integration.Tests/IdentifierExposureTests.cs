@@ -65,7 +65,7 @@ public sealed class IdentifierExposureTests : IClassFixture<WebApplicationFactor
                     "9121234567", RelatedKind.Msisdn, true, [],
                     [new RelatedNode(Imsi, RelatedKind.Imsi, 1, 1, null)],
                     [new RelatedNode(Imei, RelatedKind.Imei, 1, 1, null)],
-                    [new PairedHandset("35085748123457", "Galaxy A32", 1)],
+                    [new PairedHandset("35085748123457", "Galaxy A32", 1, "nextSerial", 3, null)],
                     [], false, 1, 1)),
                 "GetImsiHistoryAsync" => Task.FromResult(new ImsiHistoryOutcome(
                     [new ImsiHistoryRow(new DateOnly(2026, 8, 31), 5, 9121234567, Imei, null, null, true)],

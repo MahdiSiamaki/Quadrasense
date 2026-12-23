@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Sqm.Application.Abstractions;
+using Sqm.Application.Planning;
 using Sqm.Contracts.Lookup;
 
 namespace Sqm.Infrastructure.ClickHouse;
@@ -23,6 +24,7 @@ namespace Sqm.Infrastructure.ClickHouse;
 /// together. A pair is shown where the two IMEIs are at their model's own distance, the same phone
 /// number has been on both, and the catalogue gives both one name. The distances are learned from the
 /// network at every planning run (ADR-037; the evidence is docs/discovery/08-two-imeis-one-phone.md).
+/// Each pair says which rule joined it, so a reader can tell what was measured from what is likely.
 /// </para>
 /// </remarks>
 public sealed partial class ClickHouseAnalyticsStore
@@ -183,7 +185,7 @@ public sealed partial class ClickHouseAnalyticsStore
         {
             var imei = ClickHouseJsonResult.Text(row, 2) ?? string.Empty;
             var msisdn = ClickHouseJsonResult.UInt64(row, 0).ToString(CultureInfo.InvariantCulture);
-            if (imei.Length != 14) continue;
+            if (imei.Length != 14 || !imei.All(char.IsAsciiDigit)) continue;
 
             if (!numbersByHandset.TryGetValue(imei, out var set))
             {
@@ -200,157 +202,161 @@ public sealed partial class ClickHouseAnalyticsStore
 
         // A candidate may stand at a rule's distance from two of the handsets: it is tested against each.
         var probes = numbersByHandset.Keys.Take(MaxPairProbes).ToList();
-        var rules = await ReadPairRulesAsync(probes, ct).ConfigureAwait(false);
-        var candidates = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        var (rules, oneImei) = await ReadPairRulesAsync(probes, ct).ConfigureAwait(false);
+        probes.RemoveAll(imei => oneImei.Contains(imei[..8]));
+
+        var found = new Dictionary<string, FoundPair>(StringComparer.Ordinal);
+        await FindAtADistanceAsync(probes, rules, numbersByHandset, modelByHandset, found, ct).ConfigureAwait(false);
+        await FindIphonesAsync(probes, rules, numbersByHandset, modelByHandset, found, ct).ConfigureAwait(false);
+
+        return [.. found
+            .Select(kv =>
+            {
+                var (rule, step) = kv.Value.Rule.Named;
+                return new PairedHandset(
+                    kv.Key, kv.Value.Model, kv.Value.Numbers, rule, kv.Value.Rule.Phones > 0 ? kv.Value.Rule.Phones : null, step);
+            })
+            .OrderByDescending(p => p.SharedSubscribers)
+            .ThenBy(p => p.Imei, StringComparer.Ordinal)];
+    }
+
+    /// <summary>A handset's other IMEI: its model, the numbers seen on both, and the rule that joins them.</summary>
+    private sealed record FoundPair(string? Model, int Numbers, ImeiPairRule Rule);
+
+    /// <summary>The handsets at a rule's distance from one of the probes, on a number they share.</summary>
+    private async Task FindAtADistanceAsync(
+        IReadOnlyList<string> probes, IReadOnlyList<ImeiPairRule> rules, Dictionary<string, HashSet<string>> numbersByHandset,
+        Dictionary<string, string?> modelByHandset, Dictionary<string, FoundPair> found, CancellationToken ct)
+    {
+        var candidates = new Dictionary<string, List<(string Imei, ImeiPairRule Rule)>>(StringComparer.Ordinal);
         foreach (var imei in probes)
         {
-            foreach (var partner in PartnerCandidates(imei, rules))
+            foreach (var (partner, rule) in ImeiPairs.Candidates(imei, rules))
             {
                 if (!candidates.TryGetValue(partner, out var origins))
                 {
                     candidates[partner] = origins = [];
                 }
 
-                origins.Add(imei);
+                origins.Add((imei, rule));
             }
         }
 
         if (candidates.Count == 0)
         {
-            return [];
+            return;
         }
 
         var list = string.Join(", ", candidates.Keys.Select((_, i) => $"{{p{i}:String}}"));
-        var parameters = new Dictionary<string, string>(StringComparer.Ordinal);
-        var index = 0;
-        foreach (var candidate in candidates.Keys)
-        {
-            parameters[$"p{index++}"] = candidate;
-        }
+        var parameters = candidates.Keys.Select((candidate, i) => (Key: $"p{i}", Value: candidate))
+            .ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal);
 
-        var sql = $$"""
+        // A model GSMA gives one IMEI is never the other half either.
+        var result = await JsonQuery.ExecuteAsync($$"""
             SELECT b.imei, b.msisdn, t.marketingName
             FROM sqm.binding_by_imei AS b FINAL
             LEFT JOIN sqm.tac AS t ON t.tac = b.tac
-            WHERE b.imei IN ({{list}})
+            WHERE b.imei IN ({{list}}) AND t.imeiQuantity != '1'
             LIMIT 5000
-            """;
+            """, parameters, ct).ConfigureAwait(false);
 
-        var result = await JsonQuery.ExecuteAsync(sql, parameters, ct).ConfigureAwait(false);
-
-        var shared = new Dictionary<string, (HashSet<string> Numbers, string? Model)>(
-            StringComparer.Ordinal);
-
-        foreach (var row in result.Rows)
+        foreach (var shared in result.Rows.GroupBy(row => ClickHouseJsonResult.Text(row, 0) ?? string.Empty, StringComparer.Ordinal))
         {
-            var candidate = ClickHouseJsonResult.Text(row, 0) ?? string.Empty;
-            var msisdn = ClickHouseJsonResult.UInt64(row, 1).ToString(CultureInfo.InvariantCulture);
-            var model = ClickHouseJsonResult.NullIfEmpty(row, 2);
+            if (!candidates.TryGetValue(shared.Key, out var origins)) continue;
 
             // A position without a shared number is not evidence. And both radios of one handset are the
             // same product, which the GSMA database says even when the two IMEIs sit in different TACs.
-            if (!candidates.TryGetValue(candidate, out var origins)) continue;
-            if (!origins.Exists(origin => numbersByHandset[origin].Contains(msisdn)
-                && (modelByHandset.GetValueOrDefault(origin) is not { } originModel || model is null
-                    || string.Equals(originModel, model, StringComparison.OrdinalIgnoreCase))))
+            var model = ClickHouseJsonResult.NullIfEmpty(shared.First(), 2);
+            var numbers = shared.Select(row => ClickHouseJsonResult.UInt64(row, 1).ToString(CultureInfo.InvariantCulture)).ToHashSet(StringComparer.Ordinal);
+            var partners = origins
+                .Where(o => modelByHandset.GetValueOrDefault(o.Imei) is not { } origin || model is null
+                    || string.Equals(origin, model, StringComparison.OrdinalIgnoreCase))
+                .Select(o => (o.Rule, Shared: numbersByHandset[o.Imei].Where(numbers.Contains).ToList()))
+                .Where(o => o.Shared.Count > 0)
+                .ToList();
+            if (partners.Count > 0)
             {
-                continue;
+                found[shared.Key] = new FoundPair(
+                    model, partners.SelectMany(o => o.Shared).Distinct(StringComparer.Ordinal).Count(), partners.MaxBy(o => o.Rule.Phones).Rule);
             }
-
-            if (!shared.TryGetValue(candidate, out var entry))
-            {
-                shared[candidate] = entry = (new HashSet<string>(StringComparer.Ordinal), model);
-            }
-            entry.Numbers.Add(msisdn);
         }
-
-        return [.. shared
-            .Select(kv => new PairedHandset(kv.Key, kv.Value.Model, kv.Value.Numbers.Count))
-            .OrderByDescending(p => p.SharedSubscribers)
-            .ThenBy(p => p.Imei, StringComparer.Ordinal)];
     }
 
-    /// <summary>TAC + 100 with the six-digit serial untouched, as an IMEI offset.</summary>
-    private const ulong TwinTacOffset = 100_000_000;
+    /// <summary>
+    /// The other IMEI of each iPhone among the probes: two of one TAC on one number are one phone in about
+    /// 95 of 100 cases, where the number has never held a third of it (ADR-037, Decision 3).
+    /// </summary>
+    private async Task FindIphonesAsync(
+        IReadOnlyList<string> probes, IReadOnlyList<ImeiPairRule> rules, Dictionary<string, HashSet<string>> numbersByHandset,
+        Dictionary<string, string?> modelByHandset, Dictionary<string, FoundPair> found, CancellationToken ct)
+    {
+        var byTac = rules.Where(r => r.Distance == 0).ToDictionary(r => r.Tac, StringComparer.Ordinal);
+        var iphones = probes.Where(imei => byTac.ContainsKey(imei[..8])).ToHashSet(StringComparer.Ordinal);
+        if (iphones.Count == 0)
+        {
+            return;
+        }
 
-    /// <summary>A model's rule: its phones' higher IMEI is this far above the lower (ADR-037).</summary>
-    internal sealed record PairRule(string Tac, string OtherTac, ulong Distance);
+        var result = await JsonQuery.ExecuteAsync("""
+            SELECT pair[1], pair[2], count()
+            FROM (
+                SELECT b.msisdn, b.tac, arraySort(groupUniqArray(3)(b.imei)) AS pair
+                FROM sqm.binding_current AS b FINAL
+                WHERE b.msisdn IN {numbers:Array(UInt64)} AND b.tac IN {tacs:Array(String)} AND length(b.imei) = 14
+                GROUP BY b.msisdn, b.tac
+                HAVING length(pair) = 2
+            )
+            GROUP BY pair
+            """,
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["numbers"] = "[" + string.Join(",", iphones.SelectMany(i => numbersByHandset[i]).Distinct(StringComparer.Ordinal).Take(MaxPairProbes)) + "]",
+                ["tacs"] = "[" + string.Join(",", iphones.Select(i => i[..8]).Distinct(StringComparer.Ordinal).Select(tac => $"'{tac}'")) + "]",
+            }, ct).ConfigureAwait(false);
+
+        foreach (var row in result.Rows)
+        {
+            var (one, two) = (ClickHouseJsonResult.Text(row, 0) ?? string.Empty, ClickHouseJsonResult.Text(row, 1) ?? string.Empty);
+            foreach (var (of, other) in new[] { (one, two), (two, one) })
+            {
+                if (iphones.Contains(of) && !found.ContainsKey(other))
+                {
+                    found[other] = new FoundPair(modelByHandset.GetValueOrDefault(of), ClickHouseJsonResult.Int32(row, 2), byTac[of[..8]]);
+                }
+            }
+        }
+    }
 
     /// <summary>
-    /// The latest published planning run's rules for these handsets' TACs, whichever side of a pair they are.
+    /// The latest published planning run's rules for these handsets' TACs, whichever side of a pair they
+    /// are, and those of the TACs that GSMA gives one IMEI.
     /// </summary>
-    private async Task<IReadOnlyList<PairRule>> ReadPairRulesAsync(IReadOnlyCollection<string> imeis, CancellationToken ct)
+    private async Task<(IReadOnlyList<ImeiPairRule> Rules, IReadOnlySet<string> OneImei)> ReadPairRulesAsync(
+        IEnumerable<string> imeis, CancellationToken ct)
     {
-        var tacs = imeis.Where(i => i.Length == 14).Select(i => i[..8]).Distinct(StringComparer.Ordinal).ToList();
+        var tacs = imeis.Where(i => i.Length == 14 && i.All(char.IsAsciiDigit)).Select(i => i[..8]).Distinct(StringComparer.Ordinal).ToList();
         if (tacs.Count == 0)
         {
-            return [];
+            return ([], new HashSet<string>());
         }
 
-        var list = string.Join(", ", tacs.Select((_, i) => $"{{t{i}:String}}"));
-        var parameters = tacs.Select((tac, i) => (Key: $"t{i}", Tac: tac)).ToDictionary(x => x.Key, x => x.Tac, StringComparer.Ordinal);
-
-        var result = await JsonQuery.ExecuteAsync($$"""
-            SELECT tac, other_tac, distance
+        var result = await JsonQuery.ExecuteAsync("""
+            SELECT tac, other_tac, distance, phones
             FROM sqm.planning_imei_pair
             WHERE run_id = (SELECT max(run_id) FROM sqm.planning_run FINAL WHERE state = 'published')
-              AND (tac IN ({{list}}) OR other_tac IN ({{list}}))
-            """, parameters, ct).ConfigureAwait(false);
+              AND (tac IN {tacs:Array(String)} OR other_tac IN {tacs:Array(String)})
+            UNION ALL
+            SELECT tac, '', toUInt64(0), toUInt32(0) FROM sqm.tac WHERE tac IN {tacs:Array(String)} AND imeiQuantity = '1'
+            """,
+            new Dictionary<string, string>(StringComparer.Ordinal) { ["tacs"] = "[" + string.Join(",", tacs.Select(tac => $"'{tac}'")) + "]" },
+            ct).ConfigureAwait(false);
 
-        return [.. result.Rows.Select(row => new PairRule(
-            ClickHouseJsonResult.Text(row, 0) ?? "", ClickHouseJsonResult.Text(row, 1) ?? "", ClickHouseJsonResult.UInt64(row, 2)))];
-    }
-
-    /// <summary>
-    /// Where a handset's other radio would be: at each distance learned for its model, above it or below.
-    /// </summary>
-    /// <remarks>
-    /// A TAC with no rule keeps the two general ones - the next serial, and a TAC a hundred higher with the
-    /// same serial. An iPhone's TAC has a rule and no distance, so an iPhone has no candidate: what can be
-    /// said of its second IMEI is likely, not shown.
-    /// </remarks>
-    internal static IEnumerable<string> PartnerCandidates(string imei, IReadOnlyList<PairRule> rules)
-    {
-        if (imei.Length != 14 || !ulong.TryParse(imei, NumberStyles.None, CultureInfo.InvariantCulture, out var value))
-        {
-            yield break;
-        }
-
-        var tac = imei[..8];
-        var own = rules.Where(r => r.Tac == tac || r.OtherTac == tac).ToList();
-        if (own.Count == 0)
-        {
-            own = [new(tac, tac, 1), new(tac, TacAt(value + TwinTacOffset), TwinTacOffset)];
-            if (value >= TwinTacOffset)
-            {
-                own.Add(new(TacAt(value - TwinTacOffset), tac, TwinTacOffset));
-            }
-        }
-
-        foreach (var rule in own.Where(r => r.Distance > 0))
-        {
-            // Each side only into the rule's own TAC: serial 999999 is next to a different model.
-            if (rule.Tac == tac && Format(value + rule.Distance) is { } higher
-                && higher.StartsWith(rule.OtherTac, StringComparison.Ordinal))
-            {
-                yield return higher;
-            }
-
-            if (rule.OtherTac == tac && value >= rule.Distance && Format(value - rule.Distance) is { } lower
-                && lower.StartsWith(rule.Tac, StringComparison.Ordinal))
-            {
-                yield return lower;
-            }
-        }
-    }
-
-    private static string TacAt(ulong imei) => (imei / 1_000_000).ToString("D8", CultureInfo.InvariantCulture);
-
-    /// <summary>A 14-digit IMEI, or null when the arithmetic left that range.</summary>
-    private static string? Format(ulong value)
-    {
-        var text = value.ToString(CultureInfo.InvariantCulture);
-        return text.Length <= 14 ? text.PadLeft(14, '0') : null;
+        var rows = result.Rows.ToLookup(row => ClickHouseJsonResult.NullIfEmpty(row, 1) is null);
+        return (
+            [.. rows[false].Select(row => new ImeiPairRule(
+                ClickHouseJsonResult.Text(row, 0) ?? "", ClickHouseJsonResult.Text(row, 1) ?? "",
+                ClickHouseJsonResult.UInt64(row, 2), ClickHouseJsonResult.Int64(row, 3)))],
+            rows[true].Select(row => ClickHouseJsonResult.Text(row, 0) ?? "").ToHashSet(StringComparer.Ordinal));
     }
 
     private static void Add(
