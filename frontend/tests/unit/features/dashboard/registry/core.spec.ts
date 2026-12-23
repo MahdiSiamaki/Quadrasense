@@ -123,7 +123,7 @@ describe('templates', () => {
     // The KPI row is one widget, as it was one row: one menu and one export, not one per figure.
     const row = ordered[1]!
     expect(row.type).toBe('metric.kpiSummary')
-    expect(row.config.metrics).toEqual(['activeBindings', 'distinctSubscribers', 'distinctSims', 'distinctDevices', 'tacCoveragePercent'])
+    expect(row.config.metrics).toEqual(['activeBindings', 'distinctSubscribers', 'distinctSims', 'distinctDevices', 'physicalPhones', 'tacCoveragePercent'])
     expect(ordered.filter((w) => w.type === 'metric.kpi')).toEqual([])
 
     expect(ordered[2]!.type).toBe('population.trend')

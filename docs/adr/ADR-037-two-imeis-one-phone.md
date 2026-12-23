@@ -33,8 +33,8 @@ Before a planning run is written it reads 32 stretches of 50,000 numbers and kee
 The two IMEIs of a phone on one number are one phone from the first day of the earlier to the last day of the later. Neither IMEI is set aside.
 A model with nothing learned keeps the two old patterns, which were right in about 97 of 100 such cases.
 
-The definition version of a planning run goes from 3 to 4, so every figure of Lifecycle changes once, on the first run after the release. The page
-says of an older delivery that it did not join them yet, and the change is a note on the time axis (NF-17).
+The definition version of a planning run goes from 3 to 4, so every figure of Lifecycle changes once, on the first run after the release, and the
+page says of an older delivery that it did not join them yet. No number changes its class, so the counting method stays 2 and no trend has a step.
 
 ## Decision 3: iPhones by what they do, and only as *Likely*
 
@@ -45,6 +45,19 @@ Explorer shows them as *Likely*, never as a fact.
 ## Decision 4: GSMA's "one IMEI" is believed
 
 No pair is offered for a model whose record says one IMEI. The data contradicts that on 7 TACs, 0.1% of the handsets.
+
+## Decision 5: which side the other IMEI is on is learned too
+
+A distance has two sides. To say whether a phone's other slot is ours, and to count phones instead of IMEIs, the product has to look the other
+IMEI up over the whole network, at one place and not at two: at the wrong side stands another customer's phone.
+
+Between two TACs the TAC says it. In one TAC the lower IMEIs sit in every second stretch of the serial numbers, and which one is learned
+(`planning_imei_pair.side`). A rule is **sure** when 98 of 100 of the phones seen of its TACs are on it and on one side: 3,982 of the 6,068 rules,
+which hold 57.9 of the 64.6 million handsets with a rule. Learned on half of the stretches and tried on the other half, the IMEI a sure rule names
+was the phone's in 151,406 of 151,475 cases.
+
+A rule that is not sure is used in one direction only: with nobody at any of its places the other slot is not ours, and with somebody there it is
+*not known*. `19-network-planning.md`, sections 8 and 9, have the two figures built on this.
 
 ## What stays as it is
 

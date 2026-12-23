@@ -206,7 +206,7 @@ GET  /api/v1/planning/brands?month=            built, months, month, changes, sa
                                                rows: [{ brand, left, stayed, gained, lost, net, from, to, months }]   month=latest: the newest
 GET  /api/v1/planning/lifecycle                + pairedModels: null for a run that did not pair
      breakdown, numbers                        + view "slots", + by "year" for it
-     dashboard key figures                     + physicalPhones
+     dashboard key figures                     + physicalPhones, imeisPerPhone: null until a run has counted them
 
 GET  /api/v1/notes                             [{ id, day, kind: person | gsmaVersion | countingMethod, text, facts, author, mine }]
 POST /api/v1/notes { day, text }   DELETE /api/v1/notes/{id}

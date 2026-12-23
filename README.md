@@ -2,7 +2,7 @@
 
 <img src="docs/assets/readme/hero.svg" width="100%" alt="Quadrasense, the Primary Inventory of a mobile operator's SIM and eSIM estate. A number, a SIM and a handset meet in one binding.">
 
-<img src="docs/assets/readme/stack.svg" width="86%" alt=".NET 10, Vue 3, ClickHouse 25.8, PostgreSQL 17, OpenShift-ready containers, 34 architecture decision records">
+<img src="docs/assets/readme/stack.svg" width="86%" alt=".NET 10, Vue 3, ClickHouse 25.8, PostgreSQL 17, OpenShift-ready containers, 40 architecture decision records">
 
 [What it does](#what-it-does) &nbsp;·&nbsp; [The numbers](#the-numbers) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Five things first](#five-things-to-understand-first) &nbsp;·&nbsp; [Run it](#run-it) &nbsp;·&nbsp; [Deploying](#deploying) &nbsp;·&nbsp; [The documents](#the-documents)
 
@@ -20,7 +20,7 @@ one owns, and which of PI's responsibilities are built.
 <img src="docs/assets/readme/stats.svg" width="100%" alt="2.1 billion events in the log, 110 million bindings counted, 75 million subscribers, estimated, and 99.9% of bindings named by GSMA.">
 
 > **Status.** In use on the laptop against the full history, and running on its first server, the
-> department's VM, with every day to 2026-10-31. Each merge to `main` deploys there. Next is MCI's
+> department's VM, with every day to 2026-11-30. Each merge to `main` deploys there. Next is MCI's
 > OpenShift.
 
 ## What it does
@@ -33,9 +33,10 @@ one owns, and which of PI's responsibilities are built.
 
 The active population by manufacturer, model, OS and device type, and how it moves: which brands grow,
 which lose bindings, which models are new. People build their own from widgets, and one filter answers
-in 65 ms.
+in 65 ms. A note on a day - a campaign, a holiday, the day a new catalogue came into use - stands on every
+chart by day.
 
-[The builder](docs/architecture/17-dashboard-builder.md) · [ADR-017](docs/adr/ADR-017-filtered-dashboard-views.md)
+[The builder](docs/architecture/17-dashboard-builder.md) · [ADR-017](docs/adr/ADR-017-filtered-dashboard-views.md) · [ADR-040](docs/adr/ADR-040-notifications-and-notes.md)
 
 </td>
 <td width="50%" valign="top">
@@ -43,6 +44,8 @@ in 65 ms.
 #### Explorer
 
 Look up a number, a SIM, an ICCID or a handset: what it is bound to, what it was bound to, and when.
+A number opens with the handset it is on now - *certain*, *likely*, or none named - and with when its SIM or
+handset last changed. Judged on 50,545 past answers, a *likely* handset was right as often as a *certain* one.
 Advanced mode compiles an allow-listed query to SQL, plans it, and runs it within a budget of rows and
 time.
 
@@ -58,9 +61,11 @@ time.
 Resumable uploads, a queue and a worker, validation, late days and revisions, versioned GSMA reference
 data. A day folds into current state in seconds, and its original is kept for good. A file may arrive
 as CSV or packed as ZIP, RAR or GZ - GSMA's own `.rar` unpacks in a second - and its date is read from
-its name however the name writes it; a name that could mean two dates waits for a person, never a guess.
+its name however the name writes it; a name that could mean two dates waits for a person, never a guess. A
+file unlike the 28 before it waits at a gate before a row is written: on 298 real files, one episode in ten
+months, and a real defect.
 
-[The import platform](docs/architecture/09-import-platform.md) · [ADR-018](docs/adr/ADR-018-resumable-uploads.md) · [ADR-025](docs/adr/ADR-025-packed-files-and-file-dates.md)
+[The import platform](docs/architecture/09-import-platform.md) · [ADR-018](docs/adr/ADR-018-resumable-uploads.md) · [ADR-025](docs/adr/ADR-025-packed-files-and-file-dates.md) · [ADR-039](docs/adr/ADR-039-a-gate-before-a-daily-file-enters.md)
 
 </td>
 <td valign="top">
@@ -68,7 +73,8 @@ its name however the name writes it; a name that could mean two dates waits for 
 #### Risk signals
 
 Levels, feed defects and SIM changes, against thresholds cut from curves of the real data. Without a
-threshold the page says *not calibrated* rather than judge on an invented number.
+threshold the page says *not calibrated* rather than judge on an invented number. Each entry is judged by
+its own evidence, and what is new since the last run is marked.
 
 [ADR-014](docs/adr/ADR-014-risk-signals.md) · [ADR-015](docs/adr/ADR-015-new-models-network-age-data-quality.md)
 
@@ -79,10 +85,12 @@ threshold the page says *not calibrated* rather than judge on an invented number
 
 #### Network planning
 
-Sunset exposure, eSIM readiness, radio bands, lifecycle and campaign lists. Each number is classed once
-per delivery, in the worker's idle time, from parsed radio profiles.
+Sunset exposure, eSIM readiness, radio bands, the second SIM, which brands keep their customers, and
+campaign lists. Each number is classed once per delivery, in the worker's idle time. A phone with two SIM
+slots has two IMEIs and nothing says which two: the rules are learned from the data, and find 98.5% of the
+phones they were tested on.
 
-[Network planning](docs/architecture/19-network-planning.md) · [ADR-019](docs/adr/ADR-019-planning-snapshot.md)
+[Network planning](docs/architecture/19-network-planning.md) · [ADR-019](docs/adr/ADR-019-planning-snapshot.md) · [ADR-037](docs/adr/ADR-037-two-imeis-one-phone.md)
 
 </td>
 <td valign="top">
@@ -101,8 +109,9 @@ from the pixels and approved by a person: nothing reaches the live table on its 
 
 #### Data quality
 
-What the feed gets wrong, measured per day. Rows with no handset stay stored, are shown here, and are
-left out of every count.
+What the feed gets wrong, measured per day, and each whole file against the 28 before it. Rows with no
+handset stay stored, are shown here, and are left out of every count. A bell on every page says what needs
+somebody: a day missing, a file held, a check out of line.
 
 [Feed quality](docs/architecture/15-feed-quality.md) · [ADR-020](docs/adr/ADR-020-rows-with-no-handset.md)
 
@@ -115,9 +124,10 @@ Local sign-in, server-side sessions, permission-based RBAC, and an audit trail P
 append-only - each entry sealed into a keyed hash chain that shows any edit, deletion or reordering, and
 sent to the SOC's syslog collector. A test enumerates the router to prove no endpoint escapes a
 permission. After three failed sign-ins, a Persian captcha drawn on the server, as MCI's red line asks:
-five typefaces, twelve patterns, an on-screen keyboard - and off-the-shelf OCR read none of 300.
+five typefaces, twelve patterns, an on-screen keyboard - and off-the-shelf OCR read none of 300. A file that
+names somebody leaves only with a reason, and above a day's allowance only with a second person's yes.
 
-[Identity and access](docs/architecture/12-identity-and-access.md) · [ADR-006](docs/adr/ADR-006-authentication-and-access-control.md) · [ADR-026](docs/adr/ADR-026-persian-captcha.md) · [ADR-028](docs/adr/ADR-028-tamper-evident-audit-trail.md)
+[Identity and access](docs/architecture/12-identity-and-access.md) · [ADR-006](docs/adr/ADR-006-authentication-and-access-control.md) · [ADR-026](docs/adr/ADR-026-persian-captcha.md) · [ADR-028](docs/adr/ADR-028-tamper-evident-audit-trail.md) · [ADR-038](docs/adr/ADR-038-one-rule-for-identifier-exports.md)
 
 </td>
 </tr>
@@ -143,7 +153,7 @@ Theme, typeface, text size and weight, line spacing, density, accent, corners an
 the account and applied to every page and chart at once. Every accent is held to WCAG AA by a test
 that computes it from the stylesheet. And the language: Persian, right to left, set in Vazirmatn, with Jalali
 dates to read, type and pick (the Gregorian one on hover), Persian digits, and identifiers that always read
-left to right. English and Persian cover the application templates, the 33 dashboard widgets, the Help Center's 53
+left to right. English and Persian cover the application templates, the 37 dashboard widgets, the Help Center's 59
 articles - a topic for every module and one for every widget, each worked through on rounded real figures - and
 the integration API reference. Account messages follow the recipient's saved language. The CSV archive guide
 uses the language selected at download time. Names people enter, technical data, unrecognised server messages
@@ -348,7 +358,7 @@ grants as jobs that run on every start and do nothing when nothing changed.
 
 | Stage | Where | State |
 |---|---|---|
-| **1** | the department's VM | running since 2026-10-24, every day to 2026-10-31 |
+| **1** | the department's VM | running since 2026-10-24, every day to 2026-11-30 |
 | **2** | MCI's OpenShift: dev, uat, prd | planned |
 
 **How a change reaches a server:**
@@ -397,7 +407,7 @@ chosen because of that is [listed](docs/operations/dedicated-hardware.md), to re
 | [Changelog](CHANGELOG.md) | every change, month by month, with the pull request that made it |
 
 <details>
-<summary><b>Architecture decisions</b>: thirty-four ADRs, each with the evidence in it</summary>
+<summary><b>Architecture decisions</b>: forty ADRs, each with the evidence in it</summary>
 
 <br>
 
@@ -438,6 +448,11 @@ chosen because of that is [listed](docs/operations/dedicated-hardware.md), to re
 | [ADR-033](docs/adr/ADR-033-internationalization.md) | Persian and English: vue-i18n, the language as an appearance setting that follows the account, Vazirmatn first in every stack, right to left by logical properties | Accepted |
 | [ADR-034](docs/adr/ADR-034-sidebar-navigation.md) | A sidebar in place of the top bar: a rail below 1440 px, a drawer on phones; theme and language in the account menu | Accepted |
 | [ADR-035](docs/adr/ADR-035-monitoring-history.md) | Monitoring history kept for good in PostgreSQL, about 1 GB a year for an API's readings; 90 days of any chart in about a second | Accepted |
+| [ADR-036](docs/adr/ADR-036-one-page-header.md) | One header for every page: the name once, its help, the date of the data, the actions; parts of a page are tabs with an address | Accepted |
+| [ADR-037](docs/adr/ADR-037-two-imeis-one-phone.md) | Which two IMEIs are one phone is learned from the data, model by model, at every planning run | Accepted |
+| [ADR-038](docs/adr/ADR-038-one-rule-for-identifier-exports.md) | One rule for every file that names somebody: a reason, a day's allowance, and a second person above it | Accepted |
+| [ADR-039](docs/adr/ADR-039-a-gate-before-a-daily-file-enters.md) | A daily file unlike the 28 before it waits for a person before a row is written | Accepted |
+| [ADR-040](docs/adr/ADR-040-notifications-and-notes.md) | Notifications found by a service, told once, read under the permissions of the moment; notes belong to a day | Accepted |
 
 Every one of these was decided against measurement on the real dataset, not on reputation. Where a claim
 appears in these documents, the number behind it is there too.
@@ -455,7 +470,7 @@ docs/
     01-data-profiling-report.md    full profiling results
     02-open-questions.md           questions + documented assumptions
     03-dated-daily-files.md        how the date risk was closed
-    04-07                          handset changes from 2026-09-15, shifted and copied IMEIs, data-quality examples
+    04-08                          handset changes from 2026-09-15, shifted and copied IMEIs, data-quality examples, two IMEIs of one phone
   architecture/    how the system is built
     01-overview.md                 requirements, diagrams, risk register
     02-glossary.md                 binding, fold, mart, delivery - the vocabulary the code uses
@@ -469,11 +484,11 @@ docs/
     12-identity-and-access.md      how auth, RBAC and audit are built, and how to operate them
     13-dashboard-review.md         every dashboard figure checked against the store, and what was wrong
     14-relationship-explorer.md    number / SIM / handset links, and which one of them is inferred
-    15-feed-quality.md             what the feed gets wrong, measured per day
+    15-feed-quality.md             what the feed gets wrong, measured per day, and the gate before a file enters
     16-ui-design-system.md         tokens, components, and the conventions the layout review settled
     17-dashboard-builder.md        dashboards people build from widgets
     18-explorer-modes.md           the Explorer's Simple and Advanced modes, and the derived ICCID
-    19-network-planning.md         network and product planning: sunset, eSIM, bands, lifecycle, campaign lists
+    19-network-planning.md         network and product planning: sunset, eSIM, second SIM, bands, lifecycle, brands, phones, campaign lists
     20-estate-landscape.md         the systems around Quadrasense, what each owns, and PI's role among them
     21-design-governance.md        the rulebook for interface work: who decides, the steps, the review, what is settled
     22-internationalization.md     Persian and right to left: architecture, rules, plan, coverage

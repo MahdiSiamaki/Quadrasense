@@ -10,6 +10,7 @@ import type { ExplorerCatalogue, ExplorerQueryRequest, ExplorerResult } from '@/
 import type { FeedQualityResponse, QualitySignalsResponse } from '@/api/quality'
 import type { ImportJobSummary, ImportPage, QueueBlockage, SourceFreshness, WorkerHealth } from '@/api/imports'
 import type { ModelArrivals, ModelArrivalStatus, ModelNetworkAge, NewModelsResponse } from '@/api/modelArrivals'
+import type { BrandsView, EsimView, IotView, LifecycleView, PlanningClass, PlanningRun, PlanningTrendPoint, SlotsView, SunsetView } from '@/api/planning'
 import type { RiskChangeDay, RiskDeviceTypes, RiskDistribution, RiskListResult, RiskOverview, RiskRule, RiskStatus } from '@/api/risk'
 import type { TacVersion } from '@/features/imports/useTacVersions'
 import type { SnapshotShapes } from '@/features/dashboard/types/snapshot'
@@ -19,6 +20,9 @@ export const KPI: KpiSummary = {
   distinctSubscribers: 74_984_884,
   distinctSims: 76_314_146,
   distinctDevices: 82_066_166,
+  // Of a planning run, which may be a few days older than the figures beside it.
+  physicalPhones: 70_746_694,
+  imeisPerPhone: 1.16,
   unknownDeviceBindings: 5_398_819,
   malformedImeiBindings: 41_088,
   setAsideBindings: 5_439_907,
@@ -65,6 +69,7 @@ export const FEED_QUALITY: FeedQualityResponse = {
     findings: FLAGGED_DAYS.includes(date)
       ? [{ check: 'ShiftedImei' as const, rate: 0.13, threshold: 0.0006, referenceMedian: 0.0002, flagged: true }]
       : [],
+    unusual: [],
   })),
 }
 
@@ -158,6 +163,7 @@ export const NEW_MODELS: NewModelsResponse = {
   from: '2026-09-07',
   to: '2026-10-06',
   dataThrough: '2026-10-06',
+  fewSimsLeftOut: 0,
 }
 
 export const ARRIVALS: ModelArrivals = {
@@ -258,15 +264,17 @@ export const RISK_STATUS: RiskStatus = {
 export const RISK_OVERVIEW: RiskOverview = {
   ruleSetVersion: 'v3.2',
   asOf: '2026-10-06',
+  comparedWith: '2026-10-05',
+  // Two lists far longer than in the clean month are held as a whole; on the others each entry has its own level.
   rules: [
-    { rule: 'SharedImeiSims30', level: 'Anomaly', capped: true, listed: 1_204, dataQuality: 2_390 },
-    { rule: 'SharedImeiNumbers30', level: 'RiskSignal', capped: false, listed: 812, dataQuality: 41 },
-    { rule: 'SharedImeiSimsEver', level: 'Observation', capped: false, listed: 30_118, dataQuality: 0 },
-    { rule: 'SharedImeiSimsNotRemoved', level: 'Observation', capped: false, listed: 9_877, dataQuality: 0 },
-    { rule: 'HighDeviceCount30', level: 'Anomaly', capped: true, listed: 488, dataQuality: 1_310 },
-    { rule: 'RapidDeviceChange7', level: 'SuspiciousPattern', capped: false, listed: 96, dataQuality: 12 },
-    { rule: 'Randomisation20', level: 'RiskSignal', capped: false, listed: 57, dataQuality: 3 },
-    { rule: 'RepeatedSimChange7', level: 'Anomaly', capped: false, listed: 0, dataQuality: 0 },
+    { rule: 'SharedImeiSims30', level: 'Anomaly', capped: true, listed: 1_204, signals: 0, anomalies: 1_204, dataQuality: 2_390, newEntries: 12, reference: 500 },
+    { rule: 'SharedImeiNumbers30', level: 'RiskSignal', capped: false, listed: 812, signals: 790, anomalies: 22, dataQuality: 41, newEntries: 1, reference: 790 },
+    { rule: 'SharedImeiSimsEver', level: 'Anomaly', capped: false, listed: 30_118, signals: 0, anomalies: 30_118, dataQuality: 0, newEntries: null, reference: null },
+    { rule: 'SharedImeiSimsNotRemoved', level: 'Anomaly', capped: false, listed: 9_877, signals: 0, anomalies: 9_877, dataQuality: 0, newEntries: null, reference: null },
+    { rule: 'HighDeviceCount30', level: 'Anomaly', capped: true, listed: 688, signals: 0, anomalies: 688, dataQuality: 1_310, newEntries: 31, reference: 493 },
+    { rule: 'RapidDeviceChange7', level: 'SuspiciousPattern', capped: false, listed: 96, signals: 90, anomalies: 6, dataQuality: 12, newEntries: 8, reference: 488 },
+    { rule: 'Randomisation20', level: 'RiskSignal', capped: false, listed: 57, signals: 57, anomalies: 0, dataQuality: 3, newEntries: 0, reference: 486 },
+    { rule: 'RepeatedSimChange7', level: 'Anomaly', capped: false, listed: 0, signals: 0, anomalies: 0, dataQuality: 0, newEntries: 0, reference: 49 },
   ],
 }
 
@@ -326,6 +334,7 @@ export const RISK_LIST: RiskListResult = {
       drillable: true,
       level: 'RiskSignal',
       assessable: true,
+      isNew: true,
       reasons: [{ rule: 'HighDeviceCount30', level: 'RiskSignal', value: 9, threshold: 5, capped: false, text: RISK_REASON }],
       values: { imeis30: 9, maxDay30: '2026-10-02', topTacs20: ['35672854', '86019503'], brand: 'Samsung' },
     },
@@ -334,6 +343,7 @@ export const RISK_LIST: RiskListResult = {
       drillable: false,
       level: 'Anomaly',
       assessable: false,
+      isNew: false,
       reasons: [{ rule: 'HighDeviceCount30', level: 'Anomaly', value: 7, threshold: 5, capped: true, text: RISK_REASON }],
       values: { imeis30: 7, maxDay30: null, topTacs20: [], brand: null },
     },
@@ -345,6 +355,8 @@ export const RISK_LIST: RiskListResult = {
   masked: true,
   ruleSetVersion: 'v3.2',
   asOf: '2026-10-06',
+  comparedWith: '2026-10-05',
+  newEntries: 1,
   elapsedMs: 210,
 }
 
@@ -476,6 +488,73 @@ export const EXPLORER_RESULT: ExplorerResult = {
   rowsRead: 12_400_000,
 }
 
+const RUN: PlanningRun = {
+  runId: 1791000000000, asOfSequence: 247, asOfDate: '2026-10-06', publishedAt: '2026-10-07T05:00:00Z', hasNumbers: true, hasModelIndex: true, method: 2,
+}
+const CLASS = (key: string, label: string, numbers: number, sharePercent: number): PlanningClass =>
+  ({ class: key, label, numbers, bindings: numbers, handsets: numbers, sharePercent })
+/** Two deliveries of each class, the older by the method before. */
+const TREND = (classes: PlanningClass[]): PlanningTrendPoint[] => classes.flatMap((c) => [
+  { method: 1, asOfSequence: 240, asOfDate: '2026-09-29', class: c.class, numbers: c.numbers - 1_000, bindings: c.numbers },
+  { method: 2, asOfSequence: 247, asOfDate: '2026-10-06', class: c.class, numbers: c.numbers, bindings: c.numbers },
+])
+const SUNSET_CLASSES = [
+  CLASS('ready-lte', 'Ready: LTE or 5G', 58_000_000, 77.35), CLASS('ready-lpwan', 'Ready: LTE-M / NB-IoT only', 12_000, 0.02),
+  CLASS('exposed', 'Exposed: 2G/3G only', 14_600_000, 19.47), CLASS('not-assessable', 'Not assessable', 2_372_884, 3.16),
+]
+const ESIM_CLASSES = [
+  CLASS('capable', 'An eSIM-capable handset', 11_200_000, 14.94), CLASS('not-capable', 'No eSIM-capable handset, every one known', 61_000_000, 81.35),
+  CLASS('not-stated', 'Not stated for at least one handset', 2_784_884, 3.71),
+]
+/** This view sends codes and the page words them, so its labels are never shown. */
+const SLOT_CLASSES = [
+  CLASS('one-slot', 'one-slot', 45_000_000, 60.01), CLASS('both-slots', 'both-slots', 9_000_000, 12), CLASS('single-sim', 'single-sim', 15_000_000, 20),
+  CLASS('not-known', 'not-known', 5_984_884, 7.98),
+]
+const PART = (key: string, label: string, numbers: number, handsets: number) => ({ key, label, tac: null, numbers, bindings: numbers, handsets })
+
+export const SUNSET: SunsetView = {
+  run: RUN, filtered: false, totalNumbers: 74_984_884, classes: SUNSET_CLASSES, notAssessable: [], exposedGsmOnly: 0, exposedIot: 0, paired: 0,
+  trend: TREND(SUNSET_CLASSES), modelTrend: [], noData: [],
+}
+export const ESIM: EsimView = { run: RUN, filtered: false, totalNumbers: 74_984_884, classes: ESIM_CLASSES, trend: TREND(ESIM_CLASSES), modelTrend: [], noData: [] }
+export const SLOTS: SlotsView = {
+  run: RUN, filtered: false, built: true, totalNumbers: 74_984_884, classes: SLOT_CLASSES, trend: TREND(SLOT_CLASSES).filter((p) => p.method === 2),
+  phones: { handsets: 82_066_166, phones: 70_746_694 }, noData: [],
+}
+export const IOT: IotView = {
+  run: RUN, devices: { ...CLASS('iot', 'IoT / M2M devices', 1_500_000, 2), handsets: 1_610_000 },
+  byDeviceType: [PART('Modem', 'Modem', 900_000, 950_000), PART('Module', 'Module', 600_000, 660_000)],
+  exposure: [
+    PART('2g-only', 'GSM (2G) only', 700_000, 730_000), PART('2g-3g', '2G and 3G, no LTE', 300_000, 320_000), PART('lpwan', 'LTE-M / NB-IoT only', 10_000, 10_000),
+    PART('lte', 'LTE or 5G', 480_000, 540_000), PART('unknown', 'Not stated: no band listed', 10_000, 10_000),
+  ],
+  simRotation: ['1 SIM', '2 SIMs', '3-5 SIMs', '6-10 SIMs', '11-50 SIMs', 'more than 50 SIMs'].map((key, i) => PART(key, key, 1_000_000 / (i + 1), 0)),
+  notClassified: CLASS('none', 'Not classified', 1_000, 0), noData: [],
+}
+export const LIFECYCLE: LifecycleView = {
+  run: RUN, filtered: false, built: true, firstMonth: '2026-01', lastMonth: '2026-10', changes: 14_600_000,
+  kinds: [
+    { kind: 'newer', label: 'To a newer model (an upgrade)', changes: 8_030_000, sharePercent: 55 },
+    { kind: 'older', label: 'To an older model', changes: 5_840_000, sharePercent: 40 },
+    { kind: 'not-stated', label: 'Neither: same allocation date, or one not stated', changes: 584_000, sharePercent: 4 },
+    { kind: 'same-model', label: 'The same model again', changes: 146_000, sharePercent: 1 },
+  ],
+  vendorMoves: [{ from: 'Samsung', to: 'Xiaomi', changes: 1_300_000, upgrades: 900_000 }, { from: 'Xiaomi', to: 'Samsung', changes: 1_000_000, upgrades: 400_000 }],
+  modelMoves: [{ from: 'Galaxy A12', to: 'Redmi 15C', changes: 9_100, upgrades: 9_100 }],
+  cohorts: [], dump: null, notAssessedNumbers: 0, pairedModels: 4_012, deviceAge: [], modelAge: [], noData: [],
+}
+const BRAND = (brand: string, left: number, stayed: number, gained: number) => ({
+  brand, left, stayed, gained, lost: left - stayed, net: gained - (left - stayed),
+  to: [{ brand: 'Apple', changes: 40_000 }], from: [{ brand: 'Nokia', changes: 30_000 }], months: [{ month: '2026-09', stayedPercent: 41.8, net: -4_000 }],
+})
+export const BRANDS: BrandsView = {
+  run: RUN, built: true, months: ['2026-01', '2026-09', '2026-10'], month: null, changes: 14_100_000, sameModel: 146_000,
+  // A brand nobody left yet has no share.
+  rows: [BRAND('Samsung', 5_900_000, 2_513_000, 3_100_000), BRAND('Xiaomi', 3_700_000, 1_202_000, 2_900_000), BRAND('Nokia', 0, 0, 12)],
+}
+const CLASSES_BY_VIEW = { sunset: SUNSET, esim: ESIM, slots: SLOTS }
+
 /** One snapshot for each type that draws data; `risk.list`, the Explorer question and the quick lookup have none. */
 export const SNAPSHOTS: Partial<{ [T in keyof SnapshotShapes]: SnapshotShapes[T] }> = {
   'metric.kpi': { kpi: KPI },
@@ -507,7 +586,18 @@ export const SNAPSHOTS: Partial<{ [T in keyof SnapshotShapes]: SnapshotShapes[T]
   'ops.workerHealth': { workerHealth: WORKER_HEALTH, freshness: OPS_FRESHNESS },
   'ops.blockages': { blockages: BLOCKAGES, freshness: FRESHNESS },
   'ops.tacVersion': { tacVersions: TAC_VERSIONS_PENDING },
+  'planning.classes': { view: SUNSET },
+  'planning.iot': { view: IOT },
+  'planning.lifecycle': { view: LIFECYCLE },
+  'planning.brands': { view: BRANDS },
   'tools.modelNetworkAge': { age: NETWORK_AGE, device: DEVICE },
+}
+
+/** What the server puts into an export for a card set this way: the readiness card holds the view it asks for. */
+export function snapshotOf(type: string, config: Record<string, unknown>): unknown {
+  if (type === 'planning.classes') return { view: CLASSES_BY_VIEW[config.view as keyof typeof CLASSES_BY_VIEW] }
+  if (type === 'planning.brands' && config.period === 'month') return { view: { ...BRANDS, month: '2026-09' } }
+  return SNAPSHOTS[type as keyof typeof SNAPSHOTS]
 }
 
 /** What the API answers a live card, by path: the snapshots' figures. Undefined for a path no covered card asks. */
@@ -537,6 +627,12 @@ export function answer(path: string): unknown {
   if (route === '/api/v1/imports/worker-health') return WORKER_HEALTH
   if (route === '/api/v1/imports/blockages') return BLOCKAGES
   if (route === '/api/v1/explorer/catalogue') return EXPLORER_CATALOGUE
+  if (route === '/api/v1/planning/sunset') return SUNSET
+  if (route === '/api/v1/planning/esim') return ESIM
+  if (route === '/api/v1/planning/slots') return SLOTS
+  if (route === '/api/v1/planning/iot') return IOT
+  if (route === '/api/v1/planning/lifecycle') return LIFECYCLE
+  if (route === '/api/v1/planning/brands') return BRANDS
   if (/^\/api\/v1\/devices\/\d{8}\/network-age$/.test(route)) return NETWORK_AGE
   if (/^\/api\/v1\/devices\/\d{8}$/.test(route)) return DEVICE
   return undefined

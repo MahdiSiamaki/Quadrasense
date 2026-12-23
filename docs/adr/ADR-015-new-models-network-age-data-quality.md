@@ -3,7 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-10-05
 - **Decided by:** the product owner delegated the open questions of Phase 5 ("decide them as you
-  see fit", 2026-10-05); each choice below is recorded with the measurement that made it.
+  see fit", 2026-10-05); each choice below is recorded with the measurement that made it. The rule for models on a
+  handful of SIMs is the owner's of 2026-12-23 (IM-05).
 
 ## Context
 
@@ -81,6 +82,28 @@ All 2026-10-05, on the real data (238 days, 453 million bindings in current stat
 | P3b | Removes of a binding not held (1/64 sample) | 7.2% of bindings |
 | P3b | Bindings whose periods all ended within a day | 71% of those with a period |
 | Cost | One quality chunk, history pass / current-state pass | about 260 s / 17 s |
+
+## A model on a handful of SIMs, 2026-12-23
+
+A TAC that arrives with thousands of handsets on a few dozen SIMs is not a new model that sells. It is a few devices that keep changing their
+IMEI, and it stood at the top of New models.
+
+**The rule:** a model in use with **more than 20 handsets for each of its SIMs** (`NewModelQuery.HandsetsPerSim`, read from the newest
+delivery's `agg_device_model`) is left out of New models and its dashboard card. Both say how many they left out, and the page lists only those
+on one click. Nothing else changes: the models, their handsets and SIMs stay in every other count.
+
+**Why 20.** Measured on the laptop, delivery of 2026-10-31, 87,763 models in use. An ordinary model has about one handset for each SIM; the limit
+cuts at the far end, where moving it changes little:
+
+| More than … handsets for each SIM | Models |
+|---:|---:|
+| 2 | 114 |
+| 5 | 35 |
+| 10 | 23 |
+| **20** | **15** |
+
+Of the 13,324 models first seen since January and still in use, it leaves out 3: 1,286 handsets on 47 SIMs. The page's read, with the counts of
+both kinds, took 0.41 s.
 
 ## Alternatives rejected
 

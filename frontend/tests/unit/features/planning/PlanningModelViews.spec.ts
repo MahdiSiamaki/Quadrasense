@@ -91,6 +91,8 @@ vi.mock('@/api/planning', () => ({
   useBands: () => query(bands),
   useNtn: () => query(ref(ntn)),
   useLifecycle: () => query(lifecycleView),
+  // The brands beside it have a card and tests of their own (PlanningBrands.spec.ts).
+  usePlanningBrands: () => query(ref(null)),
   useLifecycleExport: () => ({ mutateAsync: vi.fn(), isPending: ref(false) }),
 }))
 

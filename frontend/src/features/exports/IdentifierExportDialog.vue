@@ -44,6 +44,8 @@ const { t } = useI18n()
 const PURPOSE = { least: 10, most: 1000 }
 const purpose = ref('')
 const done = ref<IdentifierExport | null>(null)
+/** Asked for and granted, but not saved yet: its rows are already taken, so a second try only downloads. */
+const granted = ref<number | null>(null)
 const exports = useIdentifierExports(() => props.open)
 const ask = useRequestIdentifierExport()
 const download = useDownloadIdentifierExport()
@@ -52,6 +54,7 @@ watch(() => props.open, (open) => {
   if (!open) return
   purpose.value = ''
   done.value = null
+  granted.value = null
   ask.reset()
   download.reset()
 })
@@ -60,7 +63,9 @@ const campaign = computed(() => props.request.source === 'campaign')
 const threshold = computed(() => exports.data.value?.campaignThreshold ?? 0)
 const allowance = computed(() => exports.data.value?.allowance ?? null)
 const left = computed(() => (allowance.value ? Math.max(0, allowance.value.rows - allowance.value.taken) : null))
-const over = computed(() => left.value !== null && props.rows !== null && props.rows > left.value)
+/** The rows still to be taken from what is left: none once the request is granted. */
+const asking = computed(() => (granted.value === null ? (props.rows ?? 0) : 0))
+const over = computed(() => left.value !== null && asking.value > left.value)
 const needsApproval = computed(() => campaign.value || over.value)
 const busy = computed(() => ask.isPending.value || download.isPending.value)
 const part = (rows: number) => `${Math.min(100, (100 * rows) / Math.max(1, allowance.value?.rows ?? 1))}%`
@@ -68,13 +73,20 @@ const problem = computed(() => (ask.error.value ?? download.error.value) as Erro
 
 async function submit() {
   if (done.value) return emit('close')
-  const made = await ask.mutateAsync({ ...props.request, purpose: purpose.value.trim() })
-  if (campaign.value || !made.canDownload) {
-    done.value = made
-    return
+  try {
+    if (granted.value === null) {
+      const made = await ask.mutateAsync({ ...props.request, purpose: purpose.value.trim() })
+      if (campaign.value || !made.canDownload) {
+        done.value = made
+        return
+      }
+      granted.value = made.id
+    }
+    saveFile(await download.mutateAsync(granted.value), props.fileName)
+    emit('close')
+  } catch {
+    // Said in the dialog, from the request's or the download's own error.
   }
-  saveFile(await download.mutateAsync(made.id), props.fileName)
-  emit('close')
 }
 </script>
 
@@ -123,7 +135,7 @@ async function submit() {
         <div class="flex h-1.5 overflow-hidden rounded-full bg-[var(--c-surface-sunken)]" aria-hidden="true">
           <template v-if="allowance">
             <span class="bg-[var(--c-border-strong)]" :style="{ width: part(allowance.taken) }" />
-            <span :class="over ? 'bg-[var(--c-warning)]' : 'bg-[var(--c-accent)]'" :style="{ width: part(rows ?? 0) }" />
+            <span :class="over ? 'bg-[var(--c-warning)]' : 'bg-[var(--c-accent)]'" :style="{ width: part(asking) }" />
           </template>
         </div>
         <p class="text-pretty" :class="over ? 'text-[var(--c-warning-text)]' : 'text-[var(--c-text-secondary)]'">
@@ -131,7 +143,7 @@ async function submit() {
             ? t(exports.isError.value ? 'identifierExports.unread' : 'states.loading')
             : over
               ? t('identifierExports.over', { n: formatFull(left ?? 0) }, left ?? 0)
-              : t('identifierExports.atOnce', { n: formatFull(Math.max(0, (left ?? 0) - (rows ?? 0))) }, Math.max(0, (left ?? 0) - (rows ?? 0))) }}
+              : t('identifierExports.atOnce', { n: formatFull((left ?? 0) - asking) }, (left ?? 0) - asking) }}
         </p>
       </div>
 

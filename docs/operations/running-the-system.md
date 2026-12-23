@@ -55,6 +55,21 @@ altered, and seals what follows under the new one.
 **Nobody left who can administer?** The break-glass reset runs on the server, never through the API:
 `Sqm.Migrator --reset-password` or `--reset-two-step --username <name>` (`12-identity-and-access.md` §6).
 
+### Limits the owner may set
+
+Each is a setting of the API: an environment variable with two underscores (`IdentifierExport__DailyRows=5000`), or a line in `appsettings.json`.
+
+| Setting | Now | What it does |
+|---|---|---|
+| `IdentifierExport:DailyRows` | 10,000 | Rows naming numbers, SIMs or handsets one person may take out in a day without a second person (ADR-038). The day starts at midnight in Tehran |
+| `IdentifierExport:CampaignThreshold` | 0 | A campaign list above this many numbers waits for a second person whatever is left. 0 sends every list to one |
+| `IdentifierExport:ValidHours` | 72 | How long an approved file can be downloaded |
+| `Notifications:LateAfterDays` | 45 | The newest day is told as late once it is older than this (ADR-040) |
+| `Notifications:MissingAfter` | 6 hours | How long after a later day came in a day without a file is told as missing |
+| `Notifications:TellWithin` | 7 days | What is older than this when it is first found is not told, so a new installation does not start with a hundred notifications |
+
+The limits of the gate a daily file passes are rules of the data and stand in the code, `FileRules` (ADR-039).
+
 ## 3. Schema
 
 ```bash

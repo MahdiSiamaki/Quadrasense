@@ -113,7 +113,8 @@ The estimates are within 1.1% of what was read.
   GSMA does not know. The field descriptions say so.
 - **A handset is an IMEI, not a physical device.** No dual-SIM pairing is applied anywhere in the
   Explorer; `docs/architecture/14-relationship-explorer.md` explains why pairing stays confined to the
-  Relationships page.
+  Relationships page. (Since 2026-12-23 the pairs also join Lifecycle's stays and give *Second SIM* and *Physical phones*, ADR-037. The
+  Explorer's queries still count IMEIs.)
 - **"Active" means not yet removed by the feed**, and the catalogue says so where the field is offered.
 
 ## Phase 2: the page, saved queries and export (2026-09-30)

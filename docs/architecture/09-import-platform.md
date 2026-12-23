@@ -178,6 +178,8 @@ Three things follow from the rule as written:
 - **A failed or cancelled day blocks the days after it**, deliberately. Running the next day over
   a hole produces a snapshot of a network that never existed, and nothing downstream would say
   so. Blocking is visible on the Import Center and has an exit: reprocess the day, or delete it.
+- **A held day blocks them too, and a refused one does not** (ADR-039). Nobody knows yet whether the held file is that day;
+  once somebody has said it is not, the days after it go on without it (`DayRefused` in the claim).
 - **Jobs with no business date neither block nor are blocked.** The initial dump describes a
   30-day range and the TAC snapshots describe no day at all; they are outside the ordering. A day
   the source never delivered has no job row, and so blocks nothing either - you cannot wait for
@@ -244,6 +246,9 @@ stateDiagram-v2
     VALIDATING --> QUARANTINED : unknown schema
     VALIDATING --> FAILED : corrupt / wrong type
     VALIDATING --> DUPLICATE : hash already imported
+    VALIDATING --> HELD : unlike the 28 files before it
+    HELD --> QUEUED : a person lets it in
+    HELD --> CANCELLED : a person refuses it
     VALIDATING --> PARSING
     PARSING --> NORMALIZING
     NORMALIZING --> DEDUPLICATING
@@ -1180,6 +1185,19 @@ The date is kept on the file with who gave it (`declared_date`, `declared_date_s
 026) and written on the import's timeline. A daily file's job still carries it as `business_date`,
 which the queue orders by. A snapshot's job does not - with one it would wait behind every earlier
 dataset that failed - and its version is labelled from the date on the file.
+
+### D21 - A daily file that is not a day is held at the door (2026-12-23, ADR-039)
+
+**Why.** On 25 and 26 August a tenth of the rows carried an IMEI cut to eight digits. Every row passed its rules, both days went in, and a
+chart looked wrong weeks later.
+
+**What it is.** After validation and before the first write, the file's rows and three shares are compared with the 28 files before it
+(`FileRules.AtTheGate`; the limits and what they would have done to 298 real files are in `15-feed-quality.md`). A file far outside is `HELD`
+with its measures (`imports.import_hold`, migration 033). Import Center names it, `GET /imports/held` lists it, and somebody with
+`import.reprocess` answers with a reason: `POST /imports/{id}/release` queues it again, with the attempt it spent given back, and the gate
+does not ask twice about the same bytes; `POST /imports/{id}/refuse` cancels it. Both are written on the timeline and in the audit trail.
+
+**What it is not.** It is not quarantine, which is for a file that cannot be read, and it never decides by itself.
 
 ### Daily population after an import
 

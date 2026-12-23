@@ -22,6 +22,7 @@ const OVERLAYS = new Set([
   '/src/features/dashboard/components/AddWidgetDialog.vue',
   '/src/features/dashboard/components/DashboardSwitcher.vue',
   '/src/features/dashboard/components/ShareDialog.vue',
+  '/src/features/notifications/NotificationBell.vue',
 ])
 
 describe('the page keeps the wheel', () => {

@@ -21,6 +21,9 @@ Six views for network and product planning, asked for on 2026-10-27:
 | N4 | Handset lifecycle: device age, model age, upgrade cohorts, model-to-model moves | 2026-10-27, section 6 |
 | N5 | IoT / M2M fleet | 2026-10-27, section 3 |
 | N6 | Satellite (NTN) devices | 2026-10-27, section 5 |
+| NF-08 | Which brands keep their customers | 2026-12-23, section 7 |
+| NF-06 | The second SIM: whether the phone's other slot is ours too | 2026-12-23, section 8 |
+| NF-07 | Physical phones | 2026-12-23, section 9 |
 
 Every one of them is a statement about **device models** joined to the population that holds them.
 So the first piece is the device model's side: what its GSMA record says about its radios, read once
@@ -170,6 +173,8 @@ Migration 037 adds `planning_run.method`. The planning time in `run_id` supplies
 ADR-020 and 2 since. A new run records `PlanningOptions.CountingMethod` and keeps it through every state change.
 Adding a measure can raise `DefinitionVersion` alone. A change that moves numbers between classes raises both versions
 so the fingerprint causes the worker to plan the newest delivery again. The latest delivery can then show both counts.
+Definition 4 (2026-12-23) learns the pairs of IMEIs, joins them in Lifecycle and counts second SIMs and phones. It moves no
+number between classes, so the method is still 2.
 
 On eSIM and 2G/3G sunset a dashed line marks the first delivery of each new method. The note compares the two counts
 of the same delivery at the newest change and names the class with the largest increase. Without a common delivery
@@ -219,12 +224,11 @@ list or trend.
 > numbers at delivery 247. A run built before this change still has them there, and they are simply out
 > of it until the next run gives them their real class.
 
-**Dual-SIM pairs** settle one case and only one. An IMEI that cannot be assessed, whose partner by
-the documented rule (`14-relationship-explorer.md`: the same TAC and a serial one apart, or a TAC a
-hundred apart and the same serial) is active on the same number with a known profile, is the same
-handset's other radio, and takes its partner's profile. Galaxy A54's twin TAC is not in the catalogue
-at all; without this every A54 number holding both radios would be not assessable. Pairs never merge
-handsets in a count.
+**Dual-SIM pairs** settle one case and only one. An IMEI that cannot be assessed, whose partner at one of the two oldest positions (the
+same TAC and a serial one apart, or a TAC a hundred apart and the same serial) is active on the same number with a known profile, is the same
+handset's other radio, and takes its partner's profile. Without this a number holding both radios of a model the catalogue has under one of
+its TACs only would be not assessable. The rules each run learns (ADR-037) are not asked here. Pairs never merge handsets in a count of
+handsets; the phones they are have a figure of their own (section 9).
 
 eSIM is classed the same way: an eSIM-capable handset; none, every one known; or not stated.
 
@@ -236,6 +240,8 @@ eSIM is classed the same way: an eSIM-capable handset; none, every one known; or
   the numbers themselves, a page at a time. **VoLTE: no data** - the catalogue has no such field.
 - **eSIM (N3):** the three classes, the models, the trend. **Physical SIM versus eSIM: no data** - the
   feed does not say which a SIM is.
+- **Second SIM (NF-06):** what is known of the other SIM slot of each number's phone, by vendor, model, device type,
+  TAC or the year GSMA registered the model, and the numbers of a class as a campaign list (section 8).
 - **IoT fleet (N5):** IoT / M2M devices (the dashboard's class: modules, modems, dongles, routers, IoT
   devices, vehicle units), by device type, by 2G-only / 2G-3G / LTE-M-NB-IoT / LTE exposure, by vendor
   of module, and how many SIMs each has carried since the initial dump (the binding history).
@@ -428,6 +434,11 @@ subscription.
 
 ## 6. Handset lifecycle (N4) (built 2026-10-27)
 
+> **Changed on 2026-12-23 (ADR-037): a phone's two IMEIs are one phone here.** Before a run is written it learns where each model puts its
+> second IMEI, and the two stays of a phone on a number are joined into one. Until then the higher IMEI of a pair was set aside, and only two
+> patterns were known: a SIM moved to the phone's other slot read as a new handset. Measured on 1.86 million numbers, 21% of the changes shown
+> were not changes. The page says of an older run that it did not join them.
+
 The planning run gains two passes (analytics migration 031), both exact counts with no uniq() states:
 **Lifecycle**, by ranges of numbers, from the binding history (each binding's first day) and current
 state (its removal); and **Device age**, by ranges of IMEIs, from the history ordered by IMEI.
@@ -436,20 +447,21 @@ state (its removal); and **Device age**, by ranges of IMEIs, from the history or
 
 A **spell** is one IMEI on one number, from its first binding's first day to its last removal - or
 "still held" at the run's delivery. Countable IMEIs only: shifted IMEIs and unknown devices are not
-handsets. Four rules, each decided by the product owner on 2026-10-27 from a measurement on one
-thirty-second of the numbers (2.9 M numbers, 18.4 M spells):
+handsets. Five rules. The product owner decided the one on a phone's two IMEIs on 2026-12-22 and the
+others on 2026-10-27, from a measurement on one thirty-second of the numbers (2.9 M numbers, 18.4 M
+spells):
 
 | Rule | The measurement behind it |
 |---|---|
 | **A handset counts only if it stayed at least 7 days.** Shorter sightings are left out altogether: nothing changes into or out of them | 59.3% of spells lasted 0-1 days and 5.6% 2-3 days, then a flat tail - 1.6% 4-7 days, 1.1% 8-14. 91% of the one-day spells were smartphones, crowded onto numbers with many handsets: a SIM tried in another phone is not a change |
 | **B replaces A when A leaves at most 7 days after B arrives**; a longer overlap is two handsets used side by side | Among numbers with exactly two handsets, A most often left the day after B arrived (41,923); the count per day was flat by days 4-7; 63,610 kept both for more than 30 days |
 | **... or when A left at most 30 days before B arrived**; after a longer gap A ended with no successor, since the number may have passed to someone else | - |
+| **A phone's two IMEIs on one number are one phone**, from the first day of the earlier to the last day of the later. Which two they are is learned (ADR-037); a model with nothing learned keeps the two oldest patterns; two iPhones of one TAC are taken two by two in the order the number held them | `docs/discovery/08-two-imeis-one-phone.md`: 98.5% of the phones that showed both IMEIs are found, against 55.8% by the two patterns, on numbers the rules were not learned from |
 | **Every change of model is counted and split by kind**: to a newer model (a later GSMA allocation date - the only kind called an *upgrade*), an older one, neither (same date, or one not stated), or the same model again (same TAC or marketing name) | - |
 
-The higher IMEI of a dual-SIM pair (section 3's rule) is set aside, so a handset's second radio is
-never its own successor. A number with more than 40 such IMEIs, or 20 handsets once the twins are
-set aside, is **not assessed** and counted as such rather than read as twenty changes. The windows
-and limits are constants in `PlanningOptions`, part of the definition every run's fingerprint carries.
+A number with more than 40 such IMEIs, or 20 handsets once a phone's two are one, is **not assessed**
+and counted as such rather than read as twenty changes. The windows and limits are constants in
+`PlanningOptions`, part of the definition every run's fingerprint carries.
 
 ### The observation window, and censoring
 
@@ -533,3 +545,57 @@ Three shapes were rejected, each measured on a real chunk first:
   1.10 GiB on the chunks it passed and failed the fourth. Filtering by an IN-set of the 4.1 M IMEIs
   active now took 952 MiB. One aggregation per IMEI in the history's key order, joined to the active
   IMEIs under the worker's grace-hash budget, gives the same rows at 644 MiB.
+
+## 7. Which brands keep their customers (NF-08) (built 2026-12-23)
+
+A card of the Lifecycle view, and a dashboard card. For each brand, the changes of handset away from it, how many went to another model of the
+same brand, whom it won customers from and lost them to, and the net. All months or one.
+
+- **Stayed** = changes to another model of the same brand ÷ all changes away from the brand. **Net** = gained − lost.
+- **The same model again is left out**, and counted beside the table: a warranty exchange says nothing about a choice.
+- **A change counts when the brand is known on both sides.** A brand is the vendor every page of the product names: Redmi and Poco are Xiaomi,
+  Nokia's phones of the last years are HMD, and about half of Honor's models, the older ones, are Huawei.
+- **It is about changes, not people.** Somebody who changed twice is in it twice, and a customer who left the network is not in it at all.
+
+It is read from the same stored changes as the moves, by the brands of their two TACs (`GetBrandsAsync`), so it costs the run nothing.
+
+## 8. The second SIM (NF-06) (built 2026-12-23)
+
+Marketing's question: whose phone has a second slot, and is the SIM in it ours? The feed never says a phone has two slots, and the SIM in the
+other one is on **another number**, so nothing about one number answers it. Three things together do:
+
+1. GSMA states how many IMEIs a model has, for most phones.
+2. The rules of the run (ADR-037) say where a model puts a phone's second IMEI.
+3. Every handset in use is looked up at that place **over the whole network**.
+
+| Class | A number is in it when | Says |
+|---|---|---|
+| **Our SIMs in both slots** (`both-slots`) | its phone's two IMEIs are both in use here, by two different SIMs with two different numbers | Two of our numbers in one phone |
+| **Our SIM in one slot** (`one-slot`) | its model has a rule, and nobody of ours is at the place of the other IMEI | The other slot is empty, or holds another operator's SIM |
+| **Second IMEI not known** (`not-known`) | the phone has two slots by GSMA's record, or GSMA says nothing of a phone, or the TAC is not in the catalogue - and no rule says where the other IMEI is | Asked and not answered |
+| **Phone with one IMEI** (`single-sim`) | GSMA states one IMEI, or the device is no phone and its record states nothing | No second slot |
+
+- **A number with several handsets takes the best answer**: both, then one slot, then not known, then one IMEI.
+- **One SIM on both IMEIs is not two.** A SIM moved to the other slot leaves its old binding behind until the feed removes it, so the class asks for
+  two SIMs **and** two numbers. Without the second condition a replaced SIM would read as a second line.
+- **A likely rule never says "both"**, and where it found somebody at the other place the number is *not known*: the phone there may be another
+  one. An iPhone's second IMEI follows no rule that can be looked up, so iPhones are *not known* too.
+- **"Our SIM in one slot" is not "a competitor's customer".** The other slot may be empty. The page says so beside the classes.
+
+It is computed with the numbers: for each chunk of models, their handsets in use once in the table's own IMEI order
+(`planning_slot_handset`), each beside the place its rule names, then the class of each number when the numbers are classed (`planning_number.slot`,
+migration 040). A run made before 2026-12-23 has no such class and the page says so instead of showing zeros.
+
+## 9. Physical phones (NF-07) (built 2026-12-23)
+
+The Handsets figure counts IMEIs, and a phone with two slots has two. **Physical phones = handsets in use, less the pairs whose two IMEIs are both
+in use.** Both sides come from the same run: `planning_device_age` holds the handsets by model, `planning_phone_pair` the phones found with both
+IMEIs in use, by the two models' TACs.
+
+- **The true number is a little lower.** A pair no rule can name - iPhones, a likely rule, a model with no rule - stays two IMEIs.
+- **Under a filter a pair is taken off only when both its TACs are chosen.** Chosen alone, one of the two TACs of a Galaxy A51 has as many
+  phones as IMEIs; chosen by model or vendor, the pair is one phone.
+- **IMEIs for each phone** is the newest run's own ratio, never the dashboard's newest handsets over an older run's phones.
+- The Planning page shows it over time from the summary, which outlives a run's rows. The dashboard has it as a figure of its own, *Physical phones*,
+  beside Handsets. It is as old as the newest planning run, and may be a day or more behind the rest of the page.
+- It is marked **estimated**, for the rules' sake; the counting itself is exact.

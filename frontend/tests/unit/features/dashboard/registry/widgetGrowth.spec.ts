@@ -3,7 +3,7 @@ import { allWidgets } from '@/features/dashboard/registry'
 
 it('assigns the approved growth to every type and preserves the eleven content sizing exceptions', () => {
   const widgets = allWidgets()
-  expect(widgets).toHaveLength(33)
+  expect(widgets).toHaveLength(37)
   expect(widgets.filter(w => w.ignoreSavedHeight)).toHaveLength(11)
   const types = (growth: string) => widgets.filter(w => w.growth === growth).map(w => w.type).sort()
   expect(types('chart')).toEqual([
@@ -11,6 +11,7 @@ it('assigns the approved growth to every type and preserves the eleven content s
     'change.simHandset',
     'change.vendorMovement',
     'device.modelArrivals',
+    'planning.classes',
     'population.trend',
     'quality.feedTrend',
     'risk.distribution',
@@ -22,6 +23,9 @@ it('assigns the approved growth to every type and preserves the eleven content s
     'device.top',
     'ops.blockages',
     'ops.recentImports',
+    'planning.brands',
+    'planning.iot',
+    'planning.lifecycle',
     'quality.flaggedDays',
     'quality.signals',
     'risk.deviceTypes',

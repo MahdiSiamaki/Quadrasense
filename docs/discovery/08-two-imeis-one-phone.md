@@ -108,6 +108,18 @@ On 100,000 of these numbers a second program followed every change counted until
 beside the new one, in its other slot. In 11.5% both IMEIs are one phone. In 4.5% the old phone is still on the number, in its other slot.
 The product's own statement was then compared with a separate one in Python on 166,922 phones: no difference.
 
+**Which side the other IMEI is on** (added 2026-12-23). The rules above are asked of two IMEIs on one number. To find a phone's other IMEI on
+*another* number, the rule has to name one place. Learned on 16 of the 32 stretches a planning run reads and tried on the other 16:
+
+| Rule | On the side the rule names | On the other side |
+|---|---:|---:|
+| Next serial number | 65,032 | 35 |
+| Other TAC | 79,613 | 0 |
+| A fixed distance | 6,761 | 34 |
+
+3,982 rules are that sure. They cover 57.9 of the 82.1 million handsets in use. Of the others, 6.7 million have a rule that is not sure, 1.7 million
+have two IMEIs by GSMA's record and no rule, 5.5 million are iPhones, 5.0 million have one IMEI, and of 5.9 million GSMA says nothing.
+
 ## 6. What cannot be known
 
 - **A second IMEI that was never used on this network.** Nothing in the feed says it exists.

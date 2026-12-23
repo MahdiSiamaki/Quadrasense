@@ -2,7 +2,7 @@
 
 **Status:** Built 2026-10-19, on branch `feature/explorer-simple`. Replaces three pages; see
 "What moved" for each one's capabilities and where they are now.
-**Read with:** `14-relationship-explorer.md` (the relationships and the dual-SIM pair rule, unchanged),
+**Read with:** `14-relationship-explorer.md` (the relationships, a phone's two IMEIs, and the two answers Details opens with),
 `ADR-008-imsi-search.md` (why an IMSI prefix must be at least ten digits), `ADR-012-explorer-query-engine.md`
 (the query builder, now the Advanced mode), `04-security-model.md` (the permissions).
 
@@ -54,12 +54,20 @@ backwards exactly:
   model's identifiers. An IMSI that is not 15 digits, or arrives masked, shows none.
 - **Exports.** The Explorer's CSV follows each IMSI column with `ICCID (derived from …)`; a risk list of
   SIMs carries one after the IMSI. Masked with it (`IdentifierMask.Iccid`, keeping `8998`, the MNC and
-  the last four), because the ICCID gives the IMSI away.
+  the last four), because the ICCID gives the IMSI away. Since 2026-12-23 a file that names somebody asks for a
+  reason first, and above the day's allowance for a second person (ADR-038); a masked or counted result is exported as before.
 
 It was listed and disabled before (the owner's decision of 2026-10-19: shown rather than hidden).
 
 A user with `explorer.query` and no lookup permission opens straight into Advanced; one with lookup
 permissions and no `explorer.query` sees no mode switch.
+
+## What Details opens with (2026-12-23)
+
+For a number, and for one complete IMSI, two cards stand above the list of bindings: **Current handset** - the model, both its IMEIs when it is
+one phone, since when, and how sure that is - and **Swap check** - when the SIM and the handset last changed, how long the two have been
+together, and whether the number may have changed hands. They come with the lookup itself: no second request, and one audit entry as before.
+`14-relationship-explorer.md` has the rule, and what it measured on 12,418 numbers. No other system gets them yet (`docs/backlog.md`).
 
 ## What each view sends, and when
 
@@ -84,7 +92,7 @@ fail on the extra `/relationships/explore` and `/timeline` requests.
 | Subscriber lookup, `/lookup` | Every binding of a number, active and ended, with the device; national and international forms (`0913…`, `+98 913…`, `0098913…`) | Simple, MSISDN → **Details** (`SubscriberBindings.vue`) |
 | IMSI search, `/lookup/imsi` | Complete IMSI or a prefix of at least ten digits; breadth shown before searching; filters (active only, device type, manufacturer, change dates); pages of 50; one SIM's dated history | Simple, IMSI. A complete IMSI → **Details** (`ImsiSearchPanel.vue`), history opening by itself as before. A prefix → the list with its filters and pages; choosing a SIM opens it |
 | Relationship explorer, `/relationships` | Numbers, SIMs and handsets bound to any one of them; step from one to the next; withheld sections; masking | Simple → **Relationships** (`RelationshipGraph.vue`), for every type |
-| — the same page | **The probable other IMEI of a dual-SIM handset**, with the rule's evidence and the caveat that a missing pair does not mean a single-SIM phone | **Relationships**, the "Same physical handset" section - and now from a handset too (below) |
+| — the same page | **The probable other IMEI of a dual-SIM handset**, with the rule's evidence and the caveat that a missing pair does not mean a single-SIM phone | **Relationships**, the "Same physical handset" section - and now from a handset too (below). Since 2026-12-23 each pair names the rule it was found by, learned from the data (ADR-037) |
 | Explorer summary panel and timeline | Counts, first seen, network age, model, risk verdicts; the timeline | Handset → **Details** (the summary); every type → **History** (the timeline). Both now open to lookup permissions, not only `explorer.query` - their endpoints always checked per kind |
 
 Following any link - a neighbour in Relationships, a SIM in a prefix list, a binding in the History -

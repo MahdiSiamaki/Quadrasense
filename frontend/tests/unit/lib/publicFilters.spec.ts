@@ -51,7 +51,7 @@ const cases = [
   ['users', UsersPage, 'role=example&active=false&sort=created&page=2', '/api/v1/users/',
     { role: 'example', active: false, sort: 'created', page: 2, pageSize: 25, search: undefined }],
   ['new models', NewModelsPage, 'brand=Sample&knownOnly=false&deviceType=Tablet&preset=7&page=2', '/api/v1/devices/new-models',
-    { brand: 'Sample', knownOnly: false, deviceType: 'Tablet', from: '2026-03-14', to: '2026-03-20', page: 2, pageSize: 50 }],
+    { brand: 'Sample', knownOnly: false, fewSims: false, deviceType: 'Tablet', from: '2026-03-14', to: '2026-03-20', page: 2, pageSize: 50 }],
   ['proposed images', DeviceImageReviewPage, 'status=approved&brand=Sample&sourceType=manual&onNetwork=true&warnings=high&sort=score&page=3',
     '/api/v1/devices/image-candidates', { status: 'approved', brand: 'Sample', sourceType: 'manual', onNetwork: true, warnings: 'high', sort: 'score', page: 3, pageSize: 48 }],
   ['current images', DeviceImageReviewPage, 'tab=current&status=verified&page=2', '/api/v1/devices/images',

@@ -13,7 +13,7 @@ import { formatFull } from '@/lib/format'
  * The two questions support and fraud ask first about a number, answered before the list of bindings:
  * which handset is it on now, and has its SIM or its handset changed.
  *
- * Every answer says how sure it is, and that is the point: one SIM in seven has several handsets the
+ * Every answer says how sure it is, and that is the point: one number in five has several handsets the
  * feed never removed, and naming one of them without a word about it would be a guess read as a fact.
  */
 const props = defineProps<{ current: CurrentUse; of: 'number' | 'sim' }>()

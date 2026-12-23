@@ -21,7 +21,7 @@ public sealed record ImeiPairRules(IReadOnlyList<ImeiPairRule> Rules, IReadOnlyS
 /// <remarks>
 /// <para>
 /// <b>The newest sighting decides, not "active".</b> Active means that the feed has not removed a binding, and for
-/// one SIM in seven it never removed the old ones. Every add is a sighting, also one of a binding already active:
+/// one number in five it never removed the old ones. Every add is a sighting, also one of a binding already active:
 /// that is how a SIM back in a handset it never officially left shows itself.
 /// </para>
 /// <para>

@@ -22,9 +22,9 @@ const { t } = useI18n()
  *
  * A change of handset is a successor within the windows the product owner set on 2026-10-27: the old
  * handset gone at most 7 days after the new one arrived, or at most 30 days before. Two handsets used
- * side by side are not a change, a dual-SIM handset's second IMEI is not a handset, and a spell still
- * running is followed only as far as the data goes - so the cohort shares are Kaplan-Meier estimates,
- * and a horizon nobody was followed to is shown as not yet observable, never as zero.
+ * side by side are not a change, a phone's two IMEIs are one handset, and a spell still running is
+ * followed only as far as the data goes - so the cohort shares are Kaplan-Meier estimates, and a
+ * horizon nobody was followed to is shown as not yet observable, never as zero.
  */
 const props = defineProps<{
   run: number

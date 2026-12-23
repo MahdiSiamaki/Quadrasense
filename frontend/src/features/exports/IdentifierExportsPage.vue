@@ -58,12 +58,17 @@ function openDecision(request: IdentifierExport, approve: boolean) {
 
 async function submitDecision() {
   if (!deciding.value) return
-  await decide.mutateAsync({ id: deciding.value.request.id, approve: deciding.value.approve, note: note.value.trim() || undefined })
-  deciding.value = null
+  try {
+    await decide.mutateAsync({ id: deciding.value.request.id, approve: deciding.value.approve, note: note.value.trim() || undefined })
+    deciding.value = null
+  } catch {
+    // Said in the dialog, which stays open.
+  }
 }
 
 async function take(request: IdentifierExport) {
-  saveFile(await download.mutateAsync(request.id), `${request.subject.source}-${request.id}.csv`)
+  const file = await download.mutateAsync(request.id).catch(() => null) // the page says why
+  if (file) saveFile(file, `${request.subject.source}-${request.id}.csv`)
 }
 
 const STATUS = computed<Record<IdentifierExport['status'], { text: string; tone: 'success' | 'warning' | 'danger' | 'neutral' }>>(() => ({

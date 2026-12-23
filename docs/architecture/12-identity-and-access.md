@@ -53,7 +53,7 @@ SQL forms produce the same set for a user holding a role, a direct grant and a d
 | Reference data | `device.image.manage` | Upload or replace a device photograph |
 | Imports | `import.view` | The Import Center |
 | | `import.upload.sqm` / `import.upload.tac` | Submit a file |
-| | `import.reprocess`, `import.cancel`, `import.delete` | Act on a job |
+| | `import.reprocess`, `import.cancel`, `import.delete` | Act on a job. `import.reprocess` also lets a file held at the gate in, or refuses it (ADR-039) |
 | | `tac.activate`, `tac.rollback` | Change what the product believes about devices |
 | Administration | `user.view` / `user.manage` | See / change accounts |
 | | `role.view` / `role.manage` | See / change roles |
@@ -69,15 +69,19 @@ Seeded roles:
 | **Analyst** | + `lookup.subscriber`, `lookup.imsi`, `lookup.imei`, `device.identifiers`, `identifier.reveal`, `data.export` |
 | **Data Operator** | + both uploads, `import.reprocess`, `import.cancel`, `lookup.imei`, `device.image.manage` |
 | **Auditor** | `dashboard.view`, `device.view`, `import.view`, `planning.view`, `risk.view`, `user.view`, `role.view`, `audit.view` - reads, changes nothing, and looks up no subscriber (ADR-027) |
-| **Administrator** | all 33 |
+| **Administrator** | all 34 |
 
 The table above is the catalogue as ADR-006 built it; the features since added their own - dashboards
-(`dashboard.create`, `.edit`, `.share`, `.manage`), Explorer (`explorer.query`), planning, risk and
-campaigns. `auth.permission` is the list, and each feature's ADR says why its permission exists.
+(`dashboard.create`, `.edit`, `.share`, `.manage`), Explorer (`explorer.query`), planning, risk,
+campaigns and notes (`note.write`). `auth.permission` is the list, and each feature's ADR says why its permission exists.
 
 Data Operator does **not** hold `tac.activate`. That is decision D4 of the import platform —
 operator imports, administrator activates — and it corrects the table in
 `04-security-model.md` §3, which predates it.
+
+**`data.export` no longer takes identifiers out by itself** (2026-12-23, ADR-038). A file that names numbers, SIMs or handsets is asked for with
+a reason, 10,000 rows a person a day; above that, and for every campaign list, somebody else with `campaign.approve` decides. That permission's
+name on screen is now *Approve identifier exports*. Aggregates and masked lists are exported as before.
 
 `lookup.imsi` is separate from `lookup.subscriber` because the two answer different questions for
 different people: *which handset is this SIM in* is SIM operations, *which SIM does this person

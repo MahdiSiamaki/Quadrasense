@@ -69,6 +69,8 @@ of `docs/`. Suggestions made in earlier sessions and never written into `docs/` 
 | **eSIM-capable handset on a physical SIM (N3)** | The campaign question for an eSIM launch; the feed does not say whether a SIM is physical or an eSIM | The SIM type per IMSI (from the SIM inventory or the HSS), then one more class in the planning snapshot | **The operator's data** |
 | **Trackers apart from other IoT (N5)** | The catalogue has no tracker device type; trackers are inside "IoT / M2M" with modules and routers | A maintained list of tracker models, or a rule on the module's marketing name, measured before use | Owner's decision |
 | **Satellite service in use (N6)** | The view shows capability; who has a satellite plan or used one is not in the files | Subscription or usage data per number | **The operator's data** |
+| **A vendor name the map misses** | GSMA writes some Xiaomi models under "Beijing Xiaomi Electronics Co Ltd", which `tac_vendor_map` does not know: 31 models on 33,366 bindings stand beside Xiaomi's 26.9 million in every count by vendor (laptop, 31 October 2026) | Small: a row in the seed, and the marts by vendor rebuilt at the next delivery | A look at the other raw names at the same time |
+| **Notifications by e-mail (NF-13)** | A held file or a missing day is told on the page only (ADR-040), so nobody is told while nobody is signed in. The rows, the permissions and each person's choices are there already | Small: a sender beside the security notices', and one more switch for each kind | A mail relay for the department's server |
 | **Day-anomaly strip on the risk page** | Not built: it would repeat what the feed-quality monitor already flags (ADR-014, M10) | - | Only if the feed becomes clean enough that it would say something new |
 
 ## Engineering
@@ -163,6 +165,7 @@ page's look, so each waits on the owner's yes (`docs/architecture/21-design-gove
 | **A success tone for `Notice`** | The password changed and an image approved are drawn by hand, because `Notice` has only info, warning and danger. The tokens exist (`--c-success-subtle`) | One tone and its test | The owner's yes |
 | **Groups in `DataTable`** | The quality signals' card writes its own table because its rows stand in groups under headings of their own (R33) | A group row in the shared table, its sorting and keyboard | The owner's yes |
 | **A shared inline confirmation** | "Copied" and "Saved" are each a live line drawn by hand beside their button | A small part and its test | The owner's yes |
+| **Three exports that say nothing when they are refused** | A masked risk list, and the CSV of a planning breakdown and of a lifecycle table, are asked for without catching a refusal: the button stops turning and nothing is said. Seen while the exports that name somebody were rebuilt (2026-12-23), which do say it | One line on each page, in the place where the page says its other errors | The owner's yes |
 | **A fieldset in `Field`** | A group of check boxes writes its own error under its legend in two dialogs (new user, integration client) | A `group` field with a legend | The owner's yes |
 
 ## Interface: what the second audit left (W11, 2026-12-20)

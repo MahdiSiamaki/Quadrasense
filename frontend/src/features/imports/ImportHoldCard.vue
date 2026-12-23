@@ -52,8 +52,12 @@ function ask(decision: 'release' | 'refuse') {
 }
 async function submit() {
   if (!asking.value || reason.value.trim().length < 10) return
-  await decide.mutateAsync({ jobId: props.jobId, decision: asking.value, reason: reason.value.trim() })
-  asking.value = null
+  try {
+    await decide.mutateAsync({ jobId: props.jobId, decision: asking.value, reason: reason.value.trim() })
+    asking.value = null
+  } catch {
+    // Said in the dialog, which stays open with the reason in it.
+  }
 }
 </script>
 

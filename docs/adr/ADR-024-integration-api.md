@@ -232,3 +232,16 @@ conventions of the catalogue above.
   looks for the anchor before the document arrives; and on a phone the row of guides hid the API reference past
   its edge - 11 px out even once scrolled to, when the page's scrollbar arrived with the document. The guides now
   wrap: two lines at 320 and 375 px, every one in sight.
+
+## Amendment, 2026-12-23: three answers say more
+
+The study's first two groups (`docs/design/first-and-second-group.md`) changed answers the UI and this API share (Decision 5). Fields were
+added and none was taken away, so a client that ignores what it does not know needs no change:
+
+- **`POST /inventory/relationships`**: each entry of `paired` names its `rule`, `phonesLearned` and `step`. More phones are paired than before,
+  because the rules are learned from the data (ADR-037).
+- **`GET /quality/feed`**: each day has `unusual`, the measures of the whole file that are out of line, and such a day is `flagged`.
+- **A risk entry's reasons** say how much was set aside as the feed's own defects (`setAside`, `additions`). An entry with nothing set aside may now
+  be a risk signal where the whole list was held at anomaly before (ADR-014).
+
+**The swap check and the current handset have no route here.** The owner names which systems may ask first (`docs/backlog.md`).

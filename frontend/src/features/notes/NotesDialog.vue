@@ -52,16 +52,20 @@ const failure = computed(() => {
 
 async function submit() {
   if (!mayWrite.value || !ready.value) return
-  await add.mutateAsync({ day: day.value, text: text.value.trim() })
-  day.value = ''
-  text.value = ''
+  try {
+    await add.mutateAsync({ day: day.value, text: text.value.trim() })
+    day.value = ''
+    text.value = ''
+  } catch {
+    // Said above the list; what was written stays.
+  }
 }
 async function take(note: ChartNote) {
   if (removing.value !== note.id) {
     removing.value = note.id
     return
   }
-  await remove.mutateAsync(note.id)
+  await remove.mutateAsync(note.id).catch(() => undefined)
   removing.value = null
 }
 </script>
