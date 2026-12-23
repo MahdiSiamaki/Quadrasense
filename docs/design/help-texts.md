@@ -282,7 +282,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `dashboard.widget.units.bindingsNumberSimHandsetFour` | Bindings (number + SIM + handset); the five sum to the active rows. | Dashboards | stays |
 | `dashboard.widget.units.metricsOwnAddOr` | The metric’s own: add or remove events, numbers changing SIM or handset, or active bindings. | Dashboards | stays |
 | `dashboard.widget.units.metricsOwnUnitBindings` | The metric’s own unit: bindings, or estimated subscribers, SIM cards or handsets, or a share of bindings. | Dashboards | stays |
-| `fewSims.help` | More than 20 handsets for each SIM that held them: a few devices that change their IMEI, not people buying a new model. | Devices | moved to the tip on the Few SIMs box |
+| `fewSims.help` | More than 20 handsets for each SIM that held them: a few devices that change their IMEI, not people buying a new model. | Devices | moved to the tip on the box for them |
 | `fewSims.leftOut` | {n} model seen on only a few SIMs is left out. \| {n} models seen on only a few SIMs are left out. | Devices | stays |
 | `fileMeasures.found` | {n} of {total} days is flagged. \| {n} of {total} days are flagged. | Data quality | stays |
 | `fileMeasures.rule` | A day is flagged when it is far outside its usual range, above or below. | Data quality | stays |
@@ -294,6 +294,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `identifierExports.pageHelp` | Every file that names numbers, SIMs or handsets: what it held, who asked for it and why, who approved it, and how often it was downloaded. | Identifier exports | moved to the page name tip |
 | `identifierExports.recorded` | The file names {kinds}. Your reason is kept in the audit log and shown to whoever approves it. | Identifier exports | stays |
 | `identifierExports.rule` | You may take out {n} row a day; {taken} used today. More than that, and every campaign list, needs a second person. \| You may take out {n} rows a day; {taken} used today. More than that, and every campaign list, needs a second person. | Identifier exports | stays |
+| `identifierExports.unread` | Your allowance could not be read. It is checked when you export. | Identifier exports | stays |
 | `identifierExports.valid` | An approved file can be downloaded for {n} hour. \| An approved file can be downloaded for {n} hours. | Identifier exports | stays |
 | `imeiPairs.help` | Two IMEIs of one model on one number, as far apart as the maker puts the two radios of a phone. The rule is learned from the data, and each pair names its own. | Explorer | moved to the tip on the card’s title |
 | `imeiPairs.limits` | A second IMEI that was never used on this network cannot be shown. | Explorer | stays |
@@ -382,7 +383,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.explorer.activeMeansTheFeedHasNotYet` | Active means the feed has not yet removed the binding, not that the SIM is in the handset today. | Explorer | stays |
 | `screens.explorer.activeMeansTheFeedHasNotYet2` | Active means the feed has not yet removed the binding - not that the SIM is in the handset today. | Explorer | stays |
 | `screens.explorer.anICCIDHereIsDigitsBeginning8998` | An ICCID here is {v0} digits, beginning 8998, with 000 in digits 9 to 11 - derived from the IMSI. | Explorer | stays |
-| `screens.explorer.anIMEIIdentifiesOneRadioNotOne` | An IMEI identifies one radio, not one phone: a dual-SIM handset has two, and nothing in the feed says which two belong together. | Explorer | stays |
+| `screens.explorer.anIMEIIdentifiesOneRadioNotOne` | An IMEI identifies one radio, not one phone: a dual-SIM handset has two. Where it is known which two belong together, Relationships shows it. | Explorer | stays |
 | `screens.explorer.anObservationNotAFindingASIM` | An observation, not a finding. A SIM with many IMEIs in one day can be the feed itself - 87,229 SIMs were above 2 on 2026-09-10 and 520,442 on 2026-09-26, after the feed changed on 2026-09-15 - a test or lab SIM, or a handset being re-flashed. Check the day on the dashboard, where days the feed looked wrong are shaded, before reading more into it. | Explorer | stays |
 | `screens.explorer.askQuestionsOfCurrentBindingsAndThe` | Query current bindings and the dated event log within the cost limit the server checks before each run. The audit log records only field names and leaves out their values. | Explorer | shortened and moved to the page name tip (W5) |
 | `screens.explorer.autoReadsTheTypeFromTheLength` | Auto reads the type from the length. Lookups are audited, and the value is sent in the request body, never in the URL. | Explorer | shortened: the lengths moved to the Explorer article (W10) |

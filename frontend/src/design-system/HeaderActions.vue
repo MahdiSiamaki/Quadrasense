@@ -28,7 +28,9 @@ function measure() {
   const gap = parseFloat(getComputedStyle(box).columnGap) || 0
   const items = [...box.querySelectorAll<HTMLElement>('[data-header-item]')]
     .sort((a, b) => Number(a.dataset.headerItem) - Number(b.dataset.headerItem))
-  const widths = items.map(el => el.getBoundingClientRect().width)
+  // Their widths as laid out, not as drawn. The menu they can move into is drawn 3% smaller while it appears, so a button
+  // that fitted in there and not out here went back and forth without end, and the whole page stopped.
+  const widths = items.map(el => el.offsetWidth)
   let width = widths.reduce((total, w) => total + w, 0) + Math.max(0, widths.length - 1) * gap
   naturalWidth.value = Math.ceil(width)
   let count = items.length

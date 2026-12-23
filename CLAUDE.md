@@ -174,7 +174,7 @@ A person can change the theme, typeface, text size, density, accent, corners and
 (ADR-023). A new page follows if it uses the tokens; a new chart must set its option through
 `setThemedOption` and redraw on `useChartRevision`, and a test fails otherwise.
 
-Seventeen traps that have already cost time, all still live:
+Eighteen traps that have already cost time, all still live:
 
 - **zrender cannot parse `oklch()`.** Passing a token straight to ECharts yields `undefined` and
   the series disappears on hover. Resolve through `frontend/src/lib/chart-colors.ts`.
@@ -238,6 +238,11 @@ Seventeen traps that have already cost time, all still live:
 - **`truncate` cuts an English name's start on a Persian page.** It cuts at the end of the page's line, and there
   that is where the name begins: "Top vendors by movement" showed as "…by movement". A name is `truncate-name` on a
   `<bdi>` (`tokens.css`). No test can see where a text is cut: look in a browser, in both languages.
+- **`getBoundingClientRect` measures a box as drawn, `offsetWidth` as laid out.** A menu is drawn at 97% while it
+  appears. The header measured its buttons by the first after every update, so one that fitted in the menu and not in
+  the row went back and forth without end, and Vue's updates stopped for the whole page: half of the cards stayed
+  loading, about once in 200 openings, until 2026-12-23. What is measured after an update and changes that update is
+  measured as laid out.
 
 The UI conventions these and the layout review settled are in
 `docs/architecture/16-ui-design-system.md`.

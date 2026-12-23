@@ -3363,7 +3363,7 @@
       "startsWith": "starts with",
       "isEmpty": "is empty",
       "isNotEmpty": "is not empty",
-      "anIMEIIdentifiesOneRadioNotOne": "An IMEI identifies one radio, not one phone: a dual-SIM handset has two, and nothing in the feed says which two belong together.",
+      "anIMEIIdentifiesOneRadioNotOne": "An IMEI identifies one radio, not one phone: a dual-SIM handset has two. Where it is known which two belong together, Relationships shows it.",
       "activeMeansTheFeedHasNotYet2": "Active means the feed has not yet removed the binding - not that the SIM is in the handset today.",
       "simsAndHandsetsOfANumber": "SIMs and handsets of a number",
       "everySIMAndHandsetAPhoneNumber": "Every SIM and handset a phone number has been bound to, and which are still active.",

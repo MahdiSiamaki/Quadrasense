@@ -210,11 +210,14 @@ identifiers writes a reason each time. A held file stops the later days until a 
 - The risk list's switch between risk and data quality (proposal 8) becomes one choice of four.
 - Settings, *Campaign lists* becomes *Identifier exports*. The old address leads to the new one.
 
-**Corrected on the way,** because they stand on the pages above: Lifecycle's *Time to a change* drew no table for anyone who may export; the
+**Corrected on the way,** because they stand on the pages above: a page with buttons in its header could stop while it opened, with half of
+its cards still loading (`HeaderActions.vue`: it measured the buttons as drawn, and the menu they move into is drawn 3% smaller for its
+first 150 ms, so one that fitted there and not in the row went back and forth without end); Lifecycle's *Time to a change* drew no table for anyone who may export; the
 TAC on New models broke over two lines at 1440 px; a space was missing in *Day by day* on Data quality; the column title *Numbers* broke
 inside the word on Campaign lists; New models showed an empty table when its list could not be loaded, and did not say why; and in Persian a
 threshold stood on its unit, a model touched its brand in the list of bindings, the line under a file's name ran in the wrong order, and on
-the rules of Risk signals a column title broke inside the word and the checks stood behind English commas.
+the rules of Risk signals a column title broke inside the word and the checks stood behind English commas, and the numbered steps of Help
+showed English numerals.
 
 ---
 

@@ -190,7 +190,7 @@ export const items: Item[] = [
       'Settings shows every file: what, how many, why, who, who approved it and how often it was downloaded.',
     ],
     lost: ['Somebody who exports many times a day writes a reason each time.', 'Counts without identifiers stay free.'],
-    tryIt: 'Approve or reject the waiting request, or ask for a file.',
+    tryIt: 'Approve or reject the waiting request, or ask for a file. This preview saves no file to your computer.',
   },
 ]
 
@@ -211,10 +211,12 @@ export const rules: { rule: string; who: string; share: string; wrong: string }[
 ]
 
 export const corrected: string[] = [
+  'Every page with buttons in its header: a page could stop while it opened, with half of its cards still loading. It is rare, and reloading helped.',
   'Planning, Lifecycle: “Time to a change” drew no table for anyone who may export. Its button had taken the table’s place.',
   'New models: the TAC broke over two lines at 1440 px. And when the list could not be loaded, the page showed an empty table and did not say why.',
   'Data quality, Day by day: a space was missing between a rate and its ordinary value.',
   'Campaign lists: the title of the column “Numbers” broke in the middle of the word.',
   'Persian: a threshold stood on top of its unit, a model’s name touched its brand in the list of bindings, and the line under a file’s name ran in the wrong order.',
   'Risk signals, Rules, in Persian: a column’s title broke in the middle of the word, and the checks stood behind English commas.',
+  'Help, in Persian: numbered steps showed English numerals.',
 ]

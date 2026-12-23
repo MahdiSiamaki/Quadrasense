@@ -3583,76 +3583,65 @@
         "id": "rules",
         "title": "The rules, one by one",
         "blocks": [
-          "The IMEIs below are made up. The share is of all the phones on which the test found both IMEIs, iPhones aside.",
+          "The share is of all the phones on which the test found both IMEIs, iPhones aside.",
           {
             "table": {
               "head": [
                 "Rule",
-                "First IMEI",
-                "Second IMEI",
                 "Share",
                 "Mostly"
               ],
               "rows": [
                 [
                   "The next serial number",
-                  "`86000012123456`",
-                  "`86000012123457`",
                   "40.0%",
                   "Redmi, Poco, Xiaomi, Realme, Nokia"
                 ],
                 [
                   "Another TAC, same serial number",
-                  "`35000011123456`",
-                  "`35000087123456`",
                   "31.5%",
                   "Samsung"
                 ],
                 [
                   "A TAC 100 higher, same serial number",
-                  "`35000011123456`",
-                  "`35000111123456`",
                   "15.8%",
                   "Samsung"
                 ],
                 [
                   "Same TAC, serial numbers a fixed distance apart",
-                  "`35000022123456`",
-                  "`35000022223456`",
                   "12.2%",
                   "Nokia, Huawei, Honor"
                 ],
                 [
                   "Another TAC and a fixed distance",
-                  "`35000033223456`",
-                  "`35000044098456`",
                   "0.4%",
                   "A few Nokia and Samsung models"
                 ]
               ]
             }
           },
+          "What each rule means, with two made-up IMEIs as an example:",
           {
             "terms": [
               [
                 "The next serial number",
-                "The two radios get consecutive numbers at the factory. GSMA’s own guide for makers shows this way."
+                "`86000012123456` and `86000012123457`. The two radios get consecutive numbers at the factory. GSMA’s own guide for makers shows this way."
               ],
               [
                 "Another TAC, same serial number",
-                "The maker holds two TACs for one model, one for each radio, and gives both radios the same serial number. The same guide shows this way too. The system learns which TAC goes with which: in the test, each had exactly one partner."
+                "`35000011123456` and `35000087123456`. The maker holds two TACs for one model, one for each radio, and gives both radios the same serial number. The same guide shows this way too. The system learns which TAC goes with which: in the test, each had exactly one partner."
               ],
               [
                 "A TAC 100 higher",
-                "A common case of the rule above, and the only Samsung pattern the system knew before."
+                "`35000011123456` and `35000111123456`. A common case of the rule above, and the only Samsung pattern the system knew before."
               ],
               [
                 "A fixed distance",
-                "The maker splits the serial numbers of one TAC into two ranges, one for each radio. The distance belongs to the model: 100,000, 50,000 and 200,000 are the most common."
+                "`35000022123456` and `35000022223456`. The maker splits the serial numbers of one TAC into two ranges, one for each radio. The distance belongs to the model: 100,000, 50,000 and 200,000 are the most common."
               ],
               [
                 "Another TAC and a fixed distance",
-                "Both change, always by the same amount. This is rare."
+                "`35000033223456` and `35000044098456`. Both change, always by the same amount. This is rare."
               ]
             ]
           }
