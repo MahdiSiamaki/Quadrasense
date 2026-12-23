@@ -76,6 +76,18 @@ const generated = [
   'noBandsLTE', 'noBandsNR', 'noBandsLTEorNR',
 ] satisfies (keyof typeof en.service)[]
 
+/** What FeedQualityRules says of a flagged check: the check's own words, what is ordinary, and by how much it differs. */
+function checkSentences() {
+  const rules = readFileSync('../backend/src/Sqm.Domain/Quality/FeedQuality.cs', 'utf8')
+    .replace(/\{Percent\([^()]*\)\}/g, '{rate}%')
+  const said = (pattern: RegExp) => [...rules.matchAll(pattern)].map(m => m[1]!)
+  const checks = said(/FeedQualityCheck\.\w+ => string\.Create\(CultureInfo\.InvariantCulture,\s*\$"([^"]+)"/g)
+  const [ordinary] = said(/\$"( Ordinary days are around [^"]+)"/g)
+  const [verdict] = said(/\$"(; this is \{rate \/ median[^"]+)"/g)
+  expect(checks).toHaveLength(4)
+  return checks.map(check => '\n' + check + ordinary + verdict).join('')
+}
+
 describe('English that Persian pages translate by exact match', () => {
   it('keeps the import timeline and quarantine explanations tied to their producers', () => {
     const source = [
@@ -85,7 +97,8 @@ describe('English that Persian pages translate by exact match', () => {
       .replace(/"\s*\+\s*\(total > UnusualDiffThreshold\s*\? \$"/g, '')
       // The timeline omits the imported-with-warnings suffix, including on past events.
       .replace(/(?:; |, )\{warned:N0\} imported with warnings\./g, '.')
-      .replace(/"Feed quality: " \+ finding\.Explanation/g, '"Feed quality: {detail}"')
+      .replace(/"Feed quality: " \+ (?:finding\.Explanation|Describe\(file\))/g, '"Feed quality: {detail}"')
+      + checkSentences()
     const normalise = (s: string) => s.replace(/\{[^{}\r\n]+\}/g, '{}')
     const templates = normalise(source)
     const messages = Object.values(en.stored.import)

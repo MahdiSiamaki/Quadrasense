@@ -23,8 +23,9 @@ public sealed record FeedQualityReferenceInfo(DateOnly From, DateOnly To, int Da
 /// <param name="ShiftedImeiRows">Of those, IMEIs that look shifted by one digit.</param>
 /// <param name="MultiNumberSims">SIMs with more than one number on the day.</param>
 /// <param name="MultiNumberSimRows">Rows those SIMs carry.</param>
-/// <param name="Flagged">True when any check is out of line.</param>
+/// <param name="Flagged">True when any check, or a measure of the whole file, is out of line.</param>
 /// <param name="Findings">Every check, flagged or not.</param>
+/// <param name="Unusual">The measures of the whole file that are far from their usual value; most days, none.</param>
 public sealed record FeedQualityDayInfo(
     DateOnly Date,
     long Rows,
@@ -36,7 +37,33 @@ public sealed record FeedQualityDayInfo(
     long MultiNumberSims,
     long MultiNumberSimRows,
     bool Flagged,
-    IReadOnlyList<FeedQualityFindingInfo> Findings);
+    IReadOnlyList<FeedQualityFindingInfo> Findings,
+    IReadOnlyList<UnusualFileInfo> Unusual);
+
+/// <summary>A measure of a day's whole file that is far from its usual value, above or below.</summary>
+/// <param name="Measure">rows, simChanges or handsetChanges.</param>
+/// <param name="Value">What the day's file measures.</param>
+/// <param name="Usual">The middle value of the 28 files before it.</param>
+public sealed record UnusualFileInfo(string Measure, long Value, long Usual);
+
+/// <summary>Every whole file by each measure, beside the files before it.</summary>
+/// <param name="Files">How many files each one is compared with.</param>
+/// <param name="Measures">The measures.</param>
+public sealed record FileMeasuresResponse(int Files, IReadOnlyList<FileMeasureInfo> Measures);
+
+/// <summary>One measure, file by file.</summary>
+/// <param name="Measure">rows, simChanges or handsetChanges.</param>
+/// <param name="Days">The files, oldest first.</param>
+public sealed record FileMeasureInfo(string Measure, IReadOnlyList<FileMeasureDayInfo> Days);
+
+/// <summary>One file by one measure.</summary>
+/// <param name="Date">The business date.</param>
+/// <param name="Value">What it measures.</param>
+/// <param name="Usual">The middle value of the files before it; null while there are too few.</param>
+/// <param name="Low">Below this it is flagged.</param>
+/// <param name="High">Above this it is flagged.</param>
+/// <param name="Flagged">True when it is outside the range.</param>
+public sealed record FileMeasureDayInfo(DateOnly Date, long Value, long? Usual, long? Low, long? High, bool Flagged);
 
 /// <summary>One check of one day.</summary>
 /// <param name="Check">ShiftedImei, MultiNumberSim, MalformedImei or UnknownDevice.</param>

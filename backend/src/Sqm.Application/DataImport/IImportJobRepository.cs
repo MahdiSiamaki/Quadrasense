@@ -242,6 +242,26 @@ public interface IImportJobRepository
         CancellationToken ct);
 
     /// <summary>
+    /// Whether the gate has nothing to ask about a file: somebody let it in, or it is in the data already.
+    /// </summary>
+    Task<bool> IsLetInAsync(long fileId, CancellationToken ct);
+
+    /// <summary>
+    /// Stops a job at the gate: no worker holds it, nothing of it is written, and it is not finished.
+    /// </summary>
+    /// <param name="jobId">The job.</param>
+    /// <param name="request">What the file was compared with.</param>
+    /// <param name="rowsInput">Rows in the file.</param>
+    /// <param name="businessDate">The day it describes, which later days wait behind.</param>
+    /// <param name="workerId">The worker holding the job.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>
+    /// <see langword="false"/> when the worker no longer held the job, or a cancel came first: nothing changed.
+    /// </returns>
+    Task<bool> HoldAsync(
+        long jobId, HoldRequest request, long rowsInput, DateOnly? businessDate, string workerId, CancellationToken ct);
+
+    /// <summary>
     /// Records a failure and decides what happens next: another attempt after a backoff, or a
     /// terminal failure once the attempts are used up.
     /// </summary>
@@ -330,6 +350,9 @@ public interface IImportJobRepository
     /// </summary>
     Task<IReadOnlyList<QueueBlockage>> GetBlockagesAsync(CancellationToken ct);
 
+    /// <summary>The files that wait at the gate, oldest day first.</summary>
+    Task<IReadOnlyList<HeldImport>> GetHeldAsync(CancellationToken ct);
+
     /// <summary>
     /// How long each stage usually takes for a source: the median over its last ten imports that
     /// completed on their first attempt, in the order the stages run.
@@ -351,6 +374,13 @@ public interface IImportJobRepository
     /// A job past the point where stopping would leave work half-done is refused.
     /// </summary>
     Task<CancelRequestResult> RequestCancellationAsync(long jobId, string actor, CancellationToken ct);
+
+    /// <summary>
+    /// A person's answer at the gate. Let in, the file is queued again and the gate lets it by; refused, it
+    /// ends and the later days of its source go on without it. The reason goes on the timeline and into the
+    /// audit trail.
+    /// </summary>
+    Task<HoldDecisionResult> DecideHoldAsync(long jobId, bool letIn, string reason, string actor, CancellationToken ct);
 
     // -----------------------------------------------------------------------
     // TAC versions

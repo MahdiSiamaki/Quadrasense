@@ -66,6 +66,21 @@ public static class ImportEndpoints
             .WithName("ReprocessImport")
             .WithSummary("Queues the same stored file again as a new job.");
 
+        group.MapGet("/held", GetHeldAsync)
+            .WithName("GetHeldImports")
+            .WithSummary("Files stopped before a row was written because they are unlike the files before them.");
+
+        // Whoever may repeat an import decides: both answers settle whether a stored file goes in.
+        group.MapPost("/{jobId:long}/release", ReleaseAsync)
+            .RequireAuthorization(PermissionPolicyProvider.Prefix + Permissions.ImportReprocess)
+            .WithName("ReleaseImport")
+            .WithSummary("Lets a held file in, with a reason: it is queued again and imported as it is.");
+
+        group.MapPost("/{jobId:long}/refuse", RefuseAsync)
+            .RequireAuthorization(PermissionPolicyProvider.Prefix + Permissions.ImportReprocess)
+            .WithName("RefuseImport")
+            .WithSummary("Refuses a held file, with a reason: nothing of it is imported, and later days go on without it.");
+
         group.MapGet("/freshness", GetFreshnessAsync)
             .WithName("GetImportFreshness")
             .WithSummary("How current each source is, and which expected days are missing.");
@@ -359,9 +374,49 @@ public static class ImportEndpoints
                         + "dashboards. Stopping now would leave them half-updated, so it will finish; "
                         + "the file can be imported again afterwards.",
                 statusCode: StatusCodes.Status409Conflict),
+            CancelRequestResult.Held => Results.Problem(
+                title: "It waits for a decision",
+                detail: "Let the file in or refuse it, and say why.",
+                statusCode: StatusCodes.Status409Conflict),
             _ => Results.Problem(
                 title: "Cannot cancel",
                 detail: "The import has already finished.",
+                statusCode: StatusCodes.Status409Conflict),
+        };
+    }
+
+    private static async Task<IResult> GetHeldAsync(IImportJobRepository repository, CancellationToken ct) =>
+        Results.Ok(await repository.GetHeldAsync(ct).ConfigureAwait(false));
+
+    private static Task<IResult> ReleaseAsync(
+        long jobId, HoldDecisionRequest request, IImportJobRepository repository, HttpContext http, CancellationToken ct) =>
+        DecideAsync(jobId, letIn: true, request, repository, http, ct);
+
+    private static Task<IResult> RefuseAsync(
+        long jobId, HoldDecisionRequest request, IImportJobRepository repository, HttpContext http, CancellationToken ct) =>
+        DecideAsync(jobId, letIn: false, request, repository, http, ct);
+
+    private static async Task<IResult> DecideAsync(
+        long jobId, bool letIn, HoldDecisionRequest request, IImportJobRepository repository, HttpContext http, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+
+        var reason = request?.Reason?.Trim() ?? "";
+        if (reason.Length is < 10 or > 500)
+        {
+            return Results.Problem(
+                title: "Say why",
+                detail: "Give a reason of 10 to 500 characters.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return await repository.DecideHoldAsync(jobId, letIn, reason, CurrentActor(http), ct).ConfigureAwait(false) switch
+        {
+            HoldDecisionResult.Taken => Results.NoContent(),
+            HoldDecisionResult.NotFound => Results.NotFound(),
+            _ => Results.Problem(
+                title: "It does not wait for a decision",
+                detail: "Somebody has decided about this file, or it was never held.",
                 statusCode: StatusCodes.Status409Conflict),
         };
     }
@@ -793,6 +848,10 @@ public sealed record UnqueuedFileResponse(
             [.. date.Candidates.Select(FileDate.Text)], date.Explain(file.OriginalFileName));
     }
 }
+
+/// <summary>What a person says when letting a held file in, or refusing it.</summary>
+/// <param name="Reason">Why, in 10 to 500 characters.</param>
+public sealed record HoldDecisionRequest(string? Reason);
 
 /// <summary>What a person says when queueing a stored file.</summary>
 /// <param name="Date">Its date, YYYY-MM-DD, where its name does not settle one.</param>

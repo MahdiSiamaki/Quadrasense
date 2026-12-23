@@ -225,6 +225,197 @@ public sealed class ImportQueueTests(ImportQueueFixture fixture) : IClassFixture
         }
     }
 
+    private static readonly HoldRequest ShortFile = new(28,
+    [
+        new HoldMeasure("rows", 3_100_000, 7_000_000, 3_500_000, null, true),
+        new HoldMeasure("malformedShare", 0.0004, 0.0005, null, 0.0805, false),
+    ]);
+
+    /// <summary>A day's file, claimed and stopped at the gate as the worker stops one.</summary>
+    private async Task<(long Job, long File)> HeldAsync(DateOnly day, string seed, CancellationToken ct)
+    {
+        var file = await fixture.Repository.RegisterFileAsync(TestSource, seed + ".csv", Stored(Hash(seed)), "tester", ct);
+        var job = await fixture.Repository.EnqueueAsync(TestSource, file.FileId, day, "tester", ct: ct);
+        Assert.Equal(job, (await fixture.Repository.ClaimNextAsync("worker-a", TimeSpan.FromMinutes(5), ct))?.JobId);
+        Assert.True(await fixture.Repository.HoldAsync(job, ShortFile, 3_100_000, day, "worker-a", ct));
+        return (job, file.FileId);
+    }
+
+    private async Task<long> QueuedAsync(DateOnly day, string seed, CancellationToken ct)
+    {
+        var file = await fixture.Repository.RegisterFileAsync(TestSource, seed + ".csv", Stored(Hash(seed)), "tester", ct);
+        return await fixture.Repository.EnqueueAsync(TestSource, file.FileId, day, "tester", ct: ct);
+    }
+
+    private Task<ClaimedJob?> ClaimAsync(CancellationToken ct) =>
+        fixture.Repository.ClaimNextAsync("worker-b", TimeSpan.FromMinutes(5), ct);
+
+    /// <summary>
+    /// A file stopped at the gate is nobody's job, is not finished, and keeps the days after it waiting.
+    /// </summary>
+    [Fact]
+    public async Task A_held_day_waits_for_a_person_and_the_days_after_it_wait_too()
+    {
+        if (!await ReadyAsync())
+        {
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+
+        try
+        {
+            var (job, file) = await HeldAsync(new DateOnly(2026, 6, 1), "gate-held", ct);
+            await QueuedAsync(new DateOnly(2026, 6, 2), "gate-behind", ct);
+
+            Assert.Null(await ClaimAsync(ct));
+            Assert.False(await fixture.Repository.IsLetInAsync(file, ct));
+
+            var held = Assert.Single(await fixture.Repository.GetHeldAsync(ct), h => h.SourceCode == TestSource);
+            Assert.Equal((job, "gate-held.csv", new DateOnly(2026, 6, 1), 1), (held.JobId, held.OriginalFileName, held.BusinessDate, held.WaitingBehind));
+            Assert.Equal(ShortFile.Measures, held.Measures);
+
+            var detail = await fixture.Repository.GetJobAsync(job, ct);
+            Assert.Equal((ImportJobStatus.Held, 3_100_000L, false), (detail!.Summary.Status, detail.Summary.RowsInput, detail.Summary.Cancellable));
+            Assert.Null(detail.Summary.FinishedAt);
+            Assert.Null(detail.Progress);
+            Assert.Equal((28, 1, null), (detail.Hold!.Files, detail.Hold.WaitingBehind, detail.Hold.Decision));
+
+            // It is not a day that failed, and it is not cancelled: it is let in or refused, with a reason.
+            Assert.DoesNotContain(await fixture.Repository.GetBlockagesAsync(ct), b => b.SourceCode == TestSource);
+            Assert.Equal(CancelRequestResult.Held, await fixture.Repository.RequestCancellationAsync(job, "tester", ct));
+        }
+        finally
+        {
+            await fixture.CleanupAsync(TestSource);
+        }
+    }
+
+    [Fact]
+    public async Task A_file_let_in_is_imported_with_all_its_attempts_and_is_not_asked_about_again()
+    {
+        if (!await ReadyAsync())
+        {
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+
+        try
+        {
+            var (job, file) = await HeldAsync(new DateOnly(2026, 6, 1), "gate-let-in", ct);
+            var later = await QueuedAsync(new DateOnly(2026, 6, 2), "gate-after-let-in", ct);
+
+            Assert.Equal(HoldDecisionResult.Taken,
+                await fixture.Repository.DecideHoldAsync(job, letIn: true, "the operator confirmed the short file", "decider", ct));
+
+            // Of two people answering, the second learns that it is decided.
+            Assert.Equal(HoldDecisionResult.NotHeld, await fixture.Repository.DecideHoldAsync(job, letIn: false, "too few rows", "other", ct));
+            Assert.Equal(HoldDecisionResult.NotFound, await fixture.Repository.DecideHoldAsync(-1, letIn: true, "no such job", "other", ct));
+
+            Assert.True(await fixture.Repository.IsLetInAsync(file, ct));
+            Assert.DoesNotContain(await fixture.Repository.GetHeldAsync(ct), h => h.JobId == job);
+
+            // The look at the gate cost it none of its three attempts, and is not part of how long it took.
+            var claimed = await ClaimAsync(ct);
+            Assert.Equal((job, 2, 4), (claimed!.JobId, claimed.Attempt, claimed.MaxAttempts));
+
+            var detail = await fixture.Repository.GetJobAsync(job, ct);
+            Assert.True(detail!.Summary.StartedAt > detail.Hold!.DecidedAt);
+            Assert.Equal(("released", "decider", "the operator confirmed the short file"), (detail.Hold.Decision, detail.Hold.DecidedBy, detail.Hold.Reason));
+            Assert.Contains(detail.Events, e => e.Message == "Let in by decider: the operator confirmed the short file");
+
+            await fixture.Repository.CompleteAsync(
+                job, ImportJobStatus.Completed, new ImportCounters(RowsInserted: 1), makeEffective: true, new DateOnly(2026, 6, 1), null, ct);
+            Assert.Equal(later, (await ClaimAsync(ct))?.JobId);
+        }
+        finally
+        {
+            await fixture.CleanupAsync(TestSource);
+        }
+    }
+
+    /// <summary>
+    /// A refused day goes without a file: the days after it go on, whatever its earlier attempts came to - until
+    /// somebody imports a file for it again, which they wait for as for any other day.
+    /// </summary>
+    [Fact]
+    public async Task A_refused_day_stays_out_and_the_days_after_it_go_on()
+    {
+        if (!await ReadyAsync())
+        {
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+
+        try
+        {
+            var day = new DateOnly(2026, 6, 1);
+            var broken = await QueuedAsync(day, "gate-broken", ct);
+            Assert.Equal(broken, (await ClaimAsync(ct))?.JobId);
+            await fixture.Repository.FailAsync(broken, "columns", isRetryable: false, TimeSpan.Zero, "worker-b", ct);
+
+            var (job, file) = await HeldAsync(day, "gate-refused", ct);
+            var second = await QueuedAsync(day.AddDays(1), "gate-second", ct);
+            Assert.Null(await ClaimAsync(ct));
+
+            Assert.Equal(HoldDecisionResult.Taken, await fixture.Repository.DecideHoldAsync(job, letIn: false, "half the rows are missing", "decider", ct));
+
+            var detail = await fixture.Repository.GetJobAsync(job, ct);
+            Assert.Equal((ImportJobStatus.Cancelled, null), (detail!.Summary.Status, detail.Summary.DurationMs));
+            Assert.NotNull(detail.Summary.FinishedAt);
+            Assert.Contains(detail.Events, e => e.Message == "Refused by decider: half the rows are missing");
+            Assert.DoesNotContain(await fixture.Repository.GetBlockagesAsync(ct), b => b.SourceCode == TestSource);
+
+            var next = await ClaimAsync(ct);
+            Assert.Equal(second, next?.JobId);
+            await fixture.Repository.CompleteAsync(
+                second, ImportJobStatus.Completed, new ImportCounters(RowsInserted: 1), makeEffective: true, day.AddDays(1), null, ct);
+
+            // The refused file again: asked about again, and the next day waits for it.
+            Assert.False(await fixture.Repository.IsLetInAsync(file, ct));
+            var again = await fixture.Repository.EnqueueAsync(TestSource, file, day, "tester", reprocessOfJobId: job, ct: ct);
+            await QueuedAsync(day.AddDays(2), "gate-third", ct);
+            Assert.Equal(again, (await ClaimAsync(ct))?.JobId);
+            Assert.Null(await ClaimAsync(ct));
+        }
+        finally
+        {
+            await fixture.CleanupAsync(TestSource);
+        }
+    }
+
+    [Fact]
+    public async Task A_cancel_that_came_first_is_not_lost_at_the_gate()
+    {
+        if (!await ReadyAsync())
+        {
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+
+        try
+        {
+            var job = await QueuedAsync(new DateOnly(2026, 6, 1), "gate-cancelled", ct);
+            await fixture.Repository.ClaimNextAsync("worker-a", TimeSpan.FromMinutes(5), ct);
+            Assert.Equal(CancelRequestResult.Accepted, await fixture.Repository.RequestCancellationAsync(job, "tester", ct));
+
+            Assert.False(await fixture.Repository.HoldAsync(job, ShortFile, 1, new DateOnly(2026, 6, 1), "worker-a", ct));
+            // Nor can a worker that no longer holds the job hold it.
+            Assert.False(await fixture.Repository.HoldAsync(job, ShortFile, 1, new DateOnly(2026, 6, 1), "worker-b", ct));
+
+            var detail = await fixture.Repository.GetJobAsync(job, ct);
+            Assert.Null(detail!.Hold);
+            Assert.True(detail.Summary.CancelRequested);
+        }
+        finally
+        {
+            await fixture.CleanupAsync(TestSource);
+        }
+    }
+
     /// <summary>
     /// A stored file with no job is listed until it gets one - but not while it is being finished.
     /// </summary>

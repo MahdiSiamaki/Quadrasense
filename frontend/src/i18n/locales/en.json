@@ -4206,7 +4206,17 @@
       "missingDay": "Cannot determine which day '{file}' describes: its name does not say one date, and none was given for it.",
       "mismatch": "Row count mismatch for {day}: expected {nExpected} accepted rows, the store holds {nActual}. The day was removed rather than kept half-written.",
       "rejected": "Rejected: {nRejected} of {nTotal} rows ({rate}) failed validation. Nothing was imported.",
-      "diffLarge": "{nAdded} TACs added, {nRemoved} removed, {nChanged} changed, {nKept} unchanged. {nAffected} active binding(s) sit on a TAC it adds, removes or changes, as the Devices page counted them at the last published delivery. That is well above the {nThreshold} expected for one month's revision - worth confirming this is the intended file before activating."
+      "diffLarge": "{nAdded} TACs added, {nRemoved} removed, {nChanged} changed, {nKept} unchanged. {nAffected} active binding(s) sit on a TAC it adds, removes or changes, as the Devices page counted them at the last published delivery. That is well above the {nThreshold} expected for one month's revision - worth confirming this is the intended file before activating.",
+      "held": "Held: the file does not look like the files before it.",
+      "letIn": "Let in by {actor}: {reason}",
+      "turnedAway": "Refused by {actor}: {reason}",
+      "fileRows": "The file has {nRows} rows, usually {nUsual}.",
+      "fileSims": "{nNumbers} numbers changed SIM, usually {nUsual}.",
+      "fileHandsets": "{nNumbers} numbers changed handset, usually {nUsual}.",
+      "checkShifted": "{nRate}% of rows ({nRows}) carry an IMEI that looks shifted by one digit: first digit dropped, a 0 added at the end. Ordinary days are around {nUsual}% (median of {nDays} reference days); this is {nTimes} times that.",
+      "checkNumbers": "{nRate}% of SIMs ({nSims}) carried more than one phone number on this day. Ordinary days are around {nUsual}% (median of {nDays} reference days); this is {nTimes} times that.",
+      "checkMalformed": "{nRate}% of rows ({nRows}) carry an IMEI that is neither 14 digits nor the unknown-device code. Ordinary days are around {nUsual}% (median of {nDays} reference days); this is {nTimes} times that.",
+      "checkDevice": "{nRate}% of rows ({nRows}) carry the unknown-device code 000000. Ordinary days are around {nUsual}% (median of {nDays} reference days); this is {nTimes} times that."
     },
     "image": {
       "checksum": "the file's SHA-256 {idActual}... does not match image_sources.csv ({idExpected}...) - the file is not the one the package describes",
@@ -4977,7 +4987,13 @@
     "noBandsLTEorNR": "Not configured for LTE or NR: the operator's real band list is set as OperatorBands:Lte and OperatorBands:Nr. Until then no model is matched against the network; every band's population is shown as the catalogue states it.",
     "riskSetAside": "{n} of {total} additions is set aside as a feed defect | {n} of {total} additions are set aside as feed defects",
     "permissionnote_write": "Write notes on days",
-    "permissionnote_writeHelp": "Add a note to a day, and remove one’s own. Everyone who sees a chart by day sees its notes."
+    "permissionnote_writeHelp": "Add a note to a day, and remove one’s own. Everyone who sees a chart by day sees its notes.",
+    "errorItWaitsForADecision": "It waits for a decision",
+    "errorLetTheFileInOrRefuse": "Let the file in or refuse it, and say why.",
+    "errorSayWhy": "Say why",
+    "errorGiveAReasonOf10To500": "Give a reason of 10 to 500 characters.",
+    "errorItDoesNotWaitForADecision": "It does not wait for a decision",
+    "errorSomebodyHasDecidedAboutThisFile": "Somebody has decided about this file, or it was never held."
   },
   "notifications": {
     "title": "Notifications",

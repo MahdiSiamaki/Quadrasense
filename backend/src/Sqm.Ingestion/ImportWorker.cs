@@ -293,12 +293,16 @@ public sealed partial class ImportWorker(
                 job.JobId, outcome.Status is ImportJobStatus.Completed ? "info" : "warning",
                 null, outcome.Message, null, stoppingToken).ConfigureAwait(false);
 
-            var recorded = outcome.Status is ImportJobStatus.Cancelled
-                ? await repository.MarkCancelledAsync(job.JobId, _options.WorkerId, stoppingToken)
-                    .ConfigureAwait(false)
-                : await repository.CompleteAsync(
+            var recorded = await (outcome switch
+            {
+                { Status: ImportJobStatus.Cancelled } =>
+                    repository.MarkCancelledAsync(job.JobId, _options.WorkerId, stoppingToken),
+                { Hold: { } hold } => repository.HoldAsync(
+                    job.JobId, hold, outcome.Counters.RowsInput, outcome.BusinessDate, _options.WorkerId, stoppingToken),
+                _ => repository.CompleteAsync(
                     job.JobId, outcome.Status, outcome.Counters, outcome.MakeEffective,
-                    outcome.BusinessDate, _options.WorkerId, stoppingToken).ConfigureAwait(false);
+                    outcome.BusinessDate, _options.WorkerId, stoppingToken),
+            }).ConfigureAwait(false);
 
             if (!recorded)
             {

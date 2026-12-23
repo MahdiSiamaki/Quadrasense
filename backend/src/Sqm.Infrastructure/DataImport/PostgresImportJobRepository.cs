@@ -350,7 +350,7 @@ public sealed partial class PostgresImportJobRepository : IImportJobRepository, 
         // day held by another worker - or by a worker that died still holding it - is stepped
         // over, and the next day starts. The NOT EXISTS below is what makes the preference a
         // rule.
-        const string Sql = """
+        const string Sql = $"""
             WITH claimed AS (
                 SELECT j.id
                   FROM imports.import_job j
@@ -382,6 +382,9 @@ public sealed partial class PostgresImportJobRepository : IImportJobRepository, 
                    -- So the inner NOT EXISTS asks the question that actually matters: is there an
                    -- earlier day whose events are not in the analytics store? A failed attempt for
                    -- a day that some other job landed is history, not a blockage.
+                   --
+                   -- And a day whose file a person refused at the gate has been decided: it goes
+                   -- without one, and the days after it go on.
                    AND (j.business_date IS NULL OR NOT EXISTS (
                            SELECT 1
                              FROM imports.import_job earlier
@@ -396,6 +399,7 @@ public sealed partial class PostgresImportJobRepository : IImportJobRepository, 
                                          AND landed.business_date = earlier.business_date
                                          AND landed.status IN ('COMPLETED', 'PARTIALLY_COMPLETED')
                                   )
+                              AND NOT {DayRefused}
                        ))
                    -- And no other day of this source is being worked on right now, by any
                    -- worker. The rule above only looks at EARLIER days, which is all one worker
@@ -1163,6 +1167,7 @@ public sealed partial class PostgresImportJobRepository : IImportJobRepository, 
             null => CancelRequestResult.NotFound,
             { Status: "COMPLETED" or "PARTIALLY_COMPLETED" or "DUPLICATE" or "FAILED"
                 or "QUARANTINED" or "CANCELLED" } => CancelRequestResult.AlreadyFinished,
+            { Status: "HELD" } => CancelRequestResult.Held,
             // Only while running: a job back in the queue after a failure past the point still
             // carries the flag from that attempt, and waiting it can always be cancelled.
             { Cancellable: false, Status: not ("QUEUED" or "RETRYING" or "UPLOADED") }

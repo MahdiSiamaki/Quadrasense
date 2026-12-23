@@ -46,9 +46,12 @@ public sealed class DashboardWidgetDataLoaderTests
             "SimChangeDaysAsync" => Task.FromResult(Read(simDays ?? [])),
             _ => throw new NotSupportedException(m.Name),
         });
-        var feed = TestStubs.Create<IFeedQualityReader>((m, _) => m.Name == "GetDaysAsync"
-            ? Task.FromResult<IReadOnlyList<FeedQualityDay>>([])
-            : throw new NotSupportedException(m.Name));
+        var feed = TestStubs.Create<IFeedQualityReader>((m, _) => m.Name switch
+        {
+            "GetDaysAsync" => Task.FromResult<IReadOnlyList<FeedQualityDay>>([]),
+            "GetFilesAsync" => Task.FromResult<IReadOnlyList<FileFigures>>([]),
+            _ => throw new NotSupportedException(m.Name),
+        });
 
         return new DashboardWidgetDataLoader(
             analytics,

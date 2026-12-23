@@ -34,6 +34,10 @@ public static class QualityEndpoints
             .WithName("GetFeedQualityDays")
             .WithSummary("Each day's file measured and judged against the ordinary days.");
 
+        group.MapGet("/file-measures", GetFileMeasuresAsync)
+            .WithName("GetFileMeasures")
+            .WithSummary("Each whole file - its rows, SIM changes and handset changes - against the 28 files before it.");
+
         group.MapGet("/signals", GetSignalsAsync)
             .WithName("GetQualitySignals")
             .WithSummary("Data-quality categories of current state and of the history, from the newest published run.");
@@ -41,7 +45,10 @@ public static class QualityEndpoints
         return app;
     }
 
-    // Both payloads are composed in QualityQueries, which the dashboard export shares.
+    // The payloads are composed in QualityQueries, which the dashboard export shares.
+
+    private static async Task<IResult> GetFileMeasuresAsync(IFeedQualityReader reader, CancellationToken ct) =>
+        Results.Ok(await QualityQueries.FileMeasuresAsync(reader, ct).ConfigureAwait(false));
 
     private static async Task<IResult> GetSignalsAsync(IQualityReader reader, CancellationToken ct) =>
         Results.Ok(await QualityQueries.SignalsAsync(reader, ct).ConfigureAwait(false));

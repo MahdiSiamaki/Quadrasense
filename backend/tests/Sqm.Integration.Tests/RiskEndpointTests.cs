@@ -57,8 +57,9 @@ public sealed class RiskEndpointTests : IClassFixture<WebApplicationFactory<Prog
                 "get_CurrentValue" => Options(),
                 _ => throw new NotSupportedException(method.Name),
             }));
-            services.AddSingleton(TestStubs.Create<IFeedQualityReader>((_, args) =>
-                Task.FromResult<IReadOnlyList<FeedQualityDay>>(Days((DateOnly?)args[0], (DateOnly?)args[1]))));
+            services.AddSingleton(TestStubs.Create<IFeedQualityReader>((method, args) => method.Name == "GetFilesAsync"
+                ? Task.FromResult<IReadOnlyList<FileFigures>>([])
+                : Task.FromResult<IReadOnlyList<FeedQualityDay>>(Days((DateOnly?)args[0], (DateOnly?)args[1]))));
             services.AddSingleton(TestStubs.Create<IRiskReader>((method, args) => method.Name switch
             {
                 "GetStateAsync" => Task.FromResult(new RiskReadState(

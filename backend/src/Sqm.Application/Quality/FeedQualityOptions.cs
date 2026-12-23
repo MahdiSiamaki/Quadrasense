@@ -41,16 +41,23 @@ public interface IFeedQualityReader
 {
     /// <summary>The days in a range, inclusive, oldest first. Either bound may be open.</summary>
     Task<IReadOnlyList<FeedQualityDay>> GetDaysAsync(DateOnly? fromDate, DateOnly? toDate, CancellationToken ct);
+
+    /// <summary>What every whole file measures, oldest first, up to a day inclusive; null for all of them.</summary>
+    Task<IReadOnlyList<FileFigures>> GetFilesAsync(DateOnly? toDate, CancellationToken ct);
 }
 
 /// <summary>One day and what was found on it.</summary>
 /// <param name="Day">The day's counts.</param>
 /// <param name="Findings">Each check, flagged or not.</param>
-public sealed record AssessedFeedDay(FeedQualityDay Day, IReadOnlyList<FeedQualityFinding> Findings)
+/// <param name="Unusual">The measures of the whole file that are far from their usual value.</param>
+public sealed record AssessedFeedDay(FeedQualityDay Day, IReadOnlyList<FeedQualityFinding> Findings, IReadOnlyList<UnusualFile> Unusual)
 {
-    /// <summary>True when any check is out of line.</summary>
-    public bool Flagged => Findings.Any(f => f.Flagged);
+    /// <summary>True when any check or measure is out of line.</summary>
+    public bool Flagged => Unusual.Count > 0 || Findings.Any(f => f.Flagged);
 }
+
+/// <summary>A measure of the day's whole file that is far from its usual value.</summary>
+public sealed record UnusualFile(FileMeasure Measure, long Value, long Usual);
 
 /// <summary>Days judged against a reference, and the reference they were judged against.</summary>
 /// <param name="Reference">What is ordinary.</param>
@@ -72,8 +79,14 @@ public sealed record FeedQualityReport(FeedQualityReference Reference, IReadOnly
             await reader.GetDaysAsync(options.ReferenceFrom, options.ReferenceTo, ct).ConfigureAwait(false));
 
         var days = await reader.GetDaysAsync(fromDate, toDate, ct).ConfigureAwait(false);
+        var files = await reader.GetFilesAsync(toDate, ct).ConfigureAwait(false);
+        var unusual = FileRules.Measures
+            .SelectMany(measure => FileRules.Judge(files, measure)
+                .Where(d => d.Flagged)
+                .Select(d => (d.Date, Finding: new UnusualFile(measure, d.Value, d.Usual!.Value))))
+            .ToLookup(f => f.Date, f => f.Finding);
 
         return new FeedQualityReport(reference, [.. days.Select(d => new AssessedFeedDay(
-            d, FeedQualityRules.Assess(d, reference, options.Multiplier, options.MinimumRate)))]);
+            d, FeedQualityRules.Assess(d, reference, options.Multiplier, options.MinimumRate), [.. unusual[d.Date]]))]);
     }
 }
