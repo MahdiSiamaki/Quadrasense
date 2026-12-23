@@ -10,7 +10,7 @@
 Validation reads rows and the four checks read a day once it is in (`docs/architecture/15-feed-quality.md`). Nothing looked at a file as a
 whole before its rows were written. On 25 and 26 August 2026 a tenth of the rows carried an IMEI cut to eight digits: both files passed every
 rule, went into every table, and were found weeks later because a chart looked wrong. A day can be replaced afterwards, but that means a new
-file from the operator, and since December none can be asked for. What must never happen is the other error: a good file stopped so often
+file from the operator, and none has come so far. What must never happen is the other error: a good file stopped so often
 that people let everything in without looking.
 
 ## Decision
@@ -51,7 +51,7 @@ share, and no reason to stop anything.
 
 | Option | Why not |
 |---|---|
-| Fixed limits ("at least 5 million rows") | The files went from 13.5 to 6.1 million rows within the year, for good reasons |
+| Fixed limits ("at least 5 million rows") | The middle file of a month had 6.6 million rows in July and 10.5 million in September, for good reasons |
 | Hold on the four checks' own rule, 5 times the reference | It flags the SIMs with several numbers on every day since 28 July: every file would wait |
 | Refuse on its own | The data is what the operator sent, and a refused day is a gap. Only a person can weigh that |
 | Import it and mark the day | That is what the checks do. The rows are then in every table, and in every count of a distinct number |

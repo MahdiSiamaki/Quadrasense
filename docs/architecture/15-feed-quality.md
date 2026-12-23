@@ -172,8 +172,8 @@ on 27 July are questions for the operator. The days already delivered are not co
 The four checks read what is inside the rows. None of them sees a file of half its size, or a day on which ten times as many people changed
 SIM. So three measures of the whole file joined them: its **rows**, and the **SIM changes** and **handset changes** it caused.
 
-They are not judged against the reference days. A file's size and its changes move with the network, and with the feed itself: since 21
-October the files are a third smaller than in summer, and nothing is wrong with them. Each file is compared with **the 28 files before it**
+They are not judged against the reference days. A file's size and its changes move with the network, and with the feed itself: the
+middle file had 10.5 million rows in September and 7.1 million in the last eleven days of October, and nothing is wrong with them. Each file is compared with **the 28 files before it**
 (`FileRules` in `Sqm.Domain` is the whole rule):
 
 - *Usual* is the middle value of those files. The *spread* is the middle distance from it, times 1.4826, which makes it read as a standard

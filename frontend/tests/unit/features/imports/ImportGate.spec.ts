@@ -81,6 +81,7 @@ describe('the import gate', () => {
     await view.get('dialog textarea').setValue('The file is half empty')
     await view.get('dialog form').trigger('submit')
     await flushPromises()
+    expect(view.get<HTMLDialogElement>('dialog').element.open).toBe(true)
     expect(view.get('dialog').text()).toContain('Someone let this file in a moment ago.')
     expect(view.get<HTMLTextAreaElement>('dialog textarea').element.value).toBe('The file is half empty')
     view.unmount()

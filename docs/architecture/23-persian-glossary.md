@@ -52,7 +52,6 @@ Where one needs explaining, a Persian tooltip carries it.
 | Users · Roles · Permission | کاربران · نقش‌ها · مجوز | |
 | Audit log | گزارش ممیزی | |
 | Security | امنیت | |
-| Campaign lists | فهرست‌های کمپین | |
 | API clients | کلاینت‌های API | |
 | Device images | تصاویر دستگاه | |
 | Settings groups | شخصی · دسترسی · نظارت · یکپارچه‌سازی · کاتالوگ | Personal, Access, Oversight, Integration, Catalogue |
@@ -105,7 +104,7 @@ Where one needs explaining, a Persian tooltip carries it.
 | Device (counted) | دستگاه | |
 | Assessable | قابل ارزیابی | Of a capability the records can answer for |
 | Show detail · Hide detail | نمایش جزئیات · پنهان کردن جزئیات | |
-| An import's statuses | بارگذاری‌شده · در صف · کامل‌شده · نیمه‌کامل · تکراری · ناموفق · قرنطینه‌شده · لغوشده · در حال تلاش دوباره | Uploaded, Queued, Completed, Partially completed, Duplicate, Failed, Quarantined, Cancelled, Retrying |
+| An import's statuses | بارگذاری‌شده · در صف · کامل‌شده · نیمه‌کامل · تکراری · ناموفق · قرنطینه‌شده · لغوشده · در حال تلاش دوباره · در انتظار تصمیم | Uploaded, Queued, Completed, Partially completed, Duplicate, Failed, Quarantined, Cancelled, Retrying, Held |
 | An import's stages | اعتبارسنجی · خواندن · یکدست‌سازی · حذف تکراری‌ها · غنی‌سازی · ورود داده · تجمیع · نهایی‌سازی | Validating to Finalizing |
 | Calendar (to pick a day) | تقویم | |
 | Today · Clear | امروز · پاک کردن | Of a date |
@@ -165,7 +164,6 @@ Where one needs explaining, a Persian tooltip carries it.
 | Unknown · At least (a duration) | نامعلوم · دست‌کم | |
 | Week of (a date) | هفته (تاریخ) | |
 | Risk levels | مشاهده · ناهنجاری · نشانه ریسک · الگوی مشکوک · تأییدشده (به دست یک نفر) | Observation, Anomaly, Risk signal, Suspected pattern, Confirmed (by a person) |
-| Held by feed defects (a level) | نگه‌داشته به سبب نقص داده ورودی | A level kept at anomaly because the feed's defects explain it |
 | Observed, not proven | مشاهده‌شده، نه اثبات‌شده | What every risk card says of what it lists |
 | Not calibrated (a rule) | تنظیم نشده | |
 | Before screens · Listed · Counted | پیش از غربالگری · فهرست‌شده · شمرده‌شده | Of risk evidence |
