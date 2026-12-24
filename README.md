@@ -340,7 +340,7 @@ Before the first sign-in come the grants, the seed and the first administrator.
 how the tests behave.
 
 ```bash
-dotnet test backend/Sqm.slnx    # 1,962 tests (291 Domain, 226 Ingestion, 388 Application, 1,057 Integration)
+dotnet test backend/Sqm.slnx    # 1,963 tests (291 Domain, 226 Ingestion, 388 Application, 1,058 Integration)
 cd frontend && npm test         # 1,571 tests in 154 files, including one intentional skip
 ```
 
