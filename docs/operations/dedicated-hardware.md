@@ -127,6 +127,14 @@ is a correlation and proves nothing: the stall that was examined did not start o
 The tests' 3-second connect timeout to PostgreSQL failed a test opening ten connections at once under
 the suite's own load on 2026-11-29; the fixtures use Npgsql's 15 s since.
 
+On 2026-12-24 a full run beside twenty containers of other projects filled Docker's machine: ClickHouse held
+4.4 GB, the swap was full, and nothing in Docker answered for 13 minutes, though the tests had been stopped by
+then. Restarting ClickHouse alone freed it in ten seconds. The cause was a check of `DashboardFilteredRealDataTests`
+that lacked the setting the store gives its own statements (`query_plan_join_swap_table = 'false'`): ClickHouse
+hashed every model's sketches instead of the catalogue. With it the check takes 4.4 s and 0.9 GB; without, it had
+taken 242 s and 753 CPU-seconds with nothing beside it (2026-11-29). An exact count of a planning run's 75 million
+numbers, 2.3 GB at once, is taken a quarter at a time since: 0.6 GB.
+
 **On the new machine:** the containers talk on their own network, so this should not exist. Until then, run
 the suite with nothing beside it, and read a failure of 30 s or more here before reading it as a fault.
 

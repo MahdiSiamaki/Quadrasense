@@ -106,12 +106,21 @@ public sealed class PlanningRealDataTests
         Write($"KPI subscribers for delivery {sunset.Run.AsOfSequence}: {kpi:N0}; planning numbers: {sunset.TotalNumbers:N0}");
         Assert.InRange(sunset.TotalNumbers, (long)(kpi * 0.99), (long)(kpi * 1.01));
 
-        // No number in two classes, and the summary is the rows'.
-        var rows = await QueryAsync($"""
-            SELECT concat(toString(count()), '|', toString(uniqExact(msisdn)))
-            FROM sqm.planning_number WHERE run_id = {sunset.Run.RunId} AND NOT (sunset = 4 AND reason IN (1, 2))
-            """);
-        Assert.Equal($"{sunset.TotalNumbers}|{sunset.TotalNumbers}", rows);
+        // No number in two classes, and the summary is the rows'. A quarter of the numbers at a time: an exact count
+        // of all 75 million at once took 2.3 GB, on a laptop where Docker had 4 GB left (2026-12-24).
+        long rows = 0, numbers = 0;
+        for (var quarter = 0; quarter < 4; quarter++)
+        {
+            var counted = (await QueryAsync($"""
+                SELECT concat(toString(count()), '|', toString(uniqExact(msisdn)))
+                FROM sqm.planning_number
+                WHERE run_id = {sunset.Run.RunId} AND NOT (sunset = 4 AND reason IN (1, 2)) AND msisdn % 4 = {quarter}
+                """)).Split('|');
+            rows += long.Parse(counted[0], System.Globalization.CultureInfo.InvariantCulture);
+            numbers += long.Parse(counted[1], System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        Assert.Equal((sunset.TotalNumbers, sunset.TotalNumbers), (rows, numbers));
         Assert.InRange(sunset.ExposedGsmOnly, 0, sunset.Classes.Single(c => c.Class == "exposed").Numbers);
 
         var esim = (await Reader().GetEsimAsync(null, PlanningFilter.None, ct))!;

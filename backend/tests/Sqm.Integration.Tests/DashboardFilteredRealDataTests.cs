@@ -30,12 +30,14 @@ namespace Sqm.Integration.Tests;
 [Collection("clickhouse-scratch")]
 public sealed class DashboardFilteredRealDataTests : IAsyncLifetime
 {
-    private const string Endpoint = "http://localhost:18123/";
+    // For this class's own checks, as the store sets it for the product's: the join kept as written. Left to itself
+    // ClickHouse hashes the models' sketches instead of the catalogue, and the check of every device type grew it to
+    // 4.4 GB, past what Docker had left beside other containers (2026-12-24). As written: 4.4 s and 0.9 GB.
+    private const string Endpoint = "http://localhost:18123/?query_plan_join_swap_table=false&max_threads=4";
 
     private const string Served = "(SELECT max(seq) FROM sqm.mart_ready)";
 
-    // Five minutes for this class's own checks: the one that merges every device type's models needs about 753
-    // CPU-seconds, and took 242 s with nothing else running on the laptop (2026-11-29). It times no product query.
+    // The checks time no product query, and a busy machine may take its time over them.
     private readonly HttpClient _reader = ClickHouseTestHttp.Client(TimeSpan.FromMinutes(5));
     private string? _unavailable;
 
