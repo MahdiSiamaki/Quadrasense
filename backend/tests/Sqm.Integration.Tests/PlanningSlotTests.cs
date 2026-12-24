@@ -175,9 +175,23 @@ public sealed class PlanningSlotTests : IAsyncLifetime
         var narrowed = await reader.ListNumbersAsync(run.RunId, "slots", "both-slots", null, new PlanningFilter("Beta Mobile", null, null), 1, 50, ct);
         Assert.Equal([9120000406UL, 9120000407UL, 9120000410UL, 9120000411UL], narrowed!.Value.Rows.Select(r => r.Msisdn));
         Assert.Equal(10, await reader.CountNumbersAsync(run.RunId, "slots", "both-slots", null, PlanningFilter.None, ct));
+
+        // Each with its models, on the page and in the file, although a number ready for LTE keeps none on its
+        // own row - and a number whose TAC the catalogue lacks is in the file as well.
+        Assert.Equal(["Twin elsewhere"], both.Value.Rows[0].Models);
+        var page = await reader.ListNumbersAsync(run.RunId, "slots", "not-known", null, PlanningFilter.None, 1, 50, ct);
+        var file = new List<string>();
+        await reader.StreamNumbersAsync(run.RunId, "slots", "not-known", null, PlanningFilter.None, r => { file.Add(Line(r)); return ValueTask.CompletedTask; }, ct);
+        Assert.Equal(page!.Value.Rows.Select(Line), file);
+        Assert.Equal(
+            ["9120000416 Next serial, either side", "9120000417 Next serial, either side", "9120000421 iPhone one", "9120000422 Two IMEIs, not learned",
+                "9120000423 A phone, nothing stated", "9120000424 TAC 35999901", "9120000428 One IMEI + iPhone one"],
+            file);
         Assert.True(await reader.CanNarrowAsync(run.RunId, "slots", "both-slots", ct));
         Assert.Equal(0, await reader.CountNumbersAsync(run.RunId, "slots", "exposed", null, PlanningFilter.None, ct));
     }
+
+    private static string Line(PlanningNumberRead read) => $"{read.Msisdn} {string.Join(" + ", read.Models.Order(StringComparer.Ordinal))}";
 
     [Fact]
     public async Task A_run_from_before_says_that_it_did_not_count_them()

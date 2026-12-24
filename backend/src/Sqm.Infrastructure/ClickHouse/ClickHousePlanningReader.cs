@@ -983,15 +983,19 @@ public sealed class ClickHousePlanningReader : IPlanningReader
         parameters["limit"] = pageSize.ToString(CultureInfo.InvariantCulture);
         parameters["offset"] = ((long)(page - 1) * pageSize).ToString(CultureInfo.InvariantCulture);
 
-        if (filter.Any && run.HasModelIndex)
+        if (run.HasModelIndex)
         {
-            if (ClassCondition(view, planningClass, reason) is not { } narrowed)
+            if (ClassCondition(view, planningClass, reason) is not { } inClass)
             {
                 return (run, [], 0);
             }
 
-            var found = await _query.ExecuteAsync(IndexedPageSql(narrowed), parameters, ct, Budget).ConfigureAwait(false);
-            var holding = await IndexedCountAsync(run.RunId, narrowed, parameters, Budget, ct).ConfigureAwait(false);
+            var found = await _query.ExecuteAsync(IndexedPageSql(inClass, view == "sunset", filter.Any), parameters, ct, Budget).ConfigureAwait(false);
+            var holding = filter.Any
+                ? await IndexedCountAsync(run.RunId, inClass, parameters, Budget, ct).ConfigureAwait(false)
+                : ClickHouseJsonResult.Int64((await _query.ExecuteAsync(
+                    $"SELECT count() FROM planning_number WHERE run_id = {{run:UInt64}} AND {inClass}", parameters, ct, Budget)
+                    .ConfigureAwait(false)).Rows[0], 0);
             return (run, [.. found.Rows.Select(Read)], holding);
         }
 
@@ -1046,30 +1050,37 @@ public sealed class ClickHousePlanningReader : IPlanningReader
     private const string InKeyOrder = "SETTINGS optimize_read_in_order = 1, read_in_order_use_buffering = 0";
 
     /// <summary>
-    /// One page of a class's numbers holding a model the filter selects, with every model each holds,
-    /// from the run's index of who holds which model (analytics migration 032).
+    /// One page of a class's numbers - narrowed, those holding a model the filter selects - with every model
+    /// each holds, from the run's index of who holds which model (analytics migration 032). A number ready for
+    /// LTE keeps none on its own row, and it is nine in ten of a class that is not about the networks.
     /// </summary>
     /// <remarks>
     /// First the page's numbers, by a plain read in key order that its LIMIT stops; then the models of
     /// those numbers alone, by the index's key. Grouping the whole class instead - <c>groupArray</c> over
     /// every number, kept to those holding a selected model - grew to the API's cap within 5.5 M rows,
-    /// whether it was aggregated in key order or not (the laptop, 2026-11-02).
+    /// whether it was aggregated in key order or not (the laptop, 2026-11-02). A whole class of the 2G/3G view
+    /// is found in <c>planning_number</c>, which is sorted by that class and then by number. Any other class
+    /// would take every row of the run there: 75 M and 1.1 s, against 0.14-0.27 s in the index, which is sorted
+    /// by number alone (the laptop, 2026-12-24).
     /// </remarks>
-    private static string IndexedPageSql(string classCondition) => $$"""
-        WITH (SELECT (groupArray(tac), groupArray(marketingName)) FROM tac) AS names
-        SELECT msisdn, any(reason) AS r, any(handsets) AS h, any(bindings) AS b,
-               arrayMap(x -> if(x = '', '(unknown device)', transform(x, names.1, names.2, concat('TAC ', x))), groupArray(tac)) AS models
-        FROM planning_number_model
-        WHERE run_id = {run:UInt64} AND msisdn IN (
-            SELECT msisdn FROM planning_number_model
-            WHERE run_id = {run:UInt64} AND {{classCondition}} AND tac IN ({{MatchingTacs}})
+    private static string IndexedPageSql(string classCondition, bool sortedByClass, bool narrowed)
+    {
+        var numbers = sortedByClass && !narrowed
+            ? $"planning_number WHERE run_id = {{run:UInt64}} AND {classCondition} ORDER BY msisdn"
+            : $"planning_number_model WHERE run_id = {{run:UInt64}} AND {classCondition}{(narrowed ? $" AND tac IN ({MatchingTacs})" : string.Empty)} ORDER BY msisdn LIMIT 1 BY msisdn";
+        return $$"""
+            WITH (SELECT (groupArray(tac), groupArray(marketingName)) FROM tac) AS names
+            SELECT msisdn, any(reason) AS r, any(handsets) AS h, any(bindings) AS b,
+                   arrayMap(x -> if(x = '', '(unknown device)', transform(x, names.1, names.2, concat('TAC ', x))), groupArray(tac)) AS models
+            FROM planning_number_model
+            WHERE run_id = {run:UInt64} AND msisdn IN (
+                SELECT msisdn FROM {{numbers}}
+                LIMIT {limit:UInt32} OFFSET {offset:UInt64})
+            GROUP BY msisdn
             ORDER BY msisdn
-            LIMIT 1 BY msisdn
-            LIMIT {limit:UInt32} OFFSET {offset:UInt64})
-        GROUP BY msisdn
-        ORDER BY msisdn
-        {{InKeyOrder}}
-        """;
+            {{InKeyOrder}}
+            """;
+    }
 
     /// <summary>
     /// How many numbers of a class hold a model the filter selects: the matching rows grouped by number in
@@ -1086,11 +1097,12 @@ public sealed class ClickHousePlanningReader : IPlanningReader
 
     /// <summary>
     /// Every row of a class in the index, in number order, with its model named and whether the filter
-    /// selects it: the numbers are put together by <see cref="StreamIndexedAsync"/> as their rows pass.
+    /// selects it, as no filter does every one: the numbers are put together by
+    /// <see cref="StreamIndexedAsync"/> as their rows pass.
     /// </summary>
-    private static string IndexedRowsSql(string classCondition) => $$"""
+    private static string IndexedRowsSql(string classCondition, bool narrowed) => $$"""
         WITH (SELECT (groupArray(tac), groupArray(marketingName)) FROM tac) AS names
-        SELECT msisdn, reason, handsets, bindings, tac IN ({{MatchingTacs}}) AS chosen,
+        SELECT msisdn, reason, handsets, bindings, {{(narrowed ? $"tac IN ({MatchingTacs})" : "1")}} AS chosen,
                if(tac = '', '(unknown device)', transform(tac, names.1, names.2, concat('TAC ', tac)))
         FROM planning_number_model
         WHERE run_id = {run:UInt64} AND {{classCondition}}
@@ -1122,12 +1134,12 @@ public sealed class ClickHousePlanningReader : IPlanningReader
     }
 
     /// <summary>
-    /// A narrowed campaign list: the class's rows streamed in number order, each number handed over once
-    /// its last row has passed, if a model the filter selects is among its own. Nothing is grouped in
+    /// A campaign list: the class's rows streamed in number order, each number handed over once its last row
+    /// has passed - narrowed, if a model the filter selects is among its own. Nothing is grouped in
     /// ClickHouse (see <see cref="IndexedPageSql"/>), and one number is held here at a time.
     /// </summary>
     private async Task<long> StreamIndexedAsync(
-        string classCondition, IReadOnlyDictionary<string, string> parameters, Func<PlanningNumberRead, ValueTask> onRow,
+        string classCondition, bool narrowed, IReadOnlyDictionary<string, string> parameters, Func<PlanningNumberRead, ValueTask> onRow,
         CancellationToken ct)
     {
         ulong? number = null;
@@ -1146,7 +1158,7 @@ public sealed class ClickHousePlanningReader : IPlanningReader
             }
         }
 
-        await _query.StreamLinesAsync(IndexedRowsSql(classCondition), parameters, async line =>
+        await _query.StreamLinesAsync(IndexedRowsSql(classCondition, narrowed), parameters, async line =>
             {
                 // A TSV field escapes only the backslash, tab and newline, which no marketing name holds.
                 var f = line.Split('\t');
@@ -1223,11 +1235,11 @@ public sealed class ClickHousePlanningReader : IPlanningReader
         var parameters = FilterParameters(filter);
         parameters["run"] = runId.ToString(CultureInfo.InvariantCulture);
 
-        // A narrowed list from the index when the run holds it; otherwise the class's own rows.
-        if (filter.Any && (await RunAsync(runId, ct).ConfigureAwait(false))?.HasModelIndex == true)
+        // From the index when the run holds it, which names every number's models; otherwise the class's own rows.
+        if ((await RunAsync(runId, ct).ConfigureAwait(false))?.HasModelIndex == true)
         {
-            return ClassCondition(view, planningClass, reason) is { } narrowed
-                ? await StreamIndexedAsync(narrowed, parameters, onRow, ct).ConfigureAwait(false)
+            return ClassCondition(view, planningClass, reason) is { } inClass
+                ? await StreamIndexedAsync(inClass, filter.Any, parameters, onRow, ct).ConfigureAwait(false)
                 : 0;
         }
 

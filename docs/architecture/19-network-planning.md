@@ -296,6 +296,14 @@ assessable** classes. In such a run a narrowed list of another class is refused 
 since an empty list would say no such number exists. The narrowed sunset view still shows the classes,
 from the per-model breakdown. Its figure for handsets assessed through a pair is shown unnarrowed only.
 
+**Every list names the models each number holds, from the same index (2026-12-24).** A number that is ready for LTE keeps no models on its own row, so
+until then a page and a campaign list of the ready class, of an eSIM class, and of the second SIM's classes showed a dash for it: in the first chunk of
+the run of 31 October, 991,208 of the 1,085,794 numbers with our SIM in one slot. A page first finds its 50 numbers. For a class of the 2G/3G view it
+finds them in `planning_number`, which is sorted by that class. For an eSIM or second-SIM class it finds them in the index, sorted by number alone, since
+the other table would read all 75 M rows of the run. Measured on the laptop with the API's own limits, the numbers and their models at page 200 took
+0.14-0.22 s from the index and 1.1-1.2 s from the table, the same numbers in all seven classes. A model that the GSMA catalogue does not know is
+written as its TAC.
+
 How each list is read, and what it costs. Unless a row says otherwise, the figures are for the ready
 class narrowed to Samsung: 36,998,031 numbers on the laptop (delivery 246, 2026-11-02), 36,826,686
 on the department VM (delivery 236, the run of 2026-11-03). The VM's figures are ClickHouse's own,
