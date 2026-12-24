@@ -73,6 +73,7 @@ public sealed class PlanningSlotTests : IAsyncLifetime
         [403] = 2,                  // the phone's other IMEI is not in use here
         [404] = 2,                  // one SIM listed on both: it was moved
         [405] = 2,                  // two SIMs of one number: it was replaced, and the old one never removed
+        [432] = 2, [433] = 2,       // two numbers of one SIM: it was given another number, and moved
         [406] = 1, [407] = 1,
         [408] = 2, [409] = 2,       // 250,000 apart too, and two phones: the first is a higher IMEI, the second a lower
         [410] = 1, [411] = 1,       // the same distance in a model whose lower IMEIs are in the other stretches
@@ -97,6 +98,7 @@ public sealed class PlanningSlotTests : IAsyncLifetime
         Held(403, 1, "35100001500003");
         Held(404, 1, "35100001500004"); Held(404, 1, "35777799500004");
         Held(405, 1, "35100001500005"); Held(405, 2, "35777799500005");
+        Held(432, 1, "35100001500032"); Held(433, 1, "35777799500032", simOf: 432);
         Held(406, 1, "35200001100006"); Held(407, 1, "35200001350006");
         Held(408, 1, "35200001350008"); Held(409, 1, "35200001600008");
         Held(410, 1, "35200002300010"); Held(411, 1, "35200002550010");
@@ -127,9 +129,9 @@ public sealed class PlanningSlotTests : IAsyncLifetime
             Expected.OrderBy(e => e.Key).Select(e => $"{9120000000 + e.Key}|{e.Value}"),
             await _scratch.LinesAsync("toString(msisdn), toString(slot)", $"FROM {_scratch.Database}.planning_number WHERE run_id = {run.RunId} ORDER BY msisdn"));
 
-        // The phones with both IMEIs in use, whoever is on them: 401, 404, 405 and 429 of the first model.
+        // The phones with both IMEIs in use, whoever is on them: 401, 404, 405, 429 and 432 of the first model.
         Assert.Equal(
-            ["35100001|35777799|4", "35200001|35200001|1", "35200002|35200002|1", "35400001|35400001|1"],
+            ["35100001|35777799|5", "35200001|35200001|1", "35200002|35200002|1", "35400001|35400001|1"],
             await _scratch.LinesAsync(
                 "tac, other_tac, toString(phones)", $"FROM {_scratch.Database}.planning_phone_pair WHERE run_id = {run.RunId} ORDER BY tac, other_tac"));
     }
@@ -145,21 +147,21 @@ public sealed class PlanningSlotTests : IAsyncLifetime
         Assert.Equal("0", await _scratch.QueryAsync(
             $"SELECT (SELECT count() FROM {_scratch.Database}.planning_slot_stage) + (SELECT count() FROM {_scratch.Database}.planning_slot_handset)"));
 
-        // 30 numbers hold a handset, on 35 rows; 404 and 405 have a row on each IMEI.
+        // 32 numbers hold a handset, on 37 rows; 404 and 405 have a row on each IMEI.
         var reader = _scratch.Reader();
         var view = (await reader.GetSlotsAsync(run.RunId, PlanningFilter.None, ct))!;
         Assert.True(view.Built);
-        Assert.Equal(30, view.TotalNumbers);
-        Assert.Equal(["one-slot 11 14", "both-slots 10 11", "single-sim 2 2", "not-known 7 8"], view.Classes.Select(c => $"{c.Class} {c.Numbers} {c.Bindings}"));
-        Assert.Equal(["both-slots 10", "not-known 7", "one-slot 11", "single-sim 2"], view.Trend.Select(p => $"{p.Class} {p.Numbers}").Order());
+        Assert.Equal(32, view.TotalNumbers);
+        Assert.Equal(["one-slot 13 16", "both-slots 10 11", "single-sim 2 2", "not-known 7 8"], view.Classes.Select(c => $"{c.Class} {c.Numbers} {c.Bindings}"));
+        Assert.Equal(["both-slots 10", "not-known 7", "one-slot 13", "single-sim 2"], view.Trend.Select(p => $"{p.Class} {p.Numbers}").Order());
 
-        // 35 IMEIs in use, and seven phones have both of theirs in use.
-        Assert.Equal(new PlanningPhones(35, 28), view.Phones);
+        // 37 IMEIs in use, and eight phones have both of theirs in use.
+        Assert.Equal(new PlanningPhones(37, 29), view.Phones);
 
         // Narrowed to a maker, whose phones have their two IMEIs in two TACs.
         var alpha = (await reader.GetSlotsAsync(run.RunId, new PlanningFilter("Alpha Mobile", null, null), ct))!;
-        Assert.Equal(["one-slot 4", "both-slots 4", "single-sim 0", "not-known 0"], alpha.Classes.Select(c => $"{c.Class} {c.Numbers}"));
-        Assert.Equal(new PlanningPhones(10, 6), alpha.Phones);
+        Assert.Equal(["one-slot 6", "both-slots 4", "single-sim 0", "not-known 0"], alpha.Classes.Select(c => $"{c.Class} {c.Numbers}"));
+        Assert.Equal(new PlanningPhones(12, 7), alpha.Phones);
 
         var bands = new OperatorBandsOptions();
         var byYear = (await reader.GetBreakdownAsync(run.RunId, "slots", "not-known", "year", PlanningFilter.None, 50, bands, ct))!;
@@ -304,6 +306,6 @@ public sealed class PlanningSlotTests : IAsyncLifetime
         }
     }
 
-    private void Held(int number, int sim, string imei) =>
-        _bindings.Add(PlanningScratch.Binding(9120000000 + number, 432110000000000 + (sim * 1000000) + number, imei, "2026-02-01", "2026-02-01", active: true));
+    private void Held(int number, int sim, string imei, int? simOf = null) =>
+        _bindings.Add(PlanningScratch.Binding(9120000000 + number, 432110000000000 + (sim * 1000000) + (simOf ?? number), imei, "2026-02-01", "2026-02-01", active: true));
 }

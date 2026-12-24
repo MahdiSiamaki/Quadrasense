@@ -118,6 +118,13 @@ public sealed class ImeiPairTests
         Assert.Equal(["35800001000001", "35800001000002"],
             Phones(new HashSet<string> { "35800001" }, [], "35800001000001", "35800001000002"));
         Assert.Equal(["35800001000001", "35800001000001"], Phones(None, [], "35800001000001", "35800001000002"));
+
+        // Whichever of the two models it is: here the higher TAC's, then the lower one's.
+        Assert.Equal(["35555001000007", "35555101000007"],
+            Phones(new HashSet<string> { "35555101" }, [], "35555001000007", "35555101000007"));
+        Assert.Equal(["35555001000007", "35555101000007"],
+            Phones(new HashSet<string> { "35555001" }, [], "35555001000007", "35555101000007"));
+        Assert.Equal(["35555001000007", "35555001000007"], Phones(None, [], "35555001000007", "35555101000007"));
     }
 
     [Fact]

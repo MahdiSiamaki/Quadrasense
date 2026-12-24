@@ -101,7 +101,10 @@ public static class ImeiPairs
     /// </summary>
     /// <param name="held">The number's IMEIs, in the order it held them.</param>
     /// <param name="rules">The rules of their TACs.</param>
-    /// <param name="oneImei">The TACs GSMA gives one IMEI: never a pair.</param>
+    /// <param name="oneImei">
+    /// The TACs GSMA gives one IMEI: never a pair. The run asks this of the higher IMEI alone, which can matter to
+    /// at most 17 of 74.6 million numbers (2026-10-31).
+    /// </param>
     public static IReadOnlyDictionary<string, string> PhoneOf(
         IReadOnlyList<string> held, IReadOnlyList<ImeiPairRule> rules, IReadOnlySet<string> oneImei)
     {

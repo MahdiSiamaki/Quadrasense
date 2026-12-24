@@ -129,6 +129,9 @@ public sealed class PlanningImeiPairTests : IAsyncLifetime
 
         Stay(9120000218, "35800001900001", "2026-02-18", "2026-03-05");
         Stay(9120000218, "35800001900002", "2026-03-05", "2026-04-10");
+
+        Stay(9120000219, "35555001999999", "2026-02-19", "2026-03-27");
+        Stay(9120000219, "35555002000000", "2026-02-19", "2026-03-27");
     }
 
     public ValueTask DisposeAsync() => _scratch.DisposeAsync();
@@ -187,6 +190,7 @@ public sealed class PlanningImeiPairTests : IAsyncLifetime
                 "202602|24|2|0|20",  // 14: 40 IMEIs are 20 phones, and are assessed
                 "202602|28|1|1|1",   // 08: two iPhone TACs are two phones
                 "202602|32|1|4|1",   // 09: three IMEIs of one iPhone TAC: the two the number held first, then the next phone
+                "202602|36|2|0|2",   // 19: next to each other, the last serial of one TAC and the first of the next: two phones
                 "202602|40|2|0|1",   // 16: two SIMs in one phone, one stay
                 "202602|45|2|0|1",   // 02: the higher IMEI came first and the lower left last
                 "202602|50|2|0|1",   // 06: the twin TAC with the serial moved
