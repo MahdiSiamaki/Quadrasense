@@ -232,6 +232,11 @@ dotnet run -- --refresh-risk-days [--from 2026-01-26] [--to 2026-09-26] [--force
 # migration 025; --force again when the first GSMA version arrives on a store loaded without one.
 dotnet run -- --refresh-tac-days [--from d] [--to d] [--force]
 
+# Build the daily population behind Active network population. Run once after migration 038, while nothing
+# imports; every import keeps it current. About 16 minutes on the laptop. Until then the chart has no line,
+# and NoHandsetRowsRealDataTests fails. More in deployment/06-resilience.md.
+dotnet run -- --refresh-population
+
 # Build the risk measures now (migration 024), instead of a chunk per idle moment of the worker.
 # Stop the worker first, or the two build the same run. --force retries a failed run.
 dotnet run -- --refresh-risk [--force]
