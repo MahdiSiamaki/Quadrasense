@@ -151,7 +151,7 @@ function isWithheld(key: string): boolean {
 
                 <span class="mt-0.5 block text-2xs text-[var(--c-text-muted)]">
                   <template v-if="node.marketingName">
-                    {{ node.brand }} {{ node.marketingName }} ·
+                    <bdi>{{ node.brand }} {{ node.marketingName }}</bdi> ·
                   </template>
                   <span :class="node.activeBindings > 0 ? 'text-[var(--c-success-text)]' : ''">
                     {{ node.activeBindings > 0 ? t('charts.tooltip.active') : t('screens.explorer.ended') }}
@@ -189,7 +189,7 @@ function isWithheld(key: string): boolean {
                 <IdentifierText :value="pair.imei" kind="imei" />
               </span>
               <span class="mt-0.5 block text-2xs text-[var(--c-text-muted)]">
-                <template v-if="pair.marketingName">{{ pair.marketingName }} · </template>
+                <template v-if="pair.marketingName"><bdi>{{ pair.marketingName }}</bdi> · </template>
                 <I18nT keypath="screens.lookup.sharedNumbers" scope="global" :plural="pair.sharedSubscribers">
                   <template #n><strong>{{ formatFull(pair.sharedSubscribers) }}</strong></template>
                 </I18nT>

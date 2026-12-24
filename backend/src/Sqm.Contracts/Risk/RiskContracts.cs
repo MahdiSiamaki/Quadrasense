@@ -99,7 +99,7 @@ public sealed record RiskListRequest(
 /// <param name="Capped">True when held at Anomaly.</param>
 /// <param name="Text">The server's explanation.</param>
 /// <param name="SetAside">When that is why it is an anomaly: how many of the entity's additions were set aside as feed defects.</param>
-/// <param name="Additions">And of how many.</param>
+/// <param name="Additions">With <c>setAside</c>: all of the entity's additions in the window, those set aside included.</param>
 public sealed record RiskReasonInfo(
     string Rule, string Level, long Value, long? Threshold, bool Capped, string Text, long? SetAside, long? Additions);
 

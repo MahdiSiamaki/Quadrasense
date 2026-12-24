@@ -192,8 +192,8 @@ function history() {
 
         <div v-if="data.tac" class="rounded-[var(--radius-md)] bg-[var(--c-surface-sunken)] px-3 py-2">
           <p class="text-sm font-medium">
-            {{ data.model ?? t('screens.explorer.modelNotInTheGSMADatabase') }}
-            <span v-if="data.brand" class="font-normal text-[var(--c-text-secondary)]">· {{ data.brand }}</span>
+            <bdi>{{ data.model ?? t('screens.explorer.modelNotInTheGSMADatabase') }}</bdi>
+            <span v-if="data.brand" class="font-normal text-[var(--c-text-secondary)]">{{ ' ' }}· <bdi>{{ data.brand }}</bdi></span>
           </p>
           <p class="text-2xs text-[var(--c-text-muted)]">
             {{ t('risk.columns.tac') }} <span class="tabular font-mono">{{ data.tac }}</span>

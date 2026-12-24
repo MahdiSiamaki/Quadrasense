@@ -217,9 +217,9 @@ const result = computed(() => list.data.value ?? null)
                 <template #cells="{ row: m }">
                   <td>
                     <RouterLink :to="`/devices/${m.tac}`" class="font-medium text-[var(--c-accent)] hover:underline">
-                      {{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}
+                      <bdi>{{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}</bdi>
                     </RouterLink>
-                    <span v-if="m.brand" class="text-[var(--c-text-secondary)]"> · {{ m.brand }}</span>
+                    <span v-if="m.brand" class="text-[var(--c-text-secondary)]"> · <bdi>{{ m.brand }}</bdi></span>
                   </td>
                   <td class="text-[var(--c-text-secondary)]">{{ m.deviceType ?? '—' }}</td>
                   <td class="tabular whitespace-nowrap font-mono">{{ m.tac }}</td>

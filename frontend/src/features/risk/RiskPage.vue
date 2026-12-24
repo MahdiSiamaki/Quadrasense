@@ -178,7 +178,7 @@ function drill(identifier: string) {
                     <th scope="col" class="font-medium">{{ t('dashboard.widget.labels.rule') }}</th>
                     <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.status.column.window') }}</th>
                     <th scope="col" class="text-end font-medium"><ColumnHeading :label="t('screens.risk.thresholdMoreThan2')" /></th>
-                    <th scope="col" class="text-end font-medium [overflow-wrap:normal]">{{ t('screens.risk.storedFrom2') }}</th>
+                    <th scope="col" class="text-end font-medium [overflow-wrap:normal]!">{{ t('screens.risk.storedFrom2') }}</th>
                     <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.status.column.atMost') }}</th>
                     <th scope="col" class="text-end font-medium"><ColumnHeading :label="t('riskLists.length')" /></th>
                     <th scope="col" class="font-medium">{{ t('riskLists.setAsideBy') }}</th>

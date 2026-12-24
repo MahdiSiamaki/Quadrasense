@@ -47,7 +47,7 @@ public sealed record RelatedNode(
 /// a real pair from two handsets that merely came off the line one after another.
 /// </param>
 /// <param name="Rule">
-/// How the two are known to be one handset (ADR-037). Measured for the model: <c>nextSerial</c>,
+/// How the two are known to be one handset. Measured for the model: <c>nextSerial</c>,
 /// <c>twinTac</c> (the model's other TAC, the same serial), <c>twinStep</c> (the other TAC, a serial a fixed
 /// step away) and <c>step</c> (one TAC, a fixed step). Likely only: <c>general</c>, a pattern of other
 /// models where none is learned for this one, and <c>iphone</c>, two IMEIs of one iPhone model on one number.

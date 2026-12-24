@@ -315,15 +315,13 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
                     />
                     <span class="min-w-0">
                       <bdi class="truncate-name font-medium">{{ displayName(d) }}</bdi>
-                      <span
-                        dir="auto" class="block truncate text-2xs text-[var(--c-text-muted)]"
-                >
+                      <bdi class="block truncate text-2xs text-[var(--c-text-muted)]">
                         {{
                           isRealDevice(d)
                             ? (d.vendor ?? d.manufacturer ?? t('screens.devices.unknownManufacturer'))
                             : t('screens.devices.imeiIdentifiesNoModel')
                         }}
-                      </span>
+                      </bdi>
                     </span>
                   </component>
                 </td>

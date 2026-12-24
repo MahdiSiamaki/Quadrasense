@@ -1378,7 +1378,8 @@
           "multiNumberSims",
           "multiNumberSimRows",
           "flagged",
-          "findings"
+          "findings",
+          "unusual"
         ],
         "type": "object",
         "properties": {
@@ -1461,7 +1462,7 @@
           },
           "flagged": {
             "type": "boolean",
-            "description": "True when any check is out of line."
+            "description": "True when any check, or a measure of the whole file, is out of line."
           },
           "findings": {
             "type": "array",
@@ -1469,6 +1470,13 @@
               "$ref": "#/components/schemas/FeedQualityFindingInfo"
             },
             "description": "Every check, flagged or not."
+          },
+          "unusual": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnusualFileInfo"
+            },
+            "description": "The measures of the whole file that are far from their usual value; most days, none."
           }
         },
         "description": "One day's counts and findings."
@@ -2242,7 +2250,10 @@
         "required": [
           "imei",
           "marketingName",
-          "sharedSubscribers"
+          "sharedSubscribers",
+          "rule",
+          "phonesLearned",
+          "step"
         ],
         "type": "object",
         "properties": {
@@ -2264,6 +2275,30 @@
               "string"
             ],
             "description": "How many phone numbers have been seen on both. This is the evidence: it is what distinguishes\na real pair from two handsets that merely came off the line one after another.",
+            "format": "int32"
+          },
+          "rule": {
+            "type": "string",
+            "description": "How the two are known to be one handset. Measured for the model: `nextSerial`,\n`twinTac` (the model's other TAC, the same serial), `twinStep` (the other TAC, a serial a fixed\nstep away) and `step` (one TAC, a fixed step). Likely only: `general`, a pattern of other\nmodels where none is learned for this one, and `iphone`, two IMEIs of one iPhone model on one number."
+          },
+          "phonesLearned": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "How many phones of the model showed the rule; null for the likely ones.",
+            "format": "int64"
+          },
+          "step": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "How far apart the two serial numbers are, for `step` and `twinStep`.",
             "format": "int32"
           }
         },
@@ -2850,7 +2885,9 @@
           "value",
           "threshold",
           "capped",
-          "text"
+          "text",
+          "setAside",
+          "additions"
         ],
         "type": "object",
         "properties": {
@@ -2888,6 +2925,26 @@
           "text": {
             "type": "string",
             "description": "The server's explanation."
+          },
+          "setAside": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "When that is why it is an anomaly: how many of the entity's additions were set aside as feed defects.",
+            "format": "int64"
+          },
+          "additions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "With `setAside`: all of the entity's additions in the window, those set aside included.",
+            "format": "int64"
           }
         },
         "description": "One rule's verdict on one entity."
@@ -3465,6 +3522,39 @@
           }
         },
         "description": "An access token, as RFC 6749 §5.1 writes it."
+      },
+      "UnusualFileInfo": {
+        "required": [
+          "measure",
+          "value",
+          "usual"
+        ],
+        "type": "object",
+        "properties": {
+          "measure": {
+            "type": "string",
+            "description": "rows, simChanges or handsetChanges."
+          },
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "What the day's file measures.",
+            "format": "int64"
+          },
+          "usual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The middle value of the 28 files before it.",
+            "format": "int64"
+          }
+        },
+        "description": "A measure of a day's whole file that is far from its usual value, above or below."
       }
     },
     "securitySchemes": {

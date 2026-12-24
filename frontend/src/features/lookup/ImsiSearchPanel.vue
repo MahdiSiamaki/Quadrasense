@@ -327,9 +327,9 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
 
               <td>
                 <template v-if="match.marketingName || match.manufacturer">
-                  <span class="block">{{ match.marketingName ?? match.manufacturer }}</span>
+                  <span class="block"><bdi>{{ match.marketingName ?? match.manufacturer }}</bdi></span>
                   <span class="block text-2xs text-[var(--c-text-muted)]">
-                    {{ match.manufacturer }}
+                    <bdi>{{ match.manufacturer }}</bdi>
                     <template v-if="match.deviceType"> · {{ match.deviceType }}</template>
                     <template v-if="match.operatingSystem"> · {{ match.operatingSystem }}</template>
                   </span>

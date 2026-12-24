@@ -126,7 +126,7 @@ const bandsOpen = ref(false)
 
               <div class="min-w-0 flex-1">
                 <p class="mt-0.5 text-sm text-[var(--c-text-secondary)]">
-                  {{ detail.vendor ?? detail.manufacturer ?? t('screens.devices.unknownManufacturer') }}
+                  <bdi>{{ detail.vendor ?? detail.manufacturer ?? t('screens.devices.unknownManufacturer') }}</bdi>
                   <template v-if="detail.deviceType"> · {{ detail.deviceType }}</template>
                   <template v-if="detail.operatingSystem"> · {{ detail.operatingSystem }}</template>
                 </p>

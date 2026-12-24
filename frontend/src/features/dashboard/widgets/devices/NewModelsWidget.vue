@@ -99,11 +99,11 @@ const caption = computed(() => {
                   :to="`/devices/${m.tac}`"
                   class="font-medium [overflow-wrap:anywhere] text-[var(--c-accent)] hover:underline"
               >
-                  {{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}
+                  <bdi>{{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}</bdi>
                 </RouterLink>
-                <span v-else class="font-medium [overflow-wrap:anywhere]">{{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}</span>
+                <bdi v-else class="font-medium [overflow-wrap:anywhere]">{{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}</bdi>
                 <span class="block text-xs text-[var(--c-text-muted)]">
-                  <template v-if="m.brand">{{ m.brand }} · </template><span class="tabular font-mono">{{ m.tac }}</span>
+                  <template v-if="m.brand"><bdi>{{ m.brand }}</bdi> · </template><span class="tabular font-mono">{{ m.tac }}</span>
                 </span>
               </td>
               <td class="tabular whitespace-nowrap"><DateText :value="m.firstSeen" /></td>

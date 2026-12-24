@@ -36,7 +36,7 @@ phone* replaces it. Lifecycle counts one phone's two IMEIs as one, and says for 
 
 ## 2. IM-16 The cap goes on the entry, not on the list
 
-An entry whose evidence is clean is a *Risk signal*. An entry with any of its evidence set aside stays an *Anomaly* and says how much was
+An entry with none of its evidence set aside is a *Risk signal*. An entry with any of its evidence set aside stays an *Anomaly* and says how much was
 set aside. A standing test compares each list with its length in the clean reference month; a list more than a fifth longer is held as a
 whole again, without anyone deciding it. RepeatedSimChange7 is held today (102 entries against 49).
 

@@ -65,9 +65,9 @@
     "title": "Evidence levels",
     "short": "How strong the evidence is, from Observation to Suspected pattern. Never a verdict.",
     "parts": {
-      "what": "An observation records a measure. An anomaly stands out. A risk signal needs clean evidence. A suspected pattern needs risk signals from at least two different families among linked numbers, SIMs and handsets.",
+      "what": "An observation records a measure. An anomaly stands out. A risk signal needs evidence of which nothing was set aside. A suspected pattern needs risk signals from at least two different families among linked numbers, SIMs and handsets.",
       "limits": "Only a person can confirm. The system never sets “Confirmed” itself.",
-      "how": "A rule with a window gives Risk signal to an entry that crosses its threshold on clean evidence. It gives Anomaly when any of the entry’s own evidence was set aside as feed defects. When a rule’s whole list is more than a fifth longer than in its clean reference month, the list is held at Anomaly. An all-time rule gives Anomaly at most.",
+      "how": "A rule with a window gives Risk signal to an entry that crosses its threshold with none of its evidence set aside as feed defects. It gives Anomaly when any of it was. When a rule’s whole list is more than a fifth longer than in its clean reference month, the list is held at Anomaly. An all-time rule gives Anomaly at most.",
       "misread": "A level never says that anyone did anything: it says how strong the evidence is."
     }
   },
@@ -2539,7 +2539,7 @@
           "steps": [
             "Listed: entities whose count after the screens is more than the threshold.",
             "Data quality: entities over the threshold only before the screens, or more than half of whose adds in the window were set aside.",
-            "Level: Risk signal for an entry with clean evidence, Anomaly for one with any of its evidence set aside, and Anomaly for everything on an all-time rule or on a list held as a whole. A list is held when it is more than a fifth longer than in the rule’s clean reference month."
+            "Level: Risk signal for an entry with none of its evidence set aside, Anomaly for one with any of it set aside, and Anomaly for everything on an all-time rule or on a list held as a whole. A list is held when it is more than a fifth longer than in the rule’s clean reference month."
           ]
         }
       ],
@@ -2824,7 +2824,7 @@
           "terms": [
             [
               "Clean evidence",
-              "Entities over the threshold after the screens: the ones the rule lists."
+              "Entities over the threshold after the screens: the ones the rule lists. Those that lost part of their evidence are among them, as anomalies."
             ],
             [
               "Feed defects only",

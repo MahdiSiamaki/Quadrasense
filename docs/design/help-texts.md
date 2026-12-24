@@ -342,7 +342,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `risk.threshold.notCalibrated` | This rule is not calibrated, so nothing is judged at its configured threshold. | Risk | stays |
 | `riskHeading.error` | The list could not be loaded. The figures above are not affected. | Risk | stays |
 | `riskLists.heldLong` | The list is more than a fifth longer than in the reference month, so every entry stays an anomaly. | Risk | stays |
-| `riskLists.rule` | An entry whose evidence is clean is a risk signal. An entry with any of its evidence set aside stays an anomaly. A list more than a fifth longer than in the reference month is held at anomaly as a whole. | Risk | stays |
+| `riskLists.rule` | An entry with none of its evidence set aside is a risk signal; with any of it set aside, it stays an anomaly. A list more than a fifth longer than in the reference month is held at anomaly as a whole. | Risk | stays |
 | `screens.audit.appendOnlySignInsAdministrativeChangesImports` | Append-only. Sign-ins, administrative changes, imports and every refused request. | audit | moved to the page name tip (W5) |
 | `screens.audit.intact` | The {n} entry still matches its seal, checked {when}. \| Every one of {n} entries still matches its seal, checked {when}. | Monitoring / Audit log | stays |
 | `screens.audit.subscriberNumbersAreNeverRecordedHereA` | Subscriber numbers are never recorded here. A lookup is audited as who, when and how many results — an audit log full of MSISDNs would be a second copy of the data it exists to protect. | Monitoring / Audit log | stays |
@@ -621,7 +621,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `screens.risk.numbersWhoseSIMChangedCountedAndSet` | Numbers whose SIM changed: counted, and set aside as feed defects. Shaded days were flagged by the feed-quality monitor. | Risk | stays |
 | `screens.risk.observedNotProvenThisDataHasNo` | Observed, not proven. This data has no calls, traffic, location or time of day. “Not removed” means not yet removed by the feed, not that a SIM is in a handset today. | Risk | stays beside the risk figures (W5) |
 | `screens.risk.published` | Published {v0} | risk | stays with the rule version below the figures (W5) |
-| `screens.risk.screenedRows` | Rows matching those defects are set aside. An entry that loses any of its evidence this way stays an anomaly; an entry whose evidence is clean is a risk signal. | Risk | moved to the flagged days tip (W9) |
+| `screens.risk.screenedRows` | Rows matching those defects are set aside. An entry that loses any of its evidence this way stays an anomaly; an entry that loses none is a risk signal. | Risk | moved to the flagged days tip (W9) |
 | `screens.risk.shareSetAside` | Above {share}% of an entity's adds set aside as feed defects, it is listed under data quality only. | Risk | stays |
 | `screens.risk.thresholdSource` | Thresholds are set in the server's Risk configuration and recorded with their measurements in ADR-014. A value is out of line when it is more than its threshold. | Risk | moved to the Thresholds article (W10) |
 | `screens.roles.aRoleIsANamedSetOf` | A role is a named set of permissions. Users receive the union of the roles they hold. | Roles | moved to the page name tip (W5) |
@@ -752,6 +752,7 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `service.planningTheGSMACatalogueHasNoVoLTEFieldIts` | The GSMA catalogue has no VoLTE field: its IMS columns describe emergency calling, and the band text mentions VoLTE for a handful of models. A handset with LTE is not shown to have VoLTE, so voice after a 3G switch-off cannot be assessed from this data. | Network planning | stays |
 | `service.planningTheOperatorSFilesSayWhichHandsetA` | The operator's files say which handset a number uses, never the band or cell it used. A band a model supports is not shown to be used on the network, and a model may support a band the record omits. | Network planning | stays |
 | `service.referenceADeviceModelWhatATACIsFrom` | A device model: what a TAC is, from the active GSMA catalogue. | Integration / API reference | stays |
+| `service.referenceAMeasureOfADaySWholeFile` | A measure of a day's whole file that is far from its usual value, above or below. | Integration / API reference | stays |
 | `service.referenceAModelSCapabilitiesAsTheGSMACatalogue` | A model's capabilities, as the GSMA catalogue records them; null where it does not say. | Integration / API reference | stays |
 | `service.referenceANumberSIMIMSIOrICCIDOrHandset` | A number, SIM (IMSI or ICCID) or handset: its bindings, active and ended, with derived ICCIDs and each handset's model, type and capabilities. | Integration / API reference | stays |
 | `service.referenceANumberSSIMSOrHandsetS` | A number's, SIM's or handset's history, binding by binding and grouped by what it was bound to. | Integration / API reference | stays |
@@ -773,7 +774,10 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `service.referenceFalseWhenMostOfItsEvidenceWasSet` | False when most of its evidence was set aside as feed defects. | Integration / API reference | stays |
 | `service.referenceForAHistoryCategoryHowOftenItHappened` | For a history category, how often it happened (periods of a length, redundant adds, orphan removes); for current state, 0. | Integration / API reference | stays |
 | `service.referenceHandsetsShownToShareAPhysicalDeviceWith` | Handsets shown to share a physical device with one of the above. | Integration / API reference | stays |
+| `service.referenceHowFarApartTheTwoSerialNumbersAre` | How far apart the two serial numbers are, for `step` and `twinStep`. | Integration / API reference | stays |
 | `service.referenceHowManyPhoneNumbersHaveBeenSeenOn` | How many phone numbers have been seen on both. This is the evidence: it is what distinguishes a real pair from two handsets that merely came off the line one after another. | Integration / API reference | stays |
+| `service.referenceHowManyPhonesOfTheModelShowedThe` | How many phones of the model showed the rule; null for the likely ones. | Integration / API reference | stays |
+| `service.referenceHowTheTwoAreKnownToBeOne` | How the two are known to be one handset. Measured for the model: `nextSerial`, `twinTac` (the model's other TAC, the same serial), `twinStep` (the other TAC, a serial a fixed step away) and `step` (one TAC, a fixed step). Likely only: `general`, a pattern of other models where none is learned for this one, and `iphone`, two IMEIs of one iPhone model on one number. | Integration / API reference | stays |
 | `service.referenceInvalidOrAnIdUsedBeforeForDifferent` | Invalid, or an id used before for different content. The others were stored. | Integration / API reference | stays |
 | `service.referenceItsModelNullWhenTheTACIsNot` | Its model; null when the TAC is not in the catalogue and the network has not counted it. | Integration / API reference | stays |
 | `service.referenceMsisdnImsiIccidOrImeiReadFromThe` | msisdn, imsi, iccid or imei; read from the length when left out. Fifteen digits are an IMSI unless this says imei. | Integration / API reference | stays |
@@ -801,11 +805,13 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `service.referenceTheIdentifierAsPIHoldsItANumber` | The identifier as PI holds it: a number as its ten digits, an IMEI as its fourteen; an ICCID as sent. | Integration / API reference | stays |
 | `service.referenceTheLevelOfThisEntityTogetherWithThose` | The level of this entity together with those bound to it in the 30 days: SuspiciousPattern when risk signals of two different families hold among them, otherwise the highest of their levels up to RiskSignal. | Integration / API reference | stays |
 | `service.referenceTheLowestSequenceStillKeptACursorBelow` | The lowest sequence still kept; a cursor below it means events were missed. | Integration / API reference | stays |
+| `service.referenceTheMeasuresOfTheWholeFileThatAre` | The measures of the whole file that are far from their usual value; most days, none. | Integration / API reference | stays |
 | `service.referenceTheModelSGSMADeviceTypeSmartphoneModem` | The model's GSMA device type: Smartphone, Modem, IoT Device and so on. | Integration / API reference | stays |
 | `service.referenceTheSIMByIMSIOrLeaveItOut` | The SIM by IMSI, or leave it out and name it by ICCID. | Integration / API reference | stays |
 | `service.referenceTheSIMSICCIDDerivedFromTheIMSI` | The SIM's ICCID, derived from the IMSI by the operator's numbering; null when it does not apply. | Integration / API reference | stays |
 | `service.referenceTheSenderSOwnReferenceSuchAsAn` | The sender's own reference, such as an order number. Opaque to PI. | Integration / API reference | stays |
 | `service.referenceTheStateOfPISDataForA` | The state of PI's data, for a client deciding whether to read now. | Integration / API reference | stays |
+| `service.referenceTrueWhenAnyCheckOrAMeasureOf` | True when any check, or a measure of the whole file, is out of line. | Integration / API reference | stays |
 | `service.referenceTrueWhenTheIdentifierHasMoreBindingsThan` | True when the identifier has more bindings than the server will return. | Integration / API reference | stays |
 | `service.referenceTwoIMEIsShownToBeTheTwoRadios` | Two IMEIs shown to be the two radios of one physical handset. | Integration / API reference | stays |
 | `service.referenceWhatABindingSHandsetCanDoBy` | What a binding's handset can do, by its model in the active GSMA catalogue; null where the catalogue does not say. The model's full record - bands, SIM slots, NFC - is the device model route's. | Integration / API reference | stays |
@@ -813,8 +819,10 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `service.referenceWhatCRMDeclaredAboutTheNumberOrTheAlt` | What CRM declared about the number or the SIM, newest first; empty for a handset. | Integration / API reference | stays |
 | `service.referenceWhatTheModelCanDoNullWhenThe` | What the model can do; null when the active catalogue does not list the TAC. | Integration / API reference | stays |
 | `service.referenceWhenAnyOfItsBindingsWasHeldOverlapping` | When any of its bindings was held: overlapping and same-day periods joined. | Integration / API reference | stays |
+| `service.referenceWhenThatIsWhyItIsAnAnomaly` | When that is why it is an anomaly: how many of the entity's additions were set aside as feed defects. | Integration / API reference | stays |
 | `service.referenceWhetherTheActiveCatalogueListsItSeenOn` | Whether the active catalogue lists it; seen on the network but unlisted otherwise. | Integration / API reference | stays |
 | `service.referenceWhetherTheNeighboursIdentifiersAreCompleteOrRedacted` | Whether the neighbours' identifiers are complete or redacted. The centre is always as typed. | Integration / API reference | stays |
+| `service.referenceWithSetAsideAllOfTheEntitySAdditions` | With `setAside`: all of the entity's additions in the window, those set aside included. | Integration / API reference | stays |
 | `service.referenceYyyyMMDdOfItsLastEventNull` | yyyy-MM-dd of its last event; null when no daily file mentioned it. | Integration / API reference | stays |
 | `service.referenceYyyyMMDdTheDayItWasAdded` | yyyy-MM-dd: the day it was added, or the initial dump window's first day. | Integration / API reference | stays |
 | `service.referenceYyyyMMDdTheDayTheFeedRemoved` | yyyy-MM-dd: the day the feed removed it; null while it has not. | Integration / API reference | stays |

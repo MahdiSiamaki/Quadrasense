@@ -119,8 +119,8 @@ function pct(value: number | null) {
               <th scope="col" class="text-end font-medium"><span class="inline-flex items-center gap-1"><span>{{ t('screens.planning.ofWhichUpgrades') }}</span><HelpTip article="planning" :label="t('screens.planning.ofWhichUpgrades')" :text="t('screens.planning.toAModelWithALaterGSMA')" /></span></th>
             </template>
             <template #cells="{ row: m }">
-              <td>{{ m.from }}</td>
-              <td>{{ m.to }}</td>
+              <td><bdi>{{ m.from }}</bdi></td>
+              <td><bdi>{{ m.to }}</bdi></td>
               <td class="tabular text-end">{{ formatFull(m.changes) }}</td>
               <td class="tabular text-end">{{ formatFull(m.upgrades) }}</td>
             </template>
