@@ -13,7 +13,7 @@ const runs: PlanningRun[] = [
   { runId: 371, asOfSequence: 268, asOfDate: '2026-10-31', publishedAt: ago(60 * 24 * 32), hasNumbers: true, hasModelIndex: true, method: 2 },
 ]
 const runOf = (query: URLSearchParams) => runs.find((r) => r.runId === Number(query.get('run'))) ?? runs[0]!
-const knowsPairs = (run: PlanningRun) => !today && run.runId !== 371
+const knowsPairs = (run: PlanningRun) => run.runId !== 371
 /** Each run a little different from the newest. */
 const drift = (run: PlanningRun) => ({ 412: 1, 397: 0.994, 371: 0.981 })[run.runId] ?? 1
 
@@ -203,7 +203,7 @@ on('GET /planning/lifecycle', ({ query, empty }) => {
   const now = knowsPairs(run)
   return {
     run, filtered: filtered(query), ...scaled(now ? counted : lifecycle, part(query) * drift(run)), ...(empty ? { built: false } : {}),
-    ...(today ? {} : { pairedModels: now ? 12_105 : null }),
+    pairedModels: now ? 12_105 : null,
   }
 })
 

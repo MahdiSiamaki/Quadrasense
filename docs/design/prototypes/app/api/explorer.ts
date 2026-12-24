@@ -126,7 +126,7 @@ export const newestFirst = (rows: Held[]) => [...rows].sort((a, b) => Number(!!a
 on('POST /lookup/msisdn', ({ body, empty }) => {
   const rows = empty ? [] : newestFirst(heldBy(body.msisdn))
   return {
-    msisdn: body.msisdn, wellFormed: true, count: rows.length, leftOut: 0, identifiers: 'Full', ...(today ? {} : { current: rows.length ? currentUse(rows) : null }),
+    msisdn: body.msisdn, wellFormed: true, count: rows.length, leftOut: 0, identifiers: 'Full', current: rows.length ? currentUse(rows) : null,
     bindings: rows.map((h) => ({ msisdn: h.msisdn, imsi: h.imsi, imei: h.imei, ...named(h), isActive: !h.to, lastChangeDate: last(h) })),
   }
 })
@@ -143,7 +143,7 @@ on('POST /lookup/imsi/search', ({ body, empty }) => {
       distinctSubscribers: distinct(rows, 'msisdn').length, distinctHandsets: distinct(rows, 'imei').length, activeBindings: rows.filter((h) => !h.to).length,
       firstSeen: rows.some((h) => !h.from) ? FIRST : rows.map((h) => h.from!).sort()[0], lastSeen: rows.map(last).filter(Boolean).sort().at(-1) ?? null, everTouchedByDailyFile: rows.some((h) => h.from), firstSeenIsDumpWindow: rows.some((h) => !h.from),
     } : null,
-    ...(today ? {} : { current: exact && rows.length ? currentUse(rows) : null }),
+    current: exact && rows.length ? currentUse(rows) : null,
   }
 })
 on('POST /lookup/imsi/history', ({ body }) => ({
@@ -171,7 +171,6 @@ on('POST /explorer/entity', ({ body }) => {
 // --- relationships ---------------------------------------------------------------------------------------------------
 
 /** Today's page knows two patterns for every model: the next serial number, and a TAC a hundred higher. */
-const knownToday = (p: Pair) => p.rule === 'nextSerial' || p.rule === 'general'
 on('POST /relationships/explore', ({ body, empty }) => {
   const id: string = body.identifier
   const kind = kindOf(id)
@@ -185,7 +184,7 @@ on('POST /relationships/explore', ({ body, empty }) => {
     }
   }))
   const pairs = distinct(rows, 'imei').flatMap((one) => { const p = pairOf(one); return p && (kind === 'imei' ? one === id : p.one === one) ? [{ p, other: p.one === one ? p.two : p.one }] : [] })
-  const paired: PairedHandset[] = pairs.filter(({ p }) => !today || knownToday(p)).map(({ p, other }) => ({
+  const paired: PairedHandset[] = pairs.map(({ p, other }) => ({
     imei: other, marketingName: modelOf(other)?.name ?? null, sharedSubscribers: 1, rule: p.rule, phonesLearned: p.phones, step: p.step,
   }))
   return {
@@ -264,7 +263,7 @@ const saved: any[] = [{
   id: 2, name: wrote('4G phones without VoLTE, by brand', 'گوشی‌های 4G بدون VoLTE به تفکیک برند'), description: wrote('For the monthly VoLTE meeting', 'برای جلسهٔ ماهانهٔ VoLTE'), createdAt: `${shift(NEWEST, -18)}T08:00:00Z`, updatedAt: `${shift(NEWEST, -4)}T08:00:00Z`, sharedBy: REZA,
   query: { dataset: 'Bindings', where: { logic: 'And', children: [{ field: 'lte', operator: 'Equals', values: ['true'] }, { field: 'active', operator: 'Equals', values: ['true'] }] }, groupBy: ['brand'], measures: [{ name: 'count', aggregate: 'Count' }] },
 }])]
-on('GET /explorer/saved', () => (today ? saved : saved.map((q) => (q.sharedBy ? q : { ...q, sharedWith: grantsOf(`/explorer/saved/${q.id}`).length }))))
+on('GET /explorer/saved', ({ empty }) => (empty ? [] : today ? saved : saved.map((q) => (q.sharedBy ? q : { ...q, sharedWith: grantsOf(`/explorer/saved/${q.id}`).length }))))
 on('POST /explorer/saved', ({ body }) => { const made = { ...body, id: saved.length + 1, createdAt: `${NEWEST}T08:00:00Z`, updatedAt: `${NEWEST}T08:00:00Z` }; saved.push(made); return made })
 on('POST /explorer/plan', () => plan())
 on('POST /explorer/query', ({ body }) => {

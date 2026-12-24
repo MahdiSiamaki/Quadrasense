@@ -123,11 +123,6 @@ const requests: IdentifierExport[] = [
 const allowance = { rows: 10_000, taken: 402 }
 
 on('GET /identifier-exports', ({ empty }) => ({ requests: empty ? [] : requests, allowance, campaignThreshold: 0, validHours: 72 }))
-/** The list as it is today: campaign lists alone, asked for the same way. */
-on('GET /campaign-exports', ({ empty }) => ({
-  requests: empty ? [] : requests.filter((r) => r.subject.source === 'campaign' && r.subject.view !== 'slots').map(({ subject, identifiers: _, ...r }) => ({ ...r, ...subject })),
-  approvalThreshold: 0, validHours: 72,
-}))
 
 rowsOf['campaign'] = (r) => {
   const { filter, ...rest } = campaign(r.view, r.class, r.vendor ?? null)
@@ -151,27 +146,24 @@ function request(body: any) {
   return made
 }
 on('POST /identifier-exports', ({ body }) => request(body))
-on('POST /campaign-exports', ({ body }) => request({ ...body, source: 'campaign' }))
-for (const root of ['/identifier-exports', '/campaign-exports']) {
-  for (const verdict of ['approve', 'reject'] as const) {
-    on(`POST ${root}/:id/${verdict}`, ({ at, body }) => {
-      const found = requests.find((r) => r.id === Number(at[0]))
-      if (!found) return new Refusal(404, 'Not found.')
-      Object.assign(found, {
-        status: verdict === 'approve' ? 'approved' : 'rejected', decidedBy: ME, decidedAt: ago(0), decisionNote: body?.note || null, canDecide: false,
-        expiresAt: verdict === 'approve' ? ago(-60 * 72) : null,
-      })
-      return found
+for (const verdict of ['approve', 'reject'] as const) {
+  on(`POST /identifier-exports/:id/${verdict}`, ({ at, body }) => {
+    const found = requests.find((r) => r.id === Number(at[0]))
+    if (!found) return new Refusal(404, 'Not found.')
+    Object.assign(found, {
+      status: verdict === 'approve' ? 'approved' : 'rejected', decidedBy: ME, decidedAt: ago(0), decisionNote: body?.note || null, canDecide: false,
+      expiresAt: verdict === 'approve' ? ago(-60 * 72) : null,
     })
-  }
-  on(`POST ${root}/:id/withdraw`, ({ at }) => {
-    const found = requests.find((r) => r.id === Number(at[0]))!
-    Object.assign(found, { status: 'withdrawn', canDownload: false })
     return found
   })
-  on(`POST ${root}/:id/download`, ({ at }) => {
-    const found = requests.find((r) => r.id === Number(at[0]))!
-    found.downloads++
-    return new FileAnswer('prototype.csv', 'This file is made up and holds no identifiers.\n')
-  })
 }
+on('POST /identifier-exports/:id/withdraw', ({ at }) => {
+  const found = requests.find((r) => r.id === Number(at[0]))!
+  Object.assign(found, { status: 'withdrawn', canDownload: false })
+  return found
+})
+on('POST /identifier-exports/:id/download', ({ at }) => {
+  const found = requests.find((r) => r.id === Number(at[0]))!
+  found.downloads++
+  return new FileAnswer('prototype.csv', 'This file is made up and holds no identifiers.\n')
+})

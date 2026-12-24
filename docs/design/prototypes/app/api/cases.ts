@@ -192,13 +192,13 @@ rowsOf['case'] = ({ case: id }) => {
 // --- watched identifiers ----------------------------------------------------------------------------------------------
 
 let watches: Watch[] = [
-  { id: 71, subject: { kind: 'imsi', value: many.key }, reason: wrote('Case C-1045: does it take a new number again?', 'پروندهٔ C-1045: آیا باز هم شمارهٔ تازه می‌گیرد؟'), by: ME, mine: true, since: shift(NEWEST, -6), until: shift(NEWEST, 24), lastChange: { day: shift(NEWEST, -1), what: 'number' }, changes: 2 },
-  { id: 70, subject: { kind: 'imei', value: imeiOf(MODELS[2]!.tac, 'stolen') }, reason: wrote('The customer reported this phone stolen', 'مشترک از سرقت این گوشی خبر داده است'), by: ME, mine: true, since: shift(NEWEST, -12), until: shift(NEWEST, 18), lastChange: null, changes: 0 },
-  { id: 68, subject: { kind: 'msisdn', value: '9121234004' }, reason: wrote('Complaint 2210', 'شکایت ۲۲۱۰'), by: REZA, mine: false, since: shift(NEWEST, -8), until: shift(NEWEST, 52), lastChange: null, changes: 0 },
+  { id: 71, subject: { kind: 'imsi', value: many.key }, reason: wrote('Case C-1045: does it take a new number again?', 'پروندهٔ C-1045: آیا باز هم شمارهٔ تازه می‌گیرد؟'), by: ME, mine: true, since: shift(NEWEST, -6), until: shift(NEWEST, 54), lastChange: { day: shift(NEWEST, -1), what: 'number' }, changes: 2 },
+  { id: 70, subject: { kind: 'imei', value: imeiOf(MODELS[2]!.tac, 'stolen') }, reason: wrote('The customer reported this phone stolen', 'مشترک از سرقت این گوشی خبر داده است'), by: ME, mine: true, since: shift(NEWEST, -12), until: shift(NEWEST, 48), lastChange: null, changes: 0 },
+  { id: 68, subject: { kind: 'msisdn', value: '9121234004' }, reason: wrote('Complaint 2210', 'شکایت ۲۲۱۰'), by: REZA, mine: false, since: shift(NEWEST, -8), until: shift(NEWEST, 82), lastChange: null, changes: 0 },
 ]
 on('GET /watches', ({ empty }) => ({ watches: empty ? [] : watches, most: 50, mostDays: 90 }))
 on('POST /watches', ({ body }) => {
-  const w: Watch = { id: Math.max(70, ...watches.map((x) => x.id)) + 1, subject: body.subject, reason: body.reason, by: ME, mine: true, since: NEWEST, until: shift(NEWEST, body.days), lastChange: null, changes: 0 }
+  const w: Watch = { id: Math.max(70, ...watches.map((x) => x.id)) + 1, subject: body.subject, reason: body.reason, by: ME, mine: true, since: ago(0).slice(0, 10), until: shift(ago(0).slice(0, 10), body.days), lastChange: null, changes: 0 }
   watches = [w, ...watches]
   return w
 })
@@ -230,13 +230,13 @@ const MOVED = 22_960
 const machineRows = Array.from({ length: 200 }, (_, i) => {
   const key = `machine${i}`
   const days = i === 3 ? machineSim.days : 7 + Math.floor(chance(key) ** 2 * 280)
-  return i === 3 ? machineSim : { imsi: imsiOf(key), machine: pick(MACHINES, key), phone: pick(PHONES, `${key}p`), since: shift(NEWEST, -days), days }
+  return i === 3 ? machineSim : { imsi: imsiOf(key), machine: pick(MACHINES, `${key}m`), phone: pick(PHONES, `${key}p`), since: shift(NEWEST, -days), days }
 }).sort((a, b) => a.days - b.days)
 on('GET /planning/machine-sims', ({ empty }) => ({
   minimumDays: 7, seriesShare: 90, series: 255, sims: 1_684_300, moved: empty ? 0 : MOVED,
-  months: ['06', '07', '08', '09', '10', '11'].map((m, i) => ({ month: `2026-${m}`, moved: [2_310, 2_480, 2_420, 2_690, 2_870, 2_740][i]! })),
-  kinds: [{ kind: 'modem', sims: 1_481_000, moved: 20_110 }, { kind: 'module', sims: 119_700, moved: 1_390 }, { kind: 'router', sims: 83_600, moved: 1_460 }],
-  moves: [{ from: 'TP-Link MR600', to: 'Samsung Galaxy A15', sims: 412 }, { from: 'Huawei E5577', to: 'Samsung Galaxy A06', sims: 388 }, { from: 'Huawei E5577', to: 'Xiaomi Redmi 13C', sims: 341 }, { from: 'ZTE MF286R', to: 'Apple iPhone 13', sims: 226 }],
+  months: ['06', '07', '08', '09', '10', '11'].map((m, i) => ({ month: `2026-${m}`, moved: empty ? 0 : [2_310, 2_480, 2_420, 2_690, 2_870, 2_740][i]! })),
+  kinds: ([['modem', 1_481_000, 20_110], ['module', 119_700, 1_390], ['router', 83_600, 1_460]] as const).map(([kind, sims, moved]) => ({ kind, sims, moved: empty ? 0 : moved })),
+  moves: empty ? [] : [{ from: 'TP-Link MR600', to: 'Samsung Galaxy A15', sims: 412 }, { from: 'Huawei E5577', to: 'Samsung Galaxy A06', sims: 388 }, { from: 'Huawei E5577', to: 'Xiaomi Redmi 13C', sims: 341 }, { from: 'ZTE MF286R', to: 'Apple iPhone 13', sims: 226 }],
 }))
 on('POST /planning/machine-sims/list', ({ body, empty }) => ({ ...page(empty ? [] : machineRows, body), total: empty ? 0 : MOVED, masked: false }))
 rowsOf['machineSims'] = () => ({ rows: MOVED, identifiers: ['imsi'], subject: { source: 'machineSims' } })
@@ -250,7 +250,7 @@ on('GET /risk/imei-classes', ({ query, empty }) => {
   const matched = empty ? 0 : LIMITS.find(([n]) => n === limit)![1]
   const count: Record<ImeiClass, number | null> = { unknownModel: empty ? 0 : UNKNOWN, shared: matched, stolen: null, registered: null, nothing: 82_066_166 - UNKNOWN - matched }
   return {
-    asOf: NEWEST, limit, configured: 50, most: 10_000, limits: LIMITS.map(([n, imeis]) => ({ limit: n, imeis })), notHandsets: 5_190_770,
+    asOf: NEWEST, limit, configured: 50, most: 10_000, limits: LIMITS.map(([n, imeis]) => ({ limit: n, imeis: empty ? 0 : imeis })), notHandsets: 5_190_770,
     classes: (['unknownModel', 'shared', 'stolen', 'registered', 'nothing'] as const).map((name) => ({ class: name, imeis: count[name] })),
   }
 })

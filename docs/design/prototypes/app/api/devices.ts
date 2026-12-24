@@ -55,7 +55,7 @@ on('GET /devices/arrivals', ({ query }) => {
   const key = (day: string) => (grain === 'month' ? `${day.slice(0, 7)}-01` : shift(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7)))
   const periods = new Map<string, { periodStart: string; models: number; knownModels: number }>()
   for (const m of news) {
-    if (onFewSims(m) && !today) continue
+    if (onFewSims(m)) continue
     const period = periods.get(key(m.firstSeen)) ?? { periodStart: key(m.firstSeen), models: 0, knownModels: 0 }
     period.models++
     if (chance(`k${m.tac}`) > 0.06) period.knownModels++
@@ -68,8 +68,8 @@ on('GET /devices/new-models', ({ query, empty }) => {
   const to = query.get('to') ?? NEWEST
   const kept = empty ? [] : news.filter((m) => m.firstSeen >= from && m.firstSeen <= to && (!query.get('brand') || m.brand!.toLowerCase().includes(query.get('brand')!.toLowerCase())) && (!query.get('deviceType') || m.deviceType === query.get('deviceType')))
   const only = query.get('fewSims') === 'true'
-  const at = page(today ? kept : kept.filter((m) => onFewSims(m) === only), { page: query.get('page'), pageSize: query.get('pageSize') })
-  return { ...at, from, to, dataThrough: NEWEST, ...(today ? {} : { fewSimsLeftOut: only ? 0 : kept.filter(onFewSims).length }) }
+  const at = page(kept.filter((m) => onFewSims(m) === only), { page: query.get('page'), pageSize: query.get('pageSize') })
+  return { ...at, from, to, dataThrough: NEWEST, fewSimsLeftOut: only ? 0 : kept.filter(onFewSims).length }
 })
 
 // --- one model -------------------------------------------------------------------------------------------------------

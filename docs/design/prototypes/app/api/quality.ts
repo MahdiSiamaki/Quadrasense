@@ -54,8 +54,8 @@ export const days: FeedQualityDay[] = DELIVERED.map((date) => {
   return {
     date, rows, sims: Math.round(rows * 0.88), unknownDeviceRows: Math.round(rows * share.UnknownDevice), malformedImeiRows: Math.round(rows * share.MalformedImei),
     unknownTacRows: around(`t${date}`, 21_000, 0.2), shiftedImeiRows: Math.round(rows * share.ShiftedImei), multiNumberSims: Math.round(rows * share.MultiNumberSim * 0.24),
-    multiNumberSimRows: Math.round(rows * share.MultiNumberSim), flagged: findings.some((f) => f.flagged) || (!today && unusual.length > 0), findings,
-    ...(today ? {} : { unusual }),
+    multiNumberSimRows: Math.round(rows * share.MultiNumberSim), flagged: findings.some((f) => f.flagged) || unusual.length > 0, findings,
+    unusual,
   }
 })
 /** A flagged day with the case somebody opened about it (IM-20). */

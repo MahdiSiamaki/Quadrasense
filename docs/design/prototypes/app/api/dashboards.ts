@@ -30,15 +30,17 @@ const ABOUT = wrote(
   'جمعیت شبکه، هفته به هفته، برای جلسهٔ یکشنبه.\n\n- اول به **چه تغییر کرد** نگاه کنید؛ هر جا ارقام علت را نشان دهند، همان‌جا گفته می‌شود.\n- روز سایه‌دار روزی است که فایل آن غیرعادی بوده: [کیفیت داده](/quality) را ببینید.\n- پیش از هر کمپین، مخاطبان آن را در [برنامه‌ریزی شبکه](/planning) بشمارید.\n\nپرسش‌ها را از تیم برنامه‌ریزی بپرسید.',
 )
 const TEXT = today ? null : card('tools.text', wrote('What this dashboard is for', 'این داشبورد برای چیست'), { text: ABOUT }, [0, 0, 6, 5])
-const BINDINGS = card('metric.kpi', 'Active bindings', { metric: 'activeBindings', goal: 115_000_000, goalDay: SPRING }, [6, 0, 3, 5])
-const COVERAGE = card('metric.kpi', 'TAC coverage', { metric: 'tacCoveragePercent', precision: 2, goal: 99.9 }, [9, 0, 3, 5])
-const TREND = card('population.trend', null, { goal: 115_000_000, goalDay: SPRING }, [0, 10, 12, 8])
-const VENDORS = card('device.top', 'Top vendors', { dimension: 'vendorCanonical', limit: 10 }, [0, 18, 6, 9])
+/** Today's interface has the same dashboard without what is new on it: the text, the goals and what changed. */
+const aim = (config: Record<string, unknown>) => (today ? {} : config)
+const BINDINGS = card('metric.kpi', 'Active bindings', { metric: 'activeBindings', ...aim({ goal: 115_000_000, goalDay: SPRING }) }, today ? [0, 0, 6, 4] : [6, 0, 3, 5])
+const COVERAGE = card('metric.kpi', 'TAC coverage', { metric: 'tacCoveragePercent', precision: 2, ...aim({ goal: 99.9 }) }, today ? [6, 0, 6, 4] : [9, 0, 3, 5])
+const TREND = card('population.trend', null, aim({ goal: 115_000_000, goalDay: SPRING }), [0, today ? 4 : 10, 12, 8])
+const VENDORS = card('device.top', 'Top vendors', { dimension: 'vendorCanonical', limit: 10 }, [0, today ? 12 : 18, 6, 9])
 const MODELS = card('device.top', wrote('Models that take an eSIM', 'مدل‌های سازگار با eSIM'), { dimension: 'marketingName', excludeUnknownBucket: true, limit: 10 }, [6, 18, 6, 9], { segment: '3' })
 const CHANGED = today ? null : card('change.whatChanged', 'What changed', { over: 'month', limit: 6 }, [0, 5, 12, 5])
 const of = (...widgets: (WidgetInstance | null)[]): DashboardDefinition =>
   ({ schemaVersion: 1, defaults: { countBy: 'bindings', includeUnknownDevice: false, range: 'all' }, refreshMinutes: 0, widgets: widgets.filter((w) => w !== null) })
-const without = (w: WidgetInstance): WidgetInstance => ({ ...w, config: { ...w.config, goal: null, goalDay: null } })
+const without = (w: WidgetInstance): WidgetInstance => ({ ...w, config: { ...w.config, ...aim({ goal: null, goalDay: null }) } })
 
 const WEEKLY = of(TEXT, BINDINGS, COVERAGE, CHANGED, TREND, VENDORS, MODELS)
 const BEFORE = of(TEXT, without(BINDINGS), without(COVERAGE), CHANGED, without(TREND), VENDORS, MODELS)
@@ -53,16 +55,14 @@ function board(id: number, name: string, definition: DashboardDefinition, more: 
     updatedBy: ME, isFavorite: false, isDefault: false, grantCount: 0, access: owner, ...more,
   }
 }
-let boards: DashboardDetail[] = today ? [] : [
-  board(41, wrote('Weekly population', 'جمعیت هفتگی'), WEEKLY, { revision: 16, isFavorite: true, description: wrote('For the Sunday meeting', 'برای جلسهٔ یکشنبه') }),
+let boards: DashboardDetail[] = [
+  board(41, wrote('Weekly population', 'جمعیت هفتگی'), today ? PLAIN : WEEKLY, { revision: 16, isFavorite: true, description: wrote('For the Sunday meeting', 'برای جلسهٔ یکشنبه') }),
   board(38, wrote('Autumn 5G campaign', 'کمپین پاییزی 5G'), of(without({ ...TREND, id: 'w_proto5001' }), { ...VENDORS, id: 'w_proto5002' }), { revision: 4, updatedAt: ago(60 * 24 * 9) }),
   board(35, wrote('Monthly figures for management', 'ارقام ماهانه برای مدیریت'), template('management'), { owner: { id: 2, displayName: REZA }, access: viewer, revision: 22, official: true, updatedAt: ago(60 * 24 * 4), updatedBy: REZA }),
   board(36, wrote('Security desk', 'میز امنیت'), template('security-risk'), { owner: { id: 3, displayName: NIMA }, access: viewer, revision: 7, updatedAt: ago(60 * 24 * 2), updatedBy: NIMA }),
 ]
-if (!today) {
-  grant('/dashboards/41', { type: 'user', id: 3, name: NIMA, detail: wrote('Data operations', 'عملیات داده') }, 60 * 24 * 40, 'editor')
-  grant('/dashboards/41', { type: 'role', id: 12, name: wrote('Viewer', 'بیننده'), detail: null }, 60 * 24 * 40)
-}
+grant('/dashboards/41', { type: 'user', id: 3, name: NIMA, detail: wrote('Data operations', 'عملیات داده') }, 60 * 24 * 40, 'editor')
+grant('/dashboards/41', { type: 'role', id: 12, name: wrote('Viewer', 'بیننده'), detail: null }, 60 * 24 * 40)
 
 let first: DashboardDefaultInfo = { dashboardId: null, templateKey: null }
 const find = (id: string | undefined) => boards.find((d) => d.id === Number(id))

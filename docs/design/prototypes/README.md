@@ -1,8 +1,8 @@
 # Prototypes
 
 Two of them. **`src`** holds working pages of the design the owner approved on 2026-12-14, beside the pages as they were. They are built
-from the product's own tokens, messages and components, and from new parts in `src/parts`. **`app`** is the product itself with the fifteen
-features of proposal 10 in it, [described at the end](#the-product-itself-as-a-prototype). Every name and figure in both is made up. No
+from the product's own tokens, messages and components, and from new parts in `src/parts`. **`app`** is the product itself with the changes of
+proposal 11 in it, [described at the end](#the-product-itself-as-a-prototype). It showed proposal 10 before. Every name and figure in both is made up. No
 production file imports this folder, and the product's build does not read it.
 
 What to build from `src` is in [`../roadmap.md`](../roadmap.md). The decisions are in [`../proposals.md`](../proposals.md).
@@ -61,7 +61,7 @@ to build.**
 ## The product itself, as a prototype
 
 `app` runs the real interface of this checkout on a stand-in for the server, so what the owner approves is the code that gets merged, not a
-drawing of it. A page around it lists the fifteen items, each beside today's page:
+drawing of it. A page around it lists the items, each beside today's page:
 
 | Folder | What it is |
 |---|---|
@@ -90,8 +90,10 @@ proposed/index.html#~lang=fa&theme=dark&state=empty&item=NF-20~/imports
 |---|---|
 | `lang`, `theme` | `en`, `fa`; `light`, `dark` |
 | `state` | `ready`, `loading`, `empty`, `error`, for the requests of the item named in `item` only |
-| `look` | An identifier handed to the Explorer: `explorer:9121234001`, or `explorer:relationships:<IMEI>`. The numbers 9121234001 to 9121234007 have a story |
-| `at`, `press` | The card to open at and the button to press, by the key of their words |
+| `look` | An identifier handed to the Explorer: `explorer:9121234001`, or `explorer:relationships:<IMEI>`. The numbers 9121234001 to 9121234008 have a story |
+| `at` | The card to open at, by the key of its heading |
+| `fill` | What to type, `selector=>text`, several with `\|\|` between them |
+| `press` | The button to press, by the key of its words or `css:<selector>`, several one after the other with `\|\|` between them |
 | after the last `~` | The page's own address |
 
 **What is not real in it:** the server. The stand-in answers in the shape the real one will have. Counting, permissions, the gate and the
