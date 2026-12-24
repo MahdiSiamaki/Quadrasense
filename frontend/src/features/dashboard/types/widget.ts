@@ -176,8 +176,7 @@ export interface WidgetSnapshotData {
 /**
  * The statuses whose reason the API words the same every time - a card that runs only on request, a card with no data
  * of its own - so a page names them in the reader's language. Any other reason says what only the API knows, which
- * permission is missing or why a source is not ready, and is shown as sent until the API's own words are translated
- * (doc 22, step 5).
+ * permission is missing or why a source is not ready: `reportText` puts it into the reader's language.
  */
 export const NAMED_BY_STATUS: ReadonlySet<WidgetSnapshotData['status']> = new Set(['interactive', 'noData'])
 

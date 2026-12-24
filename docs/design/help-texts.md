@@ -826,6 +826,23 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `service.referenceYyyyMMDdOfItsLastEventNull` | yyyy-MM-dd of its last event; null when no daily file mentioned it. | Integration / API reference | stays |
 | `service.referenceYyyyMMDdTheDayItWasAdded` | yyyy-MM-dd: the day it was added, or the initial dump window's first day. | Integration / API reference | stays |
 | `service.referenceYyyyMMDdTheDayTheFeedRemoved` | yyyy-MM-dd: the day the feed removed it; null while it has not. | Integration / API reference | stays |
+| `service.reportExact` | SIMs and IMEIs are estimated (about 0.5%); bindings and numbers are exact. | Shared API messages | stays |
+| `service.reportFirstSeen` | First seen is the first daily file that named the model - not a launch date. | Shared API messages | stays |
+| `service.reportFirstWeeks` | The first weeks after the data starts are mostly models the initial dump's month happened to miss. | Shared API messages | stays |
+| `service.reportFiveCategories` | The five categories sum exactly to the active rows. A row with no handset, 000000, malformed or invalid, is left out of every count. | Shared API messages | stays |
+| `service.reportGapRow` | A missing day has no row: it is a gap, never a zero. | Shared API messages | stays |
+| `service.reportInitialDump` | The starting point is the initial dump, which covers a 30-day window: part of the network's decline is that over-count resolving. | Shared API messages | stays |
+| `service.reportMovement` | Movement counts events, not devices: a SIM moving between handsets thirty times is thirty adds and thirty removes. | Shared API messages | stays |
+| `service.reportNetworkAge` | Days since the feed first named one of the model's handsets - not the age of any handset. | Shared API messages | stays |
+| `service.reportNetworkWide` | Network-wide: this source has no vendor or device breakdown, so the dashboard's filters do not apply. | Shared API messages | stays |
+| `service.reportNewestRun` | Of the newest planning run, which may be a few days behind the rest of the dashboard. | Shared API messages | stays |
+| `service.reportNoRun` | No planning run is published yet: the figures are built after a delivery, while nothing is being imported. | Shared API messages | stays |
+| `service.reportNoSignals` | No measures run with data-quality categories has been published yet. The worker builds one once the import queue has been quiet for five minutes; it takes about two hours. | Shared API messages | stays |
+| `service.reportNotCounted` | The newest planning run was built before this was counted. The next one counts it. | Shared API messages | stays |
+| `service.reportObserved` | Observed, not proven: a level states how strong the evidence is, never that anyone did anything. | Shared API messages | stays |
+| `service.reportPhones` | Physical phones are of the newest planning run, which may be a few days behind the other figures. | Shared API messages | stays |
+| `service.reportSameDay` | Same-day definition: a change spanning midnight is not counted, so these are a floor. | Shared API messages | stays |
+| `service.reportUneven` | The two periods have different numbers of delivered days, so their totals are not like for like. | Shared API messages | stays |
 | `service.riskHeld` | SIMs (IMSIs) not yet removed from this IMEI by the feed (dated bindings only; not presence) | Risk | stays |
 | `service.riskMeasuresChanged` | The data has changed since these measures were computed - a new, late or corrected day, a GSMA version activated, or the storage floors changed. New measures are computed while the import worker is idle. | Risk | stays |
 | `service.riskNotCalibrated` | Risk thresholds are not calibrated yet. Each is cut from the measured distribution at the number of entities analysts can review (ADR-014); until then nothing is judged. | Risk | stays |

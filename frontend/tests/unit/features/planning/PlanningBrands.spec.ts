@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import type { BrandsView } from '@/api/planning'
 import { setLanguage } from '@/i18n'
+import { provideReportMode } from '@/lib/report-mode'
 
 /*
   Which brands keep their customers (NF-08): of the numbers that changed handset, by the brand they had before. The
@@ -43,6 +44,21 @@ describe('which brands keep their customers', () => {
     expect(shown[0]!.at(-1)).toMatch(/^[-−]30$/)
     expect(shown[1]!.at(-1)).toBe('+48')
     expect(shown[2]!.join('|')).toContain('Nokia|0|—|5|0|+5')
+  })
+
+  it('opens a brand on the page, and has nothing to press in an exported picture', () => {
+    const page = mount(BrandsTable, { props: { rows: view.rows } })
+    expect(page.findAll('tbody button')).toHaveLength(view.rows.length)
+    const Report = defineComponent({
+      setup() {
+        provideReportMode({ pixelRatio: 2 })
+        return () => h(BrandsTable, { rows: view.rows })
+      },
+    })
+    const report = mount(Report)
+    expect(report.findAll('button')).toHaveLength(0)
+    expect(report.findAll('thead th').map((th) => th.text())[0]).toBe('Brand')
+    expect(cells(report.findAll('tbody tr')[0]!).join('|')).toContain('Samsung|400|42.5%|200|230|')
   })
 
   it('says what the shares are of, and what is left out of them', () => {

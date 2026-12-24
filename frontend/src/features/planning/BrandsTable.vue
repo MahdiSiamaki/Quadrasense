@@ -4,10 +4,15 @@ import { useI18n } from 'vue-i18n'
 import type { BrandRow } from '@/api/planning'
 import DataTable, { type DataColumn } from '@/design-system/DataTable.vue'
 import { formatFull, formatMonth, formatPercent, formatSigned } from '@/lib/format'
+import { useReportMode } from '@/lib/report-mode'
 
-/** One row a brand, opened to whom it lost customers to, whom it won them from, and how the months went. */
+/**
+ * One row a brand, opened to whom it lost customers to, whom it won them from, and how the months went. An exported
+ * picture opens nothing, so its rows have no button.
+ */
 const props = defineProps<{ rows: BrandRow[]; brief?: boolean }>()
 const { t } = useI18n()
+const report = useReportMode()
 
 const columns = computed<DataColumn[]>(() => [
   { key: 'brand', label: t('risk.columns.brand'), rowHeader: true },
@@ -28,7 +33,7 @@ const tone = (net: number) => (net > 0 ? 'text-[var(--c-success-text)]' : net < 
   <DataTable
     :columns="columns" :label="t('brands.title')" :rows="rows" :row-key="r => r.brand" compact
     :sort="{ key: 'left', direction: 'descending' }"
-    :detail-label="r => t('brands.details', { brand: r.brand })"
+    :detail-label="report ? undefined : r => t('brands.details', { brand: r.brand })"
   >
     <template #cell="{ row, column }">
       <bdi v-if="column.key === 'brand'">{{ row.brand }}</bdi>

@@ -6,7 +6,7 @@ import en from '@/i18n/locales/en.json'
 import { skippedReason } from '@/features/imports/uploadQueue'
 import { storedSentence } from '@/i18n/stored'
 import { setLanguage } from '@/i18n'
-import { planNote, serviceText, validationText } from '@/i18n/service'
+import { planNote, reportText, serviceText, validationText } from '@/i18n/service'
 
 /*
   serviceText looks up complete English sentences. A change to a producer can silently leave
@@ -74,6 +74,8 @@ const generated = [
   'uploadOffline', 'uploadRefused', 'validation', 'failed', 'refused', 'unexpected',
   // ClickHousePlanningReader interpolates the absent networks into one sentence.
   'noBandsLTE', 'noBandsNR', 'noBandsLTEorNR',
+  // A dashboard's report: a caution with a figure, and the permissions a card needs (reportText).
+  'reportFloor', 'reportNeeds',
 ] satisfies (keyof typeof en.service)[]
 
 /** What FeedQualityRules says of a flagged check: the check's own words, what is ordinary, and by how much it differs. */
@@ -88,7 +90,40 @@ function checkSentences() {
   return checks.map(check => '\n' + check + ordinary + verdict).join('')
 }
 
+/** What the server says beside a card in a dashboard's report: its cautions, and why a card is missing. */
+function reportSentences() {
+  const folder = '../backend/src/Sqm.Application/Dashboards'
+  const code = readdirSync(folder).filter(name => /^Dashboard(WidgetDataLoader|ExportService)\b.*\.cs$/.test(name))
+    .map(name => readFileSync(join(folder, name), 'utf8')).join('\n')
+    .replace(/^\s*\/\/.*$/gm, '').replace(/"\s*\+\s*\$?"/g, '')
+  // A table's own note comes after `Table(`: only the CSV archive's guide prints it, and that stays as the server wrote it.
+  const calls = [/\bDone\([\s\S]*?\bTable\(/g, /\bNotReady\([\s\S]*?\);/g, /\bnotes\.Add\([\s\S]*?\);/g, /WidgetDataResult\("error"[^)]*\)/g]
+  const given = calls.flatMap(call => [...code.matchAll(call)].flatMap(([part]) => [...part.matchAll(/"([^"\r\n]+)"/g)]))
+  const constants = [...code.matchAll(/const string \w+ = "([^"]+)"/g)]
+  const texts = [...given, ...constants].map(m => normal(m[1]!)).filter(text => /\S \S+ .*\.$/.test(text))
+  return { code, said: [...new Set(texts)].map(text => text.replace(/\{[^{}]+\}/g, '7')) }
+}
+
 describe('English that Persian pages translate by exact match', () => {
+  it('has Persian for every caution and reason a dashboard report prints', () => {
+    const { code, said } = reportSentences()
+    expect(said.length).toBeGreaterThan(30)
+    expect(code).toContain('$"Needs the {string.Join(", ", missing)} permission{(missing.Count == 1 ? "" : "s")}, which you do not have."')
+    setLanguage('fa')
+    try {
+      expect(said.filter(text => reportText(text) === text)).toEqual([])
+      expect(reportText('Values under 1200 are not stored.')).toBe('مقدارهای کمتر از ۱٬۲۰۰ ذخیره نمی‌شوند.')
+      expect(reportText('Needs the risk.view permission, which you do not have.'))
+        .toBe('به مجوز \u2068risk.view\u2069 نیاز دارد که شما ندارید.')
+      expect(reportText('Needs the risk.view, lookup.imsi permissions, which you do not have.'))
+        .toBe('به مجوز \u2068risk.view\u2069، \u2068lookup.imsi\u2069 نیاز دارد که شما ندارید.')
+      expect(reportText('Something new.')).toBe('Something new.')
+    } finally {
+      setLanguage('en')
+    }
+    expect(reportText('Values under 7 are not stored.')).toBe('Values under 7 are not stored.')
+  })
+
   it('keeps the import timeline and quarantine explanations tied to their producers', () => {
     const source = [
       ...sources('../backend/src/Sqm.Ingestion/Processing', '.cs'),
