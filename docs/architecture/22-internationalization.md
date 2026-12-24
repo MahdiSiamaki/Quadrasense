@@ -41,7 +41,8 @@ See `21-design-governance.md` for the supported screens.
 - **Identifiers stay Latin and left to right**: MSISDN, IMSI, IMEI, TAC, ICCID, keyset references, versions,
   file names, URLs, e-mail addresses, code. They are isolated (`dir="ltr"`, or `<bdi>` inside a sentence) so a
   Persian sentence cannot reorder their digits.
-- **User-entered text keeps its own direction**: `dir="auto"` on fields and on cells that show it.
+- **User-entered text keeps its own direction**: `dir="auto"` on fields and on cells that show it. An empty field with automatic
+  direction runs left to right in every browser and tears a Persian hint apart, so `FieldInput` leaves an empty one to the page.
 - **Numbers go through `lib/format.ts`**, the one door: never `toLocaleString()`. Which digits Persian uses is
   the owner's decision below.
 - **No uppercase or letter-spacing on Persian.** The sidebar's group captions are uppercase in English only.
