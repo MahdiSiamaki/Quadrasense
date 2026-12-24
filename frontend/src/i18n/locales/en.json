@@ -2886,7 +2886,7 @@
       "directAndRoles": "{direct}, and by {roles}.",
       "directOnly": "{direct} — no role carries it.",
       "providerAccount": "{provider} account",
-      "lockUntil": "until {when}",
+      "lockUntil": "unlocks {when}",
       "onSince": "on, {when}",
       "createdAt": "Created {when}",
       "updatedAt": "Updated {when}",

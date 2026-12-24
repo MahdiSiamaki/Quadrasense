@@ -225,7 +225,7 @@ async function copy(route: Route) {
           <p v-if="route.operation.description">{{ serviceText(route.operation.description) }}</p>
 
           <p class="text-xs">
-            <span class="text-[var(--c-text-muted)]">{{ t('screens.help.needs') }}</span>
+            <span class="text-[var(--c-text-muted)]">{{ t('screens.help.needs') }}</span>{{ ' ' }}
             <I18nT :keypath="needs(route).key" :plural="needs(route).scopes.length" scope="global">
               <template #scopes>
                 <code

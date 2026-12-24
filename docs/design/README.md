@@ -1,8 +1,8 @@
 # Interface audit, decisions and roadmap
 
-> **State, 2026-12-14.** The owner approved every proposal of the first audit, in version A wherever there was a choice, and every
-> correction. W1, the planning figures, is built. Everything else waits to be built, in the order of [`roadmap.md`](roadmap.md), and
-> needs no further approval.
+> **State, 2026-12-24.** The first round is built: every proposal of the first audit, in version A wherever there was a choice, and
+> every correction, as packages W1 to W11 of [`roadmap.md`](roadmap.md), the last on 2026-12-20. So are the first two groups of the
+> December study ([`first-and-second-group.md`](first-and-second-group.md)). What waits for a decision is in [`proposals.md`](proposals.md).
 
 The rules for interface work, who decides what, and everything already settled are on one page:
 [`21-design-governance.md`](../architecture/21-design-governance.md). This folder holds the evidence, the decisions and what to build.

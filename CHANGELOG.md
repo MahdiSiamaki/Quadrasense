@@ -71,6 +71,9 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Fixed
 
+- Words that ran together where a sentence is written in two pieces - "Sealed and intact.Every one of…" on the audit log
+  and eight more places - and a test that reads every template for it; the exports on Lifecycle stand in their cards'
+  headers ([#150])
 - Lifecycle on Network planning answers on the largest run again: its moves between models needed more memory than a page may
   take, and the department's server had grown past it ([#149])
 - Handset changes on Network planning no longer take a SIM moved to the phone's other slot for a new handset: 16.7 million
@@ -110,6 +113,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Documentation
 
+- The README as things are today: where the days are imported, its figures measured again, the department VM's refresh
+  times, and the whole layout ([#150])
 - How long the daily population rebuild takes on the department VM: 23 and 25 minutes after its first two imports,
   and the backlog row that proposes a shorter pass ([#147])
 - A study of what to add next: 28 new features and 24 improvements with their evidence and a recommended order, a
@@ -326,6 +331,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#150]: https://github.com/MahdiSiamaki/Quadrasense/pull/150
 [#149]: https://github.com/MahdiSiamaki/Quadrasense/pull/149
 [#148]: https://github.com/MahdiSiamaki/Quadrasense/pull/148
 [#147]: https://github.com/MahdiSiamaki/Quadrasense/pull/147

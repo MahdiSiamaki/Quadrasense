@@ -106,10 +106,12 @@ In this order, each measured before the next:
    the same data: **514 s where it took 50 to 68 minutes, and 55 GiB read where it read 646 to 668.** The
    read itself is 350 s; nothing else takes more than 19 s or 631 MiB. Every mart's fingerprint came out
    as it was, but for the `unknown` column of capability: ADR-020 had changed its statement and it had not
-   been refreshed since. The VM's figure comes with its next import; 2 h 12 min to about 25 minutes was the
-   estimate. `MartRefreshScriptTests` holds every mart to a direct read of current state over two
+   been refreshed since. `MartRefreshScriptTests` holds every mart to a direct read of current state over two
    deliveries, and fails if a second read of the table comes back. With ADR-020's wider rule in section
    1b and the partition merged after it, 499 s, and the heaviest statement after the read 389 MiB.
+   **On the VM** the estimate was 2 h 12 min to about 25 minutes. Its import log, read on 2026-12-24: the 17
+   refreshes before took 49 to 223 minutes (median 84), the five after it, 5 to 7 December, 15 to 18. The daily
+   population built in the same step since 21 December (migration 038) adds 23 to 25.
 2. **Read the capacity at run time.** Threads, memory per statement and the merge cap come from what the
    environment reports (`CGroupMaxCPU`, `CGroupMemoryTotal`), replacing the laptop's constants. The merge
    cap matters most: at 2 GiB, `binding_current` holds 1.26 billion versions, and every `FINAL` pays for

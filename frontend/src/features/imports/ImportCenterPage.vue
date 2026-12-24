@@ -275,7 +275,7 @@ function refreshAfterUpload() {
           <div class="min-w-0">
             <p class="text-sm wrap-anywhere">
               <bdi>{{ file.originalFileName }}</bdi>
-              <span v-if="file.archiveName" class="text-[var(--c-text-muted)]">· <I18nT keypath="screens.imports.fromArchive" scope="global"><template #archive><bdi>{{ file.archiveName }}</bdi></template></I18nT></span>
+              <span v-if="file.archiveName" class="text-[var(--c-text-muted)]"> · <I18nT keypath="screens.imports.fromArchive" scope="global"><template #archive><bdi>{{ file.archiveName }}</bdi></template></I18nT></span>
             </p>
             <p class="text-xs text-[var(--c-text-muted)]">
               <I18nT keypath="screens.imports.uploadDetails" scope="global">

@@ -267,7 +267,7 @@ function detailText(record: AuditRecord): string {
             <template v-if="entry.targetName || entry.targetId">
               <bdi v-if="entry.targetName">{{ entry.targetName }}</bdi>
               <IdentifierText v-else :value="entry.targetId ?? ''" />
-              <span v-if="entry.targetType" class="text-[var(--c-text-secondary)]">({{ entry.targetType }})</span>
+              <span v-if="entry.targetType" class="text-[var(--c-text-secondary)]">{{ ' ' }}({{ entry.targetType }})</span>
             </template>
             <span v-else class="text-[var(--c-text-secondary)]">—</span>
           </template>

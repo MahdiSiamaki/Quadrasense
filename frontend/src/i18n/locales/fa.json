@@ -3423,7 +3423,7 @@
       "beforeTheFirstCall": "پیش از نخستین فراخوانی",
       "scopes": "دامنه‌های دسترسی",
       "routes": "مسیرها",
-      "needs": "نیازمندی",
+      "needs": "نیازمندی:",
       "parameters": "پارامترها",
       "required": "الزامی",
       "answers": "پاسخ‌ها",
