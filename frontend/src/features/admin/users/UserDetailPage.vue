@@ -246,7 +246,7 @@ const resetError = computed(() => message(resetPassword.error.value))
           <template v-if="user.data.value.jobTitle"> · <bdi>{{ user.data.value.jobTitle }}</bdi></template>
           <template v-if="user.data.value.email"> · <bdi>{{ user.data.value.email }}</bdi></template>
           <span class="text-[var(--c-text-muted)]">
-            <I18nT keypath="screens.users.providerAccount" scope="global">
+            · <I18nT keypath="screens.users.providerAccount" scope="global">
               <template #provider><bdi>{{ user.data.value.provider }}</bdi></template>
             </I18nT>
           </span>

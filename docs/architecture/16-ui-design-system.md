@@ -106,6 +106,10 @@ boundary**. That is how the Risk page's warning banner, tab bar and card grid ca
   card, the page scrolled sideways and the title was 0px wide. (16rem was tried and made the
   Explorer panel's Back/close buttons wrap inside its 24rem aside — hence 10rem.)
 - The body is `flex-1`; `flush` removes its padding for tables and charts.
+- **What acts on the whole card stands in its header**, at the end: the switch that changes what it shows, then
+  *Export CSV*, both small so that they are level. On Lifecycle the four exports had a row of their own inside the
+  cards, until 2026-12-24. Only a control that belongs to a part of the body stays in the body. When several buttons
+  share one request, only the one that was pressed shows that it is waiting.
 
 ## Side-by-side panels: never leave dead space
 

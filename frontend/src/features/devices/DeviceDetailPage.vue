@@ -260,7 +260,7 @@ const bandsOpen = ref(false)
                     <template #events><em>{{ t('dashboard.cards.vendorMovement.events') }}</em></template>
                   </I18nT>
                   <span v-if="timeline.data.value">
-                    {{ t('screens.devices.queryTiming', { ms: formatFull(timeline.data.value.timing.elapsedMs) }) }}
+                    {{ ' ' }}{{ t('screens.devices.queryTiming', { ms: formatFull(timeline.data.value.timing.elapsedMs) }) }}
                   </span>
                 </p>
               </Card>

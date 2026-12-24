@@ -219,7 +219,7 @@ const fewAdministrators = computed(() => {
                   />
                   {{ user.isActive ? t('screens.users.active2') : t('screens.users.deactivated') }}
                 </span>
-                <span v-if="user.isLocked" class="inline-flex items-center gap-1">
+                <span v-if="user.isLocked" class="ms-1.5 inline-flex items-center gap-1">
                   <StatusBadge compact tone="warning">{{ t('screens.users.locked2') }}</StatusBadge>
                   <HelpTip article="administration" :label="t('screens.users.locked2')" :text="t('screens.users.temporarilyLockedByFailedSignInAttempts')" />
                 </span>

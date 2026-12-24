@@ -49,6 +49,10 @@ async function exportCsv(table: LifecycleTable) {
   const file = await exporter.mutateAsync({ table, runId: props.run, ...props.filter })
   saveFile(file, `planning-lifecycle-${table}.csv`)
 }
+/** The four buttons share one request: only the one pressed waits for it. */
+const saving = (table: LifecycleTable) => exporter.isPending.value && exporter.variables.value?.table === table
+const ready = computed(() => !!lifecycle.data.value && !lifecycle.isPlaceholderData?.value && !lifecycle.isError.value)
+const movesTable = computed<LifecycleTable>(() => (by.value === 'vendor' ? 'vendor-moves' : 'model-moves'))
 
 function pct(value: number | null) {
   return value === null ? '—' : formatPercent(value)
@@ -101,11 +105,12 @@ function pct(value: number | null) {
       <PlanningBrandsCard :run="run" :filtered="data.filtered" />
 
       <Card :title="t('screens.planning.whereNumbersMovedFromAndTo')" :subtitle="t('screens.planning.theLargestMovesANumberThatChanged')">
-        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <SegmentedControl v-model="by" :options="BY" :label="t('screens.planning.movesBetween')" />
-          <Button v-if="canExport" size="sm" variant="secondary" :pending="exporter.isPending.value" :disabled="!lifecycle.data.value || lifecycle.isPlaceholderData?.value || lifecycle.isError.value"
-                  @click="exportCsv(by === 'vendor' ? 'vendor-moves' : 'model-moves')">{{ t('dashboard.cards.run.export') }}</Button>
-        </div>
+        <template #actions>
+          <div class="flex flex-wrap items-center gap-2">
+            <SegmentedControl v-model="by" size="sm" :options="BY" :label="t('screens.planning.movesBetween')" />
+            <Button v-if="canExport" size="sm" :pending="saving(movesTable)" :disabled="!ready" @click="exportCsv(movesTable)">{{ t('dashboard.cards.run.export') }}</Button>
+          </div>
+        </template>
         <div class="overflow-x-auto">
           <DataTable
             :label="t('screens.planning.whereNumbersMovedFromAndTo')"
@@ -136,13 +141,13 @@ function pct(value: number | null) {
         :title="t('screens.planning.timeToAChangeByTheMonth')"
         :subtitle="t('screens.planning.kaplanMeierAHandsetStillHeldOr')"
       >
+        <template v-if="canExport && !data.filtered" #actions>
+          <Button size="sm" :pending="saving('cohorts')" :disabled="!ready" @click="exportCsv('cohorts')">{{ t('dashboard.cards.run.export') }}</Button>
+        </template>
         <p v-if="data.filtered" class="py-4 text-xs text-[var(--c-text-secondary)]">
           {{ t('screens.planning.theCohortsAreTheWholeNetworkS') }}
         </p>
         <div v-else class="relative overflow-x-auto">
-          <div v-if="canExport" class="mb-2 flex justify-end">
-            <Button size="sm" variant="secondary" :pending="exporter.isPending.value" :disabled="!lifecycle.data.value || lifecycle.isPlaceholderData?.value || lifecycle.isError.value" @click="exportCsv('cohorts')">{{ t('dashboard.cards.run.export') }}</Button>
-          </div>
           <DataTable
             :label="t('screens.planning.timeToAChangeByTheMonth')"
             :rows="data.cohorts"
@@ -189,9 +194,9 @@ function pct(value: number | null) {
           :subtitle="block.note"
           flush
         >
-          <div v-if="canExport && block.rows.length" class="flex justify-end px-4 pt-3">
-            <Button size="sm" variant="secondary" :pending="exporter.isPending.value" :disabled="!lifecycle.data.value || lifecycle.isPlaceholderData?.value || lifecycle.isError.value" @click="exportCsv(block.table)">{{ t('dashboard.cards.run.export') }}</Button>
-          </div>
+          <template v-if="canExport && block.rows.length" #actions>
+            <Button size="sm" :pending="saving(block.table)" :disabled="!ready" @click="exportCsv(block.table)">{{ t('dashboard.cards.run.export') }}</Button>
+          </template>
           <DataTable :label="block.title" :rows="block.rows" :row-key="r => r.key" compact>
             <template #cells="{ row: r }">
               <td>{{ serviceText(r.label) }}</td>
