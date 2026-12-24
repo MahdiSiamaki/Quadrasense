@@ -439,7 +439,7 @@ const eventsNote = computed(() =>
             <p class="min-w-0 flex-1 text-xs text-[var(--c-text-muted)]">{{ serviceText(dataset?.description) }}</p>
 
             <StatusBadge v-if="editing" compact tone="accent">
-              <I18nT keypath="screens.explorer.editingQuery" scope="global">
+              <I18nT keypath="screens.explorer.editingQuery" tag="span" scope="global">
                 <template #name><bdi>{{ editing.name }}</bdi></template>
               </I18nT>
             </StatusBadge>

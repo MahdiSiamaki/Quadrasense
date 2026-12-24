@@ -102,6 +102,7 @@ const blocks = computed(() => {
       </div>
       <p class="text-2xs text-[var(--c-text-muted)]">
         <Button
+          class="h-auto! border-0! px-0! text-2xs!"
           :class="chosen === 'ambiguous' ? 'font-medium text-[var(--c-accent)]' : ''"
           @click="chosen = 'ambiguous'"
           variant="link"

@@ -252,7 +252,7 @@ function detailText(record: AuditRecord): string {
         <template #cell="{ row: entry, column }">
           <DateText v-if="column.key === 'when'" :value="entry.occurredAt" as="datetime" />
           <template v-else-if="column.key === 'who'">
-            <Button v-if="entry.actorUserId" wrap variant="link" size="sm" :disabled="dirty"
+            <Button v-if="entry.actorUserId" wrap variant="link" size="sm" class="-ms-2" :disabled="dirty"
               :aria-label="t('logs.userOnly') + ' · ' + entry.actorName"
               @click.stop="narrow({ actorUserId: entry.actorUserId, actor: '' })">
               <bdi>{{ entry.actorName }}</bdi>

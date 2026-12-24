@@ -129,23 +129,28 @@ async function renew() {
           >
             <template #cell="{ row: client, column }">
               <template v-if="column.key === 'system'">
-                <p class="font-medium"><bdi>{{ client.displayName }}</bdi></p>
+                <p class="pt-1.5 font-medium"><bdi>{{ client.displayName }}</bdi></p>
                 <p class="font-mono text-2xs text-[var(--c-text-muted)]"><bdi>{{ client.clientId }}</bdi></p>
-                <p v-if="client.description" class="mt-0.5 max-w-prose text-2xs text-[var(--c-text-secondary)]">
+                <p v-if="client.description" class="mt-0.5 max-w-prose pb-1.5 text-2xs text-[var(--c-text-secondary)]">
                   <bdi>{{ client.description }}</bdi>
                 </p>
               </template>
               <template v-else-if="column.key === 'scopes'">
-                <div class="flex flex-wrap gap-1">
+                <div class="flex flex-wrap gap-1 pt-1.5">
                   <span v-for="scope in client.scopes" :key="scope" class="inline-flex items-center gap-1">
                     <StatusBadge compact :dot="false" class="font-mono">{{ scope }}</StatusBadge>
                     <HelpTip article="api" v-if="scopes.find((s) => s.scope === scope)?.description" :label="scope" :text="serviceText(scopes.find((s) => s.scope === scope)?.description ?? '')" />
                   </span>
                 </div>
+                <p v-if="client.allowedNetworks.length" class="mt-1 pb-1.5 font-mono text-2xs text-[var(--c-text-muted)]">
+                  <I18nT keypath="screens.integration.fromNetworks" scope="global">
+                    <template #networks><bdi dir="ltr">{{ client.allowedNetworks.join(', ') }}</bdi></template>
+                  </I18nT>
+                </p>
               </template>
               <template v-else-if="column.key === 'status'">
                 <span
-                  class="inline-flex items-center gap-1.5 text-xs"
+                  class="inline-flex items-center gap-1.5 text-xs whitespace-nowrap"
                   :style="{ color: client.isActive ? 'var(--c-text-secondary)' : 'var(--c-text-muted)' }"
               >
                   <span
@@ -155,11 +160,6 @@ async function renew() {
                   />
                   {{ client.isActive ? t('screens.users.active2') : t('screens.users.deactivated') }}
                 </span>
-                <p class="mt-0.5 text-2xs text-[var(--c-text-muted)]">
-                  <I18nT keypath="screens.integration.setAt" scope="global">
-                    <template #when><DateText :value="client.secretSetAt" as="relative" /></template>
-                  </I18nT>
-                </p>
                 <p
                   v-if="client.secretExpiresAt"
                   class="mt-0.5 text-2xs"
@@ -168,11 +168,6 @@ async function renew() {
               >
                   <I18nT :keypath="expiry(client) === 'expired' ? 'screens.integration.expiredAt' : 'screens.integration.expiresAt'" scope="global">
                     <template #when><DateText :value="client.secretExpiresAt" as="relative" /></template>
-                  </I18nT>
-                </p>
-                <p v-if="client.allowedNetworks.length" class="mt-0.5 font-mono text-2xs text-[var(--c-text-muted)]">
-                  <I18nT keypath="screens.integration.fromNetworks" scope="global">
-                    <template #networks><bdi dir="ltr">{{ client.allowedNetworks.join(', ') }}</bdi></template>
                   </I18nT>
                 </p>
               </template>
@@ -242,6 +237,11 @@ async function renew() {
                   <p class="mt-1 text-[var(--c-text-secondary)]">
                     <DateText v-if="client.lastTokenAt" :value="client.lastTokenAt" as="datetime" />
                     <template v-else>{{ t('time.never') }}</template>
+                  </p>
+                  <p class="mt-1 text-[var(--c-text-secondary)]">
+                    <I18nT keypath="screens.integration.setAt" scope="global">
+                      <template #when><DateText :value="client.secretSetAt" as="relative" /></template>
+                    </I18nT>
                   </p>
                 </div>
               </div>

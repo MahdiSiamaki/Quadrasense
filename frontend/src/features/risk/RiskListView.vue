@@ -347,7 +347,7 @@ function resetList() {
         <h2 class="tabular text-sm font-semibold">
           {{ result ? t(`riskHeading.${result.kind}`, { n: formatFull(result.total) }, result.total) : '…' }}
         </h2>
-        <span class="inline-flex items-center gap-2 text-xs text-[var(--c-text-secondary)]">
+        <span class="text-xs text-[var(--c-text-secondary)]">
           <I18nT v-if="rule.windowDays && rule.windowTo" keypath="riskHeading.days" scope="global">
             <template #n>{{ formatFull(rule.windowDays) }}</template>
             <template #day><DateText :value="rule.windowTo" /></template>

@@ -86,8 +86,8 @@ async function copy(row: RiskRow) {
         <IdentifierText v-else :value="row.key" />
       </template>
       <div v-else-if="column.key === 'device'" class="leading-tight">
-        <bdi class="truncate-name block!">{{ device(row) }}</bdi>
-        <bdi class="truncate-name block! text-xs leading-tight text-[var(--c-text-secondary)]">{{ row.values.deviceType ?? '—' }}</bdi>
+        <bdi class="truncate-name block! w-fit">{{ device(row) }}</bdi>
+        <bdi class="truncate-name block! w-fit text-xs leading-tight text-[var(--c-text-secondary)]">{{ row.values.deviceType ?? '—' }}</bdi>
       </div>
       <DateText v-else-if="column.key === 'lastChange'" :value="row.values.lastChange as string | null" />
       <span v-else-if="column.key === 'addDays30' && typeof row.values.addDays30 === 'number'">
