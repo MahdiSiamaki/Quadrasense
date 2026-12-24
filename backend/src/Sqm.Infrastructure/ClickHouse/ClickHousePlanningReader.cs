@@ -610,17 +610,32 @@ public sealed class ClickHousePlanningReader : IPlanningReader
         var months = kinds.Rows.SelectMany(r => new[] { ClickHouseJsonResult.Text(r, 2), ClickHouseJsonResult.Text(r, 3) })
             .OfType<string>().Where(m => m.Length == 6).Order(StringComparer.Ordinal).ToList();
 
+        // Two million pairs of models: counted as pairs of numbers, a name's number being its least TAC, and only the
+        // largest are given their names back. Counted as pairs of names they took more than the 500 MB a statement may
+        // have, and the page answered with an error (2026-12-24, 20.4 million rows); so they take 330 MB and 4 s. The
+        // disk is no way out: reading the parts back took more memory than the whole.
         async Task<List<LifecycleMoveRow>> MovesAsync(string names)
         {
+            var known = $"FROM ({names}) WHERE name != '(unknown TAC)' GROUP BY name";
+            var numbers = $"SELECT arrayJoin(groupArray(toUInt32(tac))) AS number, min(toUInt32(tac)) AS id {known}";
+            var texts = $"SELECT min(toUInt32(tac)) AS id, name {known}";
             var result = await _query.ExecuteAsync($$"""
-                SELECT if(f.tac = '', '(unknown TAC)', f.name) AS a, if(t2.tac = '', '(unknown TAC)', t2.name) AS b,
-                       sum(c.changes) AS n, sumIf(c.changes, c.kind = 1)
-                FROM (SELECT from_tac, to_tac, kind, changes FROM planning_change WHERE run_id = {run:UInt64} {{changeMatch}}) AS c
-                LEFT JOIN ({{names}}) AS f ON f.tac = c.from_tac
-                LEFT JOIN ({{names}}) AS t2 ON t2.tac = c.to_tac
-                GROUP BY a, b
+                SELECT if(m.a = 0, '(unknown TAC)', f.name) AS a, if(m.b = 0, '(unknown TAC)', t2.name) AS b, m.n AS n, m.newer
+                FROM (
+                    SELECT f.id AS a, t2.id AS b, sum(c.changes) AS n, sumIf(c.changes, c.kind = 1) AS newer
+                    FROM (
+                        SELECT toUInt32OrZero(from_tac) AS from_number, toUInt32OrZero(to_tac) AS to_number, kind, changes
+                        FROM planning_change WHERE run_id = {run:UInt64} {{changeMatch}}
+                    ) AS c
+                    LEFT JOIN ({{numbers}}) AS f ON f.number = c.from_number
+                    LEFT JOIN ({{numbers}}) AS t2 ON t2.number = c.to_number
+                    GROUP BY a, b
+                    ORDER BY n DESC, a, b
+                    LIMIT {moves:UInt32}
+                ) AS m
+                LEFT JOIN ({{texts}}) AS f ON f.id = m.a
+                LEFT JOIN ({{texts}}) AS t2 ON t2.id = m.b
                 ORDER BY n DESC, a, b
-                LIMIT {moves:UInt32}
                 """, parameters, ct, Budget).ConfigureAwait(false);
             return [.. result.Rows.Select(r => new LifecycleMoveRow(
                 ClickHouseJsonResult.Text(r, 0) ?? string.Empty, ClickHouseJsonResult.Text(r, 1) ?? string.Empty,

@@ -297,6 +297,47 @@ public sealed class PlanningSlotTests : IAsyncLifetime
         Assert.Empty((await _scratch.Reader().GetBrandsAsync(run.RunId, "2025-12", ct))!.Rows);
     }
 
+    [Fact]
+    public async Task The_largest_moves_are_counted_by_name_whatever_the_tac()
+    {
+        Assert.SkipWhen(_scratch.Unavailable is not null, _scratch.Unavailable ?? "");
+        var ct = TestContext.Current.CancellationToken;
+
+        var run = await _scratch.BuildAsync(Options, ct);
+        Assert.Null(await _scratch.Store().TryPublishPlanningAsync(run, ct));
+
+        // "Twin elsewhere" has two TACs. A TAC the catalogue lacks and a record with no name are both unknown, on
+        // either side of a move.
+        await _scratch.QueryAsync($"INSERT INTO {_scratch.Database}.tac_all (version_id, tac, manufacturer, marketingName) VALUES (1, '35900001', '', '')");
+        await _scratch.QueryAsync($"ALTER TABLE {_scratch.Database}.planning_change DELETE WHERE 1 SETTINGS mutations_sync = 1");
+        await _scratch.QueryAsync($"""
+            INSERT INTO {_scratch.Database}.planning_change (run_id, chunk, month, from_tac, to_tac, kind, changes) VALUES
+                ({run.RunId}, 0, 202602, '35100001', '35200001', 1, 30), ({run.RunId}, 1, 202603, '35777799', '35200001', 2, 12),
+                ({run.RunId}, 0, 202602, '35200001', '35777799', 1, 20), ({run.RunId}, 0, 202602, '35200001', '35100001', 1, 5),
+                ({run.RunId}, 0, 202602, '35100001', '35777799', 4, 9),  ({run.RunId}, 1, 202603, '35999901', '35200002', 3, 7),
+                ({run.RunId}, 0, 202602, '35900001', '35200002', 3, 4),  ({run.RunId}, 1, 202603, '35200002', '', 3, 3),
+                ({run.RunId}, 1, 202603, '35400001', '35100001', 1, 2)
+            """);
+
+        static IEnumerable<string> Rows(IReadOnlyList<LifecycleMoveRow> rows) => rows.Select(r => $"{r.From} > {r.To}: {r.Changes}, {r.Upgrades} newer");
+
+        var view = (await _scratch.Reader().GetLifecycleAsync(run.RunId, PlanningFilter.None, 5, ct))!;
+        Assert.Equal(
+            [
+                "Twin elsewhere > Lower halves even: 42, 30 newer", "Lower halves even > Twin elsewhere: 25, 25 newer",
+                "(unknown TAC) > Lower halves odd: 11, 0 newer", "Twin elsewhere > Twin elsewhere: 9, 0 newer",
+                "Lower halves odd > (unknown TAC): 3, 0 newer",
+            ],
+            Rows(view.ModelMoves));
+        Assert.Equal(
+            [
+                "Alpha Mobile > Beta Mobile: 42, 30 newer", "Beta Mobile > Alpha Mobile: 25, 25 newer",
+                "(unknown TAC) > Beta Mobile: 11, 0 newer", "Alpha Mobile > Alpha Mobile: 9, 0 newer",
+                "Beta Mobile > (unknown TAC): 3, 0 newer",
+            ],
+            Rows(view.VendorMoves));
+    }
+
     /// <summary>A number that held these IMEIs for two days. Rules are learned from the numbers near the middle of those in use.</summary>
     private void Ended(int number, params string[] imeis)
     {

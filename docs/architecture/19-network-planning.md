@@ -265,6 +265,20 @@ the GSMA version, the makers' names, the published runs or the deliveries in the
 answers, in the API's memory: after a restart or a new run the first reader waits once. The bands, the satellite view and the tables behind a class are
 not kept, since no card shows them.
 
+**The largest moves of the Lifecycle view** are counted as pairs of numbers, a name's number being its least TAC, and only those shown get their
+names back. Counted as pairs of names - two million pairs of models - the statement needed 412 MB of the 477 one may have on the laptop's largest
+run, and more than that on the department's, where the page answered with an error (2026-12-24, 20.4 million rows). Measured with one thread:
+
+| Models | Laptop, 18.8 million rows | Department, 20.4 million rows |
+|---|---:|---:|
+| Pairs of names, as before | 10.3 s, 412 MB | refused at 477 MB after 7.9 s |
+| Pairs of names, the disk allowed | 13.1 s, 320 MB | 14.4 s, 335 MB |
+| **Pairs of numbers** | **4.1 s, 245 MB** | **4.1 s, 331 MB** |
+| Pairs of numbers, the disk allowed | refused while the parts were read back | not tried |
+
+So the disk is not a way out that can be relied on. ClickHouse's table grows fourfold in one step at 2.1 million pairs, which the department's run has
+just passed, and again only at 8.4 million.
+
 ### Permissions
 
 `planning.view` (operational migration 020) for Viewer, Analyst and Administrator: the figures name
