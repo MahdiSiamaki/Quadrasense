@@ -19,9 +19,9 @@ one owns, and which of PI's responsibilities are built.
 
 <img src="docs/assets/readme/stats.svg" width="100%" alt="2.1 billion events in the log, 110 million bindings counted, 75 million subscribers, estimated, and 99.9% of bindings named by GSMA.">
 
-> **Status.** In use on the laptop against the full history, and running on its first server, the
-> department's VM, with every day to 2026-11-30. Each merge to `main` deploys there. Next is MCI's
-> OpenShift.
+> **Status.** Running on its first server, the department's VM, where each day's file is imported. The
+> laptop it is built on holds the history to 2026-10-31, for development and for measuring. A feature
+> reaches the server when the whole of it is done. Next is MCI's OpenShift.
 
 ## What it does
 
@@ -230,7 +230,8 @@ synthetic estate on ITU's test network, never a real subscriber.
 
 ## The numbers
 
-Measured on the laptop, which holds the whole history, on 2026-11-06.
+Measured on 2026-12-24, on the laptop, which holds the history to 2026-10-31. Newer days are on the
+department's VM only.
 
 | Measure | Value |
 |---|---:|
@@ -239,9 +240,10 @@ Measured on the laptop, which holds the whole history, on 2026-11-06.
 | Days absent from the files received | **11** (7 in May, 3 in July, 1 in August) |
 | Daily volume | 6.3M – 11.3M events a day (5th–95th percentile; median 7.7M) |
 | Active rows | **116,124,016** |
-| Bindings counted | **110,459,865**: 74,960,816 subscribers, 76,282,821 SIMs, 81,891,587 handsets (estimated) |
-| Rows with no handset | **5,664,151**, stored and left out of every count |
-| Device reference data | 271,830 TACs (GSMA version v2026.10.04, activated 2026-10-05) |
+| Bindings counted | **110,459,862**: 74,960,816 subscribers, 76,282,821 SIMs, 81,891,587 handsets (estimated) |
+| Physical phones | **72.3 million** (estimated): a phone with two SIM slots carries two of the handsets above ([how a pair is found](docs/adr/ADR-037-two-imeis-one-phone.md)) |
+| Rows with no handset | **5,664,154**, stored and left out of every count |
+| Device reference data | 273,889 TACs (GSMA version v2026.11.24, activated 2026-11-29) |
 | TAC enrichment coverage | **99.89%** of bindings counted |
 
 <div align="center">
@@ -262,7 +264,9 @@ Measured on the laptop, which holds the whole history, on 2026-11-06.
 | One dashboard filter | 100 s | 65 ms in the store, 82–185 ms in the browser | [ADR-017](docs/adr/ADR-017-filtered-dashboard-views.md) |
 | A handset by its IMEI | 1,861–2,085 ms | 3 ms | [ADR-009](docs/adr/ADR-009-device-module.md) |
 
-The refresh figures are the laptop's. The department VM's come with its next import.
+The refresh figures are the laptop's. On the department's VM a refresh took 49 to 223 minutes before (17 of
+them, median 84) and 15 to 18 minutes after (5 of them). The daily population, built in the same step since
+21 December, adds 23 to 25 minutes there.
 
 </details>
 
@@ -290,9 +294,9 @@ The refresh figures are the laptop's. The department VM's come with its next imp
 **1. The grain is a *binding*, not a subscriber.**
 `(msisdn, imsi, imei)`: a phone number, a SIM and a handset. Zero duplicates across 125.9M rows, so it is
 a genuine natural key. 51.3% of numbers were seen on more than one handset, so "one row per subscriber"
-is not a shape this data has. Every count in the product therefore states its unit: Samsung is 49,752,774 **bindings**, 37,891,404
-**subscribers** or 36,342,722 **handsets**, the last two estimated, and all
-three are correct answers to different questions.
+is not a shape this data has. Every count in the product therefore states its unit: Samsung is 49,752,779
+**bindings**, 37,891,404 **subscribers** or 36,342,722 **handsets**, the last two estimated, and all three
+are correct answers to different questions.
 
 **2. The feed has set semantics, and that is load-bearing.**
 `add` and `remove` toggle a binding, and its final state depends only on its **last** event, not on the
@@ -322,7 +326,7 @@ handset. A TAC merely missing from the catalogue is a handset, and stays. See
 
 ## Run it
 
-Docker, the .NET SDK that `global.json` pins, and Node:
+Docker, the .NET SDK that `global.json` pins, and Node 22 or later (the images build with 24):
 
 ```bash
 docker compose -f infra/docker-compose.yml up -d   # ClickHouse :18123, PostgreSQL :15432
@@ -341,7 +345,7 @@ how the tests behave.
 
 ```bash
 dotnet test backend/Sqm.slnx    # 1,963 tests (291 Domain, 226 Ingestion, 388 Application, 1,058 Integration)
-cd frontend && npm test         # 1,571 tests in 154 files, including one intentional skip
+cd frontend && npm test         # 1,573 tests in 154 files, including one intentional skip
 ```
 
 Integration tests run against a real PostgreSQL and ClickHouse, connected as the least-privileged
@@ -358,7 +362,7 @@ grants as jobs that run on every start and do nothing when nothing changed.
 
 | Stage | Where | State |
 |---|---|---|
-| **1** | the department's VM | running since 2026-10-24, every day to 2026-11-30 |
+| **1** | the department's VM | running since 2026-10-24; each day's file is imported there |
 | **2** | MCI's OpenShift: dev, uat, prd | planned |
 
 **How a change reaches a server:**
@@ -493,23 +497,27 @@ docs/
     21-design-governance.md        the rulebook for interface work: who decides, the steps, the review, what is settled
     22-internationalization.md     Persian and right to left: architecture, rules, plan, coverage
     23-persian-glossary.md         one Persian name for each thing, and what stays in English
-  design/          the interface audit of December 2026, the decisions on it, working pictures, and the roadmap to build from
+  design/          every proposal for the interface with its decision, the audit of December 2026, working prototypes
   operations/
     running-the-system.md          the development setup, every batch command, the tests
     monitoring.md                  what each monitoring page reads, and how to follow an event
     dedicated-hardware.md          every setting chosen because of the laptop, to revisit on real hardware
     deployment/                    the containers, the department VM, MCI's OpenShift, red lines, CI/CD
   adr/             Architecture Decision Records
-  research/        feature research
+  integration/     the API the estate's systems use: catalogue, matrix, architecture, OpenAPI; and MCI's Bulk Sender
+  research/        what could be built next (October and December 2026), and what the worker can carry
   assets/readme/   the drawings on this page
   backlog.md       suggestions not built yet, with their evidence and cost
 backend/
   src/Sqm.Domain          the binding fold and identifier rules
   src/Sqm.Application     abstractions, query shapes, import contracts
+  src/Sqm.Contracts       the shapes the API answers with
   src/Sqm.Infrastructure  ClickHouse and PostgreSQL implementations
-  src/Sqm.Api            minimal-API endpoints
-  src/Sqm.Ingestion      the import worker, and the batch commands
-  src/Sqm.Migrator       forward-only schema migrator for both stores
+  src/Sqm.Api             minimal-API endpoints
+  src/Sqm.Ingestion       the import worker, and the batch commands
+  src/Sqm.Migrator        forward-only schema migrator for both stores
+  src/Sqm.Synthetic       a made-up estate on ITU's test network, for test beds
+  tests/                  Domain, Application and Ingestion alone; Integration against real databases
 frontend/          Vue 3 SPA: dashboards, Import Center, Explorer, devices, risk, planning, feed quality, monitoring, users, roles, help
 db/
   analytics/       ClickHouse migrations, batch jobs and seeds
@@ -520,9 +528,10 @@ db/
 infra/             the development environment as a compose file
 deploy/
   images/          the Dockerfiles: api, worker, migrator (one build) and web (SPA + nginx)
-  compose/         the whole system as containers, run the way OpenShift runs them (ADR-007), and update.sh
+  compose/         the whole system as containers, run the way OpenShift runs them (ADR-007); releases, backups, the archive
+  monitoring/      alert rules for Prometheus
   host/            one-time server setup: the deploy runner, Docker's data root
-  ci/              the kaniko build the GitLab pipeline runs
+  ci/              the kaniko build the GitLab pipeline runs, and the Trivy scan that waits for Nexus
 .gitlab-ci.yml     the department's pipeline: test, build, deploy
 tools/
   source_device_images.py        proposes device images for review; never writes a live image
@@ -531,10 +540,20 @@ tools/
   test_device_image_*.py         checks on identity, rejection, scoring, normalisation and packages
   repair_tac_transfer.py         rebuilds a TAC export damaged in transit, refusing if lossy
   quality_examples.py            the data-quality examples in docs/discovery/07
+  reconcile_days.py              imports and dashboards checked against the store, read-only
+  check_originals.py             an inventory of the kept originals, read-only
+  measure_marts.py               what a mart rebuild or a merge setting would change, read-only
+  check_recording_volume.py      monitoring's journal under a full disk, in throwaway containers
+  journal-timing.cs              what that journal adds to a request
+  e2e-import-test.sh             a real day through the whole platform, ending with the rows it began with
+  clickhouse-grants-drill.sh     the deployed ClickHouse users' grants, proved on a throwaway server
+  design-audit/                  measuring a page: words that collide, copies of a part
   cloud/setup.sh                 installs the pinned .NET SDK in a cloud session
   ops/                           laptop upkeep: shrinking Docker's data disk
   profiling/       reproducible data-profiling scripts (DuckDB)
   benchmark/       storage-engine benchmark harness
+CONTRIBUTING.md    how work is done here; CHANGELOG.md has every change, LICENSE the terms
+CLAUDE.md          the working agreements for coding agents, with AGENTS.md
 ```
 
 </details>

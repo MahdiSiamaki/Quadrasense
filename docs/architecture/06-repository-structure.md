@@ -1,6 +1,7 @@
 # Repository Structure
 
-**Status:** Draft — Phase 1, to be created in Phase 2.
+**Status:** SUPERSEDED - the draft of Phase 1, kept as it was written. The layout as it is stands in the
+[README](../../README.md#the-documents), under *Repository layout*.
 
 ---
 

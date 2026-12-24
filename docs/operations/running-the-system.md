@@ -289,7 +289,7 @@ reconciled to the row. See `docs/adr/ADR-009-device-module.md`.
 
 ```bash
 dotnet test backend/Sqm.slnx                   # 1,963: Domain 291, Ingestion 226, Application 388, Integration 1,058
-cd frontend && npm test                        # 1,571, in 154 files
+cd frontend && npm test                        # 1,573, in 154 files
 python tools/test_device_image_pipeline.py     # 46 checks, no network, no database
 python tools/test_device_image_package.py      # 111 checks, no network, no database
 ```
