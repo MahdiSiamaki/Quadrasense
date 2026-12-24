@@ -34,7 +34,7 @@ const { t } = useI18n()
       </tbody>
     </table>
   </div>
-  <dl v-else class="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-6 gap-y-3 [&_dd]:tabular [&_dd]:text-base [&_dd]:font-medium [&_dt]:text-xs [&_dt]:text-[var(--c-text-muted)]">
+  <dl v-else class="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-6 gap-y-3 [&_dd]:tabular-nums [&_dd]:text-base [&_dd]:font-medium [&_dt]:text-xs [&_dt]:text-[var(--c-text-muted)]">
     <template v-if="evidence.source === 'machineSim'">
       <div><dt>{{ t('cases.evidence.machine') }}</dt><dd><bdi>{{ evidence.machine }}</bdi></dd></div>
       <div><dt>{{ t('cases.evidence.phone') }}</dt><dd><bdi>{{ evidence.phone }}</bdi></dd></div>
