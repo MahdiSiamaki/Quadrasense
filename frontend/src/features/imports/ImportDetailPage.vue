@@ -104,7 +104,7 @@ const counters = computed(() => {
     { get label() { return t('screens.imports.rowsRead') }, value: formatFull(s.rowsInput) },
     { get label() { return t('screens.imports.rowsImported') }, value: formatFull(s.rowsInserted) },
     ...(s.rowsInvalid > 0 ? [{ get label() { return t('imports.status.Quarantined') }, value: formatFull(s.rowsInvalid), warn: true }] : []),
-    { get label() { return t('screens.imports.attempt') }, value: String(s.attempt) },
+    { get label() { return t('screens.imports.attempt') }, value: formatFull(s.attempt) },
     { get label() { return t('screens.imports.duration') }, value: formatDuration(s.durationMs) },
   ]
 })

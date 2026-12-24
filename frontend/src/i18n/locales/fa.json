@@ -4999,7 +4999,7 @@
     "errorSayWhatHappened": "بنویسید چه رخ داد",
     "errorWrite3To120Characters": "بین ۳ تا ۱۲۰ نویسه بنویسید.",
     "errorANoteNamesNobody": "یادداشت نباید مشترکی را معرفی کند",
-    "errorEveryoneWhoSeesAChartByDay": "هر کس نموداری را به تفکیک روز ببیند یادداشت‌های آن را هم می‌بیند. شماره، سیم‌کارت یا دستگاه را ننویسید.",
+    "errorEveryoneWhoSeesAChartByDay": "هر کس نموداری را به تفکیک روز ببیند یادداشت‌های آن را هم می‌بیند. شماره، سیم‌کارت یا گوشی را ننویسید.",
     "errorNotYourNote": "این یادداشت از آن شما نیست",
     "errorItWasRemovedAlreadyOrSomebodyElse": "پیش‌تر حذف شده است یا شخص دیگری آن را نوشته است.",
     "errorIdentifierExportsNeedAPermission": "خروجی شناسه‌ها به یکی از مجوزهای data.export، campaign.export یا campaign.approve نیاز دارد.",

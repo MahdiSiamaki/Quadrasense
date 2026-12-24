@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
+import FieldInput from '@/design-system/FieldInput.vue'
 import TextField from '@/design-system/TextField.vue'
 import { i18n } from '@/i18n'
 
@@ -77,6 +78,18 @@ describe('the direction of what is typed', () => {
     expect(field({ modelValue: 'hello' }).input.attributes('dir')).toBe('auto')
     expect(field({ placeholder: 'همه' }).input.attributes('dir')).toBeUndefined()
     expect(field({ modelValue: 'hello' }).box.getAttribute('dir')).toBeNull()
+  })
+
+  // "Automatic" of an empty field is left to right: the hint about 2G and 3G in the reason for a file stood torn apart.
+  it.each([undefined, 2])('is the page\'s in an empty field on its own, one line or several (%s), so that a Persian hint keeps its order', async (rows) => {
+    const view = mount(FieldInput, { props: { modelValue: '', rows }, attrs: { dir: 'auto', placeholder: 'مثلاً مهاجرت از 2G و 3G' } })
+    const input = view.get(rows ? 'textarea' : 'input')
+    expect(input.attributes('dir')).toBeUndefined()
+    await view.setProps({ modelValue: 'سلام' })
+    expect(input.attributes('dir')).toBe('auto')
+    await view.setProps({ modelValue: '' })
+    expect(input.attributes('dir')).toBeUndefined()
+    expect(mount(FieldInput, { props: { modelValue: '', rows }, attrs: { dir: 'ltr' } }).get(rows ? 'textarea' : 'input').attributes('dir')).toBe('ltr')
   })
 
   it('is left to right in a Latin field before anything is typed', () => {
