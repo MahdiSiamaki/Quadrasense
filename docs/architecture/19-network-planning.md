@@ -260,10 +260,13 @@ The dashboard shows six of these views as cards, and its budget is 500 ms. Read 
 | Lifecycle | 11.6 s | 0.03 s |
 | IoT fleet | 13.4 s | 0.03 s |
 
-A published run's rows never change, so the API keeps every answer it has given for one of these six, narrowed or not, and reads a view anew only when
+A published run's rows never change, so the API keeps every answer it has given for one of these six or for the satellite view, narrowed or not, and reads a view anew only when
 the GSMA version, the makers' names, the published runs or the deliveries in the marts have changed (`ClickHousePlanningReader.ViewAsync`). At most 256
-answers, in the API's memory: after a restart or a new run the first reader waits once. The bands, the satellite view and the tables behind a class are
-not kept, since no card shows them.
+answers, in the API's memory: after a restart or a new run the first reader waits once. The satellite view was left out at first, since no card shows
+it; on the department's server it then took 18 s at every opening (2026-12-24). The bands are not kept: they answer in 0.4 s there and also depend on
+the operator's own bands. Nor are the tables behind a class.
+
+The first opening on the department's server, the same day: satellite 18.8 s, IoT 18.8 s, Lifecycle 9.3 s and its brands 7.3 s, 2G/3G 5.5 s.
 
 **The largest moves of the Lifecycle view** are counted as pairs of numbers, a name's number being its least TAC, and only those shown get their
 names back. Counted as pairs of names - two million pairs of models - the statement needed 412 MB of the 477 one may have on the laptop's largest

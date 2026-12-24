@@ -37,9 +37,10 @@ public sealed class ClickHousePlanningReader : IPlanningReader
     private readonly ConcurrentDictionary<string, long> _indexedCounts = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// The views a dashboard's cards show, as they were last read. A published run's rows never change, so what is
-    /// said of them changes only with <see cref="SurroundingsAsync"/>. Reading them anew took up to 13 s for every
-    /// person and card, against a dashboard's 500 ms; kept, 30 ms (the laptop, 2026-12-24).
+    /// The views as they were last read, but for the bands, which are quick to read and also depend on the operator's
+    /// own bands. A published run's rows never change, so what is said of them changes only with
+    /// <see cref="SurroundingsAsync"/>. Reading them anew took up to 13 s for every person and card, against a
+    /// dashboard's 500 ms; kept, 30 ms (the laptop, 2026-12-24).
     /// </summary>
     private readonly ConcurrentDictionary<(string View, PlanningRunInfo Run, PlanningFilter Filter, string? More, string Surroundings), object> _views = new();
 
@@ -502,14 +503,11 @@ public sealed class ClickHousePlanningReader : IPlanningReader
     ];
 
     /// <inheritdoc />
-    public async Task<NtnResponse?> GetNtnAsync(ulong? runId, PlanningFilter filter, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(filter);
-        if (await RunAsync(runId, ct).ConfigureAwait(false) is not { } run)
-        {
-            return null;
-        }
+    public Task<NtnResponse?> GetNtnAsync(ulong? runId, PlanningFilter filter, CancellationToken ct) =>
+        ViewAsync("ntn", runId, filter, null, run => NtnAsync(run, filter, ct), ct);
 
+    private async Task<NtnResponse?> NtnAsync(PlanningRunInfo run, PlanningFilter filter, CancellationToken ct)
+    {
         var parameters = ModelParameters(run, filter, [], []);
         var total = await AllNumbersAsync(parameters, ct).ConfigureAwait(false);
         var classes = await ModelClassesAsync(NtnExpression, "1", NtnClasses, filter, parameters, total, ct).ConfigureAwait(false);
