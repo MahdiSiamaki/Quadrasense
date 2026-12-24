@@ -37,7 +37,8 @@ their own.
 
 `docs/design/first-and-second-group.md` has the ten kinds and their permissions. Three limits are settings (`Notifications`): the data is late
 after 45 days, a missing day is told six hours after a later one came in - several days are often sent together, not always in order - and an
-event is news for seven days.
+event is news for seven days. Each missing day is a message of its own: up to 31 October the feed had skipped eleven days, in six gaps of one to
+three.
 
 ## Decision 3: a note belongs to a day
 

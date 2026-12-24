@@ -76,6 +76,16 @@ describe('a planning card', () => {
     expect(table.findAll('tbody tr').map((r) => r.findAll('th, td').map((c) => c.text()))[0]).toEqual(['Our SIM in one slot', '45,000,000', '60.0%'])
   })
 
+  it('counts devices whichever way the fleet is split', async () => {
+    // By the SIMs carried too: the reader's first figure is devices there, not the numbers they are on.
+    for (const [split, first] of [['deviceType', '950,000'], ['exposure', '730,000'], ['simRotation', '1,000,000']] as const) {
+      const card = await draw('planning.iot', { split })
+      expect(card.get('thead').text(), split).toMatch(/devices/i)
+      expect(card.get('tbody tr').text(), split).toContain(first)
+      card.unmount()
+    }
+  })
+
   it('asks for the last whole month as such, for all months without one, and lists as many brands as it is set to', async () => {
     const asked = () => get.mock.calls.filter(([path]) => path === '/api/v1/planning/brands').at(-1)?.[1]
     const all = await draw('planning.brands', { period: 'all', limit: 2 })

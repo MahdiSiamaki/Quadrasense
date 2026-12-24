@@ -15,7 +15,7 @@ Measured on 1.86 million numbers and on a month the rules had not seen:
 
 - The two patterns were right, but found **56 of 100** pairs. The largest gaps were Samsung's other twin TACs, Nokia, Huawei and Honor.
 - Setting the higher IMEI aside lost its days. A SIM moved to the phone's other slot had "left" the phone. **21% of the changes of handset
-  Lifecycle showed were not changes.**
+  Lifecycle showed were not changes.** On the whole network it was 22.5%: 4.85 of 21.59 million.
 
 ## Decision 1: each planning run learns the rules
 
@@ -27,6 +27,8 @@ Before a planning run is written it reads 32 stretches of 50,000 numbers and kee
 - **At least three phones.** By chance, 0.0008 false rules pass in the whole sample; with two phones, 9.8.
 - **A distance of 2 to 10 beside a next-serial rule is dropped.** It is the next phone in the box.
 - **The rules belong to the run.** A run never exists without the rules its figures were counted by, and an older run keeps its own.
+- **Learned again, they stay the same.** The first run learned from numbers of which 87% were not in the test: its rules are the test's for 99% of
+  the phones behind them. What differs are rare models, at 3 to 12 phones a rule.
 
 ## Decision 2: a phone's two stays are joined
 
@@ -52,8 +54,8 @@ A distance has two sides. To say whether a phone's other slot is ours, and to co
 IMEI up over the whole network, at one place and not at two: at the wrong side stands another customer's phone.
 
 Between two TACs the TAC says it. In one TAC the lower IMEIs sit in every second stretch of the serial numbers, and which one is learned
-(`planning_imei_pair.side`). A rule is **sure** when 98 of 100 of the phones seen of its TACs are on it and on one side: 3,982 of the 6,068 rules,
-which hold 57.9 of the 64.6 million handsets with a rule. Learned on half of the stretches and tried on the other half, the IMEI a sure rule names
+(`planning_imei_pair.side`). A rule is **sure** when 98 of 100 of the phones seen of its TACs are on it and on one side: 3,874 of the 5,991 rules
+of the first run, which hold 57.8 of the 64.7 million handsets with a rule. Learned on half of the stretches and tried on the other half, the IMEI a sure rule names
 was the phone's in 151,406 of 151,475 cases.
 
 A rule that is not sure is used in one direction only: with nobody at any of its places the other slot is not ours, and with somebody there it is
@@ -67,10 +69,12 @@ A rule that is not sure is used in one direction only: with nobody at any of its
 
 ## What it costs
 
-| | Measured on the laptop, one thread |
+| | The first run on the laptop, 2026-12-23, one thread, 32 chunks |
 |---|---|
-| Learning, once a run | 15.2 s for the 32 stretches, the slowest 0.75 s, at most 273 MiB; 6,068 rules and 6,037 iPhone TACs |
-| Joining, for a piece of 19.7 million bindings | 12 s and 234 MiB. All of Lifecycle's statements together take as long as before, about 24 s |
+| Learning, once a run | 11 s for the 32 stretches, the slowest 0.5 s, at most 174 MiB; 5,991 rules and 6,037 iPhone TACs |
+| Joining, for a chunk | 17.5 s on average, the slowest 37.5 s, at most 335 MiB. Setting IMEIs aside took 13.4 s, 61.1 s and 312 MiB (2026-10-27) |
+| All of Lifecycle | 60 minutes, against 55 on 2026-10-27 with one day less |
+| The other slot and the phones (Decision 5) | 14 minutes and 0.9 GiB that a run keeps (`19-network-planning.md`, sections 8 and 9) |
 
 The rules are two constant arrays looked up by `transform`, not a join: a join would read the bindings out of order and hold every number in
 memory. A map per number took 46 s.

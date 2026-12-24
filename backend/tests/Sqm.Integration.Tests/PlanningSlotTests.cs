@@ -199,6 +199,47 @@ public sealed class PlanningSlotTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_view_is_read_once_until_something_it_is_made_of_changes()
+    {
+        Assert.SkipWhen(_scratch.Unavailable is not null, _scratch.Unavailable ?? "");
+        var ct = TestContext.Current.CancellationToken;
+
+        var run = await _scratch.BuildAsync(Options, ct);
+        Assert.Null(await _scratch.Store().TryPublishPlanningAsync(run, ct));
+
+        var reader = _scratch.Reader();
+        var slots = await reader.GetSlotsAsync(null, PlanningFilter.None, ct);
+        Assert.NotNull(slots);
+        Assert.Same(slots, await reader.GetSlotsAsync(run.RunId, PlanningFilter.None, ct));
+
+        // Another filter, another month and another number of moves are other answers.
+        var alpha = await reader.GetSlotsAsync(null, new PlanningFilter("Alpha Mobile", null, null), ct);
+        Assert.NotSame(slots, alpha);
+        Assert.Same(alpha, await reader.GetSlotsAsync(null, new PlanningFilter("Alpha Mobile", null, null), ct));
+        var brands = await reader.GetBrandsAsync(null, null, ct);
+        Assert.Same(brands, await reader.GetBrandsAsync(null, null, ct));
+        Assert.NotSame(brands, await reader.GetBrandsAsync(null, "latest", ct));
+        var moves = await reader.GetLifecycleAsync(null, PlanningFilter.None, 5, ct);
+        Assert.Same(moves, await reader.GetLifecycleAsync(null, PlanningFilter.None, 5, ct));
+        Assert.NotSame(moves, await reader.GetLifecycleAsync(null, PlanningFilter.None, 50, ct));
+
+        foreach (var change in new[]
+        {
+            $"INSERT INTO {_scratch.Database}.tac_active (singleton, version_id, activated_at) VALUES (1, 1, now64(3) + 60)",
+            $"INSERT INTO {_scratch.Database}.tac_vendor_map (raw_manufacturer, vendor_canonical, updated_at) VALUES ('Alpha Mobile', 'Alpha', now64(3))",
+            $"INSERT INTO {_scratch.Database}.mart_ready (seq, completed_at, statements) VALUES (1, now64(3), 1)",
+            $"INSERT INTO {_scratch.Database}.planning_run (run_id, as_of_seq, as_of_date, state, chunks, updated_at, method) VALUES (7, 1, '2026-05-01', 'published', 2, now64(3) + 60, 1)",
+        })
+        {
+            await _scratch.QueryAsync(change);
+            var anew = await reader.GetSlotsAsync(null, PlanningFilter.None, ct);
+            Assert.NotSame(slots, anew);
+            Assert.Same(anew, await reader.GetSlotsAsync(null, PlanningFilter.None, ct));
+            slots = anew;
+        }
+    }
+
+    [Fact]
     public async Task A_brand_keeps_whoever_takes_another_of_its_models()
     {
         Assert.SkipWhen(_scratch.Unavailable is not null, _scratch.Unavailable ?? "");
@@ -240,11 +281,12 @@ public sealed class PlanningSlotTests : IAsyncLifetime
         Assert.Empty((await _scratch.Reader().GetBrandsAsync(run.RunId, "2025-12", ct))!.Rows);
     }
 
+    /// <summary>A number that held these IMEIs for two days. Rules are learned from the numbers near the middle of those in use.</summary>
     private void Ended(int number, params string[] imeis)
     {
         foreach (var imei in imeis)
         {
-            _bindings.Add(PlanningScratch.Binding(9121111000 + number, 432110000002000 + number, imei, "2026-02-01", "2026-02-03", active: false));
+            _bindings.Add(PlanningScratch.Binding(9120000000 + number, 432110000002000 + number, imei, "2026-02-01", "2026-02-03", active: false));
         }
     }
 

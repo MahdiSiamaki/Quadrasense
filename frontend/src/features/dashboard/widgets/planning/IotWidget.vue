@@ -52,7 +52,7 @@ const rows = computed(() => {
         <div class="min-h-0 flex-1 overflow-auto">
           <DimensionTable
             :rows="rows" :header="t(`planningCards.split.${split}`)"
-            :unit="t(split === 'simRotation' ? 'dashboard.widget.options.identifiers' : 'planningCards.devices')" :selectable="false"
+            :unit="t('planningCards.devices')" :selectable="false"
           />
         </div>
       </div>

@@ -247,6 +247,24 @@ eSIM is classed the same way: an eSIM-capable handset; none, every one known; or
   of module, and how many SIMs each has carried since the initial dump (the binding history).
   **Trackers: no data** - the catalogue has no such type.
 
+### Answers that are kept (2026-12-24)
+
+The dashboard shows six of these views as cards, and its budget is 500 ms. Read anew, most take far longer (the laptop, the whole network):
+
+| View | Read anew | Kept |
+|---|---:|---:|
+| Second SIM | 0.16 s | 0.03 s |
+| eSIM | 1.3 s | 0.03 s |
+| 2G/3G sunset | 1.6 s | 0.03 s |
+| Which brands keep their customers | 6.7 s | 0.03 s |
+| Lifecycle | 11.6 s | 0.03 s |
+| IoT fleet | 13.4 s | 0.03 s |
+
+A published run's rows never change, so the API keeps every answer it has given for one of these six, narrowed or not, and reads a view anew only when
+the GSMA version, the makers' names, the published runs or the deliveries in the marts have changed (`ClickHousePlanningReader.ViewAsync`). At most 256
+answers, in the API's memory: after a restart or a new run the first reader waits once. The bands, the satellite view and the tables behind a class are
+not kept, since no card shows them.
+
 ### Permissions
 
 `planning.view` (operational migration 020) for Viewer, Analyst and Administrator: the figures name
@@ -436,8 +454,8 @@ subscription.
 
 > **Changed on 2026-12-23 (ADR-037): a phone's two IMEIs are one phone here.** Before a run is written it learns where each model puts its
 > second IMEI, and the two stays of a phone on a number are joined into one. Until then the higher IMEI of a pair was set aside, and only two
-> patterns were known: a SIM moved to the phone's other slot read as a new handset. Measured on 1.86 million numbers, 21% of the changes shown
-> were not changes. The page says of an older run that it did not join them.
+> patterns were known: a SIM moved to the phone's other slot read as a new handset. On the whole network 4.85 of the 21.59 million changes shown,
+> 22.5%, were not changes. The page says of an older run that it did not join them.
 
 The planning run gains two passes (analytics migration 031), both exact counts with no uniq() states:
 **Lifecycle**, by ranges of numbers, from the binding history (each binding's first day) and current
@@ -493,7 +511,21 @@ Each table exports as CSV with `data.export`, filtered as on the page:
 
 Each export is audited with its table, run and filter. The tables name no number.
 
-### What it found (the laptop, delivery 246)
+### What it found (the laptop, the delivery of 2026-10-31)
+
+| Changes of handset, 2026-01 to 2026-10 | IMEIs set aside, until 2026-12-23 | A phone's two IMEIs joined | Share | |
+|---|---:|---:|---:|---:|
+| To a newer model (an upgrade) | 10,587,735 | 9,189,492 | 54.9% | -13.2% |
+| To an older model | 7,903,960 | 6,628,711 | 39.6% | -16.1% |
+| Neither: same allocation date, or one not stated | 202,920 | 191,022 | 1.1% | -5.9% |
+| The same model again | 2,899,286 | 733,636 | 4.4% | -74.7% |
+| **All** | **21,593,901** | **16,742,861** | | **-22.5%** |
+
+Of the 7.18 M handsets that arrived on a number in February 2026, 4.91% had been replaced within 30 days, 11.76% within 90 and 18.42%
+within 180; 6.53% had been upgraded within 90 days. With one IMEI set aside it had been 8.54 M handsets and 5.59, 13.07, 20.54 and 6.75%.
+No cohort reaches half, so no median yet. 90,580 numbers were not assessed. 82,119,543 handsets are held now with a history.
+
+The first run, on 2026-10-27, had found for delivery 246, with the higher IMEI of a pair set aside:
 
 | Changes of handset, 2026-01 to 2026-10 | Changes | Share |
 |---|---|---|
@@ -530,6 +562,18 @@ worker's 1.12 GiB statement limit:
 The lifecycle adds about 55 minutes to a run and device age about 8. A run keeps 17.4 M change rows
 (117 MiB), 252,266 tenure rows and 343,829 device-age rows.
 
+Joining a phone's two IMEIs instead of setting one aside costs little (the laptop, delivery 247, 2026-12-23):
+
+| Statement, per chunk | Mean | Slowest | Peak memory |
+|---|---|---|---|
+| Stage | 77.3 s | 176.8 s | 739 MiB |
+| Spells, with the pairs joined | 17.5 s | 37.5 s | 335 MiB |
+| Tenure | 9.0 s | 19.4 s | 261 MiB |
+| Changes | 5.7 s | 12.5 s | 261 MiB |
+| Device age, per IMEI chunk | 13.9 s | 24.2 s | 627 MiB |
+
+60 minutes for the lifecycle and 7 for device age. A run keeps 15.8 M change rows (105 MiB).
+
 On the department VM, under its 2.5 GB statement limit, the run of delivery 236 (as of 2026-10-31,
 built 2026-11-03) spent 66 minutes on the lifecycle and 21 on device age. The stage peaked at
 1.52 GiB a chunk. The run of delivery 217, with 51 fewer days of history, peaked at 1.32 GiB; this
@@ -558,6 +602,16 @@ same brand, whom it won customers from and lost them to, and the net. All months
 - **It is about changes, not people.** Somebody who changed twice is in it twice, and a customer who left the network is not in it at all.
 
 It is read from the same stored changes as the moves, by the brands of their two TACs (`GetBrandsAsync`), so it costs the run nothing.
+
+What it found, the laptop's delivery of 2026-10-31, January to October:
+
+| Brand | Changes away | Stayed | Gained | Lost | Net |
+|---|---:|---:|---:|---:|---:|
+| Samsung | 5,335,017 | 41.9% | 2,963,701 | 3,098,994 | -135,293 |
+| Xiaomi | 3,016,576 | 33.7% | 2,302,133 | 1,998,990 | +303,143 |
+| HMD | 1,638,900 | 15.6% | 1,148,601 | 1,382,654 | -234,053 |
+| Apple | 1,215,881 | 41.3% | 754,091 | 713,695 | +40,396 |
+| Huawei | 727,125 | 6.8% | 535,042 | 677,519 | -142,477 |
 
 ## 8. The second SIM (NF-06) (built 2026-12-23)
 
@@ -602,6 +656,18 @@ migration 040). A run made before 2026-12-23 has no such class and the page says
 - **By maker, a number stands under every handset it holds, in the number's own class.** 1.47 million numbers with an iPhone are in *one slot* by their
   other phone. Of the numbers with nothing but iPhones, none is. The page says so under a filter, and Help.
 
+### Cost
+
+| Statement, per chunk | Mean | Slowest | Peak memory |
+|---|---|---|---|
+| The handsets in use of the chunk's models, in the table's IMEI order | 21.8 s | 53.7 s | 248 MiB |
+| Who is at the place of the other IMEI | 2.0 s | 10.1 s | 710 MiB |
+| The phones with both IMEIs in use (section 9) | 0.4 s | 2.8 s | 166 MiB |
+| The classes by model | 2.5 s | 3.4 s | 189 MiB |
+
+14 minutes a run, on the laptop with one thread. A run keeps 3.13 GiB instead of 2.22, and the classes by model are 0.82 of that. Two runs keep
+their rows. The whole run took 112 minutes.
+
 ## 9. Physical phones (NF-07) (built 2026-12-23)
 
 The Handsets figure counts IMEIs, and a phone with two slots has two. **Physical phones = handsets in use, less the pairs whose two IMEIs are both
@@ -615,3 +681,6 @@ IMEIs in use, by the two models' TACs.
 - The Planning page shows it over time from the summary, which outlives a run's rows. The dashboard has it as a figure of its own, *Physical phones*,
   beside Handsets. It is as old as the newest planning run, and may be a day or more behind the rest of the page.
 - It is marked **estimated**, for the rules' sake; the counting itself is exact.
+
+**What it found** (the laptop, the delivery of 2026-10-31): 82,119,543 IMEIs in use are **72,305,777 phones**, 1.14 IMEIs a phone. 9,813,766 phones have
+both IMEIs in use, one in five of the 48.0 million phones of models with a sure rule.

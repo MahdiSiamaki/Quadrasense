@@ -51,7 +51,7 @@ internal sealed class PlanningScratch(string prefix) : IAsyncDisposable
             }
 
             await QueryAsync($"CREATE DATABASE {Database}");
-            foreach (var table in new[] { "binding_event", "binding_current", "binding_by_imei", "tac_all", "tac_active", "tac_vendor_map", "agg_tac_population" })
+            foreach (var table in new[] { "binding_event", "binding_current", "binding_by_imei", "tac_all", "tac_active", "tac_vendor_map", "agg_tac_population", "mart_ready" })
             {
                 await QueryAsync($"CREATE TABLE {Database}.{table} AS sqm.{table}");
             }

@@ -123,8 +123,12 @@ The product's own statement was then compared with a separate one in Python on 1
 | Other TAC | 79,613 | 0 |
 | A fixed distance | 6,761 | 34 |
 
-3,982 rules are that sure. They cover 57.9 of the 82.1 million handsets in use. Of the others, 6.7 million have a rule that is not sure, 1.7 million
-have two IMEIs by GSMA's record and no rule, 5.5 million are iPhones, 5.0 million have one IMEI, and of 5.9 million GSMA says nothing.
+In the first planning run 3,874 of 5,991 rules were that sure. They cover 57.8 of the 82.1 million handsets in use on 31 October 2026. Of the
+others, 6.9 million are of models with a rule that is not sure, 1.2 million have two IMEIs by GSMA's record and no rule, 5.5 million are iPhones with
+two, 5.0 million have one IMEI, and of 5.5 million GSMA says nothing, 4.4 million of them no phones. 0.1 million are not in the catalogue.
+
+**The whole network** (the first planning run with these rules, 2026-12-23): 21,593,901 changes of handset from January to October became 16,742,861,
+22.5% fewer, and those to the same model again 2,899,286 became 733,636. The sample had said 21.3% and 77%.
 
 ## 6. What cannot be known
 
@@ -136,5 +140,5 @@ have two IMEIs by GSMA's record and no rule, 5.5 million are iPhones, 5.0 millio
 ## 7. What it costs
 
 The planning run learns the rules again each time, from 32 stretches of 50,000 numbers: 15.2 s in all, at most 273 MiB, on the laptop with
-one thread. That gave 6,068 rules and 6,037 iPhone TACs from 529,186 phones. Joining the stays costs nothing more than setting IMEIs aside
-did: 12 s and 234 MiB for a piece of 19.7 million bindings. The decision is in [ADR-037](../adr/ADR-037-two-imeis-one-phone.md).
+one thread. That gave 6,068 rules and 6,037 iPhone TACs from 529,186 phones. In the first planning run it took 11 s and 174 MiB. Joining the stays
+takes 17.5 s for each of the 32 pieces, where setting IMEIs aside took 13.4. The decision is in [ADR-037](../adr/ADR-037-two-imeis-one-phone.md).

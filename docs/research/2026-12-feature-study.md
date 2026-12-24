@@ -107,7 +107,8 @@ Galaxy A34 and A55:
 - **At least three of four dual-SIM phones hold our SIM in one slot only.** Both slots are used on 16% to 25% of them. In
   the others, the second slot is empty or holds another operator's SIM; the data cannot say which.
 - **"Handsets" counts IMEIs, so it counts these phones 1.16 to 1.25 times.** If all two-IMEI models behave alike, the
-  81.9 million handsets are roughly 69 to 73 million phones. That last step is an estimate, not a measurement.
+  81.9 million handsets are roughly 69 to 73 million phones. That last step is an estimate, not a measurement. (Counted over the whole network on
+  2026-12-23, once this was built: 82.1 million handsets are 72.3 million phones, and 20% of the phones of models with a sure rule use both slots.)
 
 Opensignal's November 2026 report on the Philippines gives the reason to care: customers there added a second SIM 3.8
 times for each time they switched operator.

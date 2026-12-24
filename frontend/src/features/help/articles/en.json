@@ -3982,7 +3982,8 @@
             "2G/3G sunset: 64.9M of 74.6M numbers are ready with LTE or 5G, 86.9%.",
             "9.70M numbers, 13.0%, would lose service: none of their handsets has LTE.",
             "52,000 numbers, 0.07%, cannot be assessed.",
-            "eSIM: 6.46M numbers, 8.65%, hold a handset that takes one."
+            "eSIM: 6.46M numbers, 8.65%, hold a handset that takes one.",
+            "Second SIM: 38.0M numbers, 50.9%, are on a phone with our SIM in one slot only. 21.0M, 28.1%, have ours in both."
           ]
         },
         "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
@@ -3992,6 +3993,7 @@
           "list": [
             "A planning run is built while the import worker is idle, so it can be a few days behind the newest delivery.",
             "Second SIM: one slot in use means the other is empty or holds another operator’s SIM. The data cannot say which.",
+            "Second SIM: old handsets stay in the data until the feed removes them, and each one makes both slots more likely. Of the numbers with an answer, 28 in 100 are in both slots when they have one handset, and 56 in 100 when they have three.",
             "GSMA’s catalogue does not say which handsets have VoLTE. A handset with LTE can still lose voice when 3G goes."
           ]
         }
@@ -4043,7 +4045,7 @@
           "steps": [
             "A device belongs to the fleet when GSMA gives its model one of these types: Modem, Dongle, IoT Device, WLAN Router, Module, Vehicle or Connected Computer.",
             "After a 2G and 3G switch-off puts each device in one class, by the bands of its GSMA record.",
-            "SIMs carried groups the numbers, not the devices, by how many different SIMs their device has held since the data began."
+            "SIMs carried groups the devices in use by how many different SIMs each has held since the data began."
           ]
         }
       ],
@@ -4053,7 +4055,7 @@
             "7.58M devices, on 8.76M numbers.",
             "Modems are 5.00M of them, 66.1%, and dongles 1.17M, 15.5%.",
             "After a 2G and 3G switch-off: 3.79M devices, half of the fleet, have LTE or 5G. 3.48M have only 2G and would go silent.",
-            "SIMs carried: 3.91M numbers are on a device that has held one SIM only."
+            "SIMs carried: 3.91M devices, 51.5%, have held one SIM only."
           ]
         },
         "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
@@ -4125,12 +4127,12 @@
       "example": [
         {
           "steps": [
-            "About 17 million changes from January to October 2026.",
-            "55% went to a newer model and 40% to an older one. 4% took the same model again, and for 1% the dates do not say.",
-            "The largest move between two makers: 1.3 million changes from Samsung to Xiaomi, against 1.0 million the other way."
+            "16.7M changes from January to October 2026.",
+            "54.9% went to a newer model and 39.6% to an older one. 4.38% took the same model again, and for 1.14% the dates do not say.",
+            "The largest move between two makers: 1.07M changes from Samsung to Xiaomi, against 856,000 the other way."
           ]
         },
-        "Rounded figures from the laptop data of [[2026-10-31]]."
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
       ],
       "limits": [
         {
@@ -4203,9 +4205,9 @@
       "example": [
         {
           "steps": [
-            "Of the changes away from a Samsung, 42.6% went to another Samsung.",
-            "Apple kept 40.2%, Xiaomi 32.5%, HMD 22.2% and Huawei 8.8%.",
-            "So when a Huawei handset is replaced, nine times in ten the next one is of another brand."
+            "Of the changes away from a Samsung, 41.9% went to another Samsung.",
+            "Apple kept 41.3%, Xiaomi 33.7%, HMD 15.6% and Huawei 6.82%.",
+            "So when a Huawei handset is replaced, more than nine times in ten the next one is of another brand."
           ]
         },
         "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."

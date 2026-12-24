@@ -36,6 +36,13 @@ public sealed class ClickHousePlanningReader : IPlanningReader
     /// </summary>
     private readonly ConcurrentDictionary<string, long> _indexedCounts = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// The views a dashboard's cards show, as they were last read. A published run's rows never change, so what is
+    /// said of them changes only with <see cref="SurroundingsAsync"/>. Reading them anew took up to 13 s for every
+    /// person and card, against a dashboard's 500 ms; kept, 30 ms (the laptop, 2026-12-24).
+    /// </summary>
+    private readonly ConcurrentDictionary<(string View, PlanningRunInfo Run, PlanningFilter Filter, string? More, string Surroundings), object> _views = new();
+
     /// <summary>Creates the reader over the analytics connection.</summary>
     public ClickHousePlanningReader(IOptions<ClickHouseOptions> options, IHttpClientFactory httpClientFactory)
     {
@@ -168,14 +175,11 @@ public sealed class ClickHousePlanningReader : IPlanningReader
     // ------------------------------------------------------------------ N1
 
     /// <inheritdoc />
-    public async Task<SunsetResponse?> GetSunsetAsync(ulong? runId, PlanningFilter filter, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(filter);
-        if (await RunAsync(runId, ct).ConfigureAwait(false) is not { } run)
-        {
-            return null;
-        }
+    public Task<SunsetResponse?> GetSunsetAsync(ulong? runId, PlanningFilter filter, CancellationToken ct) =>
+        ViewAsync("sunset", runId, filter, null, run => SunsetAsync(run, filter, ct), ct);
 
+    private async Task<SunsetResponse?> SunsetAsync(PlanningRunInfo run, PlanningFilter filter, CancellationToken ct)
+    {
         var (classRows, total) = await ClassesAsync(run, "sunset", filter, ct).ConfigureAwait(false);
         var notAssessable = await ReasonsAsync(run, filter, total, ct).ConfigureAwait(false);
 
@@ -220,14 +224,11 @@ public sealed class ClickHousePlanningReader : IPlanningReader
     // ------------------------------------------------------------------ N3
 
     /// <inheritdoc />
-    public async Task<EsimResponse?> GetEsimAsync(ulong? runId, PlanningFilter filter, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(filter);
-        if (await RunAsync(runId, ct).ConfigureAwait(false) is not { } run)
-        {
-            return null;
-        }
+    public Task<EsimResponse?> GetEsimAsync(ulong? runId, PlanningFilter filter, CancellationToken ct) =>
+        ViewAsync("esim", runId, filter, null, run => EsimAsync(run, filter, ct), ct);
 
+    private async Task<EsimResponse?> EsimAsync(PlanningRunInfo run, PlanningFilter filter, CancellationToken ct)
+    {
         var (classRows, total) = await ClassesAsync(run, "esim", filter, ct).ConfigureAwait(false);
         var trend = filter.Any ? [] : await TrendAsync("esim", ct).ConfigureAwait(false);
         var modelTrend = await ModelTrendAsync(
@@ -247,14 +248,11 @@ public sealed class ClickHousePlanningReader : IPlanningReader
     // ------------------------------------------------------------------ the second SIM
 
     /// <inheritdoc />
-    public async Task<SlotsResponse?> GetSlotsAsync(ulong? runId, PlanningFilter filter, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(filter);
-        if (await RunAsync(runId, ct).ConfigureAwait(false) is not { } run)
-        {
-            return null;
-        }
+    public Task<SlotsResponse?> GetSlotsAsync(ulong? runId, PlanningFilter filter, CancellationToken ct) =>
+        ViewAsync("slots", runId, filter, null, run => SlotsAsync(run, filter, ct), ct);
 
+    private async Task<SlotsResponse?> SlotsAsync(PlanningRunInfo run, PlanningFilter filter, CancellationToken ct)
+    {
         var parameters = FilterParameters(filter);
         parameters["run"] = Id(run);
 
@@ -293,14 +291,11 @@ public sealed class ClickHousePlanningReader : IPlanningReader
     // ------------------------------------------------------------------ N5
 
     /// <inheritdoc />
-    public async Task<IotResponse?> GetIotAsync(ulong? runId, PlanningFilter filter, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(filter);
-        if (await RunAsync(runId, ct).ConfigureAwait(false) is not { } run)
-        {
-            return null;
-        }
+    public Task<IotResponse?> GetIotAsync(ulong? runId, PlanningFilter filter, CancellationToken ct) =>
+        ViewAsync("iot", runId, filter, null, run => IotAsync(run, filter, ct), ct);
 
+    private async Task<IotResponse?> IotAsync(PlanningRunInfo run, PlanningFilter filter, CancellationToken ct)
+    {
         var parameters = ModelParameters(run, filter, [], []);
         var match = filter.Any ? $"AND p.tac IN ({MatchingTacs})" : string.Empty;
 
@@ -576,10 +571,12 @@ public sealed class ClickHousePlanningReader : IPlanningReader
     private const string ModelOfTac = "SELECT tac, coalesce(nullIf(marketingName, ''), '(unknown TAC)') AS name FROM tac";
 
     /// <inheritdoc />
-    public async Task<LifecycleResponse?> GetLifecycleAsync(ulong? runId, PlanningFilter filter, int moves, CancellationToken ct)
+    public Task<LifecycleResponse?> GetLifecycleAsync(ulong? runId, PlanningFilter filter, int moves, CancellationToken ct) =>
+        ViewAsync("lifecycle", runId, filter, moves.ToString(CultureInfo.InvariantCulture), run => LifecycleAsync(run, filter, moves, ct), ct);
+
+    private async Task<LifecycleResponse?> LifecycleAsync(PlanningRunInfo run, PlanningFilter filter, int moves, CancellationToken ct)
     {
-        ArgumentNullException.ThrowIfNull(filter);
-        if (await RunAsync(runId, ct).ConfigureAwait(false) is not { HasNumbers: true } run)
+        if (!run.HasNumbers)
         {
             return null;
         }
@@ -729,13 +726,11 @@ public sealed class ClickHousePlanningReader : IPlanningReader
     private const int MaxBrands = 20;
 
     /// <inheritdoc />
-    public async Task<BrandsResponse?> GetBrandsAsync(ulong? runId, string? month, CancellationToken ct)
-    {
-        if (await RunAsync(runId, ct).ConfigureAwait(false) is not { } run)
-        {
-            return null;
-        }
+    public Task<BrandsResponse?> GetBrandsAsync(ulong? runId, string? month, CancellationToken ct) =>
+        ViewAsync("brands", runId, PlanningFilter.None, month, run => BrandsAsync(run, month, ct), ct);
 
+    private async Task<BrandsResponse?> BrandsAsync(PlanningRunInfo run, string? month, CancellationToken ct)
+    {
         // Before the pairs were learned a SIM moved to the phone's other slot was a change of handset.
         if (!run.HasNumbers || await PairedModelsAsync(run, ct).ConfigureAwait(false) is null)
         {
@@ -1399,6 +1394,57 @@ public sealed class ClickHousePlanningReader : IPlanningReader
     {
         var runs = await RunsAsync(ct).ConfigureAwait(false);
         return runId is { } id ? runs.FirstOrDefault(r => r.RunId == id) : runs.FirstOrDefault();
+    }
+
+    /// <summary>One of a run's views: as it was last read, unless something it is made of has changed since.</summary>
+    /// <remarks>
+    /// Two people who ask at the same moment both read it: neither then waits on a request the other may give up.
+    /// </remarks>
+    private async Task<T?> ViewAsync<T>(
+        string view, ulong? runId, PlanningFilter filter, string? more, Func<PlanningRunInfo, Task<T?>> read, CancellationToken ct)
+        where T : class
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        if (await RunAsync(runId, ct).ConfigureAwait(false) is not { } run)
+        {
+            return null;
+        }
+
+        var key = (view, run, filter, more, await SurroundingsAsync(ct).ConfigureAwait(false));
+        if (_views.TryGetValue(key, out var known))
+        {
+            return (T)known;
+        }
+
+        var answer = await read(run).ConfigureAwait(false);
+        if (answer is not null)
+        {
+            // Far more than the views of the runs kept and the filters anyone tries on them; a bound, not a policy.
+            if (_views.Count >= 256)
+            {
+                _views.Clear();
+            }
+
+            _views[key] = answer;
+        }
+
+        return answer;
+    }
+
+    /// <summary>
+    /// What a view is made of beside its run: the GSMA version, the makers' names, the runs before it, and the
+    /// deliveries in the marts. 9 ms on the laptop.
+    /// </summary>
+    private async Task<string> SurroundingsAsync(CancellationToken ct)
+    {
+        var result = await _query.ExecuteAsync("""
+            SELECT toString((
+                (SELECT max(activated_at) FROM tac_active),
+                (SELECT max(updated_at) FROM tac_vendor_map),
+                (SELECT max(updated_at) FROM planning_run WHERE state = 'published'),
+                (SELECT max(completed_at) FROM mart_ready)))
+            """, NoParameters, ct).ConfigureAwait(false);
+        return ClickHouseJsonResult.Text(result.Rows[0], 0) ?? string.Empty;
     }
 
     /// <summary>A view's classes for one run: exact from the summary, or merged from the breakdown when filtered.</summary>

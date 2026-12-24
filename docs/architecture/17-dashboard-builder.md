@@ -127,6 +127,9 @@ and a line through that change would show a movement nobody made.
 | `planning.lifecycle` | `/planning/lifecycle` | changes of handset | planning.view | — | current | moves between brands, 5 | not built yet | topN | a phone's two IMEIs are one phone |
 | `planning.brands` | `/planning/brands` | changes of handset | planning.view | — | current | all months, 8 brands | not built yet, or no change in the month | topN | the same model again is left out |
 
+The planning cards' answers are kept in the API until a new run, delivery or GSMA version: 0.03 s instead of up to 13
+(`docs/architecture/19-network-planning.md`, *Answers that are kept*).
+
 **Physical phones** (NF-07) is a choice of the two key-figure cards, not a type of its own. Without a run that counted phones it says so, and no
 figure is guessed. With one filter it reads the run's device ages less its pairs, both of whose TACs the filter chose
 (`ClickHouseAnalyticsStore.Phones.cs`). `docs/architecture/19-network-planning.md`, section 9, has the count itself.
