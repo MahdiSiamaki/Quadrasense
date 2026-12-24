@@ -62,8 +62,17 @@ describe('the swap check', () => {
     const { text, facts } = draw(current({}, { simChanged: '2026-10-29', recent: true }))
     expect(facts['SIM changed']).toBe('Oct 29, 2026')
     expect(facts['Handset changed']).toMatch(/^Aug 14, 2026 ?from Galaxy A12$/)
-    expect(text).toContain('Changed in the last 7 days')
+    expect(text).toContain('New SIM or handset in the last 7 days')
     expect(text).toContain('As of Oct 31, 2026, the newest day in the data.')
+  })
+
+  // A handset that came days ago beside an older one is no change yet, so the badge must not say "changed" above two days in spring.
+  it('warns of a handset that has just come beside the one in use, without calling it a change', () => {
+    const { text, facts } = draw(current({ certainty: 'likely', active: 2 }, { handsetChanged: '2026-03-07', recent: true }))
+    expect(facts['Handset changed']).toMatch(/^Mar 7, 2026/)
+    expect(text).toContain('New SIM or handset in the last 7 days')
+    expect(text).not.toContain('Changed in the last')
+    expect(draw(current()).text).toContain('No new SIM or handset in the last 7 days')
   })
 
   it('tells "no change seen" from a SIM the data first saw later', () => {

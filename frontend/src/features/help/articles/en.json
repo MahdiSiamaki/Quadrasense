@@ -3285,7 +3285,7 @@
       "use": [
         "In Simple, type a number, an IMSI or the start of one, an IMEI or an ICCID; the box says how it reads what you typed before anything is sent. In Advanced, choose the data, the conditions, the groups and the measures, then press Run; a question can be saved and placed on a dashboard.",
         "With Auto, the box reads the type from the length: 10 digits is a number (also written `0…`, `+98…` or `0098…`), 14 a handset, 15 a SIM, and 19 beginning `8998` a SIM’s ICCID, which is derived from the IMSI and searched as it. To search SIMs by the start of their IMSI, choose IMSI.",
-        "The details of a number or a SIM open with two cards. **Current handset** names the handset in use now and says how sure that is. **Swap check** gives the last change of SIM and of handset, and marks one from the last 7 days."
+        "The details of a number or a SIM open with two cards. **Current handset** names the handset in use now and says how sure that is. **Swap check** gives the last change of SIM and of handset, and says whether a new one came in the last 7 days, even beside an older one."
       ],
       "how": [
         "The server estimates a question’s cost before it runs and refuses one over the limit. Counts are exact. On the current bindings, rows with no handset are left out unless the question names an IMEI or a TAC.",
