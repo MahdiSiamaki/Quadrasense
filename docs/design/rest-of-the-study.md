@@ -379,6 +379,9 @@ Small faults of today that stand on the pages above, so they are corrected in th
 - Data-quality signals on a dashboard: "1,575,693" broke over two lines on a card of half the width. Figures and their headings do not break.
 - API clients: the day a secret was set stood in the first column of a narrow table and broke five times. It moves into the opened row.
 - Audit log: the names under *Who* started 9 px to the right of their heading.
+- Full screen on a dashboard, which the wall uses: a black strip of 10 px stood beside the view, the room the page behind keeps for its scroll
+  bar. In full screen it keeps none. (That full screen had no ground and could not be scrolled was corrected in the product itself, with
+  pull request 152.)
 - Persian, risk lists, Devices and Recent imports: a model's name stood at the far end of its column, away from the heading. A name that is a
   block of its own direction is as wide as its words (`w-fit`), so it starts where the column starts.
 - Persian, Network planning, eSIM: "eSIM-capable handset on a physical SIM" was in English inside a Persian sentence.

@@ -179,7 +179,7 @@ const link = 'font-medium text-[var(--c-accent)] hover:underline'
             <div :class="[look.actual ? 'overflow-x-auto overflow-y-hidden' : 'overflow-hidden', look.full ? '' : 'rounded-[var(--radius-lg)] border']" :style="{ height: `${tall}px`, background: look.theme === 'dark' ? '#14161b' : '#f8fafc' }">
               <div class="overflow-hidden" :style="{ width: `${look.width * scale}px`, height: `${tall - edge}px` }">
                 <iframe
-                  :key="address(v) + turn" :src="address(v)" :title="`${item.title}: ${NAMES[v]}`" class="block origin-top-left border-0"
+                  :key="address(v) + turn" :src="address(v)" :title="`${item.title}: ${NAMES[v]}`" allow="fullscreen" class="block origin-top-left border-0"
                   :style="{ width: `${look.width}px`, height: `${(tall - edge) / scale}px`, transform: scale === 1 ? undefined : `scale(${scale})` }"
                 />
               </div>

@@ -475,6 +475,7 @@ export const corrected: string[] = [
   'Data-quality signals on a dashboard: a long figure broke over two lines on a narrow card.',
   'API clients: the day a secret was set moves into the opened row, so its line does not break five times.',
   'Audit log: the names under Who started a little to the right of their heading.',
+  'Full screen on a dashboard: a thin black strip stood at the right edge.',
   'Persian, risk lists and Devices: model names stood at the far end of their column, away from its heading.',
   'Persian, Network planning, eSIM: one topic was still in English inside its sentence.',
 ]
