@@ -75,8 +75,10 @@ public sealed partial class NotificationService : BackgroundService
             {
                 await RoundAsync(stoppingToken).ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
             {
+                // A database that does not answer in time is reported as a cancelled task. Only the host's own
+                // stopping may pass: a background service that ends with an error stops the whole API.
                 LogRoundFailed(ex);
             }
 
@@ -112,9 +114,9 @@ public sealed partial class NotificationService : BackgroundService
             {
                 raised += await _store.RaiseAsync(await ResultsAsync(now - _options.TellWithin, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
-                // The analytical database being away must not keep a held file from being told.
+                // The analytical database being away or too slow must not keep a held file from being told.
                 LogResultsFailed(ex);
             }
         }

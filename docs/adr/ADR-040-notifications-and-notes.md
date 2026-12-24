@@ -63,6 +63,8 @@ day a planning run began to count another way.
 
 - A notification can be up to a minute late, and one about a result up to five.
 - A look at the operational database takes 0.07 s on the laptop, of which 0.03 s is work (297 imports, 2026-12-23).
+- A look that fails is written to the log and made again. A ClickHouse that does not answer within 180 seconds counts as failing: .NET
+  reports it as a cancelled task, and one let through ends the service, and with it the API (`NotificationServiceTests`).
 - A kind that is added needs a line in `NotificationKinds.All` with its permission, its name in the interface's `NOTIFICATION_KINDS`, a group on
   the settings page, and a sentence in both languages. `Notifications.spec.ts` fails until all of them are there.
 - Notes are read with every chart by day. They are few, and one answer serves the page.

@@ -24,23 +24,41 @@ public sealed class NotificationServiceTests
     private Dictionary<DateOnly, DateTimeOffset> _imported = [];
     private RiskPublishedRun? _before = new(1, AsOf.AddDays(-2), 1, DateTimeOffset.UtcNow.AddDays(-2));
     private TimeSpan _riskAge = TimeSpan.FromHours(1);
-    private bool _analyticsAway;
+    private Exception? _analyticsFail;
+    private Exception? _leadFails;
+    private int _looks;
+    private readonly TaskCompletionSource _thirdLook = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool _leads = true;
+
+    /// <summary>How HttpClient reports that ClickHouse did not answer in time: as a cancelled task.</summary>
+    private static TaskCanceledException TimedOut() => new("HttpClient.Timeout elapsed", new TimeoutException());
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private sealed class Lead : IAsyncDisposable
+    private sealed class Leader : IAsyncDisposable
     {
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
-    private NotificationService Service(RiskOptions? risk = null) => new(
+    private Task<IAsyncDisposable?> Lead()
+    {
+        if (Interlocked.Increment(ref _looks) == 3)
+        {
+            _thirdLook.TrySetResult();
+        }
+
+        return _leadFails is null
+            ? Task.FromResult<IAsyncDisposable?>(_leads ? new Leader() : null)
+            : Task.FromException<IAsyncDisposable?>(_leadFails);
+    }
+
+    private NotificationService Service(RiskOptions? risk = null, TimeSpan? interval = null) => new(
         TestStubs.Create<INotificationStore>((method, args) =>
         {
             _calls.Add(method.Name);
             return method.Name switch
             {
-                "TryLeadAsync" => Task.FromResult<IAsyncDisposable?>(_leads ? new Lead() : null),
+                "TryLeadAsync" => Lead(),
                 "RaiseDueAsync" => Task.FromResult(0),
                 "ImportedDaysAsync" => Task.FromResult<IReadOnlyDictionary<DateOnly, DateTimeOffset>>(_imported),
                 "KnownAsync" => Task.FromResult<IReadOnlySet<string>>(_known),
@@ -63,7 +81,7 @@ public sealed class NotificationServiceTests
             _calls.Add(method.Name);
             return method.Name switch
             {
-                "GetStateAsync" when _analyticsAway => Task.FromException<RiskReadState>(new HttpRequestException("away")),
+                "GetStateAsync" when _analyticsFail is not null => Task.FromException<RiskReadState>(_analyticsFail),
                 "GetStateAsync" => Task.FromResult(new RiskReadState(
                     true, new RiskPublishedRun(2, AsOf, 1, DateTimeOffset.UtcNow - _riskAge), null, AsOf, new HashSet<DateOnly>(), _before)),
                 "CountAsync" => Task.FromResult<IReadOnlyList<RiskRuleCount>>(
@@ -76,7 +94,7 @@ public sealed class NotificationServiceTests
             : throw new NotSupportedException(method.Name)),
         new Monitor<FeedQualityOptions>(new FeedQualityOptions()),
         new Monitor<RiskOptions>(risk ?? Judging()),
-        Options.Create(new NotificationOptions()),
+        Options.Create(interval is { } i ? new NotificationOptions { Interval = i } : new NotificationOptions()),
         Options.Create(new SecurityNoticeOptions()),
         _clock,
         NullLogger<NotificationService>.Instance);
@@ -152,10 +170,12 @@ public sealed class NotificationServiceTests
         Assert.Empty(_raised);
     }
 
-    [Fact]
-    public async Task The_analytical_database_being_away_keeps_nothing_else_from_being_told()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_analytical_database_being_away_keeps_nothing_else_from_being_told(bool tooSlow)
     {
-        _analyticsAway = true;
+        _analyticsFail = tooSlow ? TimedOut() : new HttpRequestException("away");
         var service = Service();
 
         await service.RoundAsync(Ct);
@@ -164,6 +184,21 @@ public sealed class NotificationServiceTests
 
         Assert.Equal(2, _calls.Count(c => c == "RaiseDueAsync"));
         Assert.Empty(_raised);
+    }
+
+    // A background service that ends with an error stops the whole API.
+    [Fact]
+    public async Task A_round_that_times_out_does_not_end_the_service()
+    {
+        _leadFails = TimedOut();
+        using var service = Service(interval: TimeSpan.FromMilliseconds(5));
+
+        await service.StartAsync(Ct);
+        await Task.WhenAny(_thirdLook.Task, service.ExecuteTask!).WaitAsync(TimeSpan.FromSeconds(30), Ct);
+
+        Assert.True(_thirdLook.Task.IsCompleted);
+        Assert.False(service.ExecuteTask!.IsCompleted);
+        await service.StopAsync(Ct);
     }
 
     [Fact]

@@ -30,17 +30,21 @@ public sealed class PostgresNotificationStore : INotificationStore
     public async Task<IAsyncDisposable?> TryLeadAsync(CancellationToken ct)
     {
         var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
+        var led = false;
 
-        var led = await connection.ExecuteScalarAsync<bool>(_db.Command(
-            "SELECT pg_try_advisory_lock(hashtext('quadrasense.notifications'))", null, ct)).ConfigureAwait(false);
-
-        if (led)
+        try
         {
-            return new Lease(connection);
+            led = await connection.ExecuteScalarAsync<bool>(_db.Command(
+                "SELECT pg_try_advisory_lock(hashtext('quadrasense.notifications'))", null, ct)).ConfigureAwait(false);
+            return led ? new Lease(connection) : null;
         }
-
-        await connection.DisposeAsync().ConfigureAwait(false);
-        return null;
+        finally
+        {
+            if (!led)
+            {
+                await connection.DisposeAsync().ConfigureAwait(false);
+            }
+        }
     }
 
     /// <inheritdoc />
