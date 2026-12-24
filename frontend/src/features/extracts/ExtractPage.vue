@@ -60,8 +60,8 @@ const COUNTS = ['numbers', 'sims', 'handsets'] as const
         <section class="flex flex-col gap-2 break-inside-auto!">
           <h2 class="text-base font-semibold">{{ t('extracts.history') }}</h2>
           <p class="text-pretty">{{ t('extracts.historyText') }}</p>
-          <table class="w-full text-xs">
-            <thead class="border-b text-[var(--c-text-secondary)] [&_th]:py-1.5 [&_th]:pe-3 [&_th]:text-start [&_th]:font-medium">
+          <table class="text-xs">
+            <thead>
               <tr>
                 <th scope="col">{{ t('screens.explorer.msisdn') }}</th>
                 <th scope="col">{{ t('screens.devices.imsi') }}</th>
@@ -70,8 +70,8 @@ const COUNTS = ['numbers', 'sims', 'handsets'] as const
                 <th scope="col">{{ t('extracts.to') }}</th>
               </tr>
             </thead>
-            <tbody class="divide-y border-b">
-              <tr v-for="(row, i) in data.rows" :key="i" class="tabular align-top [&>td]:py-1.5 [&>td]:pe-3">
+            <tbody>
+              <tr v-for="(row, i) in data.rows" :key="i" class="tabular">
                 <td class="whitespace-nowrap"><IdentifierText :value="row.msisdn" kind="msisdn" /></td>
                 <td class="whitespace-nowrap"><IdentifierText :value="row.imsi" kind="imsi" /></td>
                 <td>

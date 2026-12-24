@@ -19,9 +19,11 @@ import type { ModelArrivals, ModelArrivalStatus, ModelNetworkAge, NewModelsRespo
 import type { BrandsView, IotView, LifecycleView, PlanningClassesView } from '@/api/planning'
 import type { FeedQualityResponse, QualitySignalsResponse } from '@/api/quality'
 import type { RiskChangeDay, RiskDeviceTypes, RiskDistribution, RiskOverview, RiskStatus } from '@/api/risk'
+import type { WhatChanged } from '@/api/whatChanged'
 import type { TacVersion } from '@/features/imports/useTacVersions'
 
 export interface SnapshotShapes {
+  'change.whatChanged': { changed: WhatChanged }
   'metric.kpi': { kpi: KpiSummary }
   'metric.kpiSummary': { kpi: KpiSummary }
   /** feedQuality and freshness need import.view: they shade flagged days and name missing ones. */

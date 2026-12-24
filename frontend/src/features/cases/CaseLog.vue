@@ -9,7 +9,7 @@ import { statusText } from './words'
 /** What happened, newest first. A person's words are theirs; every other line is written here from its facts. */
 const props = defineProps<{ entries: CaseEntry[] }>()
 const { t } = useI18n()
-const newest = computed(() => [...props.entries].sort((a, b) => b.id - a.id))
+const newest = computed(() => [...props.entries].sort((a, b) => b.id - a.id).map((entry) => ({ entry, s: sentence(entry) })))
 
 /** The sentence of an entry, and what stands in it. `day` is a date with its hover, so it is a slot and not text. */
 function sentence(e: CaseEntry): { key: string; person: string; to: string; status: string; outcome: string; n: string; count: number } {
@@ -24,11 +24,11 @@ function sentence(e: CaseEntry): { key: string; person: string; to: string; stat
 
 <template>
   <ol class="flex flex-col">
-    <li v-for="entry in newest" :key="entry.id" class="relative flex gap-3 pb-4 last:pb-0">
+    <li v-for="{ entry, s } in newest" :key="entry.id" class="relative flex gap-3 pb-4 last:pb-0">
       <span aria-hidden="true" class="mt-1.5 size-2 shrink-0 rounded-full" :class="entry.kind === 'changed' ? 'bg-[var(--c-warning)]' : 'bg-[var(--c-border-strong)]'" />
       <div class="min-w-0 flex-1">
         <p class="text-sm" :class="{ 'font-medium': entry.kind === 'changed' }">
-          <I18nT v-for="s in [sentence(entry)]" :key="s.key" :keypath="s.key" :plural="s.count" scope="global">
+          <I18nT :keypath="s.key" :plural="s.count" scope="global">
             <template #person><bdi>{{ s.person }}</bdi></template>
             <template #to><bdi>{{ s.to }}</bdi></template>
             <template #status>{{ s.status }}</template>

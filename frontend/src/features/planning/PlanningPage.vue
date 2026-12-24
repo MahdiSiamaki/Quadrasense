@@ -461,7 +461,7 @@ const IOT = computed(() => [{ value: 'iot' as const, label: t('numbersBy.iotAll'
                 </p>
 
                 <Card v-if="esim.data.value.certain" :title="t('esimCertain.title')">
-                  <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+                  <div class="flex flex-wrap items-center gap-x-6 gap-y-1">
                     <p class="tabular text-2xl font-semibold">{{ formatFull(esim.data.value.certain.sims) }}</p>
                     <p class="max-w-prose flex-1 basis-80 text-xs text-pretty text-[var(--c-text-secondary)]">{{ t('esimCertain.text') }}</p>
                   </div>

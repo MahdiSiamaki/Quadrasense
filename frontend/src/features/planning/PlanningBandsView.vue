@@ -52,11 +52,12 @@ function bandName(b: PlanningBandRow) {
 const blocks = computed(() => {
   const d = data.value
   if (!d) return []
+  // Without our bands there is nothing to match against, and the card above already asks for them.
   return [
     { get title() { return t('screens.planning.lteModelsAgainstTheOperatorSLTE') }, rows: d.lteMatch, get empty() { return t('screens.planning.theOperatorSLTEBandsAreNot') } },
     { get title() { return t('screens.planning.label5gModelsAgainstTheOperatorSNR') }, rows: d.nrMatch, get empty() { return t('screens.planning.theOperatorSNRBandsAreNot') } },
     { get title() { return t('screens.planning.label5gModelsSAAndNSAAsTheir') }, rows: d.architecture, get empty() { return t('screens.planning.no5GModel') } },
-  ] satisfies { title: string; rows: PlanningClass[]; empty: string }[]
+  ].filter((block) => block.rows !== d.lteMatch && block.rows !== d.nrMatch || block.rows.length > 0) satisfies { title: string; rows: PlanningClass[]; empty: string }[]
 })
 </script>
 
@@ -75,7 +76,7 @@ const blocks = computed(() => {
         {{ t('screens.planning.perModelScope', { total: formatFull(data.totalNumbers) }) }}
       </p>
 
-      <div class="grid gap-3 lg:grid-cols-3">
+      <div class="grid gap-3" :class="{ 'lg:grid-cols-3': blocks.length > 1 }">
         <Card v-for="block in blocks" :key="block.title" :title="block.title" flush>
           <DataTable :label="block.title" :rows="block.rows" :row-key="c => c.class" compact>
             <template #cells="{ row: c }">

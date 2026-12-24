@@ -48,7 +48,7 @@ const look = (c: Campaign, key: string) => c.looks.find((l) => `after${l.days}` 
             </template>
             <I18nT v-else keypath="campaigns.due" tag="span" scope="global" class="text-[var(--c-text-muted)]"><template #day><DateText :value="look(c, column.key)!.day" /></template></I18nT>
           </template>
-          <span v-else-if="column.key === 'after30'" class="text-xs text-pretty text-[var(--c-text-muted)]">{{ t('campaigns.notHeld') }}</span>
+          <span v-else-if="column.key === 'after30'" class="text-[var(--c-text-muted)]">{{ t('campaigns.noGroup') }}</span>
         </template>
       </DataTable>
     </div>

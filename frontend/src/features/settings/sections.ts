@@ -55,6 +55,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     anyOf: [Permission.RoleView],
   },
   {
+    to: '/settings/access-review',
+    key: 'accessReview',
+    label: 'Access review',
+    description: 'Twice a year: does everybody still need what they hold?',
+    group: 'Access',
+    anyOf: [Permission.UserManage],
+  },
+  {
     to: '/settings/security',
     key: 'security',
     label: 'Security',

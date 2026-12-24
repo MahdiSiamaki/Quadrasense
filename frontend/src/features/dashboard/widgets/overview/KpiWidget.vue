@@ -10,6 +10,7 @@ import { useQueryActive, useWidgetData } from '@/features/dashboard/composables/
 import type { SnapshotData } from '@/features/dashboard/types/snapshot'
 import type { WidgetViewProps } from '@/features/dashboard/types/widget'
 import type { KpiConfig } from './config'
+import GoalText from './GoalText.vue'
 import { metricQualifier, metricSpec } from './kpiMetrics'
 import { lensFilters } from './shared/filters'
 import { useKept } from './shared/useKept'
@@ -76,6 +77,9 @@ const actions = inject(FRAME_ACTIONS, null)
       >
         <template v-if="actions" #actions>
           <ActionMenu :label="actions.label" :items="actions.items" class="-mt-1.5 -me-2" @select="actions.select" />
+        </template>
+        <template v-if="typeof config.goal === 'number'" #foot>
+          <GoalText class="mt-2" :goal="config.goal" :side="config.goalSide" :day="config.goalDay" :value="value" :percent="spec.percent" />
         </template>
       </KpiCard>
     </AsyncBoundary>

@@ -47,7 +47,7 @@ const props = withDefaults(
     revealable?: boolean
     /** The keyboard a phone offers. */
     unit?: string
-    inputmode?: 'text' | 'numeric' | 'tel' | 'email'
+    inputmode?: 'text' | 'numeric' | 'decimal' | 'tel' | 'email'
     maxlength?: number
     min?: number
     /** Set out for a short code: centred, in figures of one width. */

@@ -3,16 +3,35 @@
  * vendors moved, and how a period compares with another.
  */
 import { defineWidget, type FieldError } from '@/features/dashboard/types/widget'
-import type { ChangeDailyConfig, PeriodComparisonConfig, SimHandsetConfig, VendorMovementConfig } from './config'
+import type { ChangeDailyConfig, PeriodComparisonConfig, SimHandsetConfig, VendorMovementConfig, WhatChangedConfig } from './config'
 import ChangeDailyWidget from './ChangeDailyWidget.vue'
 import PeriodComparisonWidget from './PeriodComparisonWidget.vue'
 import SimHandsetWidget from './SimHandsetWidget.vue'
 import VendorMovementWidget from './VendorMovementWidget.vue'
+import WhatChangedWidget from './WhatChangedWidget.vue'
 
 const NETWORK_WIDE = 'networkWideDailyMarts'
 const SHADING_NEEDS_IMPORT_VIEW = 'needsImportViewWithout'
 
 export const definitions = [
+  defineWidget<WhatChangedConfig>({
+    type: 'change.whatChanged',
+    growth: 'figures',
+    tags: ['what changed', 'summary', 'highlights', 'movement', 'week', 'month', 'in words'],
+    aliases: ['highlights', 'insights', 'news', 'summary of changes'],
+    icon: 'movement',
+    unit: 'eachSentencesOwnUnit',
+    source: 'GET /api/v1/dashboard/what-changed',
+    timeScope: 'ownPeriodToLatestDaily',
+    caveats: [NETWORK_WIDE, 'causeOnlyWhereItAddsUp'],
+    component: WhatChangedWidget,
+    fields: {
+      over: { label: 'comparedWith', section: 'data', options: { day: 'theFileBefore', week: 'theWeekBefore', month: 'theMonthBefore' } },
+      limit: { label: 'howManySentences', section: 'display', visual: true },
+    },
+    exports: { csv: false, image: true },
+  }),
+
   defineWidget<ChangeDailyConfig>({
     type: 'change.daily',
     byDay: true,

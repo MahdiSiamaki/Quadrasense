@@ -14,6 +14,8 @@ const tags = useModelTags()
 const segments = useSegments()
 const set = (key: keyof ModelFilter, value: string) => { filter.value = { ...filter.value, [key]: value } }
 const any = computed(() => ({ value: '', label: t('dashboard.widget.options.any') }))
+const TAGS = computed(() => [any.value, ...(tags.data.value ?? []).map((x) => ({ value: String(x.id), label: x.name }))])
+const SEGMENTS = computed(() => [any.value, ...(segments.data.value ?? []).map((x) => ({ value: String(x.id), label: x.name }))])
 const STATED = computed(() => [any.value, ...(['yes', 'no', 'unknown'] as const).map((value) => ({ value, label: statedText(value) }))])
 const SLOTS = computed(() => [any.value, ...['1', '2', 'more'].map((value) => ({ value, label: slotsText(value) }))])
 const YEARS = computed(() => [any.value, ...Array.from({ length: new Date().getFullYear() - 1999 }, (_, i) => String(new Date().getFullYear() - i)).map((value) => ({ value, label: value }))])
@@ -30,9 +32,9 @@ const YEARS = computed(() => [any.value, ...Array.from({ length: new Date().getF
     <Select v-bind="control" :model-value="filter[key] ?? ''" :options="YEARS" @update:model-value="set(key, $event as string)" />
   </Field>
   <Field v-slot="{ control }" :label="t('modelFilter.tag')">
-    <Select v-bind="control" :model-value="filter.tag ?? ''" :options="[any, ...(tags.data.value ?? []).map((x) => ({ value: String(x.id), label: x.name }))]" @update:model-value="set('tag', $event as string)" />
+    <Select v-bind="control" :model-value="filter.tag ?? ''" :options="TAGS" @update:model-value="set('tag', $event as string)" />
   </Field>
   <Field v-slot="{ control }" :label="t('modelFilter.segment')">
-    <Select v-bind="control" v-model="segment" :options="[any, ...(segments.data.value ?? []).map((x) => ({ value: String(x.id), label: x.name }))]" />
+    <Select v-bind="control" v-model="segment" :options="SEGMENTS" />
   </Field>
 </template>

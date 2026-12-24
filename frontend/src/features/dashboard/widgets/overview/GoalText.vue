@@ -9,7 +9,9 @@ import { formatCompact, formatPercent } from '@/lib/format'
 const props = defineProps<{ goal: number; value: number | null | undefined; side?: 'atLeast' | 'atMost' | undefined; day?: string | null | undefined; percent?: boolean | undefined }>()
 const { t } = useI18n()
 const side = computed(() => props.side ?? 'atLeast')
-const shown = (n: number) => (props.percent ? formatPercent(n, 1) : formatCompact(n))
+/** A share is shown as finely as its goal was set, and the distance to it one digit finer. */
+const digits = computed(() => Math.min(3, String(props.goal).split('.')[1]?.length ?? 0))
+const shown = (n: number, finer = 0) => (props.percent ? formatPercent(n, digits.value + finer) : formatCompact(n))
 const away = computed(() => (props.value === null || props.value === undefined ? null : side.value === 'atMost' ? props.value - props.goal : props.goal - props.value))
 </script>
 
@@ -22,7 +24,7 @@ const away = computed(() => (props.value === null || props.value === undefined ?
         <template #n><span class="font-medium text-[var(--c-text)]">{{ shown(goal) }}</span></template>
         <template #day><DateText :value="day ?? null" /></template>
       </I18nT>
-      <template v-if="away !== null"> · {{ away <= 0 ? t(`goal.met.${side}`) : t(`goal.away.${side}`, { n: shown(away) }) }}</template>
+      <template v-if="away !== null"> · {{ away <= 0 ? t(`goal.met.${side}`) : t(`goal.away.${side}`, { n: shown(away, 1) }) }}</template>
     </span>
   </p>
 </template>

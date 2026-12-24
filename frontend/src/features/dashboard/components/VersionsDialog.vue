@@ -22,8 +22,8 @@ const versions = useDashboardVersions(() => props.dashboardId, () => props.open)
 const columns = computed<DataColumn[]>(() => [
   { key: 'version', label: t('versions.one'), rowHeader: true, nowrap: true },
   { key: 'saved', label: t('versions.saved'), nowrap: true },
-  { key: 'what', label: t('versions.what'), flexible: true },
-  { key: 'action', label: t('common.actions') },
+  { key: 'what', label: t('versions.what') },
+  { key: 'action', label: t('screens.explorer.actions') },
 ])
 const cards = (list: VersionCard[]) => listed(list.map(cardTitle))
 function what(v: DashboardVersion): string {

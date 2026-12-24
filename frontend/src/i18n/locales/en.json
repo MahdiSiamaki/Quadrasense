@@ -615,7 +615,8 @@
     "extract": "Official extract",
     "segments": "Segments",
     "segmentCompare": "Two segments",
-    "campaign": "Campaign"
+    "campaign": "Campaign",
+    "report": "Monthly report"
   },
   "dates": {
     "gregorian": "Gregorian: {date}"
@@ -963,12 +964,15 @@
         "vendor": "Vendor",
         "deviceType": "Device type",
         "operatingSystem": "OS",
-        "tac": "TAC"
+        "tac": "TAC",
+        "segment": "Segment"
       },
       "setByDashboard": "Set by this dashboard; change it in Edit, under Dashboard settings.",
       "default": "dashboard default",
       "remove": "Remove the {filter} filter",
-      "slow": "· combined filters, and breakdowns by subscribers or handsets, take a few seconds"
+      "slow": "· combined filters, and breakdowns by subscribers or handsets, take a few seconds",
+      "allModels": "All models",
+      "segmentNumber": "Segment {id}"
     },
     "switcher": {
       "switch": "Switch dashboard",
@@ -1216,7 +1220,8 @@
         "vendor": "Vendor",
         "deviceType": "Device type",
         "operatingSystem": "Operating system",
-        "tac": "TAC"
+        "tac": "TAC",
+        "segment": "Segment"
       },
       "tacHint": "Eight digits - a device model, never a person."
     },
@@ -1270,7 +1275,8 @@
       "namelessWidget": "A widget is not available in this version.",
       "needsStart": "A fixed baseline needs a start date.",
       "needsEnd": "A fixed baseline needs an end date.",
-      "endsBeforeStart": "The baseline ends before it starts."
+      "endsBeforeStart": "The baseline ends before it starts.",
+      "number": "A number."
     },
     "errors": {
       "gone": "This dashboard no longer exists, or it is no longer shared with you.",
@@ -1370,6 +1376,10 @@
         "periodComparison": {
           "name": "Period comparison",
           "description": "One daily figure for the dashboard’s range against the period before it, or against dates you choose."
+        },
+        "whatChanged": {
+          "name": "What changed",
+          "description": "The largest movements since the last file, week or month, in a few sentences."
         }
       },
       "risk": {
@@ -1466,6 +1476,10 @@
         "modelNetworkAge": {
           "name": "Model network age",
           "description": "How long one model (TAC) has been on this network, since the feed first named one of its handsets."
+        },
+        "text": {
+          "name": "Text",
+          "description": "Words of your own on a dashboard: what it is for, what to look at, whom to ask."
         }
       },
       "planning": {
@@ -1546,7 +1560,8 @@
       "brandRetention": "Brand retention",
       "handsetChanges": "Handset changes",
       "iotFleet": "IoT fleet",
-      "physicalPhones": "Physical phones"
+      "physicalPhones": "Physical phones",
+      "whatChanged": "What changed"
     },
     "templates": {
       "devicePopulation": {
@@ -1601,7 +1616,9 @@
         "daysSinceFirstSeen": "Days since first seen.",
         "planningNumbers": "Numbers (MSISDNs) holding a handset, each in one class.",
         "planningDevices": "Devices: distinct IMEIs, estimated.",
-        "planningChanges": "Changes of handset on a number, each counted once."
+        "planningChanges": "Changes of handset on a number, each counted once.",
+        "noneText": "None: it holds words",
+        "eachSentencesOwnUnit": "Each sentence names its own"
       },
       "timeScopes": {
         "everyDeliveredDayIn": "Every delivered day in the dashboard’s range; a missing day is a gap.",
@@ -1621,7 +1638,8 @@
         "none": "None.",
         "asOfLatestDaily": "As of the latest daily file.",
         "newestPlanningRun": "The newest planning run, for the day the card names.",
-        "everyChangeSinceStart": "Every change since the first daily file, up to the newest planning run."
+        "everyChangeSinceStart": "Every change since the first daily file, up to the newest planning run.",
+        "ownPeriodToLatestDaily": "Its own period, ending with the latest daily file"
       },
       "caveats": {
         "networkWideDailyMarts": "Network-wide: the daily marts have no vendor or device breakdown, so the dashboard’s filters do not apply.",
@@ -1674,7 +1692,9 @@
         "planningRunMayBeOlder": "A planning run is built while the import worker is idle, so it can be a few days behind the newest delivery.",
         "secondSimLimit": "Second SIM: one slot in use means the other is empty or holds another operator’s SIM. The data cannot say which.",
         "pairsAreOnePhone": "A phone’s two IMEIs count as one handset where the pair is known.",
-        "sameModelLeftOut": "A change to the same model again is left out."
+        "sameModelLeftOut": "A change to the same model again is left out.",
+        "textLinksInside": "Bold, a list and a link to a page of this product are read as such; everything else is shown as it is typed.",
+        "causeOnlyWhereItAddsUp": "A cause is named only where the figures add up to it."
       },
       "labels": {
         "series": "Series",
@@ -1743,7 +1763,13 @@
         "tac": "TAC",
         "nameModel": "Name the model",
         "question": "Question",
-        "movesBetween": "Moves between"
+        "movesBetween": "Moves between",
+        "text": "Text",
+        "goal": "Goal",
+        "goalSide": "The figure should be",
+        "goalDay": "By",
+        "comparedWith": "Compare with",
+        "howManySentences": "Sentences at most"
       },
       "help": {
         "needsImportViewWithout": "Needs import.view; without it the chart is drawn unshaded.",
@@ -1758,7 +1784,10 @@
         "gsmaDeviceTypesExactly": "GSMA device types, exactly as named and separated by commas (e.g. Smartphone, Tablet). Empty for all. Not used by the per-number rule.",
         "emptyUsesConfiguredThreshold": "Empty uses the configured threshold. Must not ask for values below the rule’s storage floor.",
         "forEventLogCounted": "For the event log: counted back from its last day each time it runs. Empty when the query has its own date condition.",
-        "n8DigitModelCode": "The 8-digit model code: the first 8 digits of an IMEI."
+        "n8DigitModelCode": "The 8-digit model code: the first 8 digits of an IMEI.",
+        "textMarks": "A blank line starts a paragraph and \"- \" a list. **Two stars** make words bold, and [words](/planning) link to a page here.",
+        "goalOfFigure": "Shown under the figure, with how far off it is. In the figure's own unit.",
+        "goalOnChart": "Drawn as a dashed line. The chart always reaches it."
       },
       "options": {
         "added": "Added",
@@ -1855,7 +1884,12 @@
         "afterSwitchOff": "After a 2G and 3G switch-off",
         "simsCarried": "SIMs carried",
         "wholeData": "All months",
-        "lastWholeMonth": "Last whole month"
+        "lastWholeMonth": "Last whole month",
+        "atLeast": "at least the goal",
+        "atMost": "at most the goal",
+        "theFileBefore": "The file before",
+        "theWeekBefore": "The week before",
+        "theMonthBefore": "The month before"
       }
     },
     "explorerSettings": {
@@ -2451,7 +2485,16 @@
         "notLive": "Works on the dashboard; not in a preview.",
         "tacNote": "Opens the device page.",
         "explorerNote": "Opens the Explorer with this filled in. Not saved with the dashboard."
+      },
+      "text": {
+        "empty": "No words yet. Choose Configure in this card's menu to write them."
       }
+    },
+    "official": {
+      "mark": "Official",
+      "note": "An administrator vouches for it: its figures are the ones to use.",
+      "give": "Mark as official",
+      "take": "Remove the official mark"
     }
   },
   "auth": {
@@ -2620,7 +2663,8 @@
       "notifications": "Notifications",
       "identifierExports": "Identifier exports",
       "modelTags": "Model tags",
-      "vendorNames": "Vendor names"
+      "vendorNames": "Vendor names",
+      "accessReview": "Access review"
     }
   },
   "appearance": {
@@ -2761,7 +2805,7 @@
       "correlation": "Correlation:",
       "entry2": "Entry:",
       "noAdditionalDetailRecorded": "No additional detail recorded.",
-      "subscriberNumbersAreNeverRecordedHereA": "Subscriber numbers are never recorded here. A lookup is audited as who, when and how many results — an audit log full of MSISDNs would be a second copy of the data it exists to protect."
+      "subscriberNumbersAreNeverRecordedHereA": "Subscriber numbers are never recorded here. A lookup is audited as who, when, how many results, and a fingerprint nobody can read the number back from: an audit log full of MSISDNs would be a second copy of the data it exists to protect."
     },
     "roles": {
       "historyActor": "{when} by {actor}",
@@ -5118,13 +5162,20 @@
       "exportRejected": "{person} rejected your request for a file.",
       "backupOverdue": "The last good backup is from {day}.",
       "riskReadyAlone": "Risk signals are ready for {day}.",
-      "backupNever": "No backup has succeeded yet."
+      "backupNever": "No backup has succeeded yet.",
+      "figureReached": "{name} is now {now}. You asked to be told when it {rule}.",
+      "reportReady": "The report for {month} is ready.",
+      "caseGiven": "{person} gave you case {case}.",
+      "caseSecond": "Case {case} waits for a second person: {person} found it confirmed.",
+      "watchChanged": "{n} identifier you watch has changed. | {n} identifiers you watch have changed.",
+      "reviewDue": "The access review is due by {day}: {n} account to go through. | The access review is due by {day}: {n} accounts to go through."
     },
     "groups": {
       "file": "Daily files",
       "runs": "New results",
       "approvals": "Identifier exports",
-      "system": "System"
+      "system": "System",
+      "cases": "Cases and watched identifiers"
     },
     "kinds": {
       "feedLate": {
@@ -5166,6 +5217,30 @@
       "backupOverdue": {
         "name": "A backup is overdue",
         "when": "There is no good backup within the limit, or one failed."
+      },
+      "figureReached": {
+        "name": "A figure you asked about",
+        "when": "It passed the limit you set for it. The figures are listed below."
+      },
+      "reportReady": {
+        "name": "The monthly report is ready",
+        "when": "The last file of a month is in, and its report is written."
+      },
+      "caseGiven": {
+        "name": "A case is given to you",
+        "when": "A colleague puts your name on a case."
+      },
+      "caseSecond": {
+        "name": "A case waits for a second person",
+        "when": "A colleague found a case confirmed, and somebody else has to agree."
+      },
+      "watchChanged": {
+        "name": "An identifier you watch has changed",
+        "when": "Its SIM, handset or number changed in a new file. The news never names it."
+      },
+      "reviewDue": {
+        "name": "The access review is due",
+        "when": "Twice a year, two weeks before its end."
       }
     }
   },
@@ -5899,7 +5974,7 @@
   },
   "esimCertain": {
     "title": "eSIMs certainly in use",
-    "text": "These SIMs are in phones made without a SIM slot, so every one of them is an eSIM. It is the least there can be: the files do not say which SIMs in other phones are eSIMs."
+    "text": "These SIMs are in phones made without a SIM slot, so every one of them is an eSIM. There are more: the files do not say which SIMs in other phones are eSIMs."
   },
   "ourBands": {
     "title": "Our bands",
@@ -5966,7 +6041,8 @@
     "holdSmall": "This list is small: a difference under {points} points could not be told from chance.",
     "without": "Numbers on the do-not-contact list are left out.",
     "approvedBy": "Approved by",
-    "file": "In the file"
+    "file": "In the file",
+    "noGroup": "Nothing held back"
   },
   "doNotContact": {
     "title": "Do not contact",
@@ -5984,5 +6060,350 @@
     "count": "Numbers",
     "by": "Added by",
     "day": "Added"
+  },
+  "goal": {
+    "atLeast": "Goal: at least {n}",
+    "atMost": "Goal: at most {n}",
+    "atLeastBy": "Goal: at least {n} by {day}",
+    "atMostBy": "Goal: at most {n} by {day}",
+    "met": {
+      "atLeast": "reached",
+      "atMost": "kept"
+    },
+    "away": {
+      "atLeast": "{n} to go",
+      "atMost": "{n} over"
+    },
+    "line": "Goal {n}",
+    "lineBy": "Goal {n} by {day}"
+  },
+  "wall": {
+    "open": "Show on a wall…",
+    "title": "Show on a wall",
+    "text": "The chosen dashboards fill the screen in turn until you press Esc. A screen shows the top of each one.",
+    "each": "Each stays for",
+    "start": "Show",
+    "seconds": "{n} second | {n} seconds",
+    "minutes": "{n} minute | {n} minutes"
+  },
+  "versions": {
+    "open": "Earlier versions…",
+    "title": "Earlier versions",
+    "text": "The last {n} saves are kept. Bringing one back makes a new version, so nothing is lost.",
+    "one": "Version",
+    "saved": "Saved",
+    "what": "What changed",
+    "restoredFrom": "Version {n} was brought back.",
+    "added": "Added: {cards}.",
+    "removed": "Removed: {cards}.",
+    "changed": "Changed: {cards}.",
+    "moved": "{n} card moved or resized. | {n} cards moved or resized.",
+    "details": "Its name, description or settings.",
+    "first": "The first version.",
+    "current": "Current",
+    "look": "Look at it",
+    "looking": "This is version {n}, saved {when} by {person}. Nobody else sees it like this.",
+    "restore": "Bring it back",
+    "back": "Back to the current one",
+    "restored": "Version {from} is back, as version {n}.",
+    "failed": "This version could not be read."
+  },
+  "whatChanged": {
+    "nothing": "Nothing moved by more than usual.",
+    "population": {
+      "up": "The network grew by {n} binding ({percent}), to {total}. | The network grew by {n} bindings ({percent}), to {total}.",
+      "down": "The network shrank by {n} binding ({percent}), to {total}. | The network shrank by {n} bindings ({percent}), to {total}."
+    },
+    "maker": {
+      "up": "{name} made up {share} of that growth, mostly with {models}.",
+      "down": "{name} made up {share} of that loss, mostly with {models}."
+    },
+    "model": {
+      "up": "{name} grew the fastest: {percent}, to {total} bindings.",
+      "down": "{name} fell the fastest: {percent}, to {total} bindings."
+    },
+    "simChanges": "{n} number changed its SIM on {day}, {times} times the usual day. | {n} numbers changed their SIM on {day}, {times} times the usual day.",
+    "simChangesFlagged": "{n} number changed its SIM on {day}, {times} times the usual day. That day's file is flagged, so read it with care. | {n} numbers changed their SIM on {day}, {times} times the usual day. That day's file is flagged, so read it with care.",
+    "handsetChanges": "{n} number changed its handset on {day}, {times} times the usual day. | {n} numbers changed their handset on {day}, {times} times the usual day.",
+    "handsetChangesFlagged": "{n} number changed its handset on {day}, {times} times the usual day. That day's file is flagged, so read it with care. | {n} numbers changed their handset on {day}, {times} times the usual day. That day's file is flagged, so read it with care.",
+    "entered": "{name} is now number {place} among all models.",
+    "newModel": "{name} is new on the network, already with {n} handset. | {name} is new on the network, already with {n} handsets.",
+    "risk": "{n} new entry in the risk lists, {part} of them under {name}. | {n} new entries in the risk lists, {part} of them under {name}."
+  },
+  "alerts": {
+    "open": "Tell me when…",
+    "title": "Tell me when…",
+    "text": "Checked after each daily file, and told in the bell. Only you see it.",
+    "figure": "Figure",
+    "when": "When it",
+    "whenIt": "When it",
+    "rules": {
+      "above": "Rises above",
+      "below": "Falls below",
+      "moves": "Changes by more than"
+    },
+    "rule": {
+      "above": "rises above {n}",
+      "below": "falls below {n}",
+      "moves": "changes by more than {n} between two files"
+    },
+    "limit": "Limit",
+    "percent": "Percent",
+    "limitHint": "You are told once each time it passes this, not every day it stays there.",
+    "movesHint": "Up or down, from one daily file to the next.",
+    "needNumber": "A number above zero.",
+    "needPercent": "A percentage above 0 and up to 100.",
+    "passed": "The figure is past this already.",
+    "full": "You have {n} of these already, which is the most. Remove one in Settings, under Notifications.",
+    "save": "Tell me",
+    "list": "Figures you asked about",
+    "listText": "Asked for in the menu of a key figure on a dashboard. At most {n}.",
+    "none": "None yet. Open the menu of a key figure on a dashboard and choose “Tell me when…”.",
+    "now": "Now",
+    "told": "Last told",
+    "notYet": "Not yet",
+    "removeTitle": "Stop telling you?",
+    "removeText": "{figure}, when it {rule}."
+  },
+  "reports": {
+    "title": "Monthly report, {month}",
+    "help": "The month on two or three pages, to print or to send: the network, the phones, what people changed, risk, and the files behind it.",
+    "list": "Monthly reports",
+    "listText": "Written once, after the last file of a month, and kept as it was.",
+    "none": "No report yet. The first is written after the last file of a month.",
+    "column": {
+      "month": "Month",
+      "end": "Active bindings at its end",
+      "change": "Change",
+      "files": "Daily files",
+      "flagged": "Flagged days",
+      "written": "Written"
+    },
+    "files": "{n} of {of}",
+    "figures": "Figures (CSV)",
+    "lead": "{days}, written {day}",
+    "importedAgain": "Since this was written, a day of it was imported again: {days}. Its figures are as they were. | Since this was written, days of it were imported again: {days}. Its figures are as they were.",
+    "short": "The month in short",
+    "network": "The network",
+    "atEnd": "At the month's end",
+    "percent": "%",
+    "chart": "Active bindings at the end of each day. A shaded day is one whose file looked wrong.",
+    "makers": "Makers and models",
+    "maker": "Maker",
+    "models": "The five largest models",
+    "model": "Model",
+    "abilities": "What the phones can do",
+    "ability": "Supports",
+    "share": "Share of active bindings",
+    "shareBefore": "The month before",
+    "points": "Points",
+    "exposedFewer": "{n} numbers are only on phones without LTE and stop working when 2G and 3G are switched off, {change} fewer than a month before.",
+    "exposedMore": "{n} numbers are only on phones without LTE and stop working when 2G and 3G are switched off, {change} more than a month before.",
+    "changes": "Changes of SIM and handset",
+    "changesText": "In the month's files, numbers changed their SIM {sims} times and their handset {handsets} times. Where those who changed handset went:",
+    "risk": "Risk",
+    "riskText": "An entry is a reason to look, not a finding.",
+    "riskList": "List",
+    "fresh": "New in the month",
+    "cases": "{opened} case was opened. {confirmed} ended confirmed and {dismissed} dismissed; {open} are still open. | {opened} cases were opened. {confirmed} ended confirmed and {dismissed} dismissed; {open} are still open.",
+    "filesTitle": "The files behind it",
+    "filesText": "{n} of {of} daily files arrived.",
+    "missing": "Missing: {days}.",
+    "check": "What looked wrong",
+    "days": "Days",
+    "which": "Which",
+    "counted": "How it is counted",
+    "countedText": {
+      "binding": "A binding is a number, a SIM and a handset that belong together. A phone with two SIM slots counts as two handsets.",
+      "estimates": "Subscribers, SIMs, handsets and physical phones are estimates, within about half a percent.",
+      "noHandset": "A row without a handset is left out of every count.",
+      "kept": "The report is written once. When a day is corrected later, the product shows the new figures and this page keeps the old ones, and says so."
+    },
+    "leftOut": "Left out, because your account may not see it: {parts}.",
+    "part": {
+      "risk": "risk lists",
+      "cases": "cases",
+      "files": "daily files"
+    }
+  },
+  "reading": {
+    "tab": "Look-ups",
+    "help": "Who looked up identifiers, how many and when. What is unusual is listed so that somebody asks about it.",
+    "title": "Worth asking about",
+    "text": "A reason to ask, not a finding against anybody. What was found out stays beside it.",
+    "found": "What was seen",
+    "day": "Day",
+    "explanation": "Explanation",
+    "explain": "Explain a reading",
+    "explainOpen": "Explain…",
+    "example": "For example: asked Nima; a list of numbers from the police was checked that day",
+    "nothing": "Nothing unusual in this period.",
+    "entries": "Entries",
+    "person": "Person",
+    "lookups": "Look-ups",
+    "usual": "Usual day",
+    "most": "Busiest day",
+    "odd": "At odd hours",
+    "files": "Files of identifiers",
+    "trend": "Day by day",
+    "trendOf": "Look-ups of {name}, day by day",
+    "readers": "Look-ups by person",
+    "noReaders": "Nobody looked up an identifier in this period.",
+    "whoTitle": "Who looked up this identifier?",
+    "whoText": "For a complaint: enter the number and see who looked it up. The question itself goes into the audit log.",
+    "identifier": "Number, SIM or IMEI",
+    "look": "Show",
+    "whole": "Enter the whole identifier.",
+    "answer": "{identifier} was looked up {n} time since {day}. | {identifier} was looked up {n} times since {day}.",
+    "nobody": "Nobody has looked up {identifier} since {day}.",
+    "fingerprint": "Since {day} the audit log keeps a fingerprint of each identifier, never the identifier. Earlier entries say only who, when and how many.",
+    "signals": {
+      "many": "{n} look-ups in one day, {times} times their usual day",
+      "oddHours": "{n} look-up between 22:00 and 06:00, when they are seldom here | {n} look-ups between 22:00 and 06:00, when they are seldom here",
+      "same": {
+        "msisdn": "{people} people looked up the same number, {n} times in 7 days",
+        "imsi": "{people} people looked up the same SIM, {n} times in 7 days",
+        "imei": "{people} people looked up the same handset, {n} times in 7 days"
+      },
+      "own": "Looked up the number on their own account",
+      "colleague": "Looked up the number on a colleague's account"
+    }
+  },
+  "review": {
+    "title": "Who holds what",
+    "help": "Twice a year, somebody who manages users looks at every account and keeps or changes what it may do. Nobody reviews themselves. Nothing is taken away by itself.",
+    "decision": "Decision",
+    "finished": "Finished",
+    "by": "Reviewed by",
+    "people": "Accounts",
+    "kinds": {
+      "kept": "Kept",
+      "changed": "Changed",
+      "deactivated": "Deactivated"
+    },
+    "noRole": "no role",
+    "left": "{n} account left | {n} accounts left",
+    "allDone": "All reviewed",
+    "finish": "Finish the review",
+    "finishText": "The review is kept as it stands, with the names of those who decided. The next one opens in six months.",
+    "until": "Open until {day}. {done} of {all} reviewed.",
+    "detail": "What {name} holds",
+    "held": "{n} permission | {n} permissions",
+    "unused": "{n} not used | {n} not used",
+    "before": "Before: {roles}",
+    "undo": "Undo",
+    "notYourself": "Somebody else decides",
+    "keep": "Keep",
+    "keepName": "Keep what {name} holds",
+    "change": "Change…",
+    "unusedSince": "Not used since {day}",
+    "unrecorded": "Opening a page leaves no entry, so nothing can be said about {n} more.",
+    "none": "None",
+    "sensitive": "Sensitive",
+    "exceptions": "Outside their roles",
+    "effect": {
+      "grant": "Given: {permission}",
+      "deny": "Taken away: {permission}"
+    },
+    "next": "No review is open. The next one opens on {day}.",
+    "past": "Earlier reviews"
+  },
+  "clientUse": {
+    "calls": "Calls in 30 days",
+    "lastCall": "Last call",
+    "refused": "{n} refused | {n} refused",
+    "trend": "Calls of {name}, day by day",
+    "none": "No call in 30 days",
+    "detail": "Calls of {name}",
+    "questions": "What it asked for",
+    "reasons": "Why it was refused",
+    "noRefusal": "Nothing was refused.",
+    "why": {
+      "scope": "Outside what it may ask for",
+      "network": "From an address that is not allowed",
+      "token": "Without a valid token",
+      "rate": "Too many calls at once",
+      "request": "The question could not be read"
+    }
+  },
+  "roleSets": {
+    "from": "Start from",
+    "hint": "Ticks the permissions below. Any of them can be changed.",
+    "empty": "An empty role",
+    "sets": "Starting sets",
+    "copies": "A copy of a role",
+    "names": {
+      "care": "Customer care",
+      "fraud": "Fraud and security",
+      "planning": "Network planning",
+      "marketing": "Marketing",
+      "data": "Data operations",
+      "management": "Management",
+      "audit": "Audit"
+    }
+  },
+  "search": {
+    "title": "Search the product",
+    "open": "Search",
+    "example": "A page, a dashboard, a model, help, or an identifier",
+    "results": "Results",
+    "nothing": "Nothing is called that.",
+    "keys": "Arrow keys to choose, Enter to open, Esc to close",
+    "template": "Template",
+    "lookUp": "Look up {identifier} in Explorer",
+    "tac": "The model with TAC {tac}",
+    "groups": {
+      "identifier": "Identifier",
+      "pages": "Pages",
+      "dashboards": "Dashboards",
+      "devices": "Device models",
+      "help": "Help"
+    }
+  },
+  "news": {
+    "title": "What's new",
+    "help": "What each release brought, newest first.",
+    "unseen": "There is something new"
+  },
+  "tacEffect": {
+    "open": "What it moves",
+    "title": "What {version} moves",
+    "sum": "{n} of {all} active bindings get another model, maker, type or ability.",
+    "kind": "What changes",
+    "seen": "Seen on the network",
+    "kinds": {
+      "new": "New in the catalogue",
+      "removed": "No longer in it",
+      "name": "Another name",
+      "maker": "Another maker",
+      "type": "Another type",
+      "abilities": "Another ability: LTE, 5G or eSIM"
+    },
+    "figures": "Figures that move",
+    "figure": "Share of active bindings",
+    "now": "Now",
+    "after": "After",
+    "points": "Points",
+    "rest": "No other share moves by {n} point or more.",
+    "names": {
+      "coverage": "TAC coverage",
+      "smartphones": "Smartphones",
+      "lte": "Support LTE",
+      "nr": "Support 5G",
+      "esim": "Support eSIM",
+      "iot": "IoT devices"
+    },
+    "models": "The largest changes",
+    "what": "What",
+    "unknown": "Not in the catalogue",
+    "fields": {
+      "model": "Name",
+      "maker": "Maker",
+      "type": "Type",
+      "esim": "eSIM",
+      "nr": "5G",
+      "lte": "LTE"
+    },
+    "rebuild": "After it is activated the dashboards are made again ({marts} minutes the last time) and Network planning is counted again ({planning} hours). Until then they show the old names."
   }
 }

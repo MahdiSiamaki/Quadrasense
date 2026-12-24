@@ -69,6 +69,31 @@ const print = () => window.print()
 .paper h2 {
   break-after: avoid;
 }
+/* In the base layer, so that a page's own classes still win. */
+@layer base {
+  .paper table {
+    inline-size: 100%;
+  }
+  .paper :is(thead, tbody tr) {
+    border-block-end: 1px solid var(--c-border);
+  }
+  .paper :is(th, td) {
+    padding-block: 0.3125rem;
+    padding-inline: 0 0.75rem;
+    font-weight: 400;
+    text-align: start;
+    vertical-align: top;
+  }
+  .paper :is(th, td):last-child {
+    padding-inline-end: 0;
+  }
+  .paper thead th {
+    color: var(--c-text-secondary);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    vertical-align: bottom;
+  }
+}
 @page paper {
   size: A4 portrait;
   margin: 16mm;

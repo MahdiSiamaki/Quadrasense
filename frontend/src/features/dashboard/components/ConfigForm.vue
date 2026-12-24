@@ -19,9 +19,12 @@ import DateInput from '@/design-system/DateInput.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import TextField from '@/design-system/TextField.vue'
 import Toggle from '@/design-system/Toggle.vue'
-import { useAuth } from '@/features/auth/useAuth'
+import { Permission, useAuth } from '@/features/auth/useAuth'
 import { bucketLabel } from '@/lib/buckets'
-import { isolated } from '@/lib/format'
+import { formatFull, isolated } from '@/lib/format'
+import { parseNumber } from '@/lib/numbers'
+import { filterValue } from '../composables/lens'
+import { useSegmentNames } from '../composables/segmentNames'
 import { CONTRACT, type ConfigFieldSpec } from '../registry/contract'
 import { problemWords, widgetWords } from '../registry/words'
 import type { ResolvedWidgetDefinition, FieldError, FieldSection, FieldPresentation, LabelId } from '../types/widget'
@@ -144,6 +147,20 @@ function onList(name: string, raw: string) {
   set(name, parseList(raw))
 }
 
+/** As typed while it means the same number; text that is no number goes on as it is, so that the check can say so. */
+const numberText = reactive<Record<string, string>>({})
+const asNumber = (raw: string) => (raw.trim() === '' ? null : (parseNumber(raw) ?? raw))
+function numberValue(name: string): string {
+  const current = props.config[name]
+  const typed = numberText[name]
+  if (typed !== undefined && asNumber(typed) === (current ?? null)) return typed
+  return current === null || current === undefined ? '' : String(current)
+}
+function onNumber(name: string, raw: string) {
+  numberText[name] = raw
+  set(name, asNumber(raw))
+}
+
 function onInt(row: Row, raw: string) {
   // Emptied while typing a new number: stays empty - writing the default back into the box made it
   // impossible to clear (typing 25 after clearing 5 gave 1025). A required field left empty is
@@ -161,6 +178,11 @@ const textFilters = computed(() =>
   (['vendor', 'deviceType', 'operatingSystem', 'tac'] as const).filter((k) => spec.value.filters.includes(k)),
 )
 const unknown = computed(() => spec.value.filters.includes('includeUnknownDevice'))
+const bySegment = computed(() => spec.value.filters.includes('segment') && can(Permission.DeviceView))
+const segments = useSegmentNames(bySegment)
+const dashboardsSegment = computed(() => (props.dashboardView.segment
+  ? t('dashboard.form.dashboardsValue', { value: isolated(filterValue('segment', props.dashboardView.segment)) })
+  : t('dashboard.form.dashboardsNone')))
 const hasView = computed(() => countBy.value || range.value || textFilters.value.length > 0 || unknown.value)
 
 function setOverride<K extends keyof DashboardLens>(key: K, value: DashboardLens[K] | undefined) {
@@ -271,6 +293,24 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
 
           <!-- string -->
           <TextField
+            v-else-if="row.field.kind === 'number'"
+            :model-value="numberValue(row.name)"
+            :label="widgetWords.label(row.presentation.label)"
+            :placeholder="row.field.nullable ? t('dashboard.form.notSet') : undefined"
+            :hint="typeof config[row.name] === 'number' && (config[row.name] as number) >= 10_000 ? formatFull(config[row.name] as number) : undefined"
+            :error="errorFor(row.name)"
+            latin
+            inputmode="decimal"
+            @update:model-value="onNumber(row.name, $event)"
+          />
+
+          <Field v-else-if="row.field.kind === 'string' && row.presentation.rows" v-slot="{ control }"
+            :label="widgetWords.label(row.presentation.label)" :error="errorFor(row.name)">
+            <FieldInput v-bind="control" :rows="row.presentation.rows" :maxlength="row.field.maxLength" dir="auto"
+              :model-value="String(config[row.name] ?? '')" @update:model-value="set(row.name, $event)" />
+          </Field>
+
+          <TextField
             v-else-if="row.field.kind === 'string'"
             :model-value="String(config[row.name] ?? '')"
             :label="widgetWords.label(row.presentation.label)"
@@ -363,6 +403,13 @@ function onOverrideSelect(key: 'countBy' | 'range' | 'includeUnknownDevice', raw
               <option value="">{{ t('dashboard.form.dashboards') }}</option>
               <option value="show">{{ t('dashboard.form.showUnknown') }}</option>
               <option value="hide">{{ t('dashboard.form.hideUnknown') }}</option>
+            </Select>
+          </Field>
+
+          <Field v-if="bySegment" :label="t('dashboard.lens.filters.segment')" v-slot="{ control }">
+            <Select v-bind="control" :model-value="overrides.segment ?? ''" @update:model-value="setOverride('segment', $event || undefined)">
+              <option value="">{{ dashboardsSegment }}</option>
+              <option v-for="one in segments.data.value ?? []" :key="one.id" :value="String(one.id)">{{ one.name }}</option>
             </Select>
           </Field>
 

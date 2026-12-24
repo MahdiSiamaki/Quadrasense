@@ -172,6 +172,18 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'pages.planning', permission: Permission.PlanningView },
   },
   {
+    path: '/reports',
+    name: 'reports',
+    component: () => import('@/features/reports/ReportsPage.vue'),
+    meta: { titleKey: 'nav.reports', permission: Permission.DashboardView },
+  },
+  {
+    path: '/reports/:month(\\d{4}-\\d{2})',
+    name: 'report',
+    component: () => import('@/features/reports/ReportPage.vue'),
+    meta: { titleKey: 'pages.report', permission: Permission.DashboardView, chrome: false },
+  },
+  {
     // Counts of two groups, never a number: whoever sees Planning sees what a campaign changed.
     path: '/planning/campaigns/:id(\\d+)',
     name: 'campaign',
@@ -289,6 +301,12 @@ const routes: RouteRecordRaw[] = [
         meta: { titleKey: 'pages.role', permission: Permission.RoleView },
       },
       {
+        path: 'access-review',
+        name: 'access-review',
+        component: () => import('@/features/admin/users/AccessReviewPage.vue'),
+        meta: { titleKey: 'settings.sections.accessReview', permission: Permission.UserManage },
+      },
+      {
         path: 'security',
         name: 'security',
         component: () => import('@/features/admin/security/SecurityPage.vue'),
@@ -339,6 +357,7 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'nav.help' },
     children: [
       { path: '', name: 'help', component: () => import('@/features/help/HelpCenterPage.vue'), meta: { titleKey: 'pages.helpCenter' } },
+      { path: 'whats-new', name: 'whats-new', component: () => import('@/features/help/WhatsNewPage.vue'), meta: { titleKey: 'news.title' } },
       {
         path: 'api-reference',
         name: 'help-api-reference',

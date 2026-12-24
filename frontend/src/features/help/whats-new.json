@@ -1,0 +1,127 @@
+[
+  {
+    "day": "2026-12-24",
+    "items": [
+      {
+        "to": "/explorer",
+        "en": {
+          "title": "Current handset",
+          "text": "A number or a SIM shows the handset it is in now, how sure that is, and when its SIM and its handset last changed."
+        },
+        "fa": {
+          "title": "گوشی فعلی",
+          "text": "برای هر شماره یا سیم‌کارت، گوشی فعلی، میزان اطمینان به آن و زمان آخرین تغییر سیم‌کارت و گوشی را می‌بینید."
+        }
+      },
+      {
+        "to": "/planning?tab=slots",
+        "en": {
+          "title": "Second SIM",
+          "text": "Whose phones hold our SIM in one slot and whose in both, and how many of them are physical phones."
+        },
+        "fa": {
+          "title": "سیم‌کارت دوم",
+          "text": "سیم‌کارت ما در کدام گوشی‌ها در یک جایگاه است و در کدام‌ها در هر دو، و چند گوشی فیزیکی داریم."
+        }
+      },
+      {
+        "to": "/planning?tab=lifecycle",
+        "en": {
+          "title": "Which brands keep their customers",
+          "text": "Of those who changed their handset: who stayed with the brand, and which brand the others went to."
+        },
+        "fa": {
+          "title": "کدام برندها مشتری خود را نگه می‌دارند",
+          "text": "از میان کسانی که گوشی عوض کرده‌اند، چه کسانی با همان برند مانده‌اند و بقیه به کدام برند رفته‌اند."
+        }
+      },
+      {
+        "to": "/imports",
+        "en": {
+          "title": "A file that looks wrong waits",
+          "text": "A daily file unlike the 28 before it is held until somebody lets it in or refuses it."
+        },
+        "fa": {
+          "title": "فایل نامعمول منتظر می‌ماند",
+          "text": "فایل روزانه‌ای که به ۲۸ فایل پیش از خود شبیه نباشد نگه داشته می‌شود تا کسی آن را بپذیرد یا رد کند."
+        }
+      },
+      {
+        "to": "/settings/notifications",
+        "en": {
+          "title": "The bell",
+          "text": "Ten kinds of news, each for whom it concerns. Switch off the ones you do not need."
+        },
+        "fa": {
+          "title": "زنگ خبرها",
+          "text": "ده نوع خبر، هر کدام برای کسی که به او مربوط است. خبرهایی را که لازم ندارید خاموش کنید."
+        }
+      },
+      {
+        "to": "/risk",
+        "en": {
+          "title": "New since the last run",
+          "text": "Each risk list says which entries are new, and can show only those."
+        },
+        "fa": {
+          "title": "تازه از اجرای پیش",
+          "text": "هر فهرست ریسک می‌گوید کدام موردها تازه‌اند و می‌تواند فقط همان‌ها را نشان دهد."
+        }
+      }
+    ]
+  },
+  {
+    "day": "2026-12-20",
+    "items": [
+      {
+        "to": "/help",
+        "en": {
+          "title": "A help article for every card",
+          "text": "Each question mark opens an article beside the page, with a worked example, in English and Persian."
+        },
+        "fa": {
+          "title": "یک مقالهٔ راهنما برای هر کارت",
+          "text": "هر علامت پرسش مقاله‌ای را با یک مثال حل‌شده کنار صفحه باز می‌کند، به فارسی و انگلیسی."
+        }
+      },
+      {
+        "to": "/",
+        "en": {
+          "title": "Clearer dashboards",
+          "text": "Rows of cards end together, and none of them scrolls inside."
+        },
+        "fa": {
+          "title": "داشبوردهای خواناتر",
+          "text": "کارت‌های هر ردیف با هم تمام می‌شوند و هیچ‌کدام درون خود پیمایش ندارند."
+        }
+      }
+    ]
+  },
+  {
+    "day": "2026-12-12",
+    "items": [
+      {
+        "to": "/settings/appearance",
+        "en": {
+          "title": "Persian",
+          "text": "The whole product in Persian, right to left, with Jalali dates. Choose the language in the account menu."
+        },
+        "fa": {
+          "title": "فارسی",
+          "text": "همهٔ سامانه به فارسی، راست‌به‌چپ و با تاریخ جلالی. زبان را از فهرست حساب انتخاب کنید."
+        }
+      },
+      {
+        "to": "/monitoring/events",
+        "en": {
+          "title": "Monitoring keeps its history",
+          "text": "Logs and the server's load for any period, compared with the one before."
+        },
+        "fa": {
+          "title": "تاریخچهٔ پایش نگهداری می‌شود",
+          "text": "رویدادها و بار سرور برای هر بازه‌ای، در مقایسه با بازهٔ پیش از آن."
+        }
+      }
+    ]
+  }
+]

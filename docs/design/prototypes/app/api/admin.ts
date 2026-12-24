@@ -111,13 +111,16 @@ on('PUT /roles/:id/permissions', ({ at, body }) => { roles.find((x) => x.id === 
 /** What each of them does in a working day, and how often. */
 const HABITS: [who: number, action: string, category: AuditRecord['category'], times: number, target?: string][] = [
   [1, 'auth.login', 'authentication', 1], [2, 'auth.login', 'authentication', 1], [3, 'auth.login', 'authentication', 1], [4, 'auth.login', 'authentication', 1], [7, 'auth.login', 'authentication', 1], [8, 'auth.login', 'authentication', 1],
+  [1, 'lookup.subscriber', 'data', 2, 'msisdn'], [2, 'lookup.imsi', 'data', 1, 'timeline'],
   [3, 'lookup.subscriber', 'data', 14, 'timeline'], [3, 'lookup.imei', 'data', 6, 'timeline'], [3, 'risk.list', 'data', 5, 'risk'], [7, 'lookup.subscriber', 'data', 9, 'msisdn'],
   [1, 'explorer.query', 'data', 3, 'explorer'], [8, 'planning.numbers', 'data', 2, 'planning'], [1, 'data.export', 'data', 1, 'risk'], [4, 'import.upload.sqm', 'import', 1, 'import'], [2, 'user.update', 'user', 1, 'user'],
 ]
 const log: AuditRecord[] = []
 for (let back = 0; back < 24; back++) {
   for (const [who, action, category, times, target] of HABITS) {
-    for (let n = 0; n < times; n++) {
+    // One day with far more look-ups than usual, for the page that shows who looked at what.
+    const more = !today && back === 3 && who === 3 && action === 'lookup.subscriber' ? 82 : 0
+    for (let n = 0; n < times + more; n++) {
       const roll = chance(`audit ${back} ${who} ${action} ${n}`)
       if (roll > 0.82) continue
       const p = PEOPLE[who - 1]!

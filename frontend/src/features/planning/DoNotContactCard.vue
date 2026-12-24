@@ -67,7 +67,7 @@ const columns = computed<DataColumn[]>(() => [
     </template>
     <div class="relative overflow-x-auto">
       <DataTable
-        :columns="columns" :label="t('doNotContact.title')" :rows="list.data.value?.lots ?? []" :row-key="(l) => l.id" compact
+        :columns="columns" :label="t('doNotContact.title')" :rows="list.data.value?.lots ?? []" :row-key="(l) => l.id"
         :loading="list.isPending.value" :failed="list.isError.value" :error="list.error.value" @retry="list.refetch()"
       >
         <template #cell="{ row: l, column }">

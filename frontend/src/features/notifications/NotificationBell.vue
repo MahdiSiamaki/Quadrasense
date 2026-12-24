@@ -41,6 +41,12 @@ const LOOK: Record<NotificationKind, { icon: IconName; colour: string }> = {
   exportWaiting: { icon: 'download', colour: 'text-[var(--c-accent)]' },
   exportDecided: { icon: 'download', colour: 'text-[var(--c-accent)]' },
   backupOverdue: { icon: 'warning', colour: 'text-[var(--c-danger-text)]' },
+  figureReached: { icon: 'bell', colour: 'text-[var(--c-accent)]' },
+  reportReady: { icon: 'check', colour: 'text-[var(--c-success-text)]' },
+  caseGiven: { icon: 'flag', colour: 'text-[var(--c-accent)]' },
+  caseSecond: { icon: 'flag', colour: 'text-[var(--c-warning-text)]' },
+  watchChanged: { icon: 'eye', colour: 'text-[var(--c-accent)]' },
+  reviewDue: { icon: 'calendar', colour: 'text-[var(--c-warning-text)]' },
 }
 
 function follow(item: Notification) {

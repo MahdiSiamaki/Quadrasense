@@ -41,6 +41,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         anyOf: [Permission.ExplorerQuery, Permission.LookupSubscriber, Permission.LookupImsi, Permission.LookupImei],
       },
       { to: '/planning', key: 'planning', icon: 'planning', anyOf: [Permission.PlanningView] },
+      { to: '/reports', key: 'reports', icon: 'reports', anyOf: [Permission.DashboardView] },
       { to: '/risk', key: 'risk', icon: 'risk', anyOf: [Permission.RiskView] },
       { to: '/cases', key: 'cases', icon: 'cases', anyOf: [Permission.CaseView] },
     ],

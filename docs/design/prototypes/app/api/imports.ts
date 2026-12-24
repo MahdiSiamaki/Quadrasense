@@ -2,7 +2,7 @@
 import type { HoldMeasure, ImportHold, ImportJobDetail, ImportJobSummary, ImportStatus } from '@/api/imports'
 import { ago, around, DELIVERED, HELD, MISSING, NEWEST, shift, today } from './days'
 import { rowsOn } from './network'
-import { chosen, ME, on, page } from './server'
+import { chosen, ME, on, page, wrote } from './server'
 
 const file = (day: string) => `daily_subs_device_sim_info_${day}.csv`
 const job = (jobId: number, day: string, more: Partial<ImportJobSummary> = {}): ImportJobSummary => {
@@ -108,6 +108,23 @@ on('GET /imports/:id', ({ at }): ImportJobDetail => {
   }
 })
 
+on('GET /tac-versions/:id/effect', () => ({
+  bindings: 110_500_000, moved: 121_217,
+  kinds: [
+    { kind: 'new', tacs: 605, seen: 9, bindings: 1_310 }, { kind: 'name', tacs: 128, seen: 14, bindings: 1_640 }, { kind: 'maker', tacs: 30, seen: 2, bindings: 45 },
+    { kind: 'type', tacs: 1, seen: 1, bindings: 22 }, { kind: 'abilities', tacs: 8, seen: 3, bindings: 118_200 }, { kind: 'removed', tacs: 0, seen: 0, bindings: 0 },
+  ],
+  figures: [{ key: 'esim', before: 6.31, after: 6.42 }],
+  models: [
+    { tac: '35411277', field: 'esim', before: wrote('Not stated', 'اعلام نشده'), after: wrote('Yes', 'دارد'), bindings: 117_300 },
+    { tac: '35918031', field: 'model', before: 'TA-1567', after: 'Nokia 110 4G', bindings: 1_420 },
+    { tac: '86410907', field: 'model', before: null, after: 'Honor 400', bindings: 1_120 },
+    { tac: '35240119', field: 'esim', before: wrote('Not stated', 'اعلام نشده'), after: wrote('Yes', 'دارد'), bindings: 900 },
+    { tac: '86213404', field: 'maker', before: 'Beijing Xiaomi Electronics Co Ltd', after: 'Xiaomi Communications Co Ltd', bindings: 45 },
+    { tac: '35330118', field: 'type', before: 'Handheld', after: 'Smartphone', bindings: 22 },
+  ],
+  rebuild: { marts: 31, planning: 190 },
+}))
 on('GET /tac-versions', () => [
   { id: 12, jobId: 9399, versionLabel: 'v2026.11.24', datasetDate: '2026-11-24', status: 'Ready', rowCount: 274_000, diffAgainstId: 11, tacsAdded: 605, tacsUpdated: 167, tacsRemoved: 0, tacsUnchanged: 273_228, createdAt: ago(60 * 24 * 6), activatedAt: null, activatedBy: null, supersededAt: null },
   { id: 11, jobId: 9350, versionLabel: 'v2026.11.09', datasetDate: '2026-11-09', status: 'Active', rowCount: 273_395, diffAgainstId: 10, tacsAdded: 588, tacsUpdated: 204, tacsRemoved: 0, tacsUnchanged: 272_603, createdAt: ago(60 * 24 * 42), activatedAt: ago(60 * 24 * 42), activatedBy: 'sara', supersededAt: null },

@@ -15,8 +15,11 @@ import './explorer'
 import './links'
 import './devices'
 import './admin'
+import './oversight'
 import './people'
+import './dashboards'
 import './cases'
+import './reports'
 
 // The Explorer never takes an identifier from an address, and neither does the prototype: it is handed over in memory,
 // the way a dashboard's quick lookup does it. `look=explorer:9121234001`.

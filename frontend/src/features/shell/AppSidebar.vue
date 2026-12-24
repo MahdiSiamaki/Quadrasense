@@ -6,8 +6,11 @@ import { useAuth } from '@/features/auth/useAuth'
 import { useLogout } from '@/api/auth'
 import UserMenu from '@/features/auth/UserMenu.vue'
 import BrandMark from '@/design-system/BrandMark.vue'
+import Icon from '@/design-system/Icon.vue'
 import NavIcon from '@/design-system/NavIcon.vue'
+import { useNews } from '@/features/help/news'
 import { FOOTER_ITEMS, groupsFor, isCurrent } from './navigation'
+import { useSearch } from './useSearch'
 import { useSidebar } from './useSidebar'
 
 /**
@@ -35,6 +38,10 @@ const { t } = useI18n()
 const { user, isAuthenticated } = useAuth()
 const logout = useLogout()
 const { rail, toggleRail } = useSidebar()
+const { show: showSearch } = useSearch()
+/** What the keys are called on every keyboard: a name, not a word to translate. */
+const SEARCH_KEYS = 'Ctrl K'
+const { unseen } = useNews()
 
 const compact = computed(() => props.mode === 'docked' && rail.value)
 /** 44 px for a finger, in the drawer; 40 for a pointer. */
@@ -85,6 +92,19 @@ async function signOut() {
     <!-- relative: on the rail the labels are sr-only, which is position: absolute, and an unpositioned
          scroll box does not contain them (CLAUDE.md, "A hidden table label escapes an unpositioned scroll box"). -->
     <div class="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-3">
+      <button
+        type="button"
+        class="flex shrink-0 items-center rounded-[var(--radius-md)] border border-[var(--c-control)] bg-[var(--c-surface)] text-sm text-[var(--c-text-secondary)] transition-colors hover:border-[var(--c-text-secondary)] hover:text-[var(--c-text)]"
+        :class="compact ? 'h-10 justify-center' : ['gap-2.5 ps-3 pe-2', mode === 'drawer' ? 'h-11' : 'h-9']"
+        :aria-label="t('search.title')" aria-keyshortcuts="Control+K" :title="compact ? t('search.title') : undefined"
+        @click="emit('close'), showSearch()"
+      >
+        <Icon name="search" />
+        <template v-if="!compact">
+          <span class="flex-1 text-start">{{ t('search.open') }}</span>
+          <kbd dir="ltr" class="rounded border px-1.5 py-0.5 font-sans text-2xs text-[var(--c-text-muted)]">{{ SEARCH_KEYS }}</kbd>
+        </template>
+      </button>
       <div
         v-for="(group, index) in groups"
         :key="group.key"
@@ -154,6 +174,9 @@ async function signOut() {
         />
         <NavIcon :name="item.icon" :class="isCurrent(item, route.path) ? 'text-[var(--c-accent)]' : ''" />
         <span :class="compact ? 'sr-only' : 'min-w-0 flex-1 truncate'">{{ t(`nav.${item.key}`) }}</span>
+        <span v-if="item.key === 'help' && unseen" class="rounded-full bg-[var(--c-accent)]" :class="compact ? 'absolute end-2 top-2 size-2' : 'size-2'">
+          <span class="sr-only">{{ t('news.unseen') }}</span>
+        </span>
       </RouterLink>
 
       <UserMenu

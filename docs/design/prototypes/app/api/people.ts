@@ -1,10 +1,8 @@
 /** The person signed in, what the bell says, the notes on days, and the files of identifiers. */
-import type { DashboardDefaultInfo, DashboardDetail } from '@/api/dashboards'
 import type { ChartNote } from '@/api/notes'
 import type { IdentifierExport } from '@/api/identifierExports'
 import type { Notification, NotificationKind } from '@/api/notifications'
-import contract from '@/features/dashboard/registry/widget-contract.json'
-import { ago, HELD, NEWEST, shift } from './days'
+import { ago, HELD, NEWEST, shift, today } from './days'
 import { onList } from './campaigns'
 import { hooks } from './server'
 import { classRows } from './planning'
@@ -36,52 +34,20 @@ on('GET /auth/options', () => ({
 
 // --- dashboards ------------------------------------------------------------------------------------------------------
 
-const limits = {
-  maxWidgets: 24, maxNameLength: 100, maxDescriptionLength: 1000, maxTitleLength: 120, maxSubtitleLength: 200, maxWidgetConfigBytes: 8192,
-  maxDefinitionBytes: 131072, maxGrants: 100,
-}
-/** The dashboards made while looking. A reload forgets them, like everything else here. */
-let own: DashboardDetail[] = []
-let first: DashboardDefaultInfo = { dashboardId: null, templateKey: null }
-const one = (id: string | undefined) => own.find((d) => d.id === Number(id)) ?? new Refusal(404, 'This dashboard no longer exists.')
-const change = (id: string | undefined, by: Partial<DashboardDetail>) => {
-  own = own.map((d) => (d.id === Number(id) ? { ...d, ...by } : d))
-  return one(id)
-}
-on('GET /dashboards', () => ({
-  mine: own.map(({ definition, ...d }) => ({ ...d, isShared: false, isDefault: first.dashboardId === d.id, widgetCount: definition.widgets.length })),
-  sharedWithMe: [], others: null, default: first, limits,
-}))
-on('POST /dashboards', ({ body }) => {
-  const made: DashboardDetail = {
-    id: 41 + own.length, name: body.name, description: body.description ?? '', owner: { id: 1, displayName: ME }, definition: body.definition, schemaVersion: body.definition.schemaVersion, revision: 1,
-    sourceTemplate: body.sourceTemplate ?? null, createdAt: ago(0), updatedAt: ago(0), updatedBy: ME, isFavorite: false, isDefault: false, grantCount: 0,
-    access: { level: 'owner', canEdit: true, canShare: true, canDelete: true, canDuplicate: true, canExportData: true },
-  }
-  own = [...own, made]
-  return made
-})
-on('PUT /dashboards/preferences/default', ({ body }) => { first = body })
-on('GET /dashboards/widget-types', () => ({
-  contractVersion: contract.contractVersion,
-  types: Object.entries(contract.types).map(([type, { configVersion }]) => ({ type, configVersion, available: true, missingPermissions: [], availableOptions: null })),
-}))
-on('GET /dashboards/:id', ({ at }) => one(at[0]))
-on('PUT /dashboards/:id', ({ at, body }) => change(at[0], { name: body.name, description: body.description, definition: body.definition, revision: body.expectedRevision + 1, updatedAt: ago(0) }))
-on('DELETE /dashboards/:id', ({ at }) => { own = own.filter((d) => d.id !== Number(at[0])) })
-on('PUT /dashboards/:id/favorite', ({ at }) => { change(at[0], { isFavorite: true }) })
-on('DELETE /dashboards/:id/favorite', ({ at }) => { change(at[0], { isFavorite: false }) })
-
-// --- the bell (NF-13) ------------------------------------------------------------------------------------------------
-
 const told = (id: number, kind: NotificationKind, minutes: number, read: boolean, facts: Notification['facts'], to: string): Notification =>
   ({ id, kind, raisedAt: ago(minutes), read, facts, to })
 const notifications = [
+  ...(today ? [] : [
+    told(615, 'figureReached', 60 * 20 - 5, false, { metric: 'activeBindings', rule: 'above', limit: 110_000_000, figure: 110_500_000 }, '/'),
+    told(614, 'caseSecond', 125, false, { person: REZA, caseNumber: 1046 }, '/cases/1046'),
+    told(613, 'watchChanged', 60 * 20 - 2, false, { n: 1 }, '/cases?tab=watched'),
+  ]),
   told(612, 'importHeld', 42, false, { file: `daily_subs_device_sim_info_${HELD}.csv`, day: HELD }, '/imports/9412'),
   told(611, 'exportWaiting', 190, false, { person: NIMA, n: 18_400 }, '/settings/identifier-exports'),
   told(610, 'riskReady', 60 * 20, false, { day: NEWEST, n: NEW_ENTRIES }, '/risk'),
   told(608, 'planningReady', 60 * 26, true, { day: NEWEST }, '/planning'),
   told(607, 'dayFlagged', 60 * 29, true, { day: NEWEST, checks: ['MultiNumberSim'] }, '/quality'),
+  ...(today ? [] : [told(606, 'reportReady', 60 * 19, true, { day: '2026-11-01' }, '/reports/2026-11'), told(605, 'reviewDue', 60 * 49, true, { day: '2026-12-31', n: 9 }, '/settings/access-review')]),
   told(604, 'exportDecided', 60 * 52, true, { person: REZA, decision: 'approved' }, '/settings/identifier-exports'),
   told(599, 'feedMissing', 60 * 24 * 6, true, { day: '2026-08-16' }, '/imports'),
   told(591, 'feedLate', 60 * 24 * 9, true, { day: shift(NEWEST, -9), n: 36 }, '/imports'),
@@ -89,6 +55,7 @@ const notifications = [
 const off = new Set<NotificationKind>(['planningReady'])
 const kinds: NotificationKind[] = [
   'feedLate', 'feedMissing', 'importFailed', 'importHeld', 'dayFlagged', 'riskReady', 'planningReady', 'exportWaiting', 'exportDecided', 'backupOverdue',
+  ...(today ? [] : ['figureReached', 'reportReady', 'caseGiven', 'caseSecond', 'watchChanged', 'reviewDue'] as const),
 ]
 on('GET /notifications', ({ empty }) => {
   const items = empty ? [] : notifications
@@ -112,6 +79,7 @@ let notes: ChartNote[] = [
   { id: 5, day: '2026-11-10', kind: 'gsmaVersion', text: null, facts: { version: '2026.11.09' }, author: null, mine: false },
   note(6, '2026-11-20', wrote('The autumn 5G campaign began', 'آغاز کمپین پاییزی 5G'), REZA),
 ]
+export const notesOf = (month: string) => notes.filter((n) => n.day.startsWith(month))
 on('GET /notes', ({ empty }) => (empty ? [] : [...notes].sort((a, b) => a.day.localeCompare(b.day))))
 on('POST /notes', ({ body }) => {
   const id = Math.max(...notes.map((n) => n.id)) + 1

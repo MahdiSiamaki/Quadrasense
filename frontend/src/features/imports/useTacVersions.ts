@@ -48,6 +48,28 @@ export function useTacVersions(options: { enabled?: MaybeRefOrGetter<boolean> } 
  * changes the manufacturer and model behind every figure on the dashboard. Refreshing only the
  * list would leave the rest of the product showing the previous mapping with nothing to say so.
  */
+/** What a version does to the figures, counted in bindings before it is activated (IM-22). */
+export interface TacEffect {
+  bindings: number
+  /** Active bindings whose model, maker, type or abilities change. */
+  moved: number
+  kinds: { kind: 'new' | 'removed' | 'name' | 'maker' | 'type' | 'abilities'; tacs: number; seen: number; bindings: number }[]
+  /** Shares of all active bindings, in per cent, that move by a hundredth of a point or more. */
+  figures: { key: 'coverage' | 'smartphones' | 'lte' | 'nr' | 'esim' | 'iot'; before: number; after: number }[]
+  models: { tac: string; field: 'model' | 'maker' | 'type' | 'esim' | 'nr' | 'lte'; before: string | null; after: string | null; bindings: number }[]
+  /** How long the work after an activation took the last time, in minutes. */
+  rebuild: { marts: number; planning: number }
+}
+
+export function useTacEffect(id: MaybeRefOrGetter<number | null>) {
+  return useQuery({
+    queryKey: ['tac-versions', computed(() => toValue(id)), 'effect'],
+    queryFn: ({ signal }) => api.get<TacEffect>(`/api/v1/tac-versions/${toValue(id)}/effect`, undefined, signal),
+    enabled: computed(() => toValue(id) !== null),
+    staleTime: 60_000,
+  })
+}
+
 export function useActivateTacVersion() {
   const queryClient = useQueryClient()
 

@@ -217,7 +217,7 @@ const BRANDS: [brand: string, left: number, stayed: number, draws: number][] = [
 const MONTHS = ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']
 const sizeOf = (month: string) => ({ '2026-01': 0.022, '2026-05': 0.071, '2026-11': 0.094 })[month] ?? 0.1016 + (chance(month) - 0.5) * 0.02
 
-function brands(months: string[]): BrandRow[] {
+export function brands(months: string[]): BrandRow[] {
   const size = 0.92 * months.reduce((sum, m) => sum + sizeOf(m), 0)
   const move = (from: string, to: string, by: number) => {
     const [, left, stayed] = BRANDS.find((b) => b[0] === from)!

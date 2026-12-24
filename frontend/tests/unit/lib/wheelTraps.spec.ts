@@ -21,8 +21,11 @@ const OVERLAYS = new Set([
   '/src/features/dashboard/components/ActionMenu.vue',
   '/src/features/dashboard/components/AddWidgetDialog.vue',
   '/src/features/dashboard/components/DashboardSwitcher.vue',
-  '/src/features/dashboard/components/ShareDialog.vue',
+  '/src/features/dashboard/components/WallDialog.vue',
   '/src/features/notifications/NotificationBell.vue',
+  // The list of people inside the share dialogs.
+  '/src/features/sharing/GrantList.vue',
+  '/src/features/shell/SearchDialog.vue',
 ])
 
 describe('the page keeps the wheel', () => {

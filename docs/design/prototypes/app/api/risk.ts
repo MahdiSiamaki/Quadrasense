@@ -18,7 +18,7 @@ export const rules: RiskRule[] = (shapes.risk.rules as unknown as RiskRule[]).ma
 
 /** How long each list is, how many of it rest on clean evidence, how many are new, and how long it was in the clean month. */
 interface Length { listed: number; anomalies: number; fresh: number; reference: number | null; top: number; quality: number }
-const LENGTH: Record<string, Length> = {
+export const LENGTH: Record<string, Length> = {
   SharedImeiSims30: { listed: 512, anomalies: 14, fresh: 23, reference: 500, top: 4_180, quality: 0 },
   SharedImeiNumbers30: { listed: 511, anomalies: 13, fresh: 22, reference: 500, top: 4_160, quality: 0 },
   SharedImeiSimsEver: { listed: 634, anomalies: 634, fresh: 6, reference: null, top: 61_400, quality: 0 },

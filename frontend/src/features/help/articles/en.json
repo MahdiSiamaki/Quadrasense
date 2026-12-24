@@ -30,7 +30,28 @@
       "use": [
         "Make your own copy of a template to change it. Unit, range and filters stay in the address, so a link shows a colleague the same view.",
         "Edit adds, removes, moves and resizes cards; each card’s settings choose what it shows. A card’s ? names its unit and opens its article.",
-        "A note marks a day on every chart by day, for everyone: open Notes on days from a chart’s menu to read them, and to add one if your permissions let you. The system adds its own, such as the day a GSMA version came into use."
+        "A note marks a day on every chart by day, for everyone: open Notes on days from a chart’s menu to read them, and to add one if your permissions let you. The system adds its own, such as the day a GSMA version came into use.",
+        "A segment is a saved group of models, made under Devices. Choose one in the bar above the cards, and every card that can take a filter counts only those models.",
+        {
+          "terms": [
+            [
+              "Earlier versions",
+              "In the dashboard’s menu, for whoever may change it: the last 15 saves, who made them and what they changed. Look at one on the page itself, and bring it back if you want it."
+            ],
+            [
+              "Official",
+              "A mark an administrator gives a shared dashboard whose figures are the ones to use."
+            ],
+            [
+              "Show on a wall",
+              "The dashboards you choose fill a screen one after the other, without buttons, until Esc is pressed."
+            ],
+            [
+              "Tell me when",
+              "In the menu of a key figure: you are told in the bell when it passes the limit you set. Your list is under Settings, Notifications."
+            ]
+          ]
+        }
       ],
       "how": [
         {
@@ -1436,7 +1457,15 @@
             ]
           }
         },
-        "The dashboard's filters apply. Its Count by does not: each figure has its own unit."
+        "The dashboard's filters apply. Its Count by does not: each figure has its own unit.",
+        {
+          "terms": [
+            [
+              "Goal",
+              "A figure to reach or to stay under, with a day if you like. The card shows how far off it is."
+            ]
+          ]
+        }
       ],
       "how": [
         {
@@ -1600,7 +1629,15 @@
             ]
           ]
         },
-        "The dashboard's date range applies; its filters do not, because the daily figures have no vendor or device breakdown."
+        "The dashboard's date range applies; its filters do not, because the daily figures have no vendor or device breakdown.",
+        {
+          "terms": [
+            [
+              "Goal",
+              "Drawn as a dashed line across the chart, with its day if it has one."
+            ]
+          ]
+        }
       ],
       "how": [
         {
@@ -3333,10 +3370,12 @@
       ],
       "use": [
         "Upload a file. Follow a job through its stages, open it for its counts, and import a day again when a corrected file comes. A new GSMA version waits until someone activates it.",
+        "**What it moves**, beside a GSMA version that is not active, shows before it is activated how many active bindings get another model, maker, type or ability, which shares of the network move, and the largest changes.",
         "A daily file that does not look like the 28 before it is **Held** before a row of it is written. Its page shows what is unusual; import it anyway or refuse it, with a reason. That needs the permission to import a day again."
       ],
       "how": [
         "A daily file’s day is read from its name; a name with no date, a date in the future or one that reads two ways waits for a person to say. Days are applied in order, and importing a day again replaces its earlier data.",
+        "After a GSMA version is activated the dashboards are made again, and Network planning is counted again, which takes hours. Until then they show the old names.",
         "A file is held when it has under half of the usual rows, or when its share of additions, of rows with no handset or of malformed IMEIs is far outside the last 28 files. With fewer than 7 earlier files nothing is held."
       ],
       "limits": [
@@ -3373,16 +3412,16 @@
     "short": "The system itself: its health, its performance, its logs, its audit trail and its inventory.",
     "parts": {
       "what": [
-        "The system itself, in five sections: Health monitor, Performance analytics, Operational logs, Audit log and System inventory."
+        "The system itself, in six sections: Health monitor, Performance analytics, Operational logs, Audit log, [Look-ups](/monitoring/lookups) and System inventory."
       ],
       "use": [
-        "The side menu lists the sections you may open: the audit log needs `audit.view`, the others `system.admin`. A reading can be refreshed by hand or every few seconds."
+        "The side menu lists the sections you may open: the audit log and Look-ups need `audit.view`, the others `system.admin`. A reading can be refreshed by hand or every few seconds."
       ],
       "how": [
         "Health reads the API instance and the storage it can see: memory and disk warn at 85% used and are critical at 95%, and each database is asked to answer. The audit log is append-only, and each entry is sealed so that a change to it shows."
       ],
       "limits": [
-        "Health shows the current API instance, not every server. Subscriber numbers are never recorded in the audit log: a lookup is recorded as who, when and how many results."
+        "Health shows the current API instance, not every server. Subscriber numbers are never recorded in the audit log: a look-up is recorded as who, when and how many results, with a fingerprint from which the number cannot be read back."
       ],
       "misread": [
         "A failed refresh keeps the previous reading and says so: it is not a fault of the system it measures."
@@ -3397,7 +3436,8 @@
         "The integration API through which other systems read from PI, and its reference page, which lists every call with its request and answer."
       ],
       "use": [
-        "An administrator registers each system under Settings: a client id, a secret, what it may read and where it may call from. The system asks PI for a token with them, then calls the API with the token."
+        "An administrator registers each system under Settings: a client id, a secret, what it may read and where it may call from. The system asks PI for a token with them, then calls the API with the token.",
+        "[API clients](/settings/api-clients) shows each system’s calls of the last 30 days. Open its line to see what it asked for, how much was refused and why. A system refused for the same reason every day needs its registration corrected, or its own settings."
       ],
       "how": [
         "PI issues the tokens itself (OAuth 2.0 client credentials). PI opens no connection to anyone: a system pulls PI’s events with a cursor, so it resumes where it stopped, and each event carries an id in case it is read twice. Each call is audited under the client’s name."
@@ -3436,10 +3476,11 @@
     "short": "Who can sign in and what each may do, the sign-in policy, the audit trail, and the systems and lists PI hands out.",
     "parts": {
       "what": [
-        "The settings administrators keep: users, roles and their permissions, security (the sign-in policy, the audit trail and the backups), the files of identifiers taken out and their approval, the systems that call the integration API, and device images waiting for review."
+        "The settings administrators keep: users, roles and their permissions, the [access review](/settings/access-review), security (the sign-in policy, the audit trail and the backups), the files of identifiers taken out and their approval, the systems that call the integration API, device images waiting for review, [model tags](/settings/model-tags) and [vendor names](/settings/vendor-names)."
       ],
       "use": [
-        "Each section has its own permission, and the settings menu shows the ones you may open. Users and roles go together: give a person roles, not permissions one by one; the permission matrix shows every role side by side."
+        "Each section has its own permission, and the settings menu shows the ones you may open. Users and roles go together: give a person roles, not permissions one by one; the permission matrix shows every role side by side.",
+        "A new role can start from a ready-made set, such as Customer care or Audit, or from a copy of another role. That only ticks the permissions; each of them can be changed."
       ],
       "how": [
         "A role is a named set of permissions, and a user holds the union of their roles. Changes to users, roles and security settings are recorded in the audit log. Session lengths apply to sessions started afterwards; the lockout and the idle sign-out apply at once."
@@ -4346,6 +4387,313 @@
         "Which number was in which group is deleted after 120 days. The counts stay."
       ],
       "misread": "“No difference seen” does not prove that a campaign did nothing. It says that chance alone could explain what was seen."
+    }
+  },
+  "tools-text": {
+    "title": "Text",
+    "short": "Words of your own on a dashboard: what it is for, what to look at, whom to ask.",
+    "parts": {
+      "what": [
+        "A card that holds words instead of figures, so that a dashboard explains itself to the people it is shared with."
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Text",
+              "Up to 2,000 characters."
+            ],
+            [
+              "Title",
+              "As on every card; without one, the card shows only its words."
+            ]
+          ]
+        },
+        {
+          "table": {
+            "head": [
+              "Type",
+              "And it shows"
+            ],
+            "rows": [
+              [
+                "An empty line",
+                "A new paragraph"
+              ],
+              [
+                "`- ` at the start of a line",
+                "A line of a list"
+              ],
+              [
+                "`**words**`",
+                "Words in bold"
+              ],
+              [
+                "`[words](/planning)`",
+                "A link to a page of this product"
+              ]
+            ]
+          }
+        }
+      ],
+      "limits": [
+        {
+          "list": [
+            "A link leads to a page of this product only. An address elsewhere is shown as it is typed.",
+            "The words are part of the dashboard: whoever sees the dashboard reads them, and whoever may change it changes them."
+          ]
+        }
+      ],
+      "misread": [
+        "A figure typed here does not change with the data. Put the figure on a card of its own, and its explanation here."
+      ]
+    }
+  },
+  "change-what-changed": {
+    "title": "What changed",
+    "short": "The largest movements since the last file, week or month, in a few sentences.",
+    "parts": {
+      "what": [
+        "The movements that matter, in sentences, for somebody who opens the dashboard for a minute. Each names what moved, by how much, and the page that shows it."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "The network grew or shrank",
+              "Active bindings at the end of the period against its start."
+            ],
+            [
+              "A maker made up a share of it",
+              "The maker with the largest part of that movement, when it holds at least a third of it."
+            ],
+            [
+              "A model grew or fell the fastest",
+              "By percent, among the hundred largest models."
+            ],
+            [
+              "Numbers changed their SIM or handset",
+              "A day at least twice as busy as the usual day."
+            ],
+            [
+              "A model is now number …",
+              "A model that entered the twenty largest."
+            ],
+            [
+              "A model is new on the network",
+              "First seen in the period, with the most handsets."
+            ],
+            [
+              "New entries in the risk lists",
+              "Entries that were not in the run before, with the list that holds most of them."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Compare with",
+              "The file before, The week before (the default) or The month before."
+            ],
+            [
+              "Sentences at most",
+              "From 3 to 8. The default is 5."
+            ]
+          ]
+        },
+        "The dashboard’s range, filters and unit do not apply: the sentences are about the whole network."
+      ],
+      "how": [
+        {
+          "steps": [
+            "Each kind of movement is measured once after a daily file, from the tables the other cards read.",
+            "A movement smaller than the usual one of the last sixty days is left out.",
+            "The rest are put in one order: the network first, then what explains it, then days that stand out, then newcomers and risk.",
+            "A cause is named only where the figures add up to it. A flagged day is said to be flagged, so that a fault in a file is not read as people’s behaviour."
+          ]
+        }
+      ],
+      "limits": [
+        {
+          "list": [
+            "It says what moved, not why: a cause outside the data, such as a campaign, stands in the notes on days.",
+            "The sentence about risk is shown to people who may see the risk lists."
+          ]
+        }
+      ],
+      "misread": [
+        "An empty card means that nothing moved by more than usual. It does not mean that nothing changed."
+      ]
+    }
+  },
+  "reports": {
+    "title": "Monthly report",
+    "short": "The month on two or three pages, written once and kept, to print or to send.",
+    "parts": {
+      "what": [
+        "The month on paper, for people who do not open the product: the network, the phones, what people changed, risk, and the files the figures came from."
+      ],
+      "use": [
+        "Open Reports and choose a month. The page opens in your language, and its bar turns it to the other one before you print it.",
+        "Print or save as PDF makes the file. Figures (CSV) has every figure of the report, this month and the month before.",
+        "The bell tells you when a new report is ready, unless you turn that off."
+      ],
+      "how": [
+        {
+          "list": [
+            "It is written once, after the last file of the month, and kept: two people who quote it quote the same figures.",
+            "Every figure is at the end of the last file of the month, against the end of the month before.",
+            "It holds counts and names of models, never a number, a SIM or a handset."
+          ]
+        }
+      ],
+      "limits": [
+        {
+          "list": [
+            "What your account may not see is left out of the report too, and its last lines say what is missing.",
+            "When a day is imported again later, the report keeps the figures it was written with, and says so."
+          ]
+        }
+      ],
+      "misread": [
+        "Handsets are IMEIs: a phone with two SIM slots counts as two. Physical phones counts it once."
+      ]
+    }
+  },
+  "look-ups": {
+    "title": "Look-ups: who looked at what",
+    "short": "Who looked up identifiers, how many and when, what is unusual about it, and who looked up one number.",
+    "parts": {
+      "what": [
+        "Every look-up of a number, a SIM or a handset is written to the [audit log](/monitoring/audit). This page counts them by person, lists what is worth asking about, and answers one question: who looked up this identifier?"
+      ],
+      "use": [
+        {
+          "steps": [
+            [
+              "For a complaint",
+              "Enter the whole number, SIM or IMEI under **Who looked up this identifier?** The answer lists who, when and from which address. Your question is itself written to the audit log."
+            ],
+            [
+              "For a line worth asking about",
+              "Open **Entries** to see that day in the audit log, and ask the person."
+            ],
+            [
+              "Write down what you found",
+              "With **Explain…**. It stays beside the line, with your name, and the line is no longer marked as open."
+            ]
+          ]
+        }
+      ],
+      "how": [
+        "A line is listed for one of four reasons:",
+        {
+          "terms": [
+            [
+              "Far more than usual",
+              "At least 50 look-ups in one day, and at least three times the person’s own usual day: the middle one of the days on which they looked anything up."
+            ],
+            [
+              "Odd hours",
+              "At least 5 look-ups between 22:00 and 06:00, Tehran time, by somebody who does fewer than one in twenty of theirs then."
+            ],
+            [
+              "The same identifier",
+              "At least 4 people looked up the same one within 7 days."
+            ],
+            [
+              "Their own or a colleague’s number",
+              "The number on an account of this system."
+            ]
+          ]
+        },
+        "The audit log never holds the identifier. It holds a fingerprint of it, made with a key that only the server has: the same number always gives the same fingerprint, and the number cannot be read back from it."
+      ],
+      "limits": [
+        "Fingerprints are kept from the day the page names. Earlier entries say who, when and how many, but not whether two of them were about the same number.",
+        "What other systems asked for is on [API clients](/settings/api-clients), not here."
+      ],
+      "misread": [
+        "A line is a reason to ask, not a finding against anybody. A list from the police, a campaign or a night shift explains most of them."
+      ]
+    }
+  },
+  "access-review": {
+    "title": "Access review",
+    "short": "Twice a year somebody looks at every account and decides whether it still needs what it may do.",
+    "parts": {
+      "what": [
+        "A list of every active account with its roles, its last sign-in and the permissions it does not use. For each one, somebody who manages users decides: it is kept, changed or deactivated."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Not used",
+              "Permissions with no entry in the audit log since the review before. Opening a page leaves no entry, so permissions that only open one are counted apart, and nothing is said about them."
+            ],
+            [
+              "Sensitive",
+              "Permissions marked so on [Roles](/settings/roles): with them a person sees identifiers, takes files out or changes what others may do."
+            ],
+            [
+              "Outside their roles",
+              "A permission given to this person alone, or taken from them, with the reason written at the time."
+            ],
+            [
+              "Last sign-in",
+              "Marked when it is more than 90 days ago, or when the person never signed in."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "steps": [
+            "The bell tells everybody who manages users that a review is open. It stays open for about four weeks.",
+            "Open a line to see what the person holds and does not use. When you are not sure, ask their manager.",
+            "Press **Keep**, or **Change…** to go to the person’s own page. What you change there counts as the decision.",
+            "When no account is left, press **Finish the review**. It is kept with the names of those who decided."
+          ]
+        }
+      ],
+      "how": [
+        "A review opens on the first day of June and of December. **Keep** can be undone until the review is finished, and every decision is in the audit log."
+      ],
+      "limits": [
+        "Nobody decides about themselves, so at least two people must manage users.",
+        "Nothing is taken away by itself. When a review is late, the bell says so again."
+      ],
+      "misread": [
+        "Not used does not mean not needed: somebody who approves files once a year still has to be able to."
+      ]
+    }
+  },
+  "search-anywhere": {
+    "title": "Search from anywhere",
+    "short": "One box for pages, dashboards, device models, help and identifiers, opened from the sidebar or with Ctrl+K.",
+    "parts": {
+      "what": [
+        "A box that opens over any page. It finds pages and their views, your dashboards and the templates, device models, and the articles of the Help Center."
+      ],
+      "use": [
+        {
+          "steps": [
+            "Press Ctrl+K, or **Search** at the top of the sidebar.",
+            "Type part of a name.",
+            "Choose with the arrow keys and press Enter, or click. Esc closes the box."
+          ]
+        }
+      ],
+      "how": [
+        "A number, a SIM or an IMEI is not looked up in the box. It offers to look it up in [Explorer](/explorer), where the look-up follows your permissions and is written to the audit log.",
+        "A TAC, the first eight digits of an IMEI, opens its model."
+      ],
+      "limits": [
+        "It lists only what you may open. While another window is open over the page, Ctrl+K does nothing, so that nothing typed there is lost."
+      ]
     }
   }
 }

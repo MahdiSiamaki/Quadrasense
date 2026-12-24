@@ -90,6 +90,8 @@ export interface FieldPresentation<C extends WidgetConfig = WidgetConfig> {
   visibleWhen?: (config: C) => boolean
   /** Whether changing it only redraws (true) or needs new data (false, the default). Drives the preview debounce. */
   visual?: boolean
+  /** For a text of several lines: how many it shows. */
+  rows?: number
 }
 
 /**

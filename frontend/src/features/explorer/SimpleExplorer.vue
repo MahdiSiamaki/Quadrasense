@@ -15,7 +15,7 @@ import ImsiSearchPanel from '@/features/lookup/ImsiSearchPanel.vue'
 import RelationshipGraph from '@/features/lookup/RelationshipGraph.vue'
 import SubscriberBindings from '@/features/lookup/SubscriberBindings.vue'
 import TimelineView from '@/features/timeline/TimelineView.vue'
-import { takePrefill } from '@/lib/prefill'
+import { handedOver, takePrefill } from '@/lib/prefill'
 import EntityPanel from './EntityPanel.vue'
 import ExtractDialog from '@/features/extracts/ExtractDialog.vue'
 import { KIND_NAME, KIND_PERMISSION, readIdentifier, type KindChoice, type Resolved } from './identifier'
@@ -169,14 +169,18 @@ const views = computed<Tab<View>[]>(() => [
 
 // An identifier handed over by a dashboard's quick lookup: in memory, never the URL or history.
 // Its relationships target lands on Relationships, as it did when that was a page of its own.
-onMounted(() => {
+function takeHanded() {
   const forRelationships = takePrefill('explorer:relationships')
   const prefill = forRelationships ?? takePrefill('explorer')
   if (prefill === null) return
   if (forRelationships !== null) startOn = 'relationships'
+  choice.value = 'auto'
   input.value = prefill
   search()
-})
+}
+onMounted(takeHanded)
+// The search box in the sidebar can hand one over while this page is open.
+watch(handedOver, takeHanded, { flush: 'post' })
 </script>
 
 <template>

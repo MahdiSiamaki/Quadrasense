@@ -11,7 +11,7 @@ import { isValidRange, supportsCountBy, supportsRange } from '../composables/len
 
 export const INSTANCE_ID = /^w_[a-z0-9]{6,32}$/
 
-const LENS_KEYS = ['countBy', 'includeUnknownDevice', 'range', 'vendor', 'deviceType', 'operatingSystem', 'tac'] as const
+const LENS_KEYS = ['countBy', 'includeUnknownDevice', 'range', 'vendor', 'deviceType', 'operatingSystem', 'tac', 'segment'] as const
 const IDENTIFIER_FIELDS = new Set(['msisdn', 'imsi', 'imei'])
 
 function isIsoDate(value: unknown): boolean {
@@ -50,6 +50,12 @@ function fieldError(name: string, value: unknown, field: ConfigFieldSpec): Probl
     }
     case 'int': {
       if (typeof value !== 'number' || !Number.isInteger(value)) return { reason: 'wholeNumber' }
+      if (field.min !== undefined && value < field.min) return { reason: 'atLeast', values: { n: field.min } }
+      if (field.max !== undefined && value > field.max) return { reason: 'atMost', values: { n: field.max } }
+      return null
+    }
+    case 'number': {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return { reason: 'number' }
       if (field.min !== undefined && value < field.min) return { reason: 'atLeast', values: { n: field.min } }
       if (field.max !== undefined && value > field.max) return { reason: 'atMost', values: { n: field.max } }
       return null
@@ -156,6 +162,8 @@ export function validateLens(lens: DashboardLens, path: string, type?: string): 
             ? isValidRange(value as string)
             : key === 'tac'
               ? typeof value === 'string' && new RegExp(CONTRACT.lens.tacPattern).test(value)
+              : key === 'segment'
+              ? typeof value === 'string' && new RegExp(CONTRACT.lens.segmentPattern).test(value)
               : typeof value === 'string' && value.trim() !== '' && value.trim().length <= CONTRACT.lens.textFilterMaxLength
     if (ok) continue
     if (key === 'tac') errors.push({ field, reason: 'eightDigits' })

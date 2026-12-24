@@ -74,7 +74,7 @@ describe('the Help Center articles', () => {
   })
 
   it('give every topic all five parts, with words in each, in both languages', () => {
-    expect(TOPICS).toHaveLength(12)
+    expect(TOPICS).toHaveLength(14)
     for (const { id } of TOPICS) {
       for (const lang of ['en', 'fa'] as const) {
         for (const part of TOPIC_PARTS) {

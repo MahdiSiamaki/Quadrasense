@@ -3,7 +3,9 @@ import Notice from '@/design-system/Notice.vue'
 import { serviceText } from '@/i18n/service'
 import HelpTip from '@/design-system/HelpTip.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
-import DataTable from '@/design-system/DataTable.vue'
+import DataTable, { type DataColumn } from '@/design-system/DataTable.vue'
+import Sparkline from '@/design-system/Sparkline.vue'
+import { formatFull } from '@/lib/format'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
@@ -16,6 +18,7 @@ import IntegrationClientDialog from './IntegrationClientDialog.vue'
 import IssuedSecretDialog from './IssuedSecretDialog.vue'
 import { ApiError } from '@/api/client'
 import {
+  useClientUse,
   useIntegrationClients,
   useRotateIntegrationSecret,
   type IntegrationClient,
@@ -36,6 +39,17 @@ const { t } = useI18n()
  */
 const clients = useIntegrationClients()
 const rotate = useRotateIntegrationSecret()
+/** Counted from the audit log, and asked for apart: the list is there before the counts are. */
+const use = useClientUse()
+const useOf = (client: IntegrationClient) => use.data.value?.find((u) => u.id === client.id)
+const columns = computed<DataColumn[]>(() => [
+  { key: 'system', label: t('appearance.theme.system') },
+  { key: 'scopes', label: t('screens.integration.mayAskFor') },
+  { key: 'status', label: t('dashboard.cards.risk.list.column.status') },
+  { key: 'calls', label: t('clientUse.calls') },
+  { key: 'last', label: t('clientUse.lastCall'), nowrap: true },
+  { key: 'actions', label: t('screens.explorer.actions') },
+])
 
 /** The dialog: null closed, 'new' registering, a client changing it. */
 const editing = ref<IntegrationClient | 'new' | null>(null)
@@ -106,37 +120,30 @@ async function renew() {
         <div class="relative overflow-x-auto">
           <DataTable
             :label="t('settings.sections.apiClients')"
+            :columns="columns"
             :rows="list"
             :row-key="client => client.id"
+            :detail-label="client => t('clientUse.detail', { name: client.displayName })"
             compact
             two-lines
           >
-            <template #headers>
-              <th scope="col" class="font-medium">{{ t('appearance.theme.system') }}</th>
-              <th scope="col" class="font-medium">{{ t('screens.integration.mayAskFor') }}</th>
-              <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.list.column.status') }}</th>
-              <th scope="col" class="font-medium">{{ t('screens.integration.lastToken') }}</th>
-              <th scope="col" class="font-medium"><span class="sr-only">{{ t('screens.explorer.actions') }}</span></th>
-            </template>
-            <template #cells="{ row: client }">
-              <td>
+            <template #cell="{ row: client, column }">
+              <template v-if="column.key === 'system'">
                 <p class="font-medium"><bdi>{{ client.displayName }}</bdi></p>
                 <p class="font-mono text-2xs text-[var(--c-text-muted)]"><bdi>{{ client.clientId }}</bdi></p>
                 <p v-if="client.description" class="mt-0.5 max-w-prose text-2xs text-[var(--c-text-secondary)]">
                   <bdi>{{ client.description }}</bdi>
                 </p>
-              </td>
-
-              <td>
+              </template>
+              <template v-else-if="column.key === 'scopes'">
                 <div class="flex flex-wrap gap-1">
                   <span v-for="scope in client.scopes" :key="scope" class="inline-flex items-center gap-1">
                     <StatusBadge compact :dot="false" class="font-mono">{{ scope }}</StatusBadge>
                     <HelpTip article="api" v-if="scopes.find((s) => s.scope === scope)?.description" :label="scope" :text="serviceText(scopes.find((s) => s.scope === scope)?.description ?? '')" />
                   </span>
                 </div>
-              </td>
-
-              <td>
+              </template>
+              <template v-else-if="column.key === 'status'">
                 <span
                   class="inline-flex items-center gap-1.5 text-xs"
                   :style="{ color: client.isActive ? 'var(--c-text-secondary)' : 'var(--c-text-muted)' }"
@@ -168,14 +175,21 @@ async function renew() {
                     <template #networks><bdi dir="ltr">{{ client.allowedNetworks.join(', ') }}</bdi></template>
                   </I18nT>
                 </p>
-              </td>
-
-              <td class="tabular text-xs text-[var(--c-text-secondary)]">
-                <DateText v-if="client.lastTokenAt" :value="client.lastTokenAt" as="relative" />
+              </template>
+              <template v-else-if="column.key === 'calls'">
+                <div v-if="useOf(client)?.calls" class="tabular whitespace-nowrap">
+                  {{ formatFull(useOf(client)!.calls) }}
+                  <p class="text-2xs" :class="useOf(client)!.refused ? 'text-[var(--c-warning-text)]' : 'text-[var(--c-text-muted)]'">
+                    {{ t('clientUse.refused', { n: formatFull(useOf(client)!.refused) }, useOf(client)!.refused) }}
+                  </p>
+                </div>
+                <span v-else class="text-[var(--c-text-muted)]">{{ use.isPending.value ? '…' : t('clientUse.none') }}</span>
+              </template>
+              <template v-else-if="column.key === 'last'">
+                <DateText v-if="useOf(client)?.lastCallAt" :value="useOf(client)!.lastCallAt" as="relative" />
                 <span v-else class="text-[var(--c-text-muted)]">{{ t('time.never') }}</span>
-              </td>
-
-              <td>
+              </template>
+              <template v-else>
                 <div class="flex justify-end gap-1.5">
                   <Button size="sm" :aria-label="t('screens.integration.change', { v0: client.displayName })" @click="editing = client">
                     {{ t('dashboard.cards.vendorMovement.column.change') }}
@@ -194,7 +208,43 @@ async function renew() {
                     :text="t('screens.integration.activateItFirstADeactivatedSystemObtains')"
                   />
                 </div>
-              </td>
+              </template>
+            </template>
+            <template #detail="{ row: client }">
+              <div class="grid gap-6 lg:grid-cols-3">
+                <div>
+                  <h3 class="font-medium">{{ t('clientUse.questions') }}</h3>
+                  <p v-if="!useOf(client)?.questions.length" class="mt-1 text-[var(--c-text-secondary)]">{{ t('clientUse.none') }}</p>
+                  <dl v-else class="tabular mt-1 grid grid-cols-[1fr_auto_auto] gap-x-4 gap-y-1 text-[var(--c-text-secondary)]">
+                    <template v-for="q in useOf(client)!.questions" :key="q.scope">
+                      <dt><bdi dir="ltr" class="font-mono">{{ q.scope }}</bdi></dt>
+                      <dd class="text-end">{{ formatFull(q.calls) }}</dd>
+                      <dd class="text-end">{{ t('clientUse.refused', { n: formatFull(q.refused) }, q.refused) }}</dd>
+                    </template>
+                  </dl>
+                </div>
+                <div>
+                  <h3 class="font-medium">{{ t('clientUse.reasons') }}</h3>
+                  <p v-if="!useOf(client)?.reasons.length" class="mt-1 text-[var(--c-text-secondary)]">{{ t('clientUse.noRefusal') }}</p>
+                  <dl v-else class="tabular mt-1 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-[var(--c-text-secondary)]">
+                    <template v-for="r in useOf(client)!.reasons" :key="r.reason">
+                      <dt>{{ t(`clientUse.why.${r.reason}`) }}</dt>
+                      <dd class="text-end">{{ formatFull(r.count) }}</dd>
+                    </template>
+                  </dl>
+                </div>
+                <div>
+                  <template v-if="useOf(client)?.trend.length">
+                    <h3 class="font-medium">{{ t('reading.trend') }}</h3>
+                    <Sparkline class="mt-1 mb-3" :values="useOf(client)!.trend" :label="t('clientUse.trend', { name: client.displayName })" />
+                  </template>
+                  <h3 class="font-medium">{{ t('screens.integration.lastToken') }}</h3>
+                  <p class="mt-1 text-[var(--c-text-secondary)]">
+                    <DateText v-if="client.lastTokenAt" :value="client.lastTokenAt" as="datetime" />
+                    <template v-else>{{ t('time.never') }}</template>
+                  </p>
+                </div>
+              </div>
             </template>
           </DataTable>
         </div>

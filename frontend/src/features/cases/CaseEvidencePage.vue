@@ -60,17 +60,17 @@ const asking = ref(false)
               <template #to><DateText :value="days.at(-1)?.date" /></template>
             </I18nT>
           </p>
-          <table class="w-full">
-            <thead class="border-b text-xs text-[var(--c-text-secondary)] [&_th]:py-1.5 [&_th]:font-medium">
+          <table>
+            <thead>
               <tr>
-                <th scope="col" class="text-start">{{ t('cases.evidence.day') }}</th>
+                <th scope="col">{{ t('cases.evidence.day') }}</th>
                 <th scope="col" class="text-end">{{ t('cases.evidence.value') }}</th>
                 <th scope="col" class="text-end">{{ t('cases.evidence.usual') }}</th>
                 <th scope="col" />
               </tr>
             </thead>
-            <tbody class="divide-y border-b">
-              <tr v-for="day in days" :key="day.date" class="tabular [&>td]:py-1.5">
+            <tbody>
+              <tr v-for="day in days" :key="day.date" class="tabular">
                 <td><DateText :value="day.date" /></td>
                 <td class="text-end font-medium">{{ formatFull(day.value) }}</td>
                 <td class="text-end">{{ formatFull(day.usual) }}</td>
@@ -95,15 +95,15 @@ const asking = ref(false)
               <template #total>{{ formatFull(examples.data.value.total) }}</template>
             </I18nT>
           </p>
-          <table class="w-full">
-            <thead class="border-b text-xs text-[var(--c-text-secondary)] [&_th]:py-1.5 [&_th]:text-start [&_th]:font-medium">
+          <table>
+            <thead>
               <tr>
                 <th scope="col">{{ t('cases.evidence.day') }}</th>
                 <th v-for="kind in ['msisdn', 'imsi', 'imei']" :key="kind" scope="col">{{ t(`dashboard.cards.risk.list.kind.${kind}`) }}</th>
               </tr>
             </thead>
-            <tbody class="divide-y border-b">
-              <tr v-for="(row, i) in examples.data.value.rows" :key="i" class="tabular [&>td]:py-1.5">
+            <tbody>
+              <tr v-for="(row, i) in examples.data.value.rows" :key="i" class="tabular">
                 <td><DateText :value="row.day" /></td>
                 <td><IdentifierText :value="row.msisdn" /></td>
                 <td><IdentifierText :value="row.imsi" /></td>

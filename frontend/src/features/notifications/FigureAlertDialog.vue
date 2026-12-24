@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAddAlert, useChangeAlert, useFigureAlerts, type AlertRule, type FigureAlert } from '@/api/alerts'
+import { useKpiSummary } from '@/api/dashboard'
 import Button from '@/design-system/Button.vue'
 import Field from '@/design-system/Field.vue'
 import Modal from '@/design-system/Modal.vue'
@@ -10,6 +11,7 @@ import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import Select from '@/design-system/Select.vue'
 import TextField from '@/design-system/TextField.vue'
 import { metricSpec, type KpiMetric } from '@/features/dashboard/widgets/overview/kpiMetrics'
+import { lensFilters } from '@/features/dashboard/widgets/overview/shared/filters'
 import { formatFull } from '@/lib/format'
 import { parseNumber } from '@/lib/numbers'
 import { figure, filterWords } from './figure'
@@ -20,7 +22,6 @@ const props = defineProps<{
   /** The figures to choose from: one card's, or a row's. */
   metrics: KpiMetric[]
   filter: FigureAlert['filter']
-  now?: Partial<Record<KpiMetric, number | undefined>>
   alert?: FigureAlert | null
 }>()
 const emit = defineEmits<{ close: [] }>()
@@ -42,7 +43,8 @@ watch(() => props.open, (open) => {
   text.value = props.alert ? String(props.alert.value) : ''
 })
 const spec = computed(() => metricSpec(metric.value))
-const now = computed(() => props.alert?.now ?? props.now?.[metric.value])
+const kpi = useKpiSummary(() => lensFilters(props.filter), { enabled: () => props.open && !props.alert })
+const now = computed(() => props.alert?.now ?? (kpi.data.value ? spec.value.value(kpi.data.value) : undefined))
 const value = computed(() => parseNumber(text.value))
 const percent = computed(() => rule.value === 'moves' || spec.value.percent)
 /** A limit the figure has passed already would be told at once and never again. */
@@ -55,7 +57,7 @@ const over = computed(() => filterWords(props.filter))
 async function submit() {
   if (value.value === null || wrong.value || passed.value || full.value) return
   const saved = props.alert
-    ? await change.mutateAsync({ id: props.alert.id, rule: rule.value, value: value.value, on: true }).catch(() => null)
+    ? await change.mutateAsync({ id: props.alert.id, rule: rule.value, value: value.value }).catch(() => null)
     : await add.mutateAsync({ metric: metric.value, filter: props.filter, rule: rule.value, value: value.value }).catch(() => null)
   if (saved) emit('close')
 }

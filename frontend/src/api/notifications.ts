@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import type { AlertRule } from './alerts'
 import { api } from './client'
+import type { KpiMetric } from '@/features/dashboard/widgets/overview/kpiMetrics'
 
 /*
   What the product tells a person about. Mirrors Sqm.Contracts.Notifications.
@@ -19,6 +21,12 @@ export const NOTIFICATION_KINDS = [
   'exportWaiting',
   'exportDecided',
   'backupOverdue',
+  'figureReached',
+  'reportReady',
+  'caseGiven',
+  'caseSecond',
+  'watchChanged',
+  'reviewDue',
 ] as const
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number]
@@ -32,6 +40,13 @@ export interface NotificationFacts {
   /** The checks that flagged a day, by code. */
   checks?: string[] | null
   decision?: 'approved' | 'rejected' | null
+  /** A figure this person asked about (NF-14): which, its rule, and what it is now. */
+  metric?: KpiMetric | null
+  rule?: AlertRule | null
+  limit?: number | null
+  figure?: number | null
+  /** A case's own number; it is written C-1042. */
+  caseNumber?: number | null
 }
 
 export interface Notification {

@@ -62,7 +62,7 @@ const top = (s: SegmentSide) => s.top.map((m) => ({ key: deviceName(m.brand, m.m
         </div>
         <p v-if="data.both.models" class="border-t px-4 py-2 text-xs text-[var(--c-text-secondary)]">{{ t('segments.bothText', { n: formatFull(data.both.models), bindings: formatFull(data.both.bindings) }, data.both.models) }}</p>
       </Card>
-      <Card :title="t('segments.compareChart')"><PlanningTrendChart :points="points" :series="series" :unit="t('phrases.bindings')" /></Card>
+      <Card :title="t('segments.compareChart')"><PlanningTrendChart :points="points" :series="series" :unit="t('dashboard.lens.units.bindings')" /></Card>
       <div class="grid gap-5 lg:grid-cols-2">
         <Card v-for="s in data.sides" :key="s.id" :title="s.name" flush><DimensionTable :rows="top(s)" :header="t('segments.top')" :selectable="false" /></Card>
       </div>

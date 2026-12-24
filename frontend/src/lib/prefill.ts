@@ -12,14 +12,20 @@
  * - **briefly**: it expires after a few seconds, so a navigation that never reaches the page (refused
  *   for a missing permission, redirected) cannot leave it waiting for a later visit.
  */
+import { ref } from 'vue'
+
 const TTL_MS = 5_000
 
 let pending: { route: string; value: string; at: number } | null = null
+
+/** Counts what was handed over, for a page that is already open when it happens. */
+export const handedOver = ref(0)
 
 /** Hands `value` to the page at route `route`; call just before navigating there. */
 export function handOver(route: string, value: string): void {
   const trimmed = value.trim()
   pending = trimmed === '' ? null : { route, value: trimmed, at: Date.now() }
+  handedOver.value += 1
 }
 
 /** The value handed to `route`, or null; cleared as it is read, and never older than a few seconds. */

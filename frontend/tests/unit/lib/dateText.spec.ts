@@ -44,6 +44,7 @@ const ALLOWED: Record<string, string> = {
   '/src/design-system/DateText.vue': 'the component that writes dates',
   '/src/features/timeline/TimelineChart.vue': 'measures the width the end label will take; DateText draws it',
   '/src/features/devices/ModelArrivalsChart.vue': 'an axis label; the tooltip has both calendars',
+  '/src/features/risk/RiskListView.vue': "the names of a chart's bars",
   '/src/features/auth/failureWords.ts': '"in 14 minutes" inside a sentence, with no date in it',
 }
 

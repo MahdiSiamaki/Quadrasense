@@ -10,6 +10,7 @@ import PopulationTrendWidget from './PopulationTrendWidget.vue'
 
 const NUMBER_FORMAT: Record<string, OptionId> = { compact: 'compact126m', full: 'full12612345' }
 
+const hasGoal = (config: { goal?: number | null }) => typeof config.goal === 'number'
 const QUALITY_METRICS: KpiMetric[] = ['unknownDeviceBindings', 'malformedImeiBindings', 'unregisteredTacBindings']
 
 export const definitions = [
@@ -40,6 +41,9 @@ export const definitions = [
       precision: { label: 'decimalsOfPercentage', section: 'display', visual: true, help: 'forTacCoverageAnd' },
       showDefinition: { label: 'showDefinitionI', section: 'display', visual: true },
       showQualifier: { label: 'showQualifierUnderFigure', section: 'display', visual: true },
+      goal: { label: 'goal', section: 'data', help: 'goalOfFigure' },
+      goalSide: { label: 'goalSide', section: 'data', options: { atLeast: 'atLeast', atMost: 'atMost' }, visibleWhen: hasGoal },
+      goalDay: { label: 'goalDay', section: 'data', visibleWhen: hasGoal },
     },
     exports: { csv: true, image: true },
     chrome: 'bare',
@@ -87,6 +91,8 @@ export const definitions = [
       chart: { label: 'chart', section: 'display', options: { line: 'line', area: 'area' }, visual: true },
       showFlagged: { label: 'shadeDaysFeedLooked', section: 'display', visual: true, help: 'needsImportViewWithout' },
       showMissing: { label: 'nameMissingDays', section: 'display', visual: true },
+      goal: { label: 'goal', section: 'data', help: 'goalOnChart' },
+      goalDay: { label: 'goalDay', section: 'data', visibleWhen: hasGoal },
     },
     exports: { csv: true, image: true },
   }),

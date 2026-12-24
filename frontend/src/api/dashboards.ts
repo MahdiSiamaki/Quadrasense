@@ -40,6 +40,8 @@ export interface DashboardSummary {
   revision: number
   widgetCount: number
   updatedAt: string
+  /** Vouched for by whoever manages dashboards. */
+  official?: boolean
 }
 
 export interface DashboardDefaultInfo {
@@ -83,22 +85,7 @@ export interface DashboardDetail {
   isFavorite: boolean
   isDefault: boolean
   grantCount: number
-}
-
-export interface DashboardGrant {
-  id: number
-  subjectType: 'user' | 'role'
-  subjectId: number
-  subjectName: string
-  subjectDetail: string | null
-  level: 'viewer' | 'editor'
-  grantedAt: string
-  grantedBy: string | null
-}
-
-export interface DashboardGrants {
-  grants: DashboardGrant[]
-  maxGrants: number
+  official?: boolean
 }
 
 export interface ShareSubject {
@@ -157,7 +144,6 @@ export const DASHBOARDS_KEY = ['dashboards'] as const
 
 const listKey = (scope: 'mine' | 'all') => [...DASHBOARDS_KEY, 'list', scope] as const
 const detailKey = (id: number) => [...DASHBOARDS_KEY, 'detail', id] as const
-const grantsKey = (id: number) => [...DASHBOARDS_KEY, 'grants', id] as const
 
 export function useDashboardList(scope: MaybeRefOrGetter<'mine' | 'all'> = 'mine') {
   return useQuery({
@@ -237,56 +223,6 @@ export function useDuplicateDashboard() {
       void client.invalidateQueries({ queryKey: [...DASHBOARDS_KEY, 'list'] })
     },
   })
-}
-
-export function useDashboardGrants(id: MaybeRefOrGetter<number | null>, enabled: MaybeRefOrGetter<boolean> = true) {
-  return useQuery({
-    queryKey: computed(() => grantsKey(toValue(id) ?? -1)),
-    queryFn: ({ signal }) => api.get<DashboardGrants>(`${ROOT}/${toValue(id)}/grants`, undefined, signal),
-    enabled: computed(() => toValue(id) !== null && toValue(enabled)),
-    staleTime: 0,
-  })
-}
-
-function useGrantMutation<T>(fn: (input: T) => Promise<unknown>, idOf: (input: T) => number) {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: fn,
-    onSuccess: (_, input) => {
-      const id = idOf(input)
-      void client.invalidateQueries({ queryKey: grantsKey(id) })
-      void client.invalidateQueries({ queryKey: detailKey(id) })
-      void client.invalidateQueries({ queryKey: [...DASHBOARDS_KEY, 'list'] })
-    },
-  })
-}
-
-export function useAddGrant() {
-  return useGrantMutation(
-    (input: { dashboardId: number; subjectType: 'user' | 'role'; subjectId: number; level: 'viewer' | 'editor' }) =>
-      api.post<DashboardGrant>(`${ROOT}/${input.dashboardId}/grants`, {
-        subjectType: input.subjectType,
-        subjectId: input.subjectId,
-        level: input.level,
-      }),
-    (input) => input.dashboardId,
-  )
-}
-
-export function useUpdateGrant() {
-  return useGrantMutation(
-    (input: { dashboardId: number; grantId: number; level: 'viewer' | 'editor' }) =>
-      api.put<DashboardGrant>(`${ROOT}/${input.dashboardId}/grants/${input.grantId}`, { level: input.level }),
-    (input) => input.dashboardId,
-  )
-}
-
-export function useRemoveGrant() {
-  return useGrantMutation(
-    (input: { dashboardId: number; grantId: number }) =>
-      api.delete<void>(`${ROOT}/${input.dashboardId}/grants/${input.grantId}`),
-    (input) => input.dashboardId,
-  )
 }
 
 /** Users and roles a dashboard can be shared with. Never email or login data. */
@@ -375,4 +311,86 @@ export interface CsvRequest {
 /** One widget as CSV, several as a ZIP - written on the server with formula neutralisation. */
 export function downloadWidgetCsv(request: CsvRequest, signal?: AbortSignal) {
   return api.download(`${ROOT}/export/csv`, request, signal)
+}
+
+/*
+  Earlier versions (IM-03). The server keeps the last ones of each dashboard, with what each save changed worked out when it
+  was saved. Restoring writes an earlier one as a new version, so nothing is lost by it either.
+*/
+export interface VersionCard {
+  type: string
+  title: string | null
+}
+export interface DashboardVersion {
+  revision: number
+  savedAt: string
+  savedBy: string
+  /** The version this one brought back. */
+  restoredFrom: number | null
+  added: VersionCard[]
+  removed: VersionCard[]
+  changed: VersionCard[]
+  /** Cards moved or resized. */
+  moved: number
+  /** The dashboard's own name, description or settings. */
+  details: boolean
+}
+export interface DashboardVersions {
+  versions: DashboardVersion[]
+  kept: number
+}
+export interface EarlierDashboard {
+  revision: number
+  savedAt: string
+  savedBy: string
+  name: string
+  description: string
+  definition: DashboardDefinition
+}
+const versionsKey = (id: number) => [...DASHBOARDS_KEY, 'versions', id] as const
+
+export function useDashboardVersions(id: MaybeRefOrGetter<number>, enabled: MaybeRefOrGetter<boolean> = true) {
+  return useQuery({
+    queryKey: computed(() => versionsKey(toValue(id))),
+    queryFn: ({ signal }) => api.get<DashboardVersions>(`${ROOT}/${toValue(id)}/versions`, undefined, signal),
+    enabled: computed(() => toValue(enabled)),
+    staleTime: 0,
+  })
+}
+
+/** One of them as it was. A version never changes, so it is read once. */
+export function useEarlierDashboard(id: MaybeRefOrGetter<number | null>, revision: MaybeRefOrGetter<number | null>) {
+  return useQuery({
+    queryKey: computed(() => [...versionsKey(toValue(id) ?? -1), toValue(revision)] as const),
+    queryFn: ({ signal }) => api.get<EarlierDashboard>(`${ROOT}/${toValue(id)}/versions/${toValue(revision)}`, undefined, signal),
+    enabled: computed(() => toValue(id) !== null && toValue(revision) !== null),
+    staleTime: Infinity,
+    retry: false,
+  })
+}
+
+export function useRestoreDashboard() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, revision, expectedRevision }: { id: number; revision: number; expectedRevision: number }) =>
+      api.post<DashboardDetail>(`${ROOT}/${id}/versions/${revision}/restore`, { expectedRevision }),
+    onSuccess: (saved) => {
+      client.setQueryData(detailKey(saved.id), saved)
+      void client.invalidateQueries({ queryKey: [...DASHBOARDS_KEY, 'list'] })
+      void client.invalidateQueries({ queryKey: versionsKey(saved.id), exact: true })
+    },
+  })
+}
+
+/** The mark that says a dashboard's figures are the ones to use. Given and taken by whoever manages dashboards. */
+export function useSetOfficial() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, official }: { id: number; official: boolean }) =>
+      official ? api.put<void>(`${ROOT}/${id}/official`, {}) : api.delete<void>(`${ROOT}/${id}/official`),
+    onSuccess: (_, { id }) => {
+      void client.invalidateQueries({ queryKey: [...DASHBOARDS_KEY, 'list'] })
+      void client.invalidateQueries({ queryKey: detailKey(id) })
+    },
+  })
 }

@@ -47,7 +47,7 @@ export interface Article {
 }
 
 export type TopicId =
-  | 'counting' | 'dashboards' | 'devices' | 'explorer' | 'planning' | 'risk'
+  | 'counting' | 'dashboards' | 'devices' | 'explorer' | 'planning' | 'reports' | 'risk' | 'cases'
   | 'imports' | 'quality' | 'monitoring' | 'api' | 'account' | 'administration'
 
 export interface Topic {
@@ -56,14 +56,16 @@ export interface Topic {
   icon?: IconName
 }
 
-/** The twelve topics, in the sidebar's order, with what crosses every module first. */
+/** The fourteen topics, in the sidebar's order, with what crosses every module first. */
 export const TOPICS: readonly Topic[] = [
   { id: 'counting', icon: 'book' },
   { id: 'dashboards', nav: 'dashboard' },
   { id: 'devices', nav: 'devices' },
   { id: 'explorer', nav: 'explorer' },
   { id: 'planning', nav: 'planning' },
+  { id: 'reports', nav: 'reports' },
   { id: 'risk', nav: 'risk' },
+  { id: 'cases', nav: 'cases' },
   { id: 'imports', nav: 'imports' },
   { id: 'quality', nav: 'quality' },
   { id: 'monitoring', nav: 'monitoring' },
@@ -84,12 +86,12 @@ export interface Place {
 export const WIDGET_TYPES = [
   'metric.kpi', 'metric.kpiSummary', 'population.trend',
   'device.top', 'device.distribution', 'device.classMix', 'device.capabilities', 'device.newModels', 'device.modelArrivals',
-  'change.daily', 'change.simHandset', 'change.vendorMovement', 'change.periodComparison',
+  'change.whatChanged', 'change.daily', 'change.simHandset', 'change.vendorMovement', 'change.periodComparison',
   'risk.status', 'risk.overview', 'risk.distribution', 'risk.deviceTypes', 'risk.simChangeEvidence', 'risk.evidenceQuality',
   'risk.list',
   'quality.enrichment', 'quality.feedTrend', 'quality.flaggedDays', 'quality.signals',
   'ops.freshness', 'ops.recentImports', 'ops.importStatus', 'ops.workerHealth', 'ops.blockages', 'ops.tacVersion',
-  'tools.explorerAggregate', 'tools.quickLookup', 'tools.modelNetworkAge',
+  'tools.explorerAggregate', 'tools.quickLookup', 'tools.modelNetworkAge', 'tools.text',
   'planning.classes', 'planning.iot', 'planning.lifecycle', 'planning.brands',
 ] as const
 export type WidgetType = (typeof WIDGET_TYPES)[number]
@@ -105,13 +107,15 @@ const topics: Record<TopicId, Place> = {
   devices: { topic: 'devices', page: '/devices', related: ['binding'] },
   explorer: { topic: 'explorer', page: '/explorer', related: ['binding'] },
   planning: { topic: 'planning', page: '/planning', related: ['binding'] },
+  reports: { topic: 'reports', page: '/reports', related: ['dashboards', 'reading-the-numbers'] },
   risk: { topic: 'risk', page: '/risk', related: ['levels', 'threshold'] },
+  cases: { topic: 'cases', page: '/cases', related: ['levels', 'quality'] },
   imports: { topic: 'imports', page: '/imports', related: ['importing-files', 'quality'] },
   quality: { topic: 'quality', page: '/quality', related: ['binding', 'imports'] },
-  monitoring: { topic: 'monitoring', page: '/monitoring', related: ['logs'] },
+  monitoring: { topic: 'monitoring', page: '/monitoring', related: ['logs', 'look-ups'] },
   api: { topic: 'api', page: '/help/api-reference', related: ['connecting-a-system'] },
   account: { topic: 'account', page: '/profile', related: [] },
-  administration: { topic: 'administration', page: '/settings/users', related: ['account'] },
+  administration: { topic: 'administration', page: '/settings/users', related: ['account', 'access-review'] },
 }
 
 /** What a card's own article leads on to, where there is something to lead to. */
@@ -128,13 +132,15 @@ export const links: Record<ArticleId, Place> = {
   freshness: { topic: 'counting', related: ['imports', 'quality'] },
   'reading-the-numbers': { topic: 'counting', related: ['binding', 'two-imeis'] },
   'two-imeis': { topic: 'counting', page: '/explorer', related: ['reading-the-numbers', 'explorer', 'planning'] },
+  'search-anywhere': { topic: 'explorer', related: ['explorer'] },
   levels: { topic: 'risk', page: '/risk', related: ['risk', 'threshold'] },
   threshold: { topic: 'risk', page: '/risk', related: ['risk', 'levels'] },
-  cases: { topic: 'risk', page: '/cases', related: ['levels', 'quality'] },
   'importing-files': { topic: 'imports', page: '/imports', related: ['imports'] },
   logs: { topic: 'monitoring', page: '/monitoring/events', related: ['monitoring'] },
+  'look-ups': { topic: 'monitoring', page: '/monitoring/lookups', related: ['monitoring', 'identifier-exports'] },
   'connecting-a-system': { topic: 'api', page: '/help/api-reference', related: ['api'] },
   campaigns: { topic: 'planning', page: '/planning?tab=campaigns', related: ['identifier-exports', 'planning'] },
+  'access-review': { topic: 'administration', page: '/settings/access-review', related: ['administration', 'look-ups'] },
   'identifier-exports': { topic: 'administration', page: '/settings/identifier-exports', related: ['explorer', 'risk', 'planning'] },
   ...widgets,
 } as Record<ArticleId, Place>

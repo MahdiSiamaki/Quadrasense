@@ -7,6 +7,7 @@ import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import DateText from '@/design-system/DateText.vue'
+import TacEffectDialog from './TacEffectDialog.vue'
 import { useTacVersions, useActivateTacVersion, type TacActivation, type TacVersion } from './useTacVersions'
 import { formatFull } from '@/lib/format'
 import { ApiError } from '@/api/client'
@@ -28,6 +29,7 @@ const versions = useTacVersions()
 const activate = useActivateTacVersion()
 
 const confirming = ref<number | null>(null)
+const looking = ref<TacVersion | null>(null)
 const result = ref<TacActivation | null>(null)
 const failure = ref<string | null>(null)
 
@@ -118,6 +120,9 @@ const tone: Record<string, 'success' | 'warning' | 'neutral' | 'danger' | 'accen
           </div>
 
           <div class="flex shrink-0 items-center gap-2">
+            <Button v-if="version.status === 'Ready' || version.status === 'Superseded'" size="sm" variant="link" @click="looking = version">
+              {{ t('tacEffect.open') }}
+            </Button>
             <Button
               v-if="version.status === 'Ready' || version.status === 'Superseded'"
               :disabled="activate.isPending.value"
@@ -189,5 +194,6 @@ const tone: Record<string, 'success' | 'warning' | 'neutral' | 'danger' | 'accen
     >
       {{ t('screens.imports.noTACVersionsRecordedYet') }}
     </p>
+    <TacEffectDialog :version="looking" @close="looking = null" />
   </Card>
 </template>

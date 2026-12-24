@@ -58,7 +58,9 @@ const tabs = computed(() => [
   { id: 'cases', label: t('cases.tabs.cases'), to: { query: {} } },
   { id: 'watched', label: t('cases.tabs.watched'), count: watches.data.value?.watches.filter((w) => w.mine).length, to: { query: { tab: 'watched' } } },
 ])
-const count = (key: 'open' | 'mine' | 'unassigned') => (data.value ? ` (${formatFull(data.value.counts[key])})` : '')
+const shows = computed(() => (['open', 'mine', 'unassigned', 'all'] as const).map((value) => ({
+  value, label: t(`cases.shows.${value}`) + (value !== 'all' && data.value ? ` (${formatFull(data.value.counts[value])})` : ''),
+})))
 const chips = computed(() => [
   kind.value && { text: t(`cases.kinds.${kind.value}`), remove: () => { kind.value = '' } },
   status.value && { text: t(`cases.status.${status.value}`), remove: () => { status.value = '' } },
@@ -91,12 +93,7 @@ const watchColumns = computed<DataColumn[]>(() => [
           <Search v-bind="control" v-model="draft" @keydown.enter="apply" @clear="apply" />
         </Field>
         <Field v-slot="{ control }" :label="t('cases.show')">
-          <Select v-bind="control" v-model="show">
-            <option value="open">{{ t('cases.shows.open') }}{{ count('open') }}</option>
-            <option value="mine">{{ t('cases.shows.mine') }}{{ count('mine') }}</option>
-            <option value="unassigned">{{ t('cases.shows.unassigned') }}{{ count('unassigned') }}</option>
-            <option value="all">{{ t('cases.shows.all') }}</option>
-          </Select>
+          <Select v-bind="control" v-model="show" :options="shows" />
         </Field>
         <Field v-slot="{ control }" :label="t('cases.kind')">
           <Select v-bind="control" v-model="kind">
