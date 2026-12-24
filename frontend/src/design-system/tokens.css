@@ -8,6 +8,10 @@
 @custom-variant motion-safe (&:where(:root[data-motion='full'] *));
 @custom-variant motion-reduce (&:where(:root:not([data-motion='full']) *));
 
+/* Tailwind has none of its own, and writes nothing for a name it does not know: a dashboard in full screen had no ground
+   and could not be scrolled until 2026-12-24. */
+@custom-variant fullscreen (&:fullscreen);
+
 /*
   Design tokens.
 

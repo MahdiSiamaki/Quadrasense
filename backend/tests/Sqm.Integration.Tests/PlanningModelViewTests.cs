@@ -379,7 +379,11 @@ public sealed class PlanningModelViewTests : IAsyncLifetime
         }
 
         var ct = TestContext.Current.CancellationToken;
-        var ntn = (await Reader().GetNtnAsync(null, PlanningFilter.None, ct))!;
+        var reader = Reader();
+        var ntn = (await reader.GetNtnAsync(null, PlanningFilter.None, ct))!;
+
+        // Kept like the other views: read anew at every opening, it took 18 s on the department's server.
+        Assert.Same(ntn, await reader.GetNtnAsync(null, PlanningFilter.None, ct));
 
         Assert.Equal(["ntn|2", "satellite|1", "not-capable|3", "not-stated|1"], ntn.Classes.Select(c => $"{c.Class}|{c.Numbers}"));
         Assert.Equal(["NTN and TN|2"], ntn.ByMode.Select(r => $"{r.Key}|{r.Numbers}"));

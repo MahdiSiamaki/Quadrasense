@@ -174,7 +174,7 @@ A person can change the theme, typeface, text size, density, accent, corners and
 (ADR-023). A new page follows if it uses the tokens; a new chart must set its option through
 `setThemedOption` and redraw on `useChartRevision`, and a test fails otherwise.
 
-Nineteen traps that have already cost time, all still live:
+Twenty traps that have already cost time, all still live:
 
 - **zrender cannot parse `oklch()`.** Passing a token straight to ECharts yields `undefined` and
   the series disappears on hover. Resolve through `frontend/src/lib/chart-colors.ts`.
@@ -247,6 +247,10 @@ Nineteen traps that have already cost time, all still live:
   space: "Sealed and intact.Every one of 1,004 entries…", and eight more places, until 2026-12-24. Between text and an
   element the line break stays a space; between two elements it goes. Write `{{ ' ' }}` between them, a space inside one
   of them, or a margin. `tests/unit/lib/flexSentences.spec.ts` reads every template for it and fails otherwise.
+- **Tailwind writes nothing for a class it does not know, and says nothing.** It has no `fullscreen:` variant, so a
+  dashboard in full screen stood on black and could not be scrolled for a week, until 2026-12-24. A variant of our own is
+  declared in `tokens.css`; `tests/unit/lib/classRules.spec.ts` compiles every name with a variant or a bracket and fails
+  on one without a rule.
 
 The UI conventions these and the layout review settled are in
 `docs/architecture/16-ui-design-system.md`.
