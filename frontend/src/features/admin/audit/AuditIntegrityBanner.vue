@@ -49,7 +49,7 @@ const checked = computed(() => state.value?.checkedAt ?? null)
     <Notice v-else>
       <p class="min-w-0">
         <template v-if="state.status === 'intact'">
-          <span class="font-medium text-[var(--c-text)]">{{ t('screens.audit.sealedAndIntact') }}</span>
+          <span class="font-medium text-[var(--c-text)]">{{ t('screens.audit.sealedAndIntact') }}</span>{{ ' ' }}
           <I18nT keypath="screens.audit.intact" scope="global" :plural="state.sealed">
             <template #n>{{ formatFull(state.sealed) }}</template>
             <template #when><DateText :value="checked" as="relative" /></template>

@@ -396,7 +396,7 @@ function toggleRule(summaryId: number) {
                 <dd class="mt-0.5 font-mono wrap-anywhere">
                   <bdi dir="ltr">{{ detail.data.value.storedPath }}</bdi>
                   <span v-if="!detail.data.value.isBlobPresent" class="text-[var(--c-danger-text)]">
-                    {{ t('screens.imports.deleted') }}
+                    {{ ' ' }}{{ t('screens.imports.deleted') }}
                   </span>
                 </dd>
               </div>

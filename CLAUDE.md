@@ -174,7 +174,7 @@ A person can change the theme, typeface, text size, density, accent, corners and
 (ADR-023). A new page follows if it uses the tokens; a new chart must set its option through
 `setThemedOption` and redraw on `useChartRevision`, and a test fails otherwise.
 
-Eighteen traps that have already cost time, all still live:
+Nineteen traps that have already cost time, all still live:
 
 - **zrender cannot parse `oklch()`.** Passing a token straight to ECharts yields `undefined` and
   the series disappears on hover. Resolve through `frontend/src/lib/chart-colors.ts`.
@@ -243,6 +243,10 @@ Eighteen traps that have already cost time, all still live:
   the row went back and forth without end, and Vue's updates stopped for the whole page: half of the cards stayed
   loading, about once in 200 openings, until 2026-12-23. What is measured after an update and changes that update is
   measured as laid out.
+- **Vue drops the line break between two elements.** A sentence written as two elements on two lines is drawn without a
+  space: "Sealed and intact.Every one of 1,004 entries…", and eight more places, until 2026-12-24. Between text and an
+  element the line break stays a space; between two elements it goes. Write `{{ ' ' }}` between them, a space inside one
+  of them, or a margin. `tests/unit/lib/flexSentences.spec.ts` reads every template for it and fails otherwise.
 
 The UI conventions these and the layout review settled are in
 `docs/architecture/16-ui-design-system.md`.
@@ -252,7 +256,7 @@ The UI conventions these and the layout review settled are in
 The grain is a **binding** — `(msisdn, imsi, imei)`. A number, a SIM and a handset. A row with no
 handset is not one, and is not counted (ADR-020).
 
-Never write "users" or "devices" without saying which unit. Samsung is 49,752,774 bindings,
+Never write "users" or "devices" without saying which unit. Samsung is 49,752,779 bindings,
 37,891,404 subscribers or 36,342,722 handsets, and all three are right answers to different
 questions. Distinct counts in the marts use `uniq()` (HyperLogLog, ~0.5% error) and the UI labels
 them *estimated* for that reason.

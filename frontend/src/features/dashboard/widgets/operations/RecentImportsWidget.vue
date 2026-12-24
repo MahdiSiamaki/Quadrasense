@@ -88,7 +88,7 @@ const caption = computed(() => {
             >
                 <bdi class="truncate-name">{{ row.originalFileName }}</bdi>
               </RouterLink>
-              <bdi v-else class="truncate-name font-medium" :title="row.originalFileName">{{ row.originalFileName }}</bdi>
+              <bdi v-else class="truncate-name block! font-medium" :title="row.originalFileName">{{ row.originalFileName }}</bdi>
               <span class="text-xs text-[var(--c-text-muted)]"
             ><bdi>{{ row.sourceCode }}</bdi
             ><template v-if="isSupersededImport(row)">{{ ' · ' + t('dashboard.cards.recentImports.superseded') }}</template></span
