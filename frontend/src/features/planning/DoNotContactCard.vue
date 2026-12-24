@@ -68,7 +68,7 @@ const columns = computed<DataColumn[]>(() => [
     <div class="relative overflow-x-auto">
       <DataTable
         :columns="columns" :label="t('doNotContact.title')" :rows="list.data.value?.lots ?? []" :row-key="(l) => l.id"
-        :loading="list.isPending.value" :failed="list.isError.value" :error="list.error.value" @retry="list.refetch()"
+        :loading="list.isPending.value" :failed="list.isError.value" :error="list.error.value" :empty-message="t('doNotContact.none')" @retry="list.refetch()"
       >
         <template #cell="{ row: l, column }">
           <DateText v-if="column.key === 'day'" :value="l.day" />

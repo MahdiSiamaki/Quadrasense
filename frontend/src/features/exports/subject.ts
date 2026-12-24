@@ -4,7 +4,7 @@ import { checkLabel } from '@/api/quality'
 import { RULE_TITLES } from '@/api/risk'
 import { i18n } from '@/i18n'
 import { serviceText } from '@/i18n/service'
-import { formatConjunction, formatFull, formatMonth, isolated } from '@/lib/format'
+import { formatConjunction, formatFull, formatGregorianYear, formatMonth, isolated } from '@/lib/format'
 
 const t = (key: string, values: Record<string, unknown> = {}, n?: number) => (n === undefined ? i18n.global.t(key, values) : i18n.global.t(key, values, n))
 
@@ -29,7 +29,7 @@ const CODE_WORDS: Record<string, string> = {
 }
 function words(code: string): string {
   if (CODE_WORDS[code]) return t(CODE_WORDS[code])
-  if (code.startsWith('model-')) return t('numbersBy.modelTo', { year: code.slice(6) })
+  if (code.startsWith('model-')) return t('numbersBy.modelTo', { year: formatGregorianYear(code.slice(6)) })
   if (code.startsWith('held-')) return t('numbersBy.heldSince', { month: formatMonth(code.slice(5)) })
   return code
 }

@@ -64,8 +64,8 @@ async function submit() {
   }
 }
 const columns = computed<DataColumn[]>(() => [
-  { key: 'maker', label: t('vendorNames.maker'), rowHeader: true, flexible: true }, { key: 'vendor', label: t('vendorNames.vendor') }, { key: 'models', label: t('segments.models'), numeric: true },
-  { key: 'bindings', label: t('dashboard.lens.units.bindings'), numeric: true }, { key: 'actions', label: t('screens.explorer.actions'), numeric: true },
+  { key: 'maker', label: t('vendorNames.maker'), rowHeader: true }, { key: 'vendor', label: t('vendorNames.vendor') }, { key: 'models', label: t('segments.models'), numeric: true, nowrap: true },
+  { key: 'bindings', label: t('dashboard.lens.units.bindings'), numeric: true, nowrap: true }, { key: 'actions', label: t('screens.explorer.actions'), numeric: true },
 ])
 </script>
 

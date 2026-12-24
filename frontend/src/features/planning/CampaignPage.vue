@@ -43,7 +43,7 @@ const facts = computed(() => (data.value ? [
       <div class="flex flex-col gap-5">
         <Notice v-if="!data.heldBack">{{ t('campaigns.notHeld') }}</Notice>
         <Card v-for="look in data.looks" :key="look.days" :title="t('campaigns.after', { n: formatFull(look.days) }, look.days)" flush>
-          <template #subtitle><DateText :value="look.day" /></template>
+          <template v-if="look.results" #subtitle><DateText :value="look.day" /></template>
           <div v-if="look.results" class="relative overflow-x-auto">
             <DataTable :columns="columns" :label="t('campaigns.after', { n: formatFull(look.days) }, look.days)" :rows="look.results" :row-key="(r) => r.measure" two-lines>
               <template #cell="{ row: r, column }">
@@ -62,7 +62,7 @@ const facts = computed(() => (data.value ? [
             </p>
           </div>
           <p v-else class="px-4 py-6 text-center text-xs text-[var(--c-text-muted)]">
-            <I18nT keypath="campaigns.due" scope="global"><template #day><DateText :value="look.day" /></template></I18nT>
+            <I18nT keypath="campaigns.dueText" scope="global"><template #day><DateText :value="look.day" /></template></I18nT>
           </p>
         </Card>
       </div>

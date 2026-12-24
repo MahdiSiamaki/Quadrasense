@@ -5136,7 +5136,8 @@
     "tagNote": "The tags your team gives to models, under Settings, Model tags.",
     "segmentNote": "A saved group of models, from Devices, Segments.",
     "planningClassNote": "The class of the number in the newest planning run.",
-    "firstSeenNote": "The first day a daily file held this combination. Empty for what the initial dump already had."
+    "firstSeenNote": "The first day a daily file held this combination. Empty for what the initial dump already had.",
+    "planningEsimHandsetOnAPhysicalSim": "eSIM-capable handset on a physical SIM"
   },
   "notifications": {
     "title": "Notifications",
@@ -5166,7 +5167,7 @@
       "figureReached": "{name} is now {now}. You asked to be told when it {rule}.",
       "reportReady": "The report for {month} is ready.",
       "caseGiven": "{person} gave you case {case}.",
-      "caseSecond": "Case {case} waits for a second person: {person} found it confirmed.",
+      "caseSecond": "Case {case} waits for a second person: {person} proposes to confirm it.",
       "watchChanged": "{n} identifier you watch has changed. | {n} identifiers you watch have changed.",
       "reviewDue": "The access review is due by {day}: {n} account to go through. | The access review is due by {day}: {n} accounts to go through."
     },
@@ -5642,7 +5643,8 @@
       "of": "{case}, {status}",
       "without": "Without a case",
       "ruleCases": "Cases",
-      "ruleOutcome": "{confirmed} confirmed · {dismissed} dismissed"
+      "ruleConfirmed": "{n} confirmed",
+      "ruleDismissed": "{n} dismissed"
     },
     "since": "Since {day}"
   },
@@ -5706,7 +5708,7 @@
   "riskRuns": {
     "title": "This list in earlier runs",
     "subtitle": "Entries over {n} in each run, with the threshold you see now.",
-    "range": "{least} to {most} in the last {n} run | {least} to {most} in the last {n} runs"
+    "range": "{least} to {most} in {n} run | {least} to {most} in {n} runs"
   },
   "qualityTrend": {
     "column": "Trend",
@@ -5940,7 +5942,8 @@
     "deleteText": "{n} model loses it. Segments that use it become empty. | {n} models lose it. Segments that use it become empty.",
     "ours": "Our tags",
     "noneHere": "This model has no tag.",
-    "allTacs": "All {n} TACs of this model"
+    "allTacs": "All {n} TACs of this model",
+    "none": "No tag yet. New tag makes the first one."
   },
   "vendorNames": {
     "title": "Vendor names",
@@ -6042,7 +6045,8 @@
     "without": "Numbers on the do-not-contact list are left out.",
     "approvedBy": "Approved by",
     "file": "In the file",
-    "noGroup": "Nothing held back"
+    "noGroup": "Nothing held back",
+    "dueText": "The two groups are compared on {day}."
   },
   "doNotContact": {
     "title": "Do not contact",
@@ -6059,7 +6063,8 @@
     "takeOff": "Take it off",
     "count": "Numbers",
     "by": "Added by",
-    "day": "Added"
+    "day": "Added",
+    "none": "No number is on it."
   },
   "goal": {
     "atLeast": "Goal: at least {n}",

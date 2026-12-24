@@ -100,7 +100,7 @@ const kindKey = (n: { kind: string }) => `dashboard.cards.risk.list.kind.${n.kin
                 </span>
                 <span class="tabular block text-sm font-medium"><IdentifierText :value="n.value" :kind="n.kind" /></span>
                 <span v-if="n.number" class="tabular block text-2xs text-[var(--c-text-secondary)]"><IdentifierText :value="n.number" kind="msisdn" /></span>
-                <bdi v-if="deviceName(n.brand, n.model)" class="truncate-name block! text-2xs text-[var(--c-text-secondary)]">{{ deviceName(n.brand, n.model) }}</bdi>
+                <bdi v-if="deviceName(n.brand, n.model)" class="truncate-name block! w-fit text-2xs text-[var(--c-text-secondary)]">{{ deviceName(n.brand, n.model) }}</bdi>
                 <span v-if="n.pair" class="block text-2xs text-[var(--c-text-muted)]">{{ t('linkPicture.both') }}</span>
                 <RiskLevelBadge v-if="n.level && n.level !== 'Observation'" :level="n.level" compact class="mt-1" />
               </button>

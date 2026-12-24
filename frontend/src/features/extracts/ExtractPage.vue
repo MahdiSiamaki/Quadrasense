@@ -39,7 +39,7 @@ const COUNTS = ['numbers', 'sims', 'handsets'] as const
             <dt>{{ t(`dashboard.cards.risk.list.kind.${data.kind}`) }}</dt>
             <dd class="tabular text-base font-semibold"><IdentifierText :value="data.value" :kind="data.kind" /></dd>
             <dt>{{ t('extracts.purpose') }}</dt>
-            <dd>{{ t(`extracts.purposes.${data.purpose}`) }}, <bdi>{{ data.reference }}</bdi></dd>
+            <dd>{{ t(`extracts.purposes.${data.purpose}`) }} · <bdi>{{ data.reference }}</bdi></dd>
             <dt>{{ t('extracts.askedBy') }}</dt>
             <dd><bdi>{{ data.askedBy }}</bdi></dd>
             <dt>{{ t('extracts.covers') }}</dt>
@@ -76,7 +76,7 @@ const COUNTS = ['numbers', 'sims', 'handsets'] as const
                 <td class="whitespace-nowrap"><IdentifierText :value="row.imsi" kind="imsi" /></td>
                 <td>
                   <span class="whitespace-nowrap"><IdentifierText :value="row.imei" kind="imei" /></span>
-                  <bdi v-if="deviceName(row.brand, row.model)" class="block text-2xs text-[var(--c-text-secondary)]">{{ deviceName(row.brand, row.model) }}</bdi>
+                  <bdi v-if="deviceName(row.brand, row.model)" class="block w-fit text-2xs text-[var(--c-text-secondary)]">{{ deviceName(row.brand, row.model) }}</bdi>
                 </td>
                 <td>
                   <DateText v-if="row.from" :value="row.from" />

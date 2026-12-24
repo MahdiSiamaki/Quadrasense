@@ -21,7 +21,7 @@ import CaseEvidence from './CaseEvidence.vue'
 import CaseLog from './CaseLog.vue'
 import CaseStatusBadge from './CaseStatus.vue'
 import WatchDialog from './WatchDialog.vue'
-import { caseNumber, caseTitle } from './words'
+import { caseHeading, caseNumber } from './words'
 
 /**
  * One case: what it rests on, what happened, and the next step.
@@ -83,7 +83,7 @@ const daysOpen = computed(() => (data.value ? Math.max(0, Math.floor((Date.now()
 
 <template>
   <div class="flex flex-col gap-5">
-    <PageHeader :title="data ? `${caseNumber(data.id)} · ${caseTitle(data)}` : caseNumber(id)" :parent="{ label: t('nav.cases'), to: '/cases' }" article="cases">
+    <PageHeader :title="data ? caseHeading(data) : caseNumber(id)" :parent="{ label: t('nav.cases'), to: '/cases' }" article="cases">
       <template v-if="data" #badge><CaseStatusBadge :status="data.status" :outcome="data.outcome" /></template>
       <template v-if="data?.can.work || data?.can.confirm" #actions>
         <Button v-if="data.kind === 'defect'" size="sm" @click="router.push(`/cases/${data.id}/evidence`)">{{ t('cases.one.makeEvidence') }}</Button>

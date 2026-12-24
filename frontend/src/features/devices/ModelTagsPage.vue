@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { I18nT, useI18n } from 'vue-i18n'
+import { useI18n } from 'vue-i18n'
 import { useDeleteTag, useModelTags, useSaveTag, useTagModels, type ModelTag } from '@/api/catalogue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
@@ -63,8 +63,8 @@ async function submit() {
   }
 }
 const columns = computed<DataColumn[]>(() => [
-  { key: 'name', label: t('modelFilter.tag'), rowHeader: true }, { key: 'meaning', label: t('tags.meaning'), flexible: true }, { key: 'models', label: t('tags.models'), numeric: true },
-  { key: 'bindings', label: t('dashboard.lens.units.bindings'), numeric: true }, { key: 'changed', label: t('tags.changed') }, { key: 'actions', label: t('screens.explorer.actions'), numeric: true },
+  { key: 'name', label: t('modelFilter.tag'), rowHeader: true }, { key: 'meaning', label: t('tags.meaning') }, { key: 'models', label: t('tags.models'), numeric: true, nowrap: true },
+  { key: 'bindings', label: t('dashboard.lens.units.bindings'), numeric: true, nowrap: true }, { key: 'changed', label: t('tags.changed'), nowrap: true }, { key: 'actions', label: t('screens.explorer.actions'), numeric: true },
 ])
 </script>
 
@@ -77,15 +77,16 @@ const columns = computed<DataColumn[]>(() => [
     <AsyncBoundary :is-loading="list.isPending.value" :is-error="list.isError.value" :error="list.error.value" min-height="12rem" @retry="list.refetch()">
       <Card v-if="list.data.value" flush>
         <div class="relative overflow-x-auto">
-          <DataTable :columns="columns" :label="t('tags.title')" :rows="list.data.value" :row-key="(x) => x.id" two-lines>
+          <DataTable :columns="columns" :label="t('tags.title')" :rows="list.data.value" :row-key="(x) => x.id" :empty-message="t('tags.none')" two-lines>
             <template #cell="{ row: x, column }">
               <RouterLink v-if="column.key === 'name'" :to="`/devices?tag=${x.id}`" class="font-medium text-[var(--c-accent)] hover:underline"><bdi>{{ x.name }}</bdi></RouterLink>
               <bdi v-else-if="column.key === 'meaning'" class="text-xs text-pretty text-[var(--c-text-secondary)]">{{ x.meaning }}</bdi>
               <template v-else-if="column.key === 'models'">{{ formatFull(x.models) }}</template>
               <template v-else-if="column.key === 'bindings'">{{ formatFull(x.bindings) }}</template>
-              <span v-else-if="column.key === 'changed'" class="text-xs text-[var(--c-text-secondary)]">
-                <I18nT keypath="segments.by" scope="global"><template #person><bdi>{{ x.changedBy }}</bdi></template><template #day><DateText :value="x.changedAt" /></template></I18nT>
-              </span>
+              <template v-else-if="column.key === 'changed'">
+                <DateText :value="x.changedAt" />
+                <bdi class="block w-fit text-2xs text-[var(--c-text-muted)]">{{ x.changedBy }}</bdi>
+              </template>
               <div v-else class="flex justify-end gap-1">
                 <Button size="sm" @click="openGive(x)">{{ t('tags.add') }}</Button>
                 <Button size="sm" variant="ghost" @click="save.reset(); editing = x">{{ t('actions.edit') }}</Button>

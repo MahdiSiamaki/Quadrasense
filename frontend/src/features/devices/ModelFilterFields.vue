@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { ABILITIES, useModelTags, useSegments, type ModelFilter } from '@/api/catalogue'
 import Field from '@/design-system/Field.vue'
 import Select from '@/design-system/Select.vue'
+import { formatGregorianYear } from '@/lib/format'
 import { ABILITY_NAME, slotsText, statedText } from './modelFilter'
 
 /** The catalogue's further filters (IM-04): what a model can do, how old it is, our own tag, and a saved segment. */
@@ -18,7 +19,7 @@ const TAGS = computed(() => [any.value, ...(tags.data.value ?? []).map((x) => ({
 const SEGMENTS = computed(() => [any.value, ...(segments.data.value ?? []).map((x) => ({ value: String(x.id), label: x.name }))])
 const STATED = computed(() => [any.value, ...(['yes', 'no', 'unknown'] as const).map((value) => ({ value, label: statedText(value) }))])
 const SLOTS = computed(() => [any.value, ...['1', '2', 'more'].map((value) => ({ value, label: slotsText(value) }))])
-const YEARS = computed(() => [any.value, ...Array.from({ length: new Date().getFullYear() - 1999 }, (_, i) => String(new Date().getFullYear() - i)).map((value) => ({ value, label: value }))])
+const YEARS = computed(() => [any.value, ...Array.from({ length: new Date().getFullYear() - 1999 }, (_, i) => String(new Date().getFullYear() - i)).map((value) => ({ value, label: formatGregorianYear(value) }))])
 </script>
 
 <template>

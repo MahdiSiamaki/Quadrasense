@@ -368,6 +368,11 @@ export function formatYear(iso: string): string {
   return jalaliYear.formatToParts(dayOf(iso)).find((part) => part.type === 'year')?.value ?? ''
 }
 
+/** "2019" — a Gregorian year standing alone, such as the one a model was allocated in: "۲۰۱۹" in Persian. */
+export function formatGregorianYear(year: string | number): string {
+  return persian() ? String(year).replace(/\d/g, (digit) => String.fromCharCode(0x06f0 + Number(digit))) : String(year)
+}
+
 /**
  * "Feb 2026" — a calendar month, given its first day.
  *

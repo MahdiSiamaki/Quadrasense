@@ -44,10 +44,10 @@ function act(key: string, segment: Segment) {
 const columns = computed<DataColumn[]>(() => [
   { key: 'tick', label: t('segments.compare') },
   { key: 'name', label: t('segments.name'), rowHeader: true },
-  { key: 'what', label: t('segments.what'), flexible: true },
-  { key: 'models', label: t('segments.models'), numeric: true },
-  { key: 'bindings', label: t('dashboard.lens.units.bindings'), numeric: true },
-  { key: 'share', label: t('segments.share'), numeric: true },
+  { key: 'what', label: t('segments.what') },
+  { key: 'models', label: t('segments.models'), numeric: true, nowrap: true },
+  { key: 'bindings', label: t('dashboard.lens.units.bindings'), numeric: true, nowrap: true },
+  { key: 'share', label: t('segments.share'), numeric: true, nowrap: true },
   { key: 'trend', label: t('segments.trend') },
   { key: 'actions', label: t('screens.explorer.actions'), numeric: true },
 ])
@@ -80,7 +80,7 @@ const columns = computed<DataColumn[]>(() => [
             </template>
             <template v-else-if="column.key === 'what'">
               <span class="text-xs text-[var(--c-text-secondary)]">{{ filterText(s.filter, tags.data.value) }}</span>
-              <bdi v-if="s.description" class="block text-2xs text-[var(--c-text-muted)]">{{ s.description }}</bdi>
+              <bdi v-if="s.description" class="block w-fit text-2xs text-[var(--c-text-muted)]">{{ s.description }}</bdi>
             </template>
             <template v-else-if="column.key === 'models'">{{ formatFull(s.models) }}</template>
             <template v-else-if="column.key === 'bindings'">{{ formatFull(s.bindings) }}</template>

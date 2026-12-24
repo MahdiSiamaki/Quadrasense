@@ -93,8 +93,8 @@ const asking = ref(false)
         >
           <template #cell="{ row: r, column }">
             <span v-if="column.key === 'imsi'" class="tabular"><IdentifierText :value="r.imsi" /></span>
-            <bdi v-else-if="column.key === 'machine'" class="truncate-name block!">{{ r.machine }}</bdi>
-            <bdi v-else-if="column.key === 'phone'" class="truncate-name block!">{{ r.phone }}</bdi>
+            <bdi v-else-if="column.key === 'machine'" class="truncate-name block! w-fit">{{ r.machine }}</bdi>
+            <bdi v-else-if="column.key === 'phone'" class="truncate-name block! w-fit">{{ r.phone }}</bdi>
             <template v-else-if="column.key === 'since'">
               <DateText :value="r.since" /><p class="text-2xs text-[var(--c-text-muted)]">{{ t('cases.evidence.stay', { n: formatFull(r.days) }, r.days) }}</p>
             </template>

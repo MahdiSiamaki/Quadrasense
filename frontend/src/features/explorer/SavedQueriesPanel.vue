@@ -58,8 +58,8 @@ const sharing = ref<SavedQuery | null>(null)
     @retry="emit('retry')"
   >
     <!-- relative: the hidden "Actions" label stays inside the scroll box (tests/unit/lib/scrollBoxes.spec.ts). -->
-    <div v-for="list in lists" :key="list.key" class="relative overflow-x-auto" :class="{ 'mt-6': list.key === 'others' }">
-      <h2 v-if="lists.length > 1" class="mb-2 text-sm font-semibold">{{ list.label }}</h2>
+    <div v-for="list in lists" :key="list.key" class="relative overflow-x-auto" :class="{ 'border-t': list.key === 'others' }">
+      <h2 v-if="lists.length > 1" class="px-4 pt-3 pb-1 text-sm font-semibold">{{ list.label }}</h2>
       <DataTable
         :label="lists.length > 1 ? list.label : t('screens.explorer.myQueries')"
         :rows="list.rows"

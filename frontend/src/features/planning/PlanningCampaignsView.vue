@@ -17,11 +17,11 @@ const { canAny } = useAuth()
 const campaigns = useCampaigns()
 const LOOKS = [30, 90] as const
 const columns = computed<DataColumn[]>(() => [
-  { key: 'one', label: t('campaigns.one'), rowHeader: true, flexible: true },
+  { key: 'one', label: t('campaigns.one'), rowHeader: true },
   { key: 'started', label: t('campaigns.started'), nowrap: true },
-  { key: 'contacted', label: t('campaigns.size'), numeric: true },
-  { key: 'held', label: t('campaigns.held'), numeric: true },
-  ...LOOKS.map((n) => ({ key: `after${n}`, label: t('campaigns.after', { n: formatFull(n) }, n) })),
+  { key: 'contacted', label: t('campaigns.size'), numeric: true, nowrap: true },
+  { key: 'held', label: t('campaigns.held'), numeric: true, nowrap: true },
+  ...LOOKS.map((n) => ({ key: `after${n}`, label: t('campaigns.after', { n: formatFull(n) }, n), nowrap: true })),
 ])
 const look = (c: Campaign, key: string) => c.looks.find((l) => `after${l.days}` === key)
 </script>
@@ -42,10 +42,10 @@ const look = (c: Campaign, key: string) => c.looks.find((l) => `after${l.days}` 
           <template v-else-if="column.key === 'contacted'">{{ formatFull(c.contacted) }}</template>
           <template v-else-if="column.key === 'held'">{{ c.heldBack ? formatFull(c.heldBack) : '—' }}</template>
           <template v-else-if="look(c, column.key)">
-            <template v-if="look(c, column.key)!.results">
-              <p class="tabular font-medium">{{ t('campaigns.points', { n: formatSignedDecimal(look(c, column.key)!.results![0]!.difference, 1) }) }}</p>
+            <div v-if="look(c, column.key)!.results" class="py-1.5">
+              <p class="tabular mb-0.5 font-medium">{{ t('campaigns.points', { n: formatSignedDecimal(look(c, column.key)!.results![0]!.difference, 1) }) }}</p>
               <CampaignVerdict :result="look(c, column.key)!.results![0]!" />
-            </template>
+            </div>
             <I18nT v-else keypath="campaigns.due" tag="span" scope="global" class="text-[var(--c-text-muted)]"><template #day><DateText :value="look(c, column.key)!.day" /></template></I18nT>
           </template>
           <span v-else-if="column.key === 'after30'" class="text-[var(--c-text-muted)]">{{ t('campaigns.noGroup') }}</span>

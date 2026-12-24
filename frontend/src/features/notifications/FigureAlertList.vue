@@ -58,7 +58,7 @@ async function onRemove() {
     <FigureAlertDialog :open="editing !== null" :metrics="editing ? [editing.metric] : []" :filter="editing?.filter ?? {}" :alert="editing" @close="editing = null" />
     <ConfirmDialog
       :open="removing !== null" :title="t('alerts.removeTitle')" :message="removing ? t('alerts.removeText', { figure: metricSpec(removing.metric).label, rule: ruleWords(removing) }) : ''"
-      :confirm-label="t('actions.remove')" danger @close="removing = null" @confirm="onRemove"
+      :confirm-label="t('actions.remove')" :cancel-label="t('actions.cancel')" danger @close="removing = null" @confirm="onRemove"
     />
   </Card>
 </template>

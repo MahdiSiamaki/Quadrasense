@@ -108,7 +108,7 @@ const asking = ref(false)
             <span v-else-if="column.key === 'kind'" class="text-xs text-[var(--c-text-secondary)]">{{ t(`dashboard.cards.risk.list.kind.${r.kind}`) }}</span>
             <template v-else-if="!r.found"><template v-if="column.key === 'device'">{{ t('identifierList.notFound') }}</template></template>
             <template v-else-if="column.key === 'numbers' || column.key === 'sims' || column.key === 'handsets'">{{ formatFull(r[column.key]) }}</template>
-            <bdi v-else-if="column.key === 'device'" class="truncate-name block!">{{ deviceName(r.brand, r.model) ?? '—' }}</bdi>
+            <bdi v-else-if="column.key === 'device'" class="truncate-name block! w-fit">{{ deviceName(r.brand, r.model) ?? '—' }}</bdi>
             <DateText v-else-if="column.key === 'last'" :value="r.lastChange" />
             <CaseMark v-else-if="markOf(r)" :mark="markOf(r)!" />
           </template>

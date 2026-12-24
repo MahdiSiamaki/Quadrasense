@@ -36,7 +36,7 @@ const columns = computed<DataColumn[]>(() => [
             </template>
             <template v-else-if="column.key === 'why'">
               {{ t(`extracts.purposes.${e.purpose}`) }}
-              <bdi class="block text-2xs text-[var(--c-text-muted)]">{{ e.reference }}</bdi>
+              <bdi class="block w-fit text-2xs text-[var(--c-text-muted)]">{{ e.reference }}</bdi>
             </template>
             <bdi v-else-if="column.key === 'askedBy'">{{ e.askedBy }}</bdi>
             <template v-else>

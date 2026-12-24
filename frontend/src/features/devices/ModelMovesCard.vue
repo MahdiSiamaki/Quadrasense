@@ -31,7 +31,7 @@ const most = computed(() => Math.max(1, ...sides.value.flatMap((s) => s.rows.map
           <ol class="flex flex-col">
             <li v-for="r in side.rows" :key="r.name" class="relative flex items-baseline gap-3 py-1.5 text-sm">
               <span aria-hidden="true" class="absolute inset-y-0.5 start-0 rounded-[var(--radius-sm)] bg-[var(--c-accent-subtle)]" :style="{ inlineSize: `${(r.changes / most) * 100}%` }" />
-              <RouterLink v-if="r.tac" :to="`/devices/${r.tac}`" class="relative min-w-0 flex-1 ps-2 hover:text-[var(--c-accent)]"><bdi class="truncate-name block!">{{ r.name }}</bdi></RouterLink>
+              <RouterLink v-if="r.tac" :to="`/devices/${r.tac}`" class="relative min-w-0 flex-1 ps-2 hover:text-[var(--c-accent)]"><bdi class="truncate-name block! w-fit">{{ r.name }}</bdi></RouterLink>
               <bdi v-else class="truncate-name relative min-w-0 flex-1 ps-2">{{ r.name }}</bdi>
               <span class="tabular relative">{{ formatFull(r.changes) }}</span>
               <span class="tabular relative w-14 text-end text-xs text-[var(--c-text-secondary)]">{{ formatPercent((r.changes / side.total) * 100) }}</span>

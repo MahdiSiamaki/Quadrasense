@@ -18,6 +18,10 @@ export function caseTitle(row: Pick<CaseRow, 'title' | 'from'>): string {
   return t(source === 'machineSim' ? 'cases.from.machineSim' : 'cases.from.explorer')
 }
 
+/** "C-1046 · its title", in the page's own direction: the Latin letter in front would turn a Persian title around. */
+export const caseHeading = (row: Pick<CaseRow, 'id' | 'title' | 'from'>) =>
+  `${i18n.global.locale.value === 'fa' ? '\u200f' : ''}${caseNumber(row.id)} · ${caseTitle(row)}`
+
 export const statusText = (status: CaseStatus, outcome: CaseOutcome | null) =>
   t(status === 'closed' && outcome ? `cases.outcome.${outcome}` : `cases.status.${status}`)
 

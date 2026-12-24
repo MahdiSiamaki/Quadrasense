@@ -162,7 +162,7 @@ async function finish() {
     </AsyncBoundary>
 
     <ConfirmDialog
-      :open="closing" :title="t('review.finish')" :message="t('review.finishText')" :confirm-label="t('review.finish')"
+      :open="closing" :title="t('review.finish')" :message="t('review.finishText')" :confirm-label="t('review.finish')" :cancel-label="t('actions.cancel')"
       @close="closing = false" @confirm="finish"
     />
   </div>

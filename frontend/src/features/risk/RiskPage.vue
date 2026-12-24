@@ -189,7 +189,7 @@ function drill(identifier: string) {
                     <th scope="col" class="font-medium">{{ t('riskLists.setAsideBy') }}</th>
                   </template>
                   <template #cells="{ row: r }">
-                    <td>
+                    <td class="py-1.5">
                       <p class="font-medium text-[var(--c-text)]">{{ RULE_TITLES[r.rule] ?? r.rule }}</p>
                       <p class="text-2xs text-[var(--c-text-muted)]">{{ riskDescription(r) }}</p>
                     </td>
@@ -211,20 +211,23 @@ function drill(identifier: string) {
                     </td>
                     <td class="tabular text-end">{{ formatFull(r.floor) }}</td>
                     <td><RiskLevelBadge :level="r.ceiling" compact /></td>
-                    <td class="tabular text-end">
+                    <td class="tabular py-1.5 text-end">
                       <template v-if="counts.get(r.rule)">
                         {{ formatFull(counts.get(r.rule)!.listed) }}
                         <span class="block text-2xs whitespace-nowrap text-[var(--c-text-muted)]">{{ counts.get(r.rule)!.reference === null
                           ? t('riskLists.noReference') : t('riskLists.reference', { n: formatFull(counts.get(r.rule)!.reference!) }) }}</span>
-                        <span v-if="counts.get(r.rule)!.runs" class="block text-2xs text-[var(--c-text-muted)]">{{ t('riskRuns.range', { n: formatFull(counts.get(r.rule)!.runs!.count), least: formatFull(counts.get(r.rule)!.runs!.least), most: formatFull(counts.get(r.rule)!.runs!.most) }, counts.get(r.rule)!.runs!.count) }}</span>
+                        <span v-if="counts.get(r.rule)!.runs" class="block text-2xs whitespace-nowrap text-[var(--c-text-muted)]">{{ t('riskRuns.range', { n: formatFull(counts.get(r.rule)!.runs!.count), least: formatFull(counts.get(r.rule)!.runs!.least), most: formatFull(counts.get(r.rule)!.runs!.most) }, counts.get(r.rule)!.runs!.count) }}</span>
                         <span v-if="counts.get(r.rule)!.capped" class="block text-2xs font-medium text-[var(--c-warning-text)]">{{ t('riskLists.held') }}</span>
                       </template>
                       <template v-else>—</template>
                     </td>
-                    <td v-if="can(Permission.CaseView)" class="tabular text-end">
+                    <td v-if="can(Permission.CaseView)" class="tabular py-1.5 text-end">
                       <template v-if="counts.get(r.rule)?.cases">
                         {{ formatFull(counts.get(r.rule)!.cases!.opened) }}
-                        <span v-if="counts.get(r.rule)!.cases!.opened" class="block text-2xs text-[var(--c-text-muted)]">{{ t('cases.mark.ruleOutcome', { confirmed: formatFull(counts.get(r.rule)!.cases!.confirmed), dismissed: formatFull(counts.get(r.rule)!.cases!.dismissed) }) }}</span>
+                        <template v-if="counts.get(r.rule)!.cases!.opened">
+                          <span class="block text-2xs whitespace-nowrap text-[var(--c-text-muted)]">{{ t('cases.mark.ruleConfirmed', { n: formatFull(counts.get(r.rule)!.cases!.confirmed) }) }}</span>
+                          <span class="block text-2xs whitespace-nowrap text-[var(--c-text-muted)]">{{ t('cases.mark.ruleDismissed', { n: formatFull(counts.get(r.rule)!.cases!.dismissed) }) }}</span>
+                        </template>
                       </template>
                       <template v-else>—</template>
                     </td>

@@ -117,9 +117,9 @@ const asking = ref(false)
               <Button v-if="column.key === 'imei' && !list.data.value?.masked" variant="link" class="px-0! text-sm!" @click="emit('drill', r.imei)"><IdentifierText :value="r.imei" kind="imei" /></Button>
               <IdentifierText v-else-if="column.key === 'imei'" :value="r.imei" />
               <template v-else-if="column.key === 'model'">
-                <bdi v-if="r.model" class="truncate-name block!">{{ deviceName(r.brand, r.model) }}</bdi>
+                <bdi v-if="r.model" class="truncate-name block! w-fit">{{ deviceName(r.brand, r.model) }}</bdi>
                 <span v-else class="text-[var(--c-text-muted)]">{{ t('imeiClasses.noModel') }}</span>
-                <bdi v-if="r.deviceType" class="block text-2xs text-[var(--c-text-muted)]">{{ r.deviceType }}</bdi>
+                <bdi v-if="r.deviceType" class="block w-fit text-2xs text-[var(--c-text-muted)]">{{ r.deviceType }}</bdi>
               </template>
               <span v-else-if="column.key === 'sims'" class="font-semibold">{{ formatFull(r.sims) }}</span>
               <DateText v-else-if="column.key === 'last'" :value="r.lastChange" />
