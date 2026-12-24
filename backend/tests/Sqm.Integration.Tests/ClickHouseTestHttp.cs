@@ -39,9 +39,31 @@ internal static class ClickHouseTestHttp
     };
 
     /// <summary>A client on the shared handler, behind the canceller; disposing it leaves the handler to the others.</summary>
-    public static HttpClient Client(TimeSpan? timeout = null) =>
-        new(new AbandonedQueryCanceller { InnerHandler = Handler }, disposeHandler: false)
+    /// <param name="timeout">The application's 180 s, unless the test says otherwise.</param>
+    /// <param name="maxMemoryBytes">
+    /// Less memory than the read path gives a statement: a statement that still answers has that much room to grow.
+    /// </param>
+    public static HttpClient Client(TimeSpan? timeout = null, long? maxMemoryBytes = null) =>
+        new(new AbandonedQueryCanceller { InnerHandler = maxMemoryBytes is { } bytes ? new LessMemory(bytes) : Handler }, disposeHandler: false)
         {
             Timeout = timeout ?? TimeSpan.FromSeconds(180),
         };
+
+    private sealed class LessMemory(long bytes) : DelegatingHandler(Handler)
+    {
+        private const string Cap = "max_memory_usage=500000000";
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            // Not the canceller's own request to kill a statement, which has no cap.
+            var uri = request.RequestUri!.AbsoluteUri;
+            if (uri.Contains("max_memory_usage", StringComparison.Ordinal))
+            {
+                Assert.Contains(Cap, uri, StringComparison.Ordinal);
+                request.RequestUri = new Uri(uri.Replace(Cap, $"max_memory_usage={bytes}", StringComparison.Ordinal));
+            }
+
+            return base.SendAsync(request, cancellationToken);
+        }
+    }
 }

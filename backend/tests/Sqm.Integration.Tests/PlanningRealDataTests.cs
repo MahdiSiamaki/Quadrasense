@@ -16,13 +16,13 @@ public sealed class PlanningRealDataTests
 {
     private const string Connection = "Host=localhost;Port=18123;Database=sqm;Username=sqm_app;Password=sqm_dev";
 
-    private sealed class Factory : IHttpClientFactory
+    private sealed class Factory(long? maxMemoryBytes = null) : IHttpClientFactory
     {
-        public HttpClient CreateClient(string name) => ClickHouseTestHttp.Client(TimeSpan.FromMinutes(3));
+        public HttpClient CreateClient(string name) => ClickHouseTestHttp.Client(TimeSpan.FromMinutes(3), maxMemoryBytes);
     }
 
-    private static ClickHousePlanningReader Reader() =>
-        new(Options.Create(new ClickHouseOptions { ConnectionString = Connection }), new Factory());
+    private static ClickHousePlanningReader Reader(long? maxMemoryBytes = null) =>
+        new(Options.Create(new ClickHouseOptions { ConnectionString = Connection }), new Factory(maxMemoryBytes));
 
     private static void Write(string line) => TestContext.Current.TestOutputHelper?.WriteLine(line);
 
@@ -146,9 +146,11 @@ public sealed class PlanningRealDataTests
             return;
         }
 
+        // With 350 MB of the 500 the page has. On the department's server, whose run is larger than this
+        // laptop's, the moves between models needed more than the 500, and the page showed an error (2026-12-24).
         var ct = TestContext.Current.CancellationToken;
         var watch = Stopwatch.StartNew();
-        var view = (await Reader().GetLifecycleAsync(null, PlanningFilter.None, 50, ct))!;
+        var view = (await Reader(350_000_000).GetLifecycleAsync(null, PlanningFilter.None, 50, ct))!;
         Write($"lifecycle view: {watch.ElapsedMilliseconds} ms; {view.Changes:N0} changes {view.FirstMonth}..{view.LastMonth}; "
             + string.Join("; ", view.Kinds.Select(k => $"{k.Label} {k.Changes:N0}")) + $"; not assessed {view.NotAssessedNumbers:N0} numbers");
         foreach (var c in view.Cohorts)

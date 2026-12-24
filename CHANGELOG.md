@@ -71,6 +71,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Fixed
 
+- Lifecycle on Network planning answers on the largest run again: its moves between models needed more memory than a page may
+  take, and the department's server had grown past it ([#149])
 - Handset changes on Network planning no longer take a SIM moved to the phone's other slot for a new handset: 16.7 million
   changes from January to October 2026 instead of 21.6 ([#148])
 - New models no longer lists models whose thousands of handsets share a few SIMs; a crowded page header no longer stops
@@ -324,6 +326,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#149]: https://github.com/MahdiSiamaki/Quadrasense/pull/149
 [#148]: https://github.com/MahdiSiamaki/Quadrasense/pull/148
 [#147]: https://github.com/MahdiSiamaki/Quadrasense/pull/147
 [#146]: https://github.com/MahdiSiamaki/Quadrasense/pull/146
