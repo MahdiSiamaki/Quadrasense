@@ -210,6 +210,36 @@ Where one needs explaining, a Persian tooltip carries it.
 | Notes on days | یادداشت روزها | Marks on the charts by day |
 | Identifier exports · Allowance | خروجی شناسه‌ها · سهمیه | Files that name numbers, SIMs or handsets. Was Campaign lists: فهرست‌های کمپین remains one kind of them |
 | Management (template) · Readiness · IoT fleet | مدیریت · آمادگی · ناوگان IoT | The planning cards and the page that holds them |
+| Case · Investigation · Data defect | پرونده · بررسی · ایراد داده | The two kinds of case |
+| Open · In progress · Waiting for a second person | باز · در حال بررسی · در انتظار شخص دوم | Where a case stands. «شخص دوم» everywhere, never «نفر دوم» |
+| Confirmed · Dismissed · Sent to the operator | تأییدشده · منتفی · ارسال‌شده به اپراتور | |
+| Evidence · Working on it | شواهد · مسئول بررسی | Of a case |
+| Watched · Stop watching | زیر نظر · پایان نظارت | An identifier somebody follows |
+| Machine SIM | سیم‌کارت دستگاه | Made for a modem, a tracker or a meter. Settled in a phone: سیم‌کارت‌های دستگاه در گوشی |
+| IMEI class | ردهٔ IMEI | Nothing noted: بدون مورد |
+| Leftovers | پیوندهای مانده | Bindings the feed never removed |
+| Step · Picture (of links) | گام · تصویر | |
+| Two side by side · A list | دو شناسه کنار هم · فهرستی از شناسه‌ها | Tabs of Explorer |
+| Official extract | گزارش رسمی | The printed record of one identifier |
+| Tag (on a model) | برچسب | Tracker: ردیاب · Payment terminal: کارتخوان |
+| Segment (of models) | بخش | A saved filter of the catalogue |
+| Vendor names · Counted as | نام سازندگان · شمرده‌شده با نام | |
+| Ability (of a model) | قابلیت | LTE, 5G, eSIM, satellite |
+| Campaign · Held back · Do not contact | کمپین · گروه شاهد · تماس نگیرید | The tenth that is not contacted is the control group |
+| Our bands | باندهای ما | |
+| Age (of a phone) | سن گوشی | Since the network first saw it. A model's is that of its GSMA allocation |
+| Goal | هدف | Beside a figure |
+| Earlier version · Official (a dashboard) | نسخهٔ پیشین · رسمی | |
+| Show on a wall | نمایش روی دیوار | |
+| What changed · Monthly report | چه تغییر کرد · گزارش ماهانه | |
+| Tell me when… | به من خبر بده وقتی… | |
+| Look-ups · Worth asking about | جست‌وجوها · جای پرسش دارد | Who looked up which identifier; never «تخلف» |
+| Fingerprint (of an identifier) | نشانهٔ رمزشده | What the audit log keeps in its place |
+| Access review · Kept | بازبینی دسترسی‌ها · بدون تغییر | |
+| Starting set (for a role) | مجموعهٔ آماده | |
+| Call (of an API client) | درخواست | |
+| What it moves (a GSMA version) | چه چیزی را تغییر می‌دهد | |
+| What's new | تازه‌ها | |
 
 A name the product gave - a template's, a standard card's, a widget type's - is translated where it is read and
 stored in English, so that a dashboard reads the same to everyone who opens it (ADR-033, Decision 10). A name a person

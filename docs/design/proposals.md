@@ -25,6 +25,7 @@ which also holds the versions that were not chosen. Each proposal had been drawn
 | F3 to F9, F11, F12 | The other faults | Correct them | - | Approved 2026-12-14 | W1b, W2, W3, W7 |
 | S1 to S7 | Smaller corrections | Make them | - | Approved 2026-12-14 | W2, W5, W7 |
 | 10 | Fifteen features: the first and second groups of the feature study | As the prototype shows them | - | Approved 2026-12-23 | One feature |
+| 11 | The rest of the feature study, 37 changes | As the prototype shows them | - | **Waiting** | One feature |
 
 **Three earlier decisions change** when their package is built, and stay true until then:
 
@@ -219,6 +220,56 @@ inside the word on Campaign lists; New models showed an empty table when its lis
 threshold stood on its unit, a model touched its brand in the list of bindings, the line under a file's name ran in the wrong order, and on
 the rules of Risk signals a column title broke inside the word and the checks stood behind English commas, and the numbered steps of Help
 showed English numerals.
+
+## 11. The rest of the study, as one
+
+**State: waiting for the owner.** Not built, and not in the product.
+
+**Evidence:** [the feature study of December 2026](../research/2026-12-feature-study.md). **Design, item by item, with what each costs and what
+is lost:** [`rest-of-the-study.md`](rest-of-the-study.md). **Prototype:** the product itself with the changes in it, on made-up data
+([`prototypes/app`](prototypes/README.md#the-product-itself-as-a-prototype)).
+
+The owner chose the third group of the study on 2026-12-24, and everything else in it that rides along, the way proposal 10 was done: one
+prototype, one approval, one build, one merge.
+
+**What is wrong.** The product shows what stands out, and has no place for what somebody did about it. A group of phones is described again
+on every page. A campaign list goes out, and nobody can say what it changed. The month is reported by copying figures. And the audit log
+says who looked, never at what.
+
+| Where | Items |
+|---|---|
+| Cases and risk | **NF-02** cases and watches, **NF-03** machine SIMs in phones, **NF-04** a class for each IMEI, **IM-18** how long a list was before |
+| Explorer | **IM-09** a pasted list, **IM-12** two side by side, **NF-05** links as a picture, **IM-10** shared queries, **IM-11** more to ask by, **NF-28** official extract |
+| Devices | **NF-09** our own tags, **IM-04** filter by ability, **NF-10** segments, two of them side by side, **IM-06** where a model's users came from, **IM-07** vendor names |
+| Planning and campaigns | **NF-11** did the campaign work, **IM-15** lists from more views, **IM-14** our bands, **NF-12** eSIMs certainly in use |
+| Dashboards and reports | **NF-16** what changed, **NF-15** monthly report, **NF-14** tell me when, **IM-02** text card and goal, **IM-03** earlier versions, the official mark, a wall |
+| Data quality and imports | **IM-20** a defect has a life, **NF-22** evidence for the operator, **IM-21** a trend for each category, **IM-22** what a new GSMA version moves |
+| Audit and administration | **NF-25** who looked at what, **NF-26** access review, **IM-23** who calls the API, starting sets for a role |
+| Everywhere | **NF-19** search from anywhere, **IM-24** what's new |
+
+**Decisions the approval would include.**
+
+- **Confirming a case takes two people.** One proposes, another confirms or sends it back.
+- **A machine SIM is listed** after 7 days in a phone, in a series where 90% of the SIMs have only been in machines.
+- **An IMEI is shared** with more than 50 SIMs in 30 days. A limit that names more than 10,000 is refused.
+- **A tenth of each campaign list is held back** at random, unless whoever asks switches it off. Which number was in which part is deleted
+  after 120 days.
+- **One more card on the default dashboard:** *What changed*, under the key figures.
+- **What the monthly report holds:** the nine parts of the example.
+- **An official extract** is issued by administrators only, until the owner names somebody else.
+- **The audit log keeps a keyed fingerprint** of each identifier looked up.
+- **Access is reviewed** on 1 June and 1 December.
+- **Four new permissions:** `case.view` (Analyst, Administrator, Auditor), `case.work` (Analyst, Administrator), `catalogue.manage` and
+  `extract.issue` (Administrator).
+
+**What is lost.** Two more items in the sidebar and a search above them. One in ten people on a campaign list is not contacted. Colleagues'
+look-ups are looked at. Somebody has to keep the tags, the state of the defects and the lines of *What's new*. Each planning run takes about
+40 minutes longer on the laptop's one thread.
+
+**Corrected on the way:** small faults of today that stand on these pages ([the list](rest-of-the-study.md#corrected-on-the-way)).
+
+**Not in it:** NF-18, NF-23 and NF-27 wait for something outside the product, NF-21 is off, and e-mail waits for the relay
+([the list](rest-of-the-study.md#what-cannot-be-built-now)).
 
 ---
 

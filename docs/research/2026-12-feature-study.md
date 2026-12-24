@@ -2,8 +2,9 @@
 
 **Date:** 2026-12-22, on the data through 2026-10-31 (268 daily files).
 **Status:** the owner chose the first and second groups of section 6 on 2026-12-22, as one feature
-(`docs/design/first-and-second-group.md`). **The rest is not approved.** Approving an item approves its direction; a visible change
-still gets its prototype and a yes (`docs/architecture/21-design-governance.md`).
+(`docs/design/first-and-second-group.md`), and the third with everything else on 2026-12-24 (`docs/design/rest-of-the-study.md`, which
+**waits for the yes on its prototype**). Approving an item approves its direction; a visible change still gets its prototype and a yes
+(`docs/architecture/21-design-governance.md`).
 **Follows:** `2026-10-feature-research.md`. Section 5 says what became of each of its items.
 **Method:** every module read in the code and the documents; read-only measurements on the laptop's data; and
 comparable platforms read at their own documentation (Sources). No product code was changed.
