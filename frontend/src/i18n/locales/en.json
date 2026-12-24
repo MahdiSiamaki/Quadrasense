@@ -280,6 +280,10 @@
     "still_held": {
       "label": "Still held",
       "meaning": "The binding's last event is an add, or it came from the initial dump and was never removed."
+    },
+    "leftover": {
+      "label": "Leftovers",
+      "meaning": "A SIM can be in one handset at a time, yet the feed holds more bindings than SIMs: old ones that were never removed. Counted as bindings held now beyond one for each SIM."
     }
   },
   "risk": {
@@ -585,7 +589,9 @@
     "imports": "Imports",
     "quality": "Data quality",
     "help": "Help",
-    "settings": "Settings"
+    "settings": "Settings",
+    "cases": "Cases",
+    "reports": "Reports"
   },
   "pages": {
     "dashboardTemplate": "Dashboard template",
@@ -603,7 +609,13 @@
     "setUpTwoStep": "Set up two-step sign-in",
     "noAccess": "No access",
     "importCenter": "Import Center",
-    "planning": "Network planning"
+    "planning": "Network planning",
+    "case": "Case",
+    "evidence": "Evidence for the operator",
+    "extract": "Official extract",
+    "segments": "Segments",
+    "segmentCompare": "Two segments",
+    "campaign": "Campaign"
   },
   "dates": {
     "gregorian": "Gregorian: {date}"
@@ -2606,7 +2618,9 @@
       "apiClients": "API clients",
       "deviceImages": "Device images",
       "notifications": "Notifications",
-      "identifierExports": "Identifier exports"
+      "identifierExports": "Identifier exports",
+      "modelTags": "Model tags",
+      "vendorNames": "Vendor names"
     }
   },
   "appearance": {
@@ -3210,7 +3224,7 @@
       "saveToMyQueries": "Save to My Queries…",
       "commonQuestionsReadyToFillInEach": "Common questions, ready to fill in. Each one opens in the builder, where you can see and change what it asks.",
       "myQueries": "My queries",
-      "savedDefinitionsPrivateToYouEachRuns": "Saved definitions, private to you. Each runs again, on today's data, when you open it.",
+      "savedDefinitionsPrivateToYouEachRuns": "Saved questions. Each runs again, on today's data, when you open it. Nobody sees yours unless you share it.",
       "deleteSavedQuery": "Delete saved query",
       "willBeRemovedFromMyQueriesThis": "“{v0}” will be removed from My Queries. This cannot be undone.",
       "couldNotDeleteItTryAgain": "Could not delete it. Try again.",
@@ -5063,7 +5077,22 @@
     "reportServer": "The server could not prepare this widget.",
     "reportFloor": "Values under {n} are not stored.",
     "reportNeeds": "Needs the {permissions} permission, which you do not have.",
-    "reportNoExport": "This widget type cannot be exported."
+    "reportNoExport": "This widget type cannot be exported.",
+    "lte4g": "LTE (4G)",
+    "nr5g": "5G",
+    "esimField": "eSIM",
+    "satelliteField": "Satellite",
+    "simSlotsField": "SIM slots",
+    "tagField": "Tag",
+    "segmentField": "Segment",
+    "planningClassField": "Planning class",
+    "firstSeenField": "First seen",
+    "capabilityNote": "From the GSMA record of the model. Models whose record does not say are in neither.",
+    "slotsNote": "How many SIMs the model takes, from its GSMA record.",
+    "tagNote": "The tags your team gives to models, under Settings, Model tags.",
+    "segmentNote": "A saved group of models, from Devices, Segments.",
+    "planningClassNote": "The class of the number in the newest planning run.",
+    "firstSeenNote": "The first day a daily file held this combination. Empty for what the initial dump already had."
   },
   "notifications": {
     "title": "Notifications",
@@ -5349,7 +5378,11 @@
     "open": "Open Identifier exports",
     "from": {
       "explorer": "Explorer: {dataset}",
-      "risk": "Risk list: {rule}"
+      "risk": "Risk list: {rule}",
+      "case": "Examples of case {case}: {check}",
+      "machineSims": "Machine SIMs in phones",
+      "imeiClass": "IMEI class: {name}",
+      "list": "A list of {n} identifier | A list of {n} identifiers"
     },
     "narrowedBy": "filtered by {fields}",
     "pageHelp": "Every file that names numbers, SIMs or handsets: what it held, who asked for it and why, who approved it, and how often it was downloaded.",
@@ -5363,7 +5396,8 @@
     "approveTitle": "Approve this file?",
     "rejectTitle": "Reject this file?",
     "asked": "{n} row, asked for by {person}: “{why}” | {n} rows, asked for by {person}: “{why}”",
-    "unread": "Your allowance could not be read. It is checked when you export."
+    "unread": "Your allowance could not be read. It is checked when you export.",
+    "held": "{n} held back"
   },
   "planningCards": {
     "sunset": "Numbers, by what a 2G and 3G switch-off would leave them",
@@ -5381,5 +5415,574 @@
       "simRotation": "SIMs carried"
     },
     "iotCount": "{n} device, estimated | {n} devices, estimated"
+  },
+  "cases": {
+    "help": "What people are looking into, from the day a case is opened to its outcome, and the identifiers they watch.",
+    "tabs": {
+      "cases": "Cases",
+      "watched": "Watched"
+    },
+    "show": "Show",
+    "shows": {
+      "open": "Open cases",
+      "mine": "Mine",
+      "unassigned": "Nobody’s",
+      "all": "All, closed ones too"
+    },
+    "kind": "Kind",
+    "kinds": {
+      "investigation": "Investigation",
+      "defect": "Data defect"
+    },
+    "search": "Case or identifier",
+    "searchHint": "C-1042, or a whole number, IMSI or IMEI",
+    "status": {
+      "open": "Open",
+      "working": "In progress",
+      "sent": "Sent to the operator",
+      "waiting": "Waiting for a second person",
+      "closed": "Closed"
+    },
+    "outcome": {
+      "confirmed": "Confirmed",
+      "dismissed": "Dismissed",
+      "corrected": "Corrected",
+      "accepted": "Accepted as it is",
+      "notADefect": "Not a defect"
+    },
+    "column": {
+      "case": "Case",
+      "about": "About",
+      "status": "Status",
+      "who": "Working on it",
+      "opened": "Opened",
+      "changed": "Last change"
+    },
+    "openedBy": "by {person}",
+    "nobody": "Nobody yet",
+    "me": "me",
+    "more": "and {n} more",
+    "none": "No case here.",
+    "noneHint": "A case is opened from a risk list, an identifier in Explorer or a flagged day.",
+    "count": "{n} case | {n} cases",
+    "from": {
+      "machineSim": "Machine SIM in a phone",
+      "explorer": "Opened from Explorer"
+    },
+    "open": {
+      "title": "Open a case",
+      "short": "Open a case",
+      "description": "The evidence is kept as it is today, because the lists are counted again every day.",
+      "about": "About",
+      "why": "Because of",
+      "name": "A name for it",
+      "nameHint": "Left empty, it is named after the rule.",
+      "note": "First note",
+      "noteExample": "For example: the security office asked about this SIM",
+      "who": "Who works on it",
+      "optional": "optional",
+      "submit": "Open the case",
+      "goTo": "Go to {case}"
+    },
+    "one": {
+      "evidence": "Evidence",
+      "evidenceHelp": "As it was on {day}. The lists of today may say something else.",
+      "happened": "What happened",
+      "addNote": "Add a note",
+      "noteLabel": "Note",
+      "save": "Save the note",
+      "facts": "The case",
+      "about": "About",
+      "who": "Working on it",
+      "openedBy": "Opened by",
+      "openedAt": "Opened",
+      "age": "Open for",
+      "days": "{n} day | {n} days",
+      "related": "Other cases about it",
+      "explore": "Open in Explorer",
+      "start": "Start work",
+      "propose": "Propose: confirmed",
+      "confirm": "Confirm",
+      "sendBack": "Send back",
+      "dismiss": "Dismiss",
+      "close": "Close",
+      "reopen": "Open again",
+      "sent": "Mark as sent",
+      "makeEvidence": "Evidence for the operator",
+      "waitsOther": "{person} proposes to confirm this case. A second person confirms it or sends it back.",
+      "waitsMine": "You proposed to confirm this case. Another person has to confirm it.",
+      "closedAs": "Closed: {outcome}"
+    },
+    "decide": {
+      "proposeTitle": "Propose to confirm this case?",
+      "proposeText": "Another person confirms it or sends it back. The bell tells them.",
+      "confirmTitle": "Confirm this case?",
+      "confirmText": "What it is about gets the level Confirmed (by a person) on every page. Your name is recorded with it.",
+      "backTitle": "Send this case back?",
+      "backText": "It goes on as In progress, with your reason.",
+      "dismissTitle": "Dismiss this case?",
+      "dismissText": "It is closed with your reason, and counts as a dismissed case for its rule.",
+      "closeTitle": "Close this case?",
+      "closeText": "Newly flagged days no longer join it.",
+      "outcome": "Outcome",
+      "reason": "Reason",
+      "reasonExample": "For example: a test handset of the operator"
+    },
+    "log": {
+      "opened": "{person} opened the case",
+      "note": "{person}",
+      "assigned": "{person} gave it to {to}",
+      "taken": "{person} took it on",
+      "freed": "{person} left it to nobody",
+      "status": "{person} set it to “{status}”",
+      "proposed": "{person} proposed to confirm it",
+      "sentBack": "{person} sent it back",
+      "closed": "{person} closed it: {outcome}",
+      "changed": {
+        "sim": "The SIM of this number changed on {day}",
+        "handset": "The handset changed on {day}",
+        "number": "The number changed on {day}",
+        "removed": "The feed removed it on {day}"
+      },
+      "joined": "{day} was flagged and joined the case",
+      "evidence": "{person} made the evidence file, with {n} example | {person} made the evidence file, with {n} examples"
+    },
+    "evidence": {
+      "machine": "Was in",
+      "phone": "Now in",
+      "since": "Since",
+      "stay": "{n} day in the phone | {n} days in the phone",
+      "sims": "SIMs in 30 days",
+      "limit": "Limit: more than {n}",
+      "bindings": "Bindings",
+      "simsAll": "SIMs",
+      "handsets": "Handsets",
+      "lastChange": "Last change",
+      "day": "Day",
+      "value": "This day",
+      "usual": "Usual",
+      "times": "{n} times the usual"
+    },
+    "mark": {
+      "of": "{case}, {status}",
+      "without": "Without a case",
+      "ruleCases": "Cases",
+      "ruleOutcome": "{confirmed} confirmed · {dismissed} dismissed"
+    },
+    "since": "Since {day}"
+  },
+  "watch": {
+    "start": "Watch",
+    "stop": "Stop watching",
+    "watching": "Watched",
+    "title": "Watch this identifier",
+    "description": "The bell tells you when its SIM, handset or number changes. It never writes the identifier.",
+    "why": "Why do you watch it?",
+    "example": "For example: the customer reported a stolen phone",
+    "until": "For how long",
+    "days": "{n} day | {n} days",
+    "room": "You watch {n} of at most {most}.",
+    "full": "You already watch {most}, the most there may be. Stop one first.",
+    "none": "You watch nothing.",
+    "noneHint": "Press Watch beside a number, a SIM or a handset in Explorer or on a risk list.",
+    "column": {
+      "what": "Identifier",
+      "why": "Why",
+      "until": "Until",
+      "change": "Newest change"
+    },
+    "noChange": "No change since {day}",
+    "change": {
+      "sim": "Another SIM",
+      "handset": "Another handset",
+      "number": "Another number",
+      "removed": "Removed by the feed"
+    },
+    "of": "{person}",
+    "everyone": "Those of other people too"
+  },
+  "paper": {
+    "language": "Language of the page",
+    "print": "Print or save as PDF",
+    "prepared": "Prepared on {day} by {person}",
+    "through": "Data through {day}",
+    "identifier": "Identifier"
+  },
+  "evidence": {
+    "title": "A fault in the daily files",
+    "found": "What we found",
+    "foundText": "{check}: {n} flagged day between {from} and {to}. | {check}: {n} flagged days between {from} and {to}.",
+    "how": "How we know",
+    "usual": "“Usual” is the middle value of the ordinary days of the same feed.",
+    "howText": {
+      "MultiNumberSim": "Every file is read the same way. For each SIM (IMSI) in a day’s file, the different numbers (MSISDN) beside it are counted. A SIM with two or more numbers on one day is counted here.",
+      "ShiftedImei": "Every file is read the same way. The first eight digits of an IMEI name the model, and GSMA keeps the list of them. An IMEI is counted here when it looks like a real one whose first digit was dropped and a 0 added at the end.",
+      "MalformedImei": "Every file is read the same way. An IMEI has 14 digits in this feed. One with another length, or with anything but digits, is counted here.",
+      "UnknownDevice": "Every file is read the same way. A row whose IMEI is 000000, or whose model is not in GSMA’s list, is counted here."
+    },
+    "examples": "Examples",
+    "examplesText": "The file {file} holds {n} of the {total} rows, whole. Here the middle digits are left out.",
+    "file": "Examples (CSV)",
+    "ask": "What we ask",
+    "ask1": "Did the export of these files change on or shortly before {day}?",
+    "ask2": "Which system writes this field, and is what it holds on these days right?",
+    "ask3": "If it is not right, can the files of these days be sent again after the correction?"
+  },
+  "riskRuns": {
+    "title": "This list in earlier runs",
+    "subtitle": "Entries over {n} in each run, with the threshold you see now.",
+    "range": "{least} to {most} in the last {n} run | {least} to {most} in the last {n} runs"
+  },
+  "qualityTrend": {
+    "column": "Trend",
+    "text": "From {first} on {from} to {last} on {to}",
+    "since": "One figure for each run, since {day}.",
+    "case": "Case"
+  },
+  "imeiClasses": {
+    "tab": "IMEI classes",
+    "notice": "For information. A class says what the data shows about an IMEI; it decides nothing about a phone.",
+    "class": "Class",
+    "imeis": "IMEIs",
+    "order": "An IMEI is in the first class that fits, from the top.",
+    "name": {
+      "unknownModel": "Model not in GSMA’s list",
+      "shared": "One IMEI, many SIMs",
+      "stolen": "Reported stolen",
+      "registered": "Registered",
+      "nothing": "Nothing noted"
+    },
+    "why": {
+      "unknownModel": "Its first eight digits name no model that GSMA has registered.",
+      "shared": "More than {n} SIMs were in it in 30 days: a copied IMEI, or a device that takes many SIMs.",
+      "stolen": "No list is connected yet.",
+      "registered": "No list is connected yet.",
+      "nothing": "None of the classes above."
+    },
+    "limit": "More than … SIMs in 30 days",
+    "option": "{n}: {count} IMEI | {n}: {count} IMEIs",
+    "refused": "{n}: {count}, too many",
+    "most": "A limit that matches more than {n} IMEIs is not used: a list that long says nothing about anyone in it.",
+    "notHandsets": "{n} IMEIs that no handset could carry are not here. They are faults in the files, shown on {link}.",
+    "listTitle": "{n} IMEI | {n} IMEIs",
+    "sims": "SIMs in 30 days",
+    "model": "Model",
+    "noModel": "No model",
+    "one": "IMEI class"
+  },
+  "machineSims": {
+    "title": "Machine SIMs in phones",
+    "subtitle": "SIMs made for machines that have been in a phone for {n} days or more.",
+    "of": "of {n} machine SIMs ({share})",
+    "how": "SIMs are made in series of 10,000. A series is a machine series when at least {share} of its SIMs have only ever been in machines. {n} series are.",
+    "months": "Settled in a phone, by month",
+    "kinds": "What the series is for",
+    "kind": {
+      "module": "Modules and IoT devices",
+      "modem": "Modems",
+      "router": "Routers and dongles"
+    },
+    "inPhones": "In a phone",
+    "all": "Of",
+    "moves": "From which machine to which phone",
+    "list": "The SIMs",
+    "from": "Was in",
+    "to": "Now in",
+    "since": "Since",
+    "note": "It says where the SIM is, not that a rule was broken: a customer may move a modem’s SIM to a phone."
+  },
+  "looks": {
+    "one": "One identifier",
+    "two": "Two side by side",
+    "list": "A list",
+    "help": {
+      "two": "Two numbers, SIMs or handsets beside each other: what they share, then what is known about each.",
+      "list": "Paste up to 1,000 identifiers and get one line for each, the ones found nowhere too."
+    }
+  },
+  "pasted": {
+    "read": "{n} recognised | {n} recognised",
+    "repeated": "{n} repeated",
+    "wrong": "{n} not recognised: {examples}",
+    "over": "{n} over the limit of {most}, left out"
+  },
+  "identifierList": {
+    "label": "Numbers, SIMs or IMEIs",
+    "hint": "One to a line, up to {n}. Kinds can be mixed.",
+    "run": "Look up {n} | Look up {n}",
+    "audited": "The audit log keeps who looked, when and how many.",
+    "found": "Found ({n})",
+    "missing": "Not found ({n})",
+    "all": "All ({n})",
+    "none": "Nothing here.",
+    "notFound": "Nowhere in this data",
+    "kind": "Kind",
+    "handset": "Newest handset",
+    "results": "What is known about each"
+  },
+  "compare": {
+    "first": "First",
+    "second": "Second",
+    "run": "Compare",
+    "same": "These are the same identifier.",
+    "shared": "What they share",
+    "nothing": "No number, SIM or handset was ever with both.",
+    "together": "At the same time",
+    "apart": "{n} day apart | {n} days apart",
+    "onePhone": "These two IMEIs are one phone.",
+    "more": "and {n} more",
+    "what": "Measure",
+    "heldNow": "{n} now",
+    "from": "From {day}",
+    "start": "since the initial dump",
+    "between": "{from} to {to}",
+    "nowHeld": "still"
+  },
+  "linkPicture": {
+    "list": "List",
+    "picture": "Picture",
+    "view": "Show links as",
+    "steps": "Steps",
+    "stepsHelp": "One step goes from a SIM to its handsets, the next to the other SIMs of those handsets.",
+    "step": "Step {n}",
+    "start": "Start",
+    "sims": "+ {n} SIM | + {n} SIMs",
+    "handsets": "+ {n} handset | + {n} handsets",
+    "folded": "More of {name}. Open it to see them.",
+    "both": "2 IMEIs, one phone",
+    "ended": "Ended",
+    "limit": "At most {n} are drawn. Where one has many, the rest are counted.",
+    "alone": "Nothing else is linked to it.",
+    "centre": "Press one to put it at the start."
+  },
+  "savedQueries": {
+    "mine": "Mine",
+    "others": "Shared with me",
+    "by": "from {person}",
+    "sharedWith": "Shared with {n}",
+    "shareTitle": "Share “{name}”",
+    "what": "They get the question, not your answer. It runs with their own permissions, and only you can change it.",
+    "none": "Nobody has shared a query with you."
+  },
+  "extracts": {
+    "one": "Official extract",
+    "many": "Official extracts",
+    "exports": "Files",
+    "title": "Record of one identifier",
+    "make": "Make the extract",
+    "dialogText": "A numbered page to print, with the whole history of this identifier. It is kept exactly as it is issued, with your name.",
+    "purpose": "What it is for",
+    "purposes": {
+      "complaint": "A customer’s complaint",
+      "legal": "A legal request",
+      "internal": "An internal request"
+    },
+    "reference": "Letter or complaint number",
+    "referenceHint": "Printed on the extract, so it can be traced.",
+    "askedBy": "Who asked for it",
+    "number": "Number",
+    "about": "About",
+    "issued": "Issued",
+    "issuedBy": "Issued on {day} by {person}",
+    "through": "Data through {day}",
+    "none": "No official extract has been issued.",
+    "open": "Open",
+    "summary": "In short",
+    "history": "History",
+    "historyText": "Every number, SIM and handset the operator’s files put together with it, newest first.",
+    "from": "From",
+    "to": "To",
+    "before": "before {day}",
+    "now": "now",
+    "limits": "How to read it",
+    "limit1": "A row says that the operator’s files held the number, the SIM and the handset together between two days. It does not say who used them, where, or for what.",
+    "limit2": "The files begin on {day}. What was held before that has no first day.",
+    "limit3": "A phone with two SIM slots has two IMEIs, and the files do not say which two belong together.",
+    "signature": "Name and signature",
+    "stamp": "Date and stamp",
+    "covers": "Period covered"
+  },
+  "modelFilter": {
+    "slotsMore": "3 or more",
+    "allocatedFrom": "Allocated from",
+    "allocatedTo": "Allocated to",
+    "allocatedBetween": "Allocated {from} to {to}",
+    "allocatedSince": "Allocated since {from}",
+    "allocatedUntil": "Allocated up to {to}",
+    "tag": "Tag",
+    "segment": "Segment",
+    "one": "{name}: {value}",
+    "year": "Year",
+    "without": "No {name}",
+    "silent": "{name} not stated"
+  },
+  "segments": {
+    "tab": "Segments",
+    "help": "Saved groups of models. A segment is its filters: a model GSMA lists tomorrow joins by itself.",
+    "save": "Save as a segment",
+    "saveText": "Everyone who sees devices can use it: here, on dashboards, in Planning, in Explorer and for campaign lists.",
+    "edit": "Change the segment",
+    "name": "Segment",
+    "what": "What is in it",
+    "models": "Models",
+    "share": "Of all bindings",
+    "trend": "Trend",
+    "trendLabel": "Its share at the last {n} deliveries",
+    "by": "{person}, {day}",
+    "show": "Show its models",
+    "compare": "Compare",
+    "compareHint": "Tick two to compare them.",
+    "compareTitle": "Two segments",
+    "compareChart": "Bindings of each",
+    "top": "Largest models",
+    "both": "In both",
+    "bothText": "{n} model with {bindings} bindings is in both. | {n} models with {bindings} bindings are in both.",
+    "change": "Change since {day}",
+    "delete": "Delete “{name}”?",
+    "deleteText": "{n} card or saved query uses it, and will say that it no longer exists. | {n} cards and saved queries use it, and will say that it no longer exists.",
+    "none": "No segment yet. Set filters in the catalogue, then save them as one.",
+    "actions": "Actions for {name}"
+  },
+  "tags": {
+    "title": "Model tags",
+    "about": "What we know about models and GSMA does not: which take VoLTE here, which are ours, which are trackers.",
+    "new": "New tag",
+    "newText": "Say what it means, so that everybody gives it to the same models.",
+    "create": "Create",
+    "meaning": "What it means",
+    "models": "Models",
+    "changed": "Last changed",
+    "add": "Add models",
+    "addTitle": "Give “{name}” to models",
+    "tacs": "TACs",
+    "tacsHint": "One to a line, up to {n}. A longer line is read by its first eight digits.",
+    "source": "Where the list comes from",
+    "sourceExample": "For example: the VoLTE test report of November",
+    "replace": "Take the tag from models that are not in this list",
+    "give": "Give it to {n} model | Give it to {n} models",
+    "remove": "Take “{name}” away",
+    "delete": "Delete “{name}”?",
+    "deleteText": "{n} model loses it. Segments that use it become empty. | {n} models lose it. Segments that use it become empty.",
+    "ours": "Our tags",
+    "noneHere": "This model has no tag.",
+    "allTacs": "All {n} TACs of this model"
+  },
+  "vendorNames": {
+    "title": "Vendor names",
+    "about": "GSMA lists one maker under several names. Here each gets the one name this product counts it under.",
+    "maker": "Name in GSMA",
+    "vendor": "Counted as",
+    "without": "Without a name ({n})",
+    "all": "All ({n})",
+    "own": "its own name",
+    "change": "Change",
+    "changeTitle": "Count “{maker}” as",
+    "name": "Vendor",
+    "nameHint": "Choose one that exists, or write a new one. Empty means its own name.",
+    "moves": "What it changes",
+    "before": "Now",
+    "after": "Then",
+    "when": "Counts, dashboards and planning take the new name when the next daily file has been counted.",
+    "waiting": "{vendor} from the next file",
+    "save": "Save the name",
+    "undo": "Undo",
+    "search": "Search makers"
+  },
+  "modelMoves": {
+    "title": "Where its users came from, and where they went",
+    "subtitle": "Changes of handset since {from}, all TACs of {model} together",
+    "from": "Came from",
+    "to": "Went to",
+    "all": "{n} change in all | {n} changes in all",
+    "none": "None",
+    "note": "Counted by the newest planning run. A change within the same model is left out."
+  },
+  "esimCertain": {
+    "title": "eSIMs certainly in use",
+    "text": "These SIMs are in phones made without a SIM slot, so every one of them is an eSIM. It is the least there can be: the files do not say which SIMs in other phones are eSIMs."
+  },
+  "ourBands": {
+    "title": "Our bands",
+    "none": "Not entered yet, so no model is matched against our network.",
+    "enter": "Enter our bands",
+    "text": "Every model is matched against them at once, for every delivery.",
+    "lte": "LTE bands",
+    "nr": "5G bands (NR)",
+    "lteHint": "Numbers with commas: 3, 7, 20",
+    "nrHint": "Numbers with commas: 78 stands for n78",
+    "wrong": "Not a band: {list}"
+  },
+  "numbersBy": {
+    "age": "Numbers by the age of their phone",
+    "model": "Model’s year",
+    "held": "Time held",
+    "modelTo": "Model allocated in {year} or earlier",
+    "heldSince": "Held since {month} or earlier",
+    "heldDump": "Held since before the daily files",
+    "iotAll": "All of them",
+    "iotOld": "Without LTE",
+    "iotOldClass": "IoT / M2M devices without LTE"
+  },
+  "campaigns": {
+    "tab": "Campaigns",
+    "title": "What the campaigns changed",
+    "subtitle": "A tenth of each list is held back at random. What differs between the two groups later is what the campaign did.",
+    "one": "Campaign",
+    "list": "List",
+    "started": "Started",
+    "size": "Contacted",
+    "held": "Held back",
+    "after": "After {n} days",
+    "due": "on {day}",
+    "notHeld": "Nothing was held back, so there is nothing to compare with.",
+    "none": "No campaign list has been downloaded yet.",
+    "points": "{n} points",
+    "range": "between {low} and {high}",
+    "measure": "What changed",
+    "difference": "Difference, in points",
+    "verdict": {
+      "more": "A real difference",
+      "less": "A real difference, the other way",
+      "none": "No difference seen",
+      "few": "Too few to tell"
+    },
+    "few": "With {n} held back, only a difference of {points} points or more could be told from chance.",
+    "measures": {
+      "lte": "Now on LTE or 5G",
+      "sim": "Changed SIM",
+      "both": "Our SIMs in both slots",
+      "changed": "Changed handset",
+      "newer": "Changed to a newer model"
+    },
+    "facts": "The list",
+    "leftOut": "Left out: do not contact",
+    "how": "How it is counted",
+    "how1": "Day 0 is the day the file was first downloaded.",
+    "how2": "Both groups come at random from the same list, so the only thing that differs between them is the contact.",
+    "how3": "The true difference lies in the range 95 times out of 100. Where the range holds zero, chance alone could have made it.",
+    "how4": "Which numbers were in which group is deleted after 120 days. The counts stay.",
+    "hold": "Hold back a tenth, chosen at random",
+    "holdText": "They are not in the file. After 30 and 90 days the two groups are compared, and you see what the campaign itself changed.",
+    "holdSmall": "This list is small: a difference under {points} points could not be told from chance.",
+    "without": "Numbers on the do-not-contact list are left out.",
+    "approvedBy": "Approved by",
+    "file": "In the file"
+  },
+  "doNotContact": {
+    "title": "Do not contact",
+    "text": "{n} number that no campaign list includes | {n} numbers that no campaign list includes",
+    "add": "Add numbers",
+    "addText": "From now on no campaign list includes them, the ones already waiting for approval too.",
+    "numbers": "Numbers",
+    "numbersHint": "One to a line, up to {n}.",
+    "why": "Why",
+    "example": "For example: asked customer care not to be called",
+    "check": "Check a number",
+    "notOn": "Not on the list.",
+    "since": "On the list since {day}: {why}",
+    "takeOff": "Take it off",
+    "count": "Numbers",
+    "by": "Added by",
+    "day": "Added"
   }
 }

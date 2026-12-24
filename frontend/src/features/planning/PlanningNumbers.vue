@@ -3,7 +3,7 @@ import Notice from '@/design-system/Notice.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import { useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
-import { usePlanningNumbers, type PlanningFilter, type PlanningNumberPage, type PlanningNumbersView } from '@/api/planning'
+import { usePlanningNumbers, type PlanningFilter, type PlanningListView, type PlanningNumberPage } from '@/api/planning'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import { formatFull, isolated } from '@/lib/format'
@@ -19,12 +19,13 @@ const { t } = useI18n()
  * ADR-038), with its own permission, a recorded reason and a second person's approval.
  */
 const props = defineProps<{
-  view: PlanningNumbersView
+  view: PlanningListView
   planningClass: string
   reason?: string | null
   run: number | null
   filter: PlanningFilter
 }>()
+const emit = defineEmits<{ total: [numbers: number] }>()
 
 const PAGE_SIZE = 50
 const page = ref(1)
@@ -47,7 +48,9 @@ async function fetchPage(p: number) {
       pageSize: PAGE_SIZE,
       ...props.filter,
     })
-    if (mine === asked) result.value = answer
+    if (mine !== asked) return
+    result.value = answer
+    emit('total', answer.total)
   } catch {
     // Said in the notice below, from load.error.
   }

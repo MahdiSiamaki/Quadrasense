@@ -135,7 +135,7 @@ const valueName = (i: number) => (bounds.value.min > 1 ? `${serviceText(field.va
               :aria-label="t('screens.explorer.value', { v0: serviceText(field.label) })"
             >
               <option value="" disabled>{{ t('screens.explorer.choose') }}</option>
-              <option v-for="v in field.values" :key="v" :value="v">{{ v }}</option>
+              <option v-for="v in field.values" :key="v" :value="v">{{ serviceText(v) }}</option>
             </Select>
 
             <DateInput

@@ -190,7 +190,7 @@ const warnings = provideWarnings()
   untouched.
 */
 @media print {
-  body > *:not(.print-host) {
+  body:has(> .print-host) > *:not(.print-host) {
     display: none !important;
   }
   /* Paper is white: with background graphics on, the app's canvas grey printed under the last card. */

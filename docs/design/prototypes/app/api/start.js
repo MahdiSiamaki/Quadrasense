@@ -24,6 +24,7 @@
     look: chosen.get('look') || '',
     at: chosen.get('at') || '',
     press: chosen.get('press') || '',
+    fill: chosen.get('fill') || '',
   }
 
   function memory(seed) {

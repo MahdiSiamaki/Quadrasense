@@ -4229,5 +4229,123 @@
         }
       ]
     }
+  },
+  "cases": {
+    "title": "Cases and watched identifiers",
+    "short": "One place for a question about an identifier or a day of data: what was seen, who works on it, and what came of it.",
+    "parts": {
+      "what": [
+        "A case keeps a question from being asked twice. It is one of two kinds:",
+        {
+          "terms": [
+            [
+              "Investigation",
+              "About a number, a SIM or a handset: it was on a risk list, a machine SIM turned up in a phone, or somebody asked."
+            ],
+            [
+              "Data defect",
+              "About days on which the operator’s files were out of line: a check or a measure on [Data quality](/quality) was flagged."
+            ]
+          ]
+        },
+        "What the system showed when the case was opened is kept with it and does not change, though the lists behind it are counted again after every file."
+      ],
+      "use": [
+        {
+          "steps": [
+            [
+              "Open it",
+              "With **Open a case**, on a risk list, on an identifier’s own page, in Planning or beside a flagged day."
+            ],
+            [
+              "Take it, or give it to somebody",
+              "The person who has it is told in the bell."
+            ],
+            [
+              "Write down what you find",
+              "Notes stay in order, with their writer and time. Nobody can change one later."
+            ],
+            [
+              "Close it",
+              "A case is dismissed with a reason. It is confirmed by two people: the one who has it asks, and another agrees."
+            ]
+          ]
+        },
+        "**Watch** tells you in the bell when a number, a SIM or a handset changes, for 30, 60 or 90 days. The news does not name the identifier; its page does."
+      ],
+      "how": [
+        "A confirmed case is the only thing that gives an identifier the level **Confirmed (by a person)**. The system never does.",
+        "A data defect covers the days from the first one flagged. While it is open, a new flagged day of the same check joins it by itself. Its evidence page has the figures of each day, how the defect shows and the questions for the operator; the examples are a separate file, taken out under the rule for identifiers."
+      ],
+      "limits": [
+        "A person can watch 50 identifiers at a time, each with a reason, for 90 days at most.",
+        "A case says what was seen here. It takes no action on a phone or a number: that is for the systems that can."
+      ],
+      "misread": "An open case is a question, not a finding. Only its outcome says what people decided."
+    }
+  },
+  "campaigns": {
+    "title": "What a campaign changed",
+    "short": "A tenth of each list is held back at random. What differs between the two groups later is what the campaign did.",
+    "parts": {
+      "what": [
+        "People change their phones and SIMs without being asked. So the share of a list that changed after a campaign says little by itself: some of them would have done it anyway.",
+        "The numbers held back show how many. They come from the same list, at random, and nobody contacts them. The difference between the two groups is the campaign’s own effect."
+      ],
+      "use": [
+        {
+          "steps": [
+            [
+              "Ask for a campaign list in Planning",
+              "Leave **Hold back a tenth** ticked. The numbers held back are not in the file."
+            ],
+            [
+              "Download it once it is approved",
+              "The day of the first download is day 0."
+            ],
+            [
+              "Come back after 30 and 90 days",
+              "Both groups are compared on their own, and the result is on **Campaigns**."
+            ]
+          ]
+        },
+        "Numbers on the list **Do not contact** are left out of every campaign list. Whoever may ask for a campaign list may add to it. Taking a number off it needs somebody who approves lists."
+      ],
+      "how": [
+        "What is compared depends on the list: moving to LTE or 5G for a 2G and 3G list, changing SIM for an eSIM list, our SIMs in both slots for a second-SIM list, and changing handset for the others. The first line of the table is the one the campaign was for.",
+        "The range beside a difference holds the true difference 95 times out of 100.",
+        {
+          "table": {
+            "head": [
+              "What the page says",
+              "When"
+            ],
+            "rows": [
+              [
+                "A real difference",
+                "The whole range is on one side of zero."
+              ],
+              [
+                "No difference seen",
+                "The range holds zero, and the groups are large enough to have shown one of 2 points."
+              ],
+              [
+                "Too few to tell",
+                "The range holds zero, and the groups are too small to show a difference of 2 points."
+              ]
+            ]
+          }
+        }
+      ],
+      "example": [
+        "A list of 48,600 people on 2G and 3G phones: 43,740 were contacted and 4,860 held back. After 90 days, 18.4% of the first group and 12.6% of the second were on LTE or 5G. The campaign moved 5.8 of every 100 people. The other 12.6 would have moved without it."
+      ],
+      "limits": [
+        "The files do not say who was in fact called, or who said yes. Everybody in the file counts as contacted.",
+        "Which SIMs are eSIMs is not in the files either, so an eSIM campaign is measured by how many changed their SIM.",
+        "Which number was in which group is deleted after 120 days. The counts stay."
+      ],
+      "misread": "“No difference seen” does not prove that a campaign did nothing. It says that chance alone could explain what was seen."
+    }
   }
 }

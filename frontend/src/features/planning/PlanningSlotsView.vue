@@ -1,21 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ExportSubject } from '@/api/identifierExports'
 import { useSlots, type PlanningFilter, type PlanningRun } from '@/api/planning'
-import Button from '@/design-system/Button.vue'
 import Card from '@/design-system/Card.vue'
 import FilterResults from '@/design-system/FilterResults.vue'
 import HelpTip from '@/design-system/HelpTip.vue'
 import Notice from '@/design-system/Notice.vue'
-import { Permission, useAuth } from '@/features/auth/useAuth'
-import IdentifierExportDialog from '@/features/exports/IdentifierExportDialog.vue'
 import NotesButton from '@/features/notes/NotesButton.vue'
 import { serviceText } from '@/i18n/service'
 import { formatDecimal, formatFull, formatPercent } from '@/lib/format'
 import { CLASS_COLORS, classSeries } from './classes'
 import PlanningBreakdown from './PlanningBreakdown.vue'
-import PlanningNumbers from './PlanningNumbers.vue'
+import PlanningNumbersCard from './PlanningNumbersCard.vue'
 import PlanningTrendChart from './PlanningTrendChart.vue'
 
 /**
@@ -27,22 +23,13 @@ import PlanningTrendChart from './PlanningTrendChart.vue'
  */
 const props = defineProps<{ run: PlanningRun; filter: PlanningFilter; canExport: boolean; canOpenDevice: boolean }>()
 const { t } = useI18n()
-const { can } = useAuth()
 
 const slots = useSlots(() => props.run.runId, () => props.filter, true)
 const data = computed(() => slots.data.value ?? null)
 const chosen = ref('one-slot')
-const requesting = ref(false)
 
 const label = (planningClass: string) => t(`slots.class.${planningClass}`)
 const series = computed(() => classSeries('slots', data.value?.classes))
-const canNumbers = computed(() => can(Permission.LookupSubscriber))
-const canCampaign = computed(() => can(Permission.CampaignExport) && canNumbers.value)
-const subject = computed<ExportSubject>(() => ({
-  source: 'campaign', view: 'slots', class: chosen.value, reason: null,
-  filter: { vendor: props.filter.vendor ?? null, model: props.filter.model ?? null, deviceType: props.filter.deviceType ?? null },
-  asOfSequence: props.run.asOfSequence, asOfDate: props.run.asOfDate,
-}))
 const ratio = computed(() => (data.value?.phones ? data.value.phones.handsets / data.value.phones.phones : null))
 </script>
 
@@ -113,18 +100,7 @@ const ratio = computed(() => (data.value?.phones ? data.value.phones.handsets / 
         />
       </Card>
 
-      <Card v-if="canNumbers && run.hasNumbers" :title="t('screens.planning.theNumbers')">
-        <div v-if="canCampaign" class="mb-2 flex justify-end">
-          <Button size="sm" variant="secondary" @click="requesting = true">{{ t('screens.planning.requestACampaignList') }}</Button>
-        </div>
-        <PlanningNumbers view="slots" :planning-class="chosen" :run="run.runId" :filter="filter" />
-      </Card>
-
-      <IdentifierExportDialog
-        v-if="canCampaign" :open="requesting" :request="{ source: 'campaign', view: 'slots', class: chosen, runId: run.runId, ...filter }"
-        :subject="subject" :identifiers="['msisdn']" :rows="data.classes.find((c) => c.class === chosen)?.numbers ?? null"
-        file-name="campaign.csv" @close="requesting = false"
-      />
+      <PlanningNumbersCard view="slots" :planning-class="chosen" :run="run" :filter="filter" :rows="data.classes.find((c) => c.class === chosen)?.numbers ?? null" />
     </template>
     <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
   </div>

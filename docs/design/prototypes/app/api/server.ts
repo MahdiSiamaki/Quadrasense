@@ -4,6 +4,8 @@
   It takes the place of `fetch` for `/api/` before the app sends anything. An answer that a page can change - a note added,
   a file let in, an export asked for - is changed here too, and is gone when the page is loaded again.
 */
+import type { DefectCase } from '@/api/quality'
+
 export interface Asked {
   url: URL
   query: URLSearchParams
@@ -50,12 +52,16 @@ const ABOUT: Record<string, RegExp> = {
   'NF-24': /\/(identifier|campaign)-exports/,
 }
 
-interface Chosen { language: 'en' | 'fa'; theme: 'light' | 'dark'; state: string; item: string; look: string; at: string; press: string }
+interface Chosen { language: 'en' | 'fa'; theme: 'light' | 'dark'; state: string; item: string; look: string; at: string; press: string; fill: string }
 export const chosen = (window as unknown as { __prototype: Chosen }).__prototype
 
 /** The people in it. None of them exists. */
 export const fa = chosen.language === 'fa'
-export const ME = fa ? 'سارا کریمی' : 'Sara Karimi'
+/** What people wrote themselves is in the language they write in. */
+export const wrote = (en: string, persian: string) => (fa ? persian : en)
+export const ME = wrote('Sara Karimi', 'سارا کریمی')
+export const REZA = wrote('Reza Moradi', 'رضا مرادی')
+export const NIMA = wrote('Nima Ahmadi', 'نیما احمدی')
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 const problem = (status: number, title: string) =>
@@ -92,6 +98,20 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   return problem(404, chosen.language === 'fa' ? 'این بخش در نمونهٔ آزمایشی نیست.' : 'This part is not in the prototype.')
 }
 
+/** What one part of the stand-in knows and another asks for. The part that knows fills it in. */
+export const hooks: {
+  hasCase: (value: string) => boolean
+  confirmed: (value: string) => boolean
+  /** The newest open or confirmed case about it. */
+  caseOf: (value: string) => number | null
+  defectCase: (check: string, day: string) => DefectCase | null
+  casesOf: (rule: string) => { opened: number; confirmed: number; dismissed: number }
+  /** Our own tags (NF-09) and segments (NF-10): asked for once, as the parts load. */
+  tagNames: () => string[]
+  tagOf: (tac: string) => string | null
+  segmentNames: () => string[]
+} = { hasCase: () => false, confirmed: () => false, caseOf: () => null, defectCase: () => null, casesOf: () => ({ opened: 0, confirmed: 0, dismissed: 0 }), tagNames: () => [], tagOf: () => null, segmentNames: () => [] }
+
 /** One page of a list. */
 export function page<T>(rows: T[], asked: { page?: number | string | null; pageSize?: number | string | null }, size = 25) {
   const at = Number(asked.page ?? 1) || 1
@@ -100,4 +120,4 @@ export function page<T>(rows: T[], asked: { page?: number | string | null; pageS
 }
 
 /** What a file of identifiers would hold, for each place one can be asked for. The parts that know fill it in. */
-export const rowsOf: Record<string, (request: any) => { rows: number; subject: any; identifiers: ('msisdn' | 'imsi' | 'imei')[] }> = {}
+export const rowsOf: Record<string, (request: any) => { rows: number; held?: boolean; subject: any; identifiers: ('msisdn' | 'imsi' | 'imei')[] }> = {}

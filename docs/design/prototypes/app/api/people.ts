@@ -5,26 +5,24 @@ import type { IdentifierExport } from '@/api/identifierExports'
 import type { Notification, NotificationKind } from '@/api/notifications'
 import contract from '@/features/dashboard/registry/widget-contract.json'
 import { ago, HELD, NEWEST, shift } from './days'
+import { onList } from './campaigns'
+import { hooks } from './server'
 import { classRows } from './planning'
 import { NEW_ENTRIES } from './risk'
-import { chosen, fa, FileAnswer, ME, on, Refusal, rowsOf } from './server'
-
-/** What people wrote themselves is in the language they write in. */
-const wrote = (en: string, persian: string) => (fa ? persian : en)
-const REZA = fa ? 'رضا مرادی' : 'Reza Moradi'
-const NIMA = fa ? 'نیما احمدی' : 'Nima Ahmadi'
+import { chosen, FileAnswer, ME, NIMA, on, Refusal, REZA, rowsOf, wrote } from './server'
 
 // --- the person ------------------------------------------------------------------------------------------------------
 
-/** Everything the changed pages ask for. Users, roles, security and monitoring are not part of this prototype. */
+/** Everything the changed pages ask for: Sara may open every page there is. */
 const permissions = [
+  'dashboard.share', 'dashboard.manage', 'user.view', 'user.manage', 'role.view', 'role.manage', 'audit.view', 'system.admin', 'integration.manage',
   'dashboard.view', 'dashboard.create', 'dashboard.edit', 'lookup.subscriber', 'lookup.imsi', 'lookup.imei', 'identifier.reveal',
-  'data.export', 'explorer.query', 'risk.view', 'planning.view', 'campaign.export', 'campaign.approve', 'note.write', 'device.view',
+  'data.export', 'explorer.query', 'risk.view', 'case.view', 'case.work', 'extract.issue', 'catalogue.manage', 'planning.view', 'campaign.export', 'campaign.approve', 'note.write', 'device.view',
   'device.identifiers', 'import.view', 'import.upload.sqm', 'import.upload.tac', 'import.reprocess', 'import.cancel', 'tac.activate',
 ]
 let appearance: Record<string, string> = { language: chosen.language, theme: chosen.theme }
 on('GET /auth/me', () => ({
-  id: 1, username: 'sara', displayName: ME, email: null, jobTitle: null, phone: null, mustChangePassword: false, permissions, roles: ['Analyst'],
+  id: 1, username: 'sara', displayName: ME, email: null, jobTitle: null, phone: null, mustChangePassword: false, permissions, roles: ['Administrator'],
   lastLoginAt: ago(35), previousLoginAt: ago(1500), lastLoginIp: null, passwordUpdatedAt: ago(60 * 24 * 40), activeSessions: 1,
   sessionIdleExpiresAt: ago(-60), sessionAbsoluteExpiresAt: ago(-600), emailVerified: false, phoneVerified: false,
   twoStepEnabled: true, mustSetUpTwoStep: false, appearance,
@@ -35,7 +33,6 @@ on('GET /auth/me/sessions', () => [])
 on('GET /auth/options', () => ({
   recoverByEmail: false, recoverBySms: false, twoStepAvailable: true, rememberDays: 30, codeMinutes: 10, captchaRequired: false, twoStepRequiredForEveryone: true,
 }))
-on('GET /permissions', () => [])
 
 // --- dashboards ------------------------------------------------------------------------------------------------------
 
@@ -129,7 +126,7 @@ const asked = (more: Partial<IdentifierExport> & Pick<IdentifierExport, 'id' | '
   identifiers: ['msisdn'], requestedAt: ago(200), needsApproval: true, decidedBy: null, decidedAt: null, decisionNote: null, expiresAt: null,
   downloads: 0, canDownload: false, canDecide: false, ...more,
 })
-const campaign = (view: 'sunset' | 'esim' | 'slots', planningClass: string, vendor: string | null = null) => ({
+const campaign = (view: 'sunset' | 'esim' | 'slots' | 'age' | 'iot', planningClass: string, vendor: string | null = null) => ({
   source: 'campaign' as const, view, class: planningClass, reason: null, filter: { vendor, model: null, deviceType: null }, asOfSequence: 298, asOfDate: NEWEST,
 })
 const requests: IdentifierExport[] = [
@@ -147,7 +144,7 @@ const requests: IdentifierExport[] = [
   }),
   asked({
     id: 84, subject: campaign('esim', 'capable'), rowCount: 41_000, requestedBy: ME, requestedAt: ago(60 * 54), status: 'approved', decidedBy: REZA, decidedAt: ago(60 * 52),
-    canDownload: true, expiresAt: ago(-60 * 20), purpose: wrote('Offer an eSIM to people whose phone takes one', 'پیشنهاد سیم‌کارت الکترونیکی به دارندگان گوشی سازگار'),
+    canDownload: true, expiresAt: ago(-60 * 20), purpose: wrote('Offer an eSIM to people whose phone takes one', 'پیشنهاد eSIM به دارندگان گوشی سازگار'),
   }),
   asked({
     id: 83, subject: { source: 'explorer', dataset: 'Bindings', conditions: ['TAC'] }, rowCount: 10_000, requestedBy: NIMA, requestedAt: ago(60 * 80), status: 'rejected',
@@ -164,14 +161,22 @@ on('GET /campaign-exports', ({ empty }) => ({
   approvalThreshold: 0, validHours: 72,
 }))
 
-rowsOf['campaign'] = (r) => ({ rows: classRows(r.view, r.class), identifiers: ['msisdn'], subject: campaign(r.view, r.class, r.vendor ?? null) })
+rowsOf['campaign'] = (r) => {
+  const { filter, ...rest } = campaign(r.view, r.class, r.vendor ?? null)
+  return {
+    rows: classRows(r), identifiers: ['msisdn'], held: r.holdBack,
+    subject: { ...rest, reason: r.reason ?? null, filter: { ...filter, model: r.model ?? null, deviceType: r.deviceType ?? null, segment: r.segment ? hooks.segmentNames()[r.segment - 1] ?? null : null } },
+  }
+}
 
 function request(body: any) {
   const what = rowsOf[body.source]!(body)
   const needsApproval = body.source === 'campaign' || what.rows > allowance.rows - allowance.taken
   if (!needsApproval) allowance.taken += what.rows
+  const calls = body.source === 'campaign' ? what.rows - onList(what.rows, body.class) : what.rows
+  const heldBack = what.held ? Math.round(calls / 10) : 0
   const made = asked({
-    id: requests[0]!.id + 1, subject: what.subject, identifiers: what.identifiers, rowCount: what.rows, purpose: body.purpose, requestedBy: ME, requestedAt: ago(0),
+    id: requests[0]!.id + 1, subject: what.subject, identifiers: what.identifiers, rowCount: calls - heldBack, ...(heldBack ? { heldBack } : {}), purpose: body.purpose, requestedBy: ME, requestedAt: ago(0),
     needsApproval, status: needsApproval ? 'pending' : 'approved', canDownload: !needsApproval, expiresAt: needsApproval ? null : ago(-60 * 72),
   })
   requests.unshift(made)

@@ -12,14 +12,16 @@ import {
   type IdentifierExportRequest,
   type IdentifierKind,
 } from '@/api/identifierExports'
+import { HELD_BACK, leastDifference } from '@/api/campaigns'
 import Button from '@/design-system/Button.vue'
+import Checkbox from '@/design-system/Checkbox.vue'
 import DateText from '@/design-system/DateText.vue'
 import Field from '@/design-system/Field.vue'
 import FieldInput from '@/design-system/FieldInput.vue'
 import Modal from '@/design-system/Modal.vue'
 import Notice from '@/design-system/Notice.vue'
 import DeliveryText from '@/features/planning/DeliveryText.vue'
-import { formatFull } from '@/lib/format'
+import { formatDecimal, formatFull } from '@/lib/format'
 import { kindsText, subjectText } from './subject'
 
 /**
@@ -43,6 +45,8 @@ const { t } = useI18n()
 
 const PURPOSE = { least: 10, most: 1000 }
 const purpose = ref('')
+/** A tenth of a campaign list stays out of the file, to compare the campaign with (NF-11). */
+const holdBack = ref(true)
 const done = ref<IdentifierExport | null>(null)
 /** Asked for and granted, but not saved yet: its rows are already taken, so a second try only downloads. */
 const granted = ref<number | null>(null)
@@ -53,6 +57,7 @@ const download = useDownloadIdentifierExport()
 watch(() => props.open, (open) => {
   if (!open) return
   purpose.value = ''
+  holdBack.value = true
   done.value = null
   granted.value = null
   ask.reset()
@@ -60,6 +65,8 @@ watch(() => props.open, (open) => {
 })
 
 const campaign = computed(() => props.request.source === 'campaign')
+const heldBack = computed(() => (campaign.value && holdBack.value && props.rows !== null ? Math.round(props.rows * HELD_BACK) : 0))
+const least = computed(() => (props.rows ? leastDifference(props.rows) : null))
 const threshold = computed(() => exports.data.value?.campaignThreshold ?? 0)
 const allowance = computed(() => exports.data.value?.allowance ?? null)
 const left = computed(() => (allowance.value ? Math.max(0, allowance.value.rows - allowance.value.taken) : null))
@@ -75,7 +82,8 @@ async function submit() {
   if (done.value) return emit('close')
   try {
     if (granted.value === null) {
-      const made = await ask.mutateAsync({ ...props.request, purpose: purpose.value.trim() })
+      const request = props.request.source === 'campaign' ? { ...props.request, holdBack: holdBack.value } : props.request
+      const made = await ask.mutateAsync({ ...request, purpose: purpose.value.trim() })
       if (campaign.value || !made.canDownload) {
         done.value = made
         return
@@ -109,7 +117,7 @@ async function submit() {
         </template>
         <template v-if="rows !== null">
           <dt class="text-[var(--c-text-muted)]">{{ t('identifierExports.rows') }}</dt>
-          <dd class="tabular font-medium">{{ formatFull(rows) }}</dd>
+          <dd class="tabular"><span class="font-medium">{{ formatFull(rows - heldBack) }}</span><template v-if="heldBack"> · {{ t('identifierExports.held', { n: formatFull(heldBack) }) }}</template></dd>
         </template>
       </dl>
 
@@ -120,7 +128,16 @@ async function submit() {
         />
       </Field>
 
-      <p v-if="campaign" class="text-xs text-[var(--c-text-secondary)]">
+      <Checkbox v-if="campaign" v-model="holdBack" card>
+        <span class="text-sm">
+          {{ t('campaigns.hold') }}
+          <span class="mt-0.5 block text-xs text-pretty text-[var(--c-text-secondary)]">{{ t('campaigns.holdText') }}</span>
+          <span v-if="holdBack && least !== null && least > 2" class="mt-1 block text-xs text-pretty text-[var(--c-warning-text)]">{{ t('campaigns.holdSmall', { points: formatDecimal(least, 1) }) }}</span>
+        </span>
+      </Checkbox>
+
+      <p v-if="campaign" class="text-xs text-pretty text-[var(--c-text-secondary)]">
+        {{ t('campaigns.without') }}
         {{ threshold === 0
           ? t('screens.planning.everyCampaignListIsApprovedByA')
           : t('screens.planning.approvalRequired', { n: formatFull(threshold) }, threshold) }}

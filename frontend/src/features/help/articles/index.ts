@@ -130,9 +130,11 @@ export const links: Record<ArticleId, Place> = {
   'two-imeis': { topic: 'counting', page: '/explorer', related: ['reading-the-numbers', 'explorer', 'planning'] },
   levels: { topic: 'risk', page: '/risk', related: ['risk', 'threshold'] },
   threshold: { topic: 'risk', page: '/risk', related: ['risk', 'levels'] },
+  cases: { topic: 'risk', page: '/cases', related: ['levels', 'quality'] },
   'importing-files': { topic: 'imports', page: '/imports', related: ['imports'] },
   logs: { topic: 'monitoring', page: '/monitoring/events', related: ['monitoring'] },
   'connecting-a-system': { topic: 'api', page: '/help/api-reference', related: ['api'] },
+  campaigns: { topic: 'planning', page: '/planning?tab=campaigns', related: ['identifier-exports', 'planning'] },
   'identifier-exports': { topic: 'administration', page: '/settings/identifier-exports', related: ['explorer', 'risk', 'planning'] },
   ...widgets,
 } as Record<ArticleId, Place>

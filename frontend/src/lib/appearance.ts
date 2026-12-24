@@ -110,6 +110,13 @@ function resolvedMotion(): 'full' | 'reduced' | 'none' {
   return prefersLessMotion?.matches ? 'reduced' : 'full'
 }
 
+/** The language of a page that is open to be printed. Paper has one of its own, and is light whatever the theme is. */
+let paper: Language | null = null
+export function setPaper(language: Language | null) {
+  paper = language
+  apply()
+}
+
 /**
  * The words, and which way the page reads. Returns whether anything changed.
  *
@@ -118,7 +125,7 @@ function resolvedMotion(): 'full' | 'reduced' | 'none' {
  */
 function applyLanguage(): boolean {
   const root = document.documentElement
-  const language: Language = state.language === 'fa' ? 'fa' : 'en'
+  const language: Language = paper ?? (state.language === 'fa' ? 'fa' : 'en')
   const dir = directionOf(language)
   const changed = root.lang !== language || root.dir !== dir || i18n.global.locale.value !== language
 
@@ -130,7 +137,7 @@ function applyLanguage(): boolean {
 }
 
 function apply() {
-  const dark = state.theme === 'dark' || (state.theme === 'system' && (prefersDark?.matches ?? false))
+  const dark = !paper && (state.theme === 'dark' || (state.theme === 'system' && (prefersDark?.matches ?? false)))
   const root = document.documentElement
   const theme = dark ? 'dark' : 'light'
 

@@ -11,6 +11,7 @@ import DateText from '@/design-system/DateText.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import RiskEntityCard from '@/features/risk/RiskEntityCard.vue'
+import CaseActions from '@/features/cases/CaseActions.vue'
 import { networkAgeText } from '@/api/modelArrivals'
 import { formatDateBoth, formatFull } from '@/lib/format'
 import { INITIAL_DUMP } from '@/lib/initial-dump'
@@ -217,6 +218,10 @@ function history() {
         <!-- Risk verdicts, for those who may see them. The server judges; this only shows. -->
         <div v-if="data.kind !== 'tac' && can(Permission.RiskView)" class="border-t pt-3">
           <RiskEntityCard :identifier="identifier" />
+        </div>
+
+        <div v-if="data.kind !== 'tac' && can(Permission.CaseView)" class="flex flex-wrap items-center gap-2 border-t pt-3">
+          <CaseActions :subject="{ kind: data.kind, value: data.identifier }" :origin="{ source: 'explorer' }" />
         </div>
 
         <!-- What the numbers above are not; said where they are read. -->

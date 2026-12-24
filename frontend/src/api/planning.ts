@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/vue-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
 
@@ -94,6 +94,8 @@ export interface EsimView {
   filtered: boolean
   totalNumbers: number
   classes: PlanningClass[]
+  /** NF-12. SIMs in phones made without a SIM slot, so certainly eSIMs. Absent in a run from before it was counted. */
+  certain?: { sims: number; models: number } | null
   trend: PlanningTrendPoint[]
   modelTrend: PlanningModelTrendPoint[]
   noData: PlanningNoData[]
@@ -107,6 +109,27 @@ export interface IotView {
   simRotation: PlanningBreakdownRow[]
   notClassified: PlanningClass
   noData: PlanningNoData[]
+}
+
+/** NF-03. SIMs of a series made for machines, now in a phone for at least `minimumDays`. */
+export interface MachineSims {
+  minimumDays: number
+  /** Percent of a series that must only ever have been in machines. */
+  seriesShare: number
+  series: number
+  sims: number
+  moved: number
+  months: { month: string; moved: number }[]
+  kinds: { kind: 'module' | 'modem' | 'router'; sims: number; moved: number }[]
+  moves: { from: string; to: string; sims: number }[]
+}
+
+export interface MachineSimPage {
+  rows: { imsi: string; machine: string; phone: string; since: string; days: number }[]
+  total: number
+  page: number
+  pageSize: number
+  masked: boolean
 }
 
 /** One band and the population of the models whose GSMA record lists it. */
@@ -281,16 +304,20 @@ export interface PlanningFilter {
   vendor?: string
   model?: string
   deviceType?: string
+  /** A saved group of models (api/catalogue.ts), by its number. */
+  segment?: number
 }
 
 /** The views that keep each number's class: they can list the numbers and ask for a campaign list. */
 export type PlanningNumbersView = 'sunset' | 'esim' | 'slots'
+/** What a list of numbers can be taken by: those, the age of the phone (`model-2019`, `held-2026-03`), and IoT devices. */
+export type PlanningListView = PlanningNumbersView | 'age' | 'iot'
 export type PlanningView = PlanningNumbersView | 'iot' | 'bands' | 'ntn'
 /** `year` is the year GSMA gave the model its TAC, and only the slots view offers it. */
 export type PlanningBy = 'vendor' | 'model' | 'deviceType' | 'tac' | 'year'
 
 function params(run: number | null, filter: PlanningFilter) {
-  return { run: run ?? undefined, vendor: filter.vendor, model: filter.model, deviceType: filter.deviceType }
+  return { run: run ?? undefined, vendor: filter.vendor, model: filter.model, deviceType: filter.deviceType, segment: filter.segment }
 }
 
 export function usePlanningStatus() {
@@ -325,6 +352,15 @@ export const useLifecycle = (run: MaybeRefOrGetter<number | null>, filter: Maybe
 
 export const useBands = (run: MaybeRefOrGetter<number | null>, filter: MaybeRefOrGetter<PlanningFilter>, enabled: MaybeRefOrGetter<boolean>) =>
   useView<BandsView>('bands', run, filter, enabled)
+
+/** The operator's own bands (IM-14). Every model of every delivery is matched against them when a view is read, so a change shows at once. */
+export function useSaveOurBands() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (bands: { lte: number[]; nr: number[] }) => api.put<{ lte: number[]; nr: number[] }>('/api/v1/planning/our-bands', bands),
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['planning', 'bands'] }), client.invalidateQueries({ queryKey: ['planning', 'breakdown'] })]),
+  })
+}
 
 export const useSlots = (run: MaybeRefOrGetter<number | null>, filter: MaybeRefOrGetter<PlanningFilter>, enabled: MaybeRefOrGetter<boolean>) =>
   useView<SlotsView>('slots', run, filter, enabled)
@@ -386,6 +422,24 @@ export function usePlanningBreakdownExport() {
   })
 }
 
+export function useMachineSims(run: MaybeRefOrGetter<number | null>) {
+  return useQuery({
+    queryKey: computed(() => ['planning', 'machine-sims', toValue(run)]),
+    queryFn: ({ signal }) => api.get<MachineSims>('/api/v1/planning/machine-sims', { run: toValue(run) ?? undefined }, signal),
+    staleTime: 5 * 60_000,
+  })
+}
+
+export function useMachineSimList(request: MaybeRefOrGetter<{ runId: number; page: number; pageSize: number }>, enabled: MaybeRefOrGetter<boolean>) {
+  return useQuery({
+    queryKey: computed(() => ['planning', 'machine-sims', 'list', toValue(request)]),
+    queryFn: ({ signal }) => api.post<MachineSimPage>('/api/v1/planning/machine-sims/list', toValue(request), signal),
+    enabled: computed(() => toValue(enabled)),
+    placeholderData: keepPreviousData,
+    staleTime: 5 * 60_000,
+  })
+}
+
 export type LifecycleTable = 'vendor-moves' | 'model-moves' | 'cohorts' | 'device-age' | 'model-age'
 
 export function useLifecycleExport() {
@@ -397,7 +451,7 @@ export function useLifecycleExport() {
 
 export function usePlanningNumbers() {
   return useMutation({
-    mutationFn: (request: { view: PlanningNumbersView; class: string; reason?: string | null; runId: number | null; page: number; pageSize: number } & PlanningFilter) =>
+    mutationFn: (request: { view: PlanningListView; class: string; reason?: string | null; runId: number | null; page: number; pageSize: number } & PlanningFilter) =>
       api.post<PlanningNumberPage>('/api/v1/planning/numbers', request),
   })
 }

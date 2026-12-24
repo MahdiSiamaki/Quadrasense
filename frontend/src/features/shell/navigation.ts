@@ -42,6 +42,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       },
       { to: '/planning', key: 'planning', icon: 'planning', anyOf: [Permission.PlanningView] },
       { to: '/risk', key: 'risk', icon: 'risk', anyOf: [Permission.RiskView] },
+      { to: '/cases', key: 'cases', icon: 'cases', anyOf: [Permission.CaseView] },
     ],
   },
   {

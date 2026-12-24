@@ -3,6 +3,7 @@ import { formatFull } from '@/lib/format'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
+import type { ModelFilter, ModelTag } from './catalogue'
 
 /*
   The Devices module.
@@ -136,6 +137,8 @@ export interface DeviceDetail {
   imageSourceNote: string | null
   imageUpdatedAt: string | null
   tacVersionId: number
+  /** Our own tags on it. */
+  tags?: Pick<ModelTag, 'id' | 'name' | 'meaning'>[]
 }
 
 export interface DeviceTimelinePoint {
@@ -185,6 +188,9 @@ export interface DeviceFacets {
 
 export interface DeviceSearchFilters {
   query?: string | null
+  /** The further filters (IM-04), and a saved segment (NF-10) on top of them. */
+  more?: ModelFilter
+  segment?: number | null
   manufacturer?: string | null
   brand?: string | null
   deviceType?: string | null
@@ -218,6 +224,8 @@ export function useDeviceSearch(filters: MaybeRefOrGetter<DeviceSearchFilters>, 
           brand: f.brand || null,
           deviceType: f.deviceType || null,
           operatingSystem: f.operatingSystem || null,
+          ...Object.fromEntries(Object.entries(f.more ?? {}).filter(([, value]) => value)),
+          segment: f.segment || null,
           minBindings: f.minBindings ?? 0,
           sort: f.sort ?? 'bindings',
           descending: f.descending ?? true,

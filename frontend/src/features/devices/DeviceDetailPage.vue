@@ -13,6 +13,8 @@ import DeviceImage from './DeviceImage.vue'
 import DeviceTimelineChart from './DeviceTimelineChart.vue'
 import DeviceIdentifiersPanel from './DeviceIdentifiersPanel.vue'
 import DeviceImageUpload from './DeviceImageUpload.vue'
+import ModelMovesCard from './ModelMovesCard.vue'
+import ModelTags from './ModelTags.vue'
 import { useDevice, useDeviceTimeline } from '@/api/devices'
 import { networkAgeText, useModelNetworkAge } from '@/api/modelArrivals'
 import { useAuth, Permission } from '@/features/auth/useAuth'
@@ -145,6 +147,7 @@ const bandsOpen = ref(false)
                     </I18nT>
                   </span>
                 </div>
+                <ModelTags :tac="detail.tac" :tags="detail.tags ?? []" @changed="device.refetch()" />
 
                 <!--
                   The honest explanation for a page full of blanks. A TAC can be on the network
@@ -261,6 +264,8 @@ const bandsOpen = ref(false)
                   </span>
                 </p>
               </Card>
+
+              <ModelMovesCard v-if="can(Permission.PlanningView)" :tac="detail.tac" />
 
               <DeviceIdentifiersPanel
                 v-if="can(Permission.DeviceIdentifiers)"

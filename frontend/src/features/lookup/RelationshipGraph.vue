@@ -12,6 +12,8 @@ import { formatFull } from '@/lib/format'
 import DerivedIccid from './DerivedIccid.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import HelpTip from '@/design-system/HelpTip.vue'
+import SegmentedControl from '@/design-system/SegmentedControl.vue'
+import LinkPicture from './LinkPicture.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 
 const { t } = useI18n()
@@ -31,6 +33,8 @@ const { t } = useI18n()
  * so the details and the history follow it too.
  */
 const props = defineProps<{ identifier: string }>()
+/** The same links as lists of what is one step away, or as a picture several steps out (NF-05). */
+const as = defineModel<'list' | 'picture'>('as', { default: 'list' })
 const emit = defineEmits<{ explore: [identifier: string] }>()
 
 const explorer = useRelationshipExplorer()
@@ -66,6 +70,8 @@ const sections = computed(() => {
     { key: 'handsets', get title() { return t('dashboard.lens.units.handsets') }, get unit() { return t('dashboard.cards.risk.list.kind.imei') }, nodes: g.handsets },
   ].filter((s) => s.nodes.length > 0 || g.withheld.includes(s.key))
 })
+
+const VIEWS = computed(() => (['list', 'picture'] as const).map((value) => ({ value, label: t(`linkPicture.${value}`) })))
 
 /** Not measured for this model: a pattern of other models, or two IMEIs of one iPhone model. */
 const likely = (pair: PairedHandset) => pair.rule === 'general' || pair.rule === 'iphone'
@@ -119,8 +125,11 @@ function isWithheld(key: string): boolean {
         </p>
       </Card>
 
+      <SegmentedControl v-if="graph.found" v-model="as" class="w-fit" :options="VIEWS" :label="t('linkPicture.view')" />
+      <LinkPicture v-if="graph.found && as === 'picture'" :identifier="identifier" @explore="explore" />
+
       <!-- At most two sections can show (the centre is not its own neighbour): two columns, not three. -->
-      <div v-if="sections.length" class="grid gap-5" :class="sections.length > 1 ? 'lg:grid-cols-2' : ''">
+      <div v-else-if="sections.length" class="grid gap-5" :class="sections.length > 1 ? 'lg:grid-cols-2' : ''">
         <Card v-for="section in sections" :key="section.key" :title="section.title" flush>
           <template #actions>
             <span class="text-2xs text-[var(--c-text-muted)]">

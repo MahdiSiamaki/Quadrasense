@@ -24,6 +24,9 @@ import StatusBadge from '@/design-system/StatusBadge.vue'
 import DeliveryText from '@/features/planning/DeliveryText.vue'
 import { formatFull } from '@/lib/format'
 import { kindsText, subjectText } from './subject'
+import { useRoute } from 'vue-router'
+import { Permission, useAuth } from '@/features/auth/useAuth'
+import ExtractList from '@/features/extracts/ExtractList.vue'
 
 /**
  * Every file that names numbers, SIMs or handsets: one's own to download, and - for an approver - everybody's
@@ -31,9 +34,18 @@ import { kindsText, subjectText } from './subject'
  *
  * What a file holds, how many rows, and why it was asked for are shown before anyone decides; whether a
  * person may download or decide is the server's answer, carried with each request.
+ *
+ * Official extracts (NF-28) are the other way an identifier leaves this system, so they stand beside the files.
  */
 const { t } = useI18n()
-const list = useIdentifierExports()
+const route = useRoute()
+const { can, canAny } = useAuth()
+const files = computed(() => canAny(Permission.DataExport, Permission.CampaignExport, Permission.CampaignApprove))
+const tab = computed(() => (can(Permission.ExtractIssue) && (route.query['tab'] === 'extracts' || !files.value) ? 'extracts' : 'files'))
+const tabs = computed(() => files.value && can(Permission.ExtractIssue) ? [
+  { id: 'files', label: t('extracts.exports'), to: { query: {} } }, { id: 'extracts', label: t('extracts.many'), to: { query: { tab: 'extracts' } } },
+] : undefined)
+const list = useIdentifierExports(files)
 const decide = useDecideIdentifierExport()
 const withdraw = useWithdrawIdentifierExport()
 const download = useDownloadIdentifierExport()
@@ -90,9 +102,11 @@ const columns = computed<DataColumn[]>(() => [
 
 <template>
   <div class="flex flex-col gap-5">
-    <PageHeader :title="t('settings.sections.identifierExports')" article="identifier-exports" :help="t('identifierExports.pageHelp')" />
+    <PageHeader :title="t('settings.sections.identifierExports')" article="identifier-exports" :help="t('identifierExports.pageHelp')" :tabs="tabs" :tab="tab" />
 
+    <ExtractList v-if="tab === 'extracts'" />
     <AsyncBoundary
+      v-else
       :is-loading="list.isPending.value"
       :is-error="list.isError.value"
       :error="list.error.value"
@@ -125,7 +139,10 @@ const columns = computed<DataColumn[]>(() => [
                     <template v-else-if="r.subject.source === 'risk' && r.subject.asOf"> · <DateText :value="r.subject.asOf" /></template>
                   </p>
                 </template>
-                <template v-else-if="column.key === 'rows'">{{ formatFull(r.rowCount) }}</template>
+                <template v-else-if="column.key === 'rows'">
+                  {{ formatFull(r.rowCount) }}
+                  <p v-if="r.heldBack" class="text-2xs text-[var(--c-text-muted)]">{{ t('identifierExports.held', { n: formatFull(r.heldBack) }) }}</p>
+                </template>
                 <p v-else-if="column.key === 'why'" class="max-w-72 text-pretty text-[var(--c-text-secondary)]"><bdi>{{ r.purpose }}</bdi></p>
                 <template v-else-if="column.key === 'who'">
                   <bdi>{{ r.requestedBy }}</bdi>

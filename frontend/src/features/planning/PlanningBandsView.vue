@@ -5,11 +5,12 @@ import StatusBadge from '@/design-system/StatusBadge.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import FilterResults from '@/design-system/FilterResults.vue'
 import { serviceText } from '@/i18n/service'
-import { I18nT, useI18n } from 'vue-i18n'
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { useBands, type PlanningBandRow, type PlanningClass, type PlanningFilter } from '@/api/planning'
 import Card from '@/design-system/Card.vue'
 import { formatFull, formatPercent } from '@/lib/format'
+import OurBandsCard from './OurBandsCard.vue'
 import PlanningBreakdown from './PlanningBreakdown.vue'
 import HelpTip from '@/design-system/HelpTip.vue'
 
@@ -20,8 +21,8 @@ const { t } = useI18n()
  * bands (docs/architecture/19-network-planning.md).
  *
  * Per model, from the delivery's per-model mart: a number holding two models is counted under each,
- * so the rows of a block need not add up to anything, and the figures are estimated. The operator's
- * list is configuration (OperatorBands); until it is set nothing is matched and the page says so.
+ * so the rows of a block need not add up to anything, and the figures are estimated. The operator's own
+ * bands are entered on this page (IM-14); until then nothing is matched and the page says so.
  */
 const props = defineProps<{
   run: number
@@ -64,6 +65,7 @@ const blocks = computed(() => {
     <FilterResults :count="data?.totalNumbers" :pending="bands.isPlaceholderData?.value" :revision="bands.dataUpdatedAt?.value" />
     <Notice v-if="bands.isError.value" tone="danger">{{ t('dashboard.cards.risk.overview.notAvailable') }}</Notice>
     <template v-else-if="data">
+      <OurBandsCard :lte="data.operatorLte" :nr="data.operatorNr" />
       <div v-for="n in data.noData" :key="n.topic" class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-xs">
         <p class="font-medium">{{ t('screens.planning.missingTopic', { topic: serviceText(n.topic) }) }}</p>
         <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ serviceText(n.reason) }}</p>
@@ -71,10 +73,6 @@ const blocks = computed(() => {
 
       <p class="text-2xs text-[var(--c-text-muted)]">
         {{ t('screens.planning.perModelScope', { total: formatFull(data.totalNumbers) }) }}
-        <I18nT v-if="data.operatorLte.length || data.operatorNr.length" keypath="screens.planning.configuredBands" scope="global">
-          <template #lte><bdi dir="ltr">{{ data.operatorLte.join(', ') || '—' }}</bdi></template>
-          <template #nr><bdi dir="ltr">{{ data.operatorNr.map((b) => `n${b}`).join(', ') || '—' }}</bdi></template>
-        </I18nT>
       </p>
 
       <div class="grid gap-3 lg:grid-cols-3">

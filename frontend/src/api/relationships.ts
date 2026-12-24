@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/vue-query'
 import { api } from './client'
+import type { RiskLevel } from './risk'
 
 /** Which of the three identifiers a node is. */
 export type RelatedKind = 'Msisdn' | 'Imsi' | 'Imei'
@@ -65,6 +66,41 @@ export interface RelationshipGraph {
    * identifier.reveal; a masked value cannot be explored further.
    */
   identifiers: 'Masked' | 'Full'
+}
+
+/** A SIM or a handset in the picture of links, or the number the picture starts from. */
+export interface PictureNode {
+  id: string
+  kind: RelatedKind
+  value: string
+  /** Steps from the start: 0 is the start itself. */
+  step: number
+  /** A SIM's newest number. */
+  number?: string | null
+  brand?: string | null
+  model?: string | null
+  /** Two IMEIs known to be one phone stand as one. */
+  pair?: string | null
+  level?: RiskLevel | null
+  caseId?: number | null
+}
+
+export interface LinkPicture {
+  steps: number
+  nodes: PictureNode[]
+  links: { from: string; to: string; active: boolean }[]
+  /** What a crowded one has beyond the ones drawn: counted, not drawn. */
+  folded: { of: string; step: number; kind: RelatedKind; count: number }[]
+  /** The most that are drawn. */
+  most: number
+  identifiers: 'Masked' | 'Full'
+}
+
+/** From a SIM to its handsets, to their other SIMs, and once more (NF-05). One audited lookup, whatever the steps. */
+export function useLinkPicture() {
+  return useMutation({
+    mutationFn: (request: { identifier: string; steps: number }) => api.post<LinkPicture>('/api/v1/relationships/picture', request),
+  })
 }
 
 /**
