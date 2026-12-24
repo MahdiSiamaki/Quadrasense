@@ -288,13 +288,13 @@ reconciled to the row. See `docs/adr/ADR-009-device-module.md`.
 ## 7. Tests
 
 ```bash
-dotnet test backend/Sqm.slnx                   # 941: Domain 243, Ingestion 176, Application 105, Integration 417
-cd frontend && npm test                        # 265, in 37 files
+dotnet test backend/Sqm.slnx                   # 1,962: Domain 291, Ingestion 226, Application 388, Integration 1,057
+cd frontend && npm test                        # 1,571, in 154 files
 python tools/test_device_image_pipeline.py     # 46 checks, no network, no database
 python tools/test_device_image_package.py      # 111 checks, no network, no database
 ```
 
-Counted 2026-11-06. Integration tests run against a real PostgreSQL and ClickHouse and **skip with a
+Counted 2026-12-24. Integration tests run against a real PostgreSQL and ClickHouse and **skip with a
 reason** when none is reachable, rather than failing — so a green run without the stack proves only
 the tests that do not need it. They connect as `sqm_app`, not as the owner: connecting as the owner
 would leave the append-only guarantee untested while appearing to pass. A system proxy that
