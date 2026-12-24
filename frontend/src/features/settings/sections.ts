@@ -31,6 +31,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     anyOf: [],
   },
   {
+    to: '/settings/notifications',
+    key: 'notifications',
+    label: 'Notifications',
+    description: 'What the bell tells you about.',
+    group: 'Personal',
+    anyOf: [],
+  },
+  {
     to: '/settings/users',
     key: 'users',
     label: 'Users',
@@ -55,12 +63,12 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     anyOf: [Permission.AuditView],
   },
   {
-    to: '/settings/campaign-lists',
-    key: 'campaignLists',
-    label: 'Campaign lists',
-    description: 'Lists of numbers for a campaign: why, who approved, who downloaded.',
+    to: '/settings/identifier-exports',
+    key: 'identifierExports',
+    label: 'Identifier exports',
+    description: 'Files that name numbers, SIMs or handsets: why, who approved, who downloaded.',
     group: 'Oversight',
-    anyOf: [Permission.CampaignExport, Permission.CampaignApprove],
+    anyOf: [Permission.DataExport, Permission.CampaignExport, Permission.CampaignApprove],
   },
   {
     to: '/settings/api-clients',

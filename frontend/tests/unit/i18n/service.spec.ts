@@ -98,6 +98,26 @@ describe('PI text on the remaining pages', () => {
     expect(planNote('New rule')).toBe('New rule')
   })
 
+  it('says in Persian how much of an entry was set aside, and why a whole list is held', () => {
+    const says = (rule: string, unit: string, caveat: string, more: Partial<RiskReason> = {}) => riskReason({
+      rule, level: 'Anomaly', value: 9, threshold: 4, capped: true, setAside: null, additions: null,
+      text: `${unit} in the 7 days to 2026-01-30 (7 of 7 days have data) (threshold: more than 4; rules v1). ${caveat}`, ...more,
+    })
+    const added = 'This SIM (IMSI) was added to 9 different IMEIs'
+    const changed = 'This number had 9 days with a SIM change'
+    setLanguage('fa')
+
+    const some = says('RapidDeviceChange7', added, '3 of its 12 additions were set aside as feed defects.', { setAside: 3, additions: 12 })
+    expect(some).toContain('۳ مورد از ۱۲ اضافه')
+    const changes = says('RepeatedSimChange7', changed, '1 of its 12 SIM changes was set aside as a feed defect.', { setAside: 1, additions: 12 })
+    expect(changes).toContain('۱ مورد از ۱۲ تعویض سیم‌کارت')
+    const whole = says('RepeatedSimChange7', changed,
+      'Shown as an anomaly: this list holds 1,103 entries against 49 in the clean reference month, so it is held as a whole.')
+    expect(whole).toContain('۱٬۱۰۳ مورد')
+    expect(whole).toContain('۴۹')
+    for (const text of [some, changes, whole]) expect(text).not.toMatch(/anomaly|set aside/)
+  })
+
   it('has a matching Persian message for every English source key', () => {
     function paths(value: object, prefix = ''): string[] {
       return Object.entries(value).flatMap(([key, child]) =>

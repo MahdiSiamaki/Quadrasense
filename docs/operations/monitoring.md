@@ -15,6 +15,11 @@ journal separately so that alerting continues during a database outage.
 | Audit log | `audit.view` | Durable, append-only user and import activity with the existing integrity banner |
 | System inventory | `system.admin` | Runtime, build, storage and database versions for documentation |
 
+**Three things tell people something, and they are not the same.** Prometheus alerts whoever runs the servers. The security notices reach the
+administrators by e-mail or SMS ([ADR-029](../adr/ADR-029-operations-metrics-notices-backups.md)). The bell in every page's header tells whoever is
+signed in what their work needs: a day missing, a file held, a request waiting, new results ([ADR-040](../adr/ADR-040-notifications-and-notes.md)).
+An overdue backup is told by all three.
+
 ## Recording and upgrades
 
 Before starting the upgraded API, apply operational migration

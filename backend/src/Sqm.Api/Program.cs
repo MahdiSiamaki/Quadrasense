@@ -81,6 +81,9 @@ builder.Services.AddHttpClient(ClickHouseAnalyticsStore.HttpClientName, client =
     .AddHttpMessageHandler(() => new AbandonedQueryCanceller());
 
 builder.Services.AddSingleton<IDeviceAnalyticsStore, ClickHouseAnalyticsStore>();
+builder.Services.AddSingleton(sp => new Sqm.Application.Lookup.CurrentUseReader(
+    sp.GetRequiredService<Sqm.Application.Timeline.ITimelineStore>(), sp.GetRequiredService<IDeviceAnalyticsStore>(),
+    sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<Sqm.Application.Timeline.TimelineOptions>>().Value));
 
 // Each day's file judged against the ordinary days. TryAdd, because the in-process worker
 // registers the same reader and options for the import's own check - one instance, one judgement.
@@ -109,14 +112,16 @@ builder.Services.Configure<Sqm.Application.Risk.RiskOptions>(
     builder.Configuration.GetSection(Sqm.Application.Risk.RiskOptions.SectionName));
 builder.Services.AddSingleton<Sqm.Application.Risk.IRiskReader, Sqm.Infrastructure.ClickHouse.ClickHouseRiskReader>();
 
-// Network planning: the reader of the worker's planning snapshot (analytics migrations 029, 030), and
-// the controlled export of campaign lists from it (operational migration 021).
+// Network planning: the reader of the worker's planning snapshot (analytics migrations 029, 030).
 builder.Services.AddSingleton<Sqm.Application.Planning.IPlanningReader, Sqm.Infrastructure.ClickHouse.ClickHousePlanningReader>();
 builder.Services.Configure<Sqm.Application.Planning.OperatorBandsOptions>(
     builder.Configuration.GetSection(Sqm.Application.Planning.OperatorBandsOptions.SectionName));
-builder.Services.Configure<Sqm.Application.Campaigns.CampaignExportOptions>(
-    builder.Configuration.GetSection(Sqm.Application.Campaigns.CampaignExportOptions.SectionName));
-builder.Services.AddSingleton<Sqm.Application.Campaigns.ICampaignExportStore, Sqm.Infrastructure.Identity.PostgresCampaignExportStore>();
+
+// Files that name numbers, SIMs or handsets, wherever they are made: one rule (ADR-038) and the
+// requests it is kept with (operational migrations 021 and 035).
+builder.Services.Configure<Sqm.Application.IdentifierExports.IdentifierExportOptions>(
+    builder.Configuration.GetSection(Sqm.Application.IdentifierExports.IdentifierExportOptions.SectionName));
+builder.Services.AddSingleton<Sqm.Application.IdentifierExports.IIdentifierExportStore, Sqm.Infrastructure.Identity.PostgresIdentifierExportStore>();
 
 // New models and network age (analytics migration 025).
 builder.Services.AddSingleton<Sqm.Application.Devices.IModelArrivalReader, Sqm.Infrastructure.ClickHouse.ClickHouseModelArrivalReader>();
@@ -155,6 +160,7 @@ builder.Services.AddScoped<Sqm.Application.Dashboards.IWidgetDataLoader>(sp =>
         sp.GetRequiredService<Sqm.Application.Quality.IQualityReader>(),
         sp.GetRequiredService<Sqm.Application.Devices.IModelArrivalReader>(),
         sp.GetRequiredService<IDeviceImageStore>(),
+        sp.GetRequiredService<Sqm.Application.Planning.IPlanningReader>(),
         sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<Sqm.Application.Quality.FeedQualityOptions>>().Value,
         () => sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<Sqm.Application.Risk.RiskOptions>>().CurrentValue,
         sp.GetRequiredService<TimeProvider>()));
@@ -291,6 +297,17 @@ builder.Services.AddSingleton<Sqm.Api.Operations.SecurityNoticeService>();
 if (builder.Configuration.GetValue("Security:Notices:Enabled", true))
 {
     builder.Services.AddHostedService(sp => sp.GetRequiredService<Sqm.Api.Operations.SecurityNoticeService>());
+}
+
+// What the product tells the people who work with it (NF-13), and the notes they write on days (NF-17).
+builder.Services.Configure<Sqm.Application.Notifications.NotificationOptions>(
+    builder.Configuration.GetSection(Sqm.Application.Notifications.NotificationOptions.SectionName));
+builder.Services.AddSingleton<Sqm.Application.Notifications.INotificationStore, Sqm.Infrastructure.Operations.PostgresNotificationStore>();
+builder.Services.AddSingleton<Sqm.Application.Notes.IDayNoteStore, Sqm.Infrastructure.Identity.PostgresDayNoteStore>();
+builder.Services.AddSingleton<Sqm.Api.Operations.NotificationService>();
+if (builder.Configuration.GetValue("Notifications:Enabled", true))
+{
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<Sqm.Api.Operations.NotificationService>());
 }
 
 // The integration API (ADR-024): registered systems, their tokens, CRM's declared events, PI's event feed
@@ -493,6 +510,8 @@ app.MapRoleEndpoints();
 app.MapAuditEndpoints();
 app.MapMonitoringEndpoints();
 app.MapSecurityEndpoints();
+app.MapNotificationEndpoints();
+app.MapNoteEndpoints();
 Sqm.Api.Operations.MetricsEndpoint.Map(app);
 
 app.MapDashboardEndpoints();
@@ -510,7 +529,7 @@ app.MapExplorerEndpoints();
 app.MapTimelineEndpoints();
 app.MapRiskEndpoints();
 app.MapPlanningEndpoints();
-app.MapCampaignExportEndpoints();
+app.MapIdentifierExportEndpoints();
 app.MapModelArrivalEndpoints();
 app.MapDeviceImageReviewEndpoints();
 

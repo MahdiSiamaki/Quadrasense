@@ -133,8 +133,9 @@ public sealed class IntegrationApiTests : IClassFixture<WebApplicationFactory<Pr
                 _ => throw new NotSupportedException(method.Name),
             }));
             services.Configure<RiskOptions>(options => options.Thresholds.SharedImeiSims30 = 20);
-            services.AddSingleton(TestStubs.Create<IFeedQualityReader>((_, _) =>
-                Task.FromResult<IReadOnlyList<FeedQualityDay>>([])));
+            services.AddSingleton(TestStubs.Create<IFeedQualityReader>((method, _) => method.Name == "GetFilesAsync"
+                ? Task.FromResult<IReadOnlyList<FileFigures>>([])
+                : Task.FromResult<IReadOnlyList<FeedQualityDay>>([])));
             services.AddSingleton(TestStubs.Create<IRiskReader>((method, _) => method.Name switch
             {
                 "GetStateAsync" => Task.FromResult(new RiskReadState(true, _riskRun, null, _riskRun?.AsOf, new HashSet<DateOnly>())),
@@ -142,6 +143,7 @@ public sealed class IntegrationApiTests : IClassFixture<WebApplicationFactory<Pr
                     RiskFamily.Imei, Imei, ImeiWindow: new RiskImeiWindowMeasures(37, 39, 3, 32, 43, 2, 20, 6, _riskRun!.AsOf),
                     DeviceType: "Modem")),
                 "GetLinkedAsync" => Task.FromResult<IReadOnlyList<RiskEntityMeasures>>([]),
+                "CountAsync" => Task.FromResult<IReadOnlyList<RiskRuleCount>>([]),
                 _ => throw new NotSupportedException(method.Name),
             }));
         }));

@@ -27,6 +27,10 @@ namespace Sqm.Infrastructure.DataImport;
 /// it "not assessable". Pairing never merges handsets in a count: handsets are IMEIs, as everywhere.
 /// </para>
 /// <para>
+/// <b>The lifecycle does merge them.</b> There a phone's two IMEIs are one handset on a number, over both
+/// their stays, by the distance learned for its model at the start of the run (ADR-037).
+/// </para>
+/// <para>
 /// <b>Twice per chunk over the same range</b> of current state: once to classify each number, once to
 /// count who holds which model under that class. Classifying needs every handset of a number together;
 /// the breakdown needs each binding beside its number's class.
@@ -50,7 +54,8 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
     [
         "planning_handset_stage", "planning_number", "planning_breakdown", "planning_iot_device",
         "planning_spell_stage", "planning_spell", "planning_change", "planning_tenure", "planning_device_age",
-        "planning_number_model",
+        "planning_number_model", "planning_imei_pair_stage", "planning_imei_pair",
+        "planning_slot_handset", "planning_slot_stage", "planning_phone_pair", "planning_slot_breakdown",
     ];
 
     /// <inheritdoc />
@@ -58,7 +63,9 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
         await ScalarAsync($"EXISTS TABLE {_database}.planning_run", ct).ConfigureAwait(false) == 1
         && await ScalarAsync($"EXISTS TABLE {_database}.tac_radio_parsed", ct).ConfigureAwait(false) == 1
         && await ScalarAsync($"EXISTS TABLE {_database}.planning_tenure", ct).ConfigureAwait(false) == 1
-        && await ScalarAsync($"EXISTS TABLE {_database}.planning_number_model", ct).ConfigureAwait(false) == 1;
+        && await ScalarAsync($"EXISTS TABLE {_database}.planning_number_model", ct).ConfigureAwait(false) == 1
+        && await ScalarAsync($"EXISTS TABLE {_database}.planning_imei_pair", ct).ConfigureAwait(false) == 1
+        && await ScalarAsync($"EXISTS TABLE {_database}.planning_slot_breakdown", ct).ConfigureAwait(false) == 1;
 
     /// <inheritdoc />
     public async Task<PlanningInputs> ReadPlanningInputsAsync(CancellationToken ct)
@@ -155,6 +162,9 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
             FROM {_database}.binding_by_imei
             """, ct).ConfigureAwait(false);
 
+        // Before the run is written: a run never exists without the rules its chunks are built by.
+        await LearnImeiPairsAsync(runId, msisdnCuts, options, ct).ConfigureAwait(false);
+
         var date = inputs.AsOfDate is { } d ? $"'{Iso(d)}'" : "NULL";
         await ExecuteHttpAsync($"""
             INSERT INTO {_database}.planning_run
@@ -186,18 +196,23 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
             ["max_bytes_in_join"] = "300000000",
         };
 
-        if (table == PlanningTable.Numbers)
+        if (table == PlanningTable.Slots)
+        {
+            await BuildSlotsAsync(run, chunk, options, ct).ConfigureAwait(false);
+        }
+        else if (table == PlanningTable.Numbers)
         {
             var range = await PlanningRangeAsync(run, "msisdn_cuts", "msisdn", chunk, numeric: true, ct).ConfigureAwait(false);
-            foreach (var target in new[] { "planning_handset_stage", "planning_number", "planning_breakdown", "planning_number_model" })
+            foreach (var target in new[] { "planning_handset_stage", "planning_number", "planning_breakdown", "planning_slot_breakdown", "planning_number_model" })
             {
                 await ExecuteHttpAsync(
                     $"ALTER TABLE {_database}.{target} DROP PARTITION ({run.RunId}, {chunk})", NoParameters, ct).ConfigureAwait(false);
             }
 
             await ExecuteHttpAsync(StageSql(run, chunk, range), limits, ct).ConfigureAwait(false);
-            await ExecuteHttpAsync(NumbersSql(run, chunk), limits, ct).ConfigureAwait(false);
+            await ExecuteHttpAsync(NumbersSql(run, chunk, range), limits, ct).ConfigureAwait(false);
             await ExecuteHttpAsync(BreakdownSql(run, chunk), limits, ct).ConfigureAwait(false);
+            await ExecuteHttpAsync(SlotBreakdownSql(run, chunk), limits, ct).ConfigureAwait(false);
             await ExecuteHttpAsync(NumberModelSql(run, chunk), limits, ct).ConfigureAwait(false);
 
             // One part for the chunk. A narrowed list reads the index in key order, merging every part of
@@ -268,6 +283,8 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
                  {
                      (PlanningTable.Numbers, "planning_number", "msisdn"),
                      (PlanningTable.Numbers, "planning_breakdown", "(sunset, reason, esim, tac)"),
+                     (PlanningTable.Numbers, "planning_slot_breakdown", "(slot, tac)"),
+                     (PlanningTable.Slots, "planning_phone_pair", "(tac, other_tac)"),
                      (PlanningTable.IotDevices, "planning_iot_device", "imei"),
                      (PlanningTable.DeviceAge, "planning_device_age", "(tac, first_month)"),
                  })
@@ -312,6 +329,8 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
                      ("planning_number", "msisdn"),
                      ("planning_iot_device", "imei"),
                      ("planning_breakdown", "(chunk, sunset, reason, esim, tac)"),
+                     ("planning_slot_breakdown", "(chunk, slot, tac)"),
+                     ("planning_phone_pair", "(chunk, tac, other_tac)"),
                      ("planning_device_age", "(tac, first_month, chunk)"),
                  })
         {
@@ -360,6 +379,9 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
                 UNION ALL
                 SELECT 'esim', esim, 0, count(), sum(bindings)
                 FROM {_database}.planning_number WHERE run_id = {run.RunId} GROUP BY esim
+                UNION ALL
+                SELECT 'slots', slot, 0, count(), sum(bindings)
+                FROM {_database}.planning_number WHERE run_id = {run.RunId} AND slot != 0 GROUP BY slot
             ) AS n
             LEFT JOIN (
                 SELECT 'sunset' AS measure, sunset AS class, reason, uniqMerge(handsets) AS handsets
@@ -367,8 +389,13 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
                 UNION ALL
                 SELECT 'esim', esim, 0, uniqMerge(handsets)
                 FROM {_database}.planning_breakdown WHERE run_id = {run.RunId} GROUP BY esim
+                UNION ALL
+                SELECT 'slots', slot, 0, uniqMerge(handsets)
+                FROM {_database}.planning_slot_breakdown WHERE run_id = {run.RunId} GROUP BY slot
             ) AS h ON h.measure = n.measure AND h.class = n.class AND h.reason = n.reason
             """, NoParameters, ct).ConfigureAwait(false);
+
+        await WritePhonesAsync(run, date, ct).ConfigureAwait(false);
 
         // The band view's figures, once. An optimisation, not a condition of publication: without them
         // the page reads the same figures live, more slowly.
@@ -382,6 +409,7 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
         }
 
         await WritePlanningRunAsync(run, "published", run.Done, "published after coverage, duplicate and input checks", ct).ConfigureAwait(false);
+        await DropSlotStageAsync(run, ct).ConfigureAwait(false);
         LogPlanningRun(run.RunId, "published");
         return null;
     }
@@ -438,15 +466,19 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
     /// The one read of current state a chunk makes.
     /// </summary>
     private string StageSql(PlanningRun run, int chunk, string range) => $$"""
-        INSERT INTO {{_database}}.planning_handset_stage (run_id, chunk, msisdn, imei, tac, state, esim, umts, iot, bindings)
+        INSERT INTO {{_database}}.planning_handset_stage (run_id, chunk, msisdn, imei, tac, state, esim, umts, iot, slot, bindings)
         SELECT {{run.RunId}}, {{chunk}}, b.msisdn, b.imei, any(b.tac),
                toUInt8(any({{HandsetState("b.imei", "r.tac", "r.sunset")}})),
                toUInt8(any(if(r.tac = '', 2, r.esim))),
                any(r.umts),
                toUInt8(any(r.device_class = 'IoT / M2M')),
+               toUInt8(any({{HandsetSlot(run)}})),
                toUInt32(count())
         FROM {{_database}}.binding_current AS b FINAL
-        LEFT JOIN (SELECT tac, sunset, esim, umts, device_class FROM {{_database}}.tac_radio_active) AS r ON r.tac = b.tac
+        LEFT JOIN (
+            SELECT p.tac AS tac, p.sunset AS sunset, p.esim AS esim, p.umts AS umts, p.device_class AS device_class, t.imeiQuantity AS imeis
+            FROM {{_database}}.tac_radio_active AS p LEFT JOIN {{_database}}.tac AS t ON t.tac = p.tac
+        ) AS r ON r.tac = b.tac
         WHERE b.active = 1 AND {{range}}
         GROUP BY b.msisdn, b.imei
         """;
@@ -457,14 +489,18 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
     /// the same TAC and a serial one either side, or a TAC a hundred either side and the same serial.
     /// Then the number's classes follow from the whole set.
     /// <para>
+    /// The slot is the best any of its handsets shows. What the network showed of a handset
+    /// (<c>planning_slot_stage</c>) goes before what its model says of it.
+    /// </para>
+    /// <para>
     /// States 5 and 6 are rows with no handset (ADR-020), so they decide nothing while the number holds a
     /// real one: 55,426 numbers at delivery 247 were "not assessable" for a leftover 000000 beside a real
     /// handset. Only a number with nothing else keeps reason 1 or 2, and the reader leaves those out.
     /// </para>
     /// </summary>
-    private string NumbersSql(PlanningRun run, int chunk) => $$"""
+    private string NumbersSql(PlanningRun run, int chunk, string range) => $$"""
         INSERT INTO {{_database}}.planning_number
-            (run_id, chunk, msisdn, sunset, reason, esim, iot, gsm_only, handsets, bindings, paired, tacs)
+            (run_id, chunk, msisdn, sunset, reason, esim, iot, gsm_only, handsets, bindings, paired, tacs, slot)
         SELECT
             {{run.RunId}}, {{chunk}}, msisdn,
             multiIf(has(st, 1), 1, has(st, 2), 2, hasAny(st, [0, 7]), 4, has(st, 3), 3, 4)           AS sunset,
@@ -475,7 +511,8 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
             toUInt16(least(handset_count, 65535))                                                    AS handsets,
             toUInt16(least(binding_count, 65535))                                                    AS bindings,
             toUInt8(least(paired_count, 255))                                                        AS paired,
-            if(sunset = 1, [], models)                                                               AS tacs
+            if(sunset = 1, [], models)                                                               AS tacs,
+            multiIf(empty(sl), 0, has(sl, 1), 1, has(sl, 2), 2, has(sl, 3), 3, 4)                    AS slot
         FROM (
             SELECT h.msisdn AS msisdn,
                    groupUniqArray(if(p.found = 1, p.state, h.state))          AS st,
@@ -485,9 +522,10 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
                    count()                                                    AS handset_count,
                    sum(h.bindings)                                            AS binding_count,
                    countIf(p.found = 1)                                       AS paired_count,
-                   groupUniqArray(64)(h.tac)                                  AS models
+                   groupUniqArray(64)(h.tac)                                  AS models,
+                   groupUniqArrayIf(multiIf(x.kind = 1, 1, x.kind = 2, 3, h.slot), h.state NOT IN (5, 6)) AS sl
             FROM (
-                SELECT msisdn, imei, tac, state, esim, umts, iot, bindings
+                SELECT msisdn, imei, tac, state, esim, umts, iot, slot, bindings
                 FROM {{_database}}.planning_handset_stage WHERE run_id = {{run.RunId}} AND chunk = {{chunk}}
             ) AS h
             LEFT JOIN (
@@ -511,6 +549,11 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
                 ) AS k ON k.msisdn = u.msisdn AND k.imei = u.partner
                 GROUP BY u.msisdn, u.imei
             ) AS p ON p.msisdn = h.msisdn AND p.imei = h.imei
+            LEFT JOIN (
+                SELECT msisdn, imei, min(kind) AS kind
+                FROM {{_database}}.planning_slot_stage WHERE run_id = {{run.RunId}} AND {{range}}
+                GROUP BY msisdn, imei
+            ) AS x ON x.msisdn = h.msisdn AND x.imei = h.imei
             GROUP BY h.msisdn
         )
         """;
@@ -616,19 +659,144 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
     /// hash takes 3.8 s and 390 MiB. Same rows, same checksum: the laptop, delivery 246, 2026-11-02.
     /// </remarks>
     private string NumberModelSql(PlanningRun run, int chunk) => $"""
-        INSERT INTO {_database}.planning_number_model (run_id, chunk, msisdn, tac, sunset, reason, esim, handsets, bindings)
-        SELECT {run.RunId}, {chunk}, s.msisdn, s.tac, n.sunset, n.reason, n.esim, n.handsets, n.bindings
+        INSERT INTO {_database}.planning_number_model (run_id, chunk, msisdn, tac, sunset, reason, esim, slot, handsets, bindings)
+        SELECT {run.RunId}, {chunk}, s.msisdn, s.tac, n.sunset, n.reason, n.esim, n.slot, n.handsets, n.bindings
         FROM (
             SELECT msisdn, tac FROM {_database}.planning_handset_stage
             WHERE run_id = {run.RunId} AND chunk = {chunk}
             GROUP BY msisdn, tac
         ) AS s
         INNER JOIN (
-            SELECT msisdn, sunset, reason, esim, handsets, bindings FROM {_database}.planning_number
+            SELECT msisdn, sunset, reason, esim, slot, handsets, bindings FROM {_database}.planning_number
             WHERE run_id = {run.RunId} AND chunk = {chunk}
         ) AS n ON n.msisdn = s.msisdn
         SETTINGS optimize_aggregation_in_order = 0
         """;
+
+    // ------------------------------------------------------------------ a phone's two IMEIs (ADR-037)
+
+    /// <summary>
+    /// Learns how far apart a model's two IMEIs are, from numbers that held exactly two IMEIs of one
+    /// model: a distance that <see cref="PlanningOptions.PairRulePhones"/> different phones show is the
+    /// model's rule. Read from a stretch of numbers in each chunk's range, so the whole country and every
+    /// age of number is in the sample.
+    /// </summary>
+    /// <remarks>
+    /// One statement per stretch: the same sample in one statement held more than 1 GiB (2026-12-22).
+    /// </remarks>
+    private async Task LearnImeiPairsAsync(ulong runId, string msisdnCuts, PlanningOptions options, CancellationToken ct)
+    {
+        var limits = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["max_execution_time"] = options.MaxStatementSeconds.ToString(CultureInfo.InvariantCulture),
+            ["timeout_overflow_mode"] = "throw",
+        };
+
+        var cuts = msisdnCuts.Trim('[', ']').Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(c => ulong.Parse(c, CultureInfo.InvariantCulture)).ToArray();
+
+        // The first chunk has no lower bound, and its first numbers are test entries: its stretch is its last.
+        const ulong Stretch = PlanningOptions.PairSampleNumbers;
+        var ranges = cuts.Length == 0
+            ? ["1"]
+            : cuts.Select(c => (From: c, To: c + Stretch))
+                .Prepend((From: cuts[0] > Stretch ? cuts[0] - Stretch : 0, To: cuts[0]))
+                .Select(r => string.Create(CultureInfo.InvariantCulture, $"h.msisdn >= {r.From} AND h.msisdn < {r.To}"))
+                .ToArray();
+
+        for (var chunk = 0; chunk < ranges.Length; chunk++)
+        {
+            await ExecuteHttpAsync(PairEvidenceSql(runId, chunk, ranges[chunk]), limits, ct).ConfigureAwait(false);
+        }
+
+        await WritePairRulesAsync(runId, options, ct).ConfigureAwait(false);
+
+        for (var chunk = 0; chunk < ranges.Length; chunk++)
+        {
+            await ExecuteHttpAsync(
+                $"ALTER TABLE {_database}.planning_imei_pair_stage DROP PARTITION ({runId}, {chunk})", NoParameters, ct).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// The two IMEIs of every number of the range that held exactly two of one model, at any time. Only
+    /// models that may have two: GSMA's record says so, or says nothing and the device is a phone. Among
+    /// dongles and routers, which it says nothing of either, serials next to each other are as often two
+    /// devices from one carton.
+    /// </summary>
+    private string PairEvidenceSql(ulong runId, int chunk, string range) => $$"""
+        INSERT INTO {{_database}}.planning_imei_pair_stage (run_id, chunk, low, high)
+        SELECT {{runId}}, {{chunk}}, imeis[1], imeis[2]
+        FROM (
+            SELECT h.msisdn, m.model, arraySort(groupUniqArray(3)(toUInt64(h.imei))) AS imeis
+            FROM {{_database}}.binding_history AS h
+            INNER JOIN (
+                SELECT t.tac AS tac, cityHash64(upper(t.brandName), t.marketingName) AS model
+                FROM {{_database}}.tac AS t
+                LEFT JOIN {{_database}}.tac_radio_active AS r ON r.tac = t.tac
+                WHERE t.marketingName != '' AND upper(t.brandName) != 'APPLE'
+                  AND (t.imeiQuantity IN ('2', '3', '4')
+                       OR (t.imeiQuantity != '1' AND r.device_class IN ('Smartphone', 'Feature phone')))
+            ) AS m ON m.tac = substring(h.imei, 1, 8)
+            WHERE {{range}} AND match(h.imei, '^[0-9]{14}$')
+            GROUP BY h.msisdn, m.model
+            HAVING length(imeis) = 2
+        )
+        """;
+
+    /// <summary>
+    /// The run's rules. A distance of 2 to 10 beside a next-serial rule is the next phone in the carton,
+    /// not a second radio. The models with no fixed distance follow from GSMA's record.
+    /// </summary>
+    private async Task WritePairRulesAsync(ulong runId, PlanningOptions options, CancellationToken ct)
+    {
+        var learned = new List<LearnedImeiPair>();
+        await using (var connection = CreateConnection())
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandTimeout = _options.QueryTimeoutSeconds;
+            command.CommandText = $"""
+                SELECT * FROM (
+                    SELECT leftPad(toString(intDiv(low, 1000000)), 8, '0') AS tac,
+                           leftPad(toString(intDiv(high, 1000000)), 8, '0') AS other_tac,
+                           high - low AS distance,
+                           toUInt32(uniqExact(low)) AS phones,
+                           toUInt32(uniqExactIf(low, tac = other_tac AND intDiv(low % 1000000, high - low) % 2 = 1)) AS odd,
+                           max(distance = 1) OVER (PARTITION BY tac) AS next_serial
+                    FROM {_database}.planning_imei_pair_stage
+                    WHERE run_id = {runId}
+                    GROUP BY tac, other_tac, distance
+                    HAVING phones >= {PlanningOptions.PairRulePhones}
+                )
+                WHERE NOT (distance BETWEEN 2 AND 10 AND next_serial = 1)
+                ORDER BY tac, other_tac, distance
+                """;
+            await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                learned.Add(new LearnedImeiPair(
+                    reader.GetString(0), reader.GetString(1), Convert.ToUInt64(reader.GetValue(2), CultureInfo.InvariantCulture),
+                    Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture), Convert.ToInt64(reader.GetValue(4), CultureInfo.InvariantCulture)));
+            }
+        }
+
+        // A statement travels in the request's address, which has a limit: 500 rules are about 45 KB of it.
+        foreach (var some in ImeiPairs.Plan(learned, options.Chunks).Chunk(500))
+        {
+            await ExecuteHttpAsync(
+                $"INSERT INTO {_database}.planning_imei_pair (run_id, chunk, tac, other_tac, distance, phones, side) VALUES "
+                + string.Join(',', some.Select(r => string.Create(CultureInfo.InvariantCulture,
+                    $"({runId},{r.Chunk},'{r.Rule.Tac}','{r.Rule.OtherTac}',{r.Rule.Distance},{r.Rule.Phones},{(int)r.Side})"))),
+                NoParameters, ct).ConfigureAwait(false);
+        }
+
+        await ExecuteHttpAsync($"""
+            INSERT INTO {_database}.planning_imei_pair (run_id, chunk, tac, other_tac, distance, phones)
+            SELECT {runId}, 0, tac, tac, 0, 0
+            FROM {_database}.tac
+            WHERE upper(brandName) = 'APPLE' AND imeiQuantity IN ('2', '3', '4')
+            """, NoParameters, ct).ConfigureAwait(false);
+    }
 
     // ------------------------------------------------------------------ handset lifecycle (N4)
 
@@ -658,27 +826,96 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
         """;
 
     /// <summary>
-    /// The spells that count, one row per (number, IMEI): first day, last day, and whether the initial
-    /// dump listed it - kept only when it stayed <see cref="PlanningOptions.MinStayDays"/> days. Read in
-    /// key order, so it streams rather than holding a chunk's twenty million bindings.
+    /// The spells that count, one row per (number, phone): first day, last day, and whether the initial
+    /// dump listed it - kept only when the phone stayed <see cref="PlanningOptions.MinStayDays"/> days.
     /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>A phone's two IMEIs are one phone over both their stays</b> (ADR-037): from the first day of the
+    /// earlier to the last day of the later, under the lower IMEI. Setting the higher IMEI aside, as until
+    /// 2026-12-22, lost its days: a SIM moved to the phone's other slot had "left" the phone.
+    /// </para>
+    /// <para>
+    /// An IMEI is another's second where the run's rules put the two at their model's distance, and that
+    /// other is not itself a second. For an iPhone, whose IMEIs are at no fixed distance, two of one TAC are
+    /// one phone, taken two by two in the order the number held them. A model with no rule yet keeps the two
+    /// general ones: the next serial, and a TAC a hundred higher with the same serial.
+    /// </para>
+    /// <para>
+    /// The rules are two constant arrays looked up by <c>transform</c>, not a join: the stage is read in key
+    /// order, so a number's bindings arrive together and nothing is held, which a join would undo. On one real
+    /// chunk, 19.7 M bindings: 12 s and 234 MiB, against 46 s with a map per number (2026-12-22).
+    /// </para>
+    /// </remarks>
     private string SpellSql(PlanningRun run, int chunk)
     {
         var asOf = Iso(run.AsOfDate ?? new DateOnly(2026, 1, 25));
         return $"""
             INSERT INTO {_database}.planning_spell (run_id, chunk, msisdn, imei, start, finish, dump)
-            SELECT {run.RunId}, {chunk}, msisdn, imei, min(start) AS s, max(finish) AS f, max(dump)
-            FROM {_database}.planning_spell_stage
-            WHERE run_id = {run.RunId} AND chunk = {chunk}
-            GROUP BY msisdn, imei
-            HAVING dateDiff('day', s, if(f = {StillHeld}, toDate('{asOf}'), f)) >= {PlanningOptions.MinStayDays}
-            SETTINGS optimize_aggregation_in_order = 1
+            WITH (
+                -- Per TAC, how far below an IMEI of it the phone's other one is: '' nowhere, since the TAC
+                -- only holds the lower ones, or GSMA gives the model one IMEI; '0' at no fixed distance.
+                -- Negative where the lower IMEI has the higher serial, which puts it one TAC further down
+                -- than the distance alone says.
+                SELECT (groupArray(toUInt32(side)), groupArray(distances)) FROM (
+                    SELECT side, arrayStringConcat(arraySort(groupUniqArrayIf(concat(
+                               if(toUInt32(other_tac) - toUInt32(tac) > intDiv(distance, 1000000), '-', ''), toString(distance)),
+                               side = other_tac)), ',') AS distances
+                    FROM (SELECT tac, other_tac, distance, arrayJoin(arrayDistinct([tac, other_tac])) AS side
+                          FROM {_database}.planning_imei_pair WHERE run_id = {run.RunId})
+                    GROUP BY side
+                    UNION ALL
+                    SELECT tac, '' FROM {_database}.tac WHERE imeiQuantity = '1')
+            ) AS rules
+            SELECT {run.RunId}, {chunk}, msisdn, leftPad(toString(arrayMin(stays.3)), 14, '0'),
+                   toDate(stays[1].2) AS first_day, toDate(arrayMax(stays.4)) AS last_day, arrayMax(stays.5)
+            FROM (
+                -- Each binding under its phone: the phone's lower IMEI, or an iPhone's TAC and its number in it.
+                SELECT msisdn, arraySort(arrayMap((card, below, distance) -> (multiIf(
+                               distance = '0', intDiv(card.1, 1000000) * 1000 + intDiv(nth[indexOf(iphones, card.1)] + 1, 2),
+                               hasAny(below, firsts), arrayFirst(x -> has(firsts, x), below),
+                               card.1), card.2, card.1, card.3, card.4), cards, belows, distances)) AS phones
+                FROM (
+                    SELECT msisdn, cards, distances, belows,
+                           arrayFilter(x -> NOT has(seconds, x), held) AS firsts,
+                           arrayDistinct(arraySort(c -> (c.2, c.1), arrayFilter((c, d) -> d = '0', cards, distances)).1) AS iphones,
+                           arrayEnumerateUniq(arrayMap(i -> intDiv(i, 1000000), iphones)) AS nth
+                    FROM (
+                        SELECT msisdn, cards, distances, belows, held,
+                               arrayFilter((i, below) -> hasAny(below, held), cards.1, belows) AS seconds
+                        FROM (
+                            SELECT msisdn, cards, distances, belows, arrayIntersect(cards.1, arrayFlatten(belows)) AS held
+                            FROM (
+                                -- Only into the rule's own TAC: the serial below 000000 is another model's.
+                                SELECT msisdn, cards, distances,
+                                       arrayMap((i, distance) -> arrayMap(d -> toUInt64(i - abs(d)),
+                                           arrayFilter(d -> d != 0 AND intDiv(i, 1000000) - intDiv(i - abs(d), 1000000) = intDiv(abs(d), 1000000) + (d < 0),
+                                               arrayMap(x -> toInt64OrZero(x), splitByChar(',', distance)))),
+                                           cards.1, distances) AS belows
+                                FROM (
+                                    SELECT msisdn, cards,
+                                           arrayMap(i -> if(many, '', transform(toUInt32(intDiv(i, 1000000)), rules.1, rules.2, '1,100000000')), cards.1) AS distances
+                                    FROM (
+                                        SELECT msisdn, groupArray((toUInt64(imei), toUInt16(start), toUInt16(finish), dump)) AS cards,
+                                               uniqExact(imei) > {PlanningOptions.MaxImeisToPair} AS many
+                                        FROM {_database}.planning_spell_stage
+                                        WHERE run_id = {run.RunId} AND chunk = {chunk}
+                                        GROUP BY msisdn
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+            ARRAY JOIN arraySplit((stay, before) -> stay.1 != before, phones, arrayPushFront(arrayPopBack(phones.1), phones[1].1)) AS stays
+            WHERE dateDiff('day', first_day, if(last_day = {StillHeld}, toDate('{asOf}'), last_day)) >= {PlanningOptions.MinStayDays}
+            SETTINGS optimize_aggregation_in_order = 1, max_block_size = 8192
             """;
     }
 
     /// <summary>
-    /// Each number's handset spells, and how each ended. The higher IMEI of a dual-SIM pair is set
-    /// aside; a number with more than <see cref="PlanningOptions.MaxImeisPerNumber"/> IMEIs or
+    /// Each number's handset spells, and how each ended. A number with more than
     /// <see cref="PlanningOptions.MaxHandsetsPerNumber"/> handsets is not assessed. A spell's successor
     /// is the earliest later handset that arrived at most <see cref="PlanningOptions.ChangeOverlapDays"/>
     /// days before the spell ended, or at most <see cref="PlanningOptions.ChangeGapDays"/> days after.
@@ -693,23 +930,19 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
     private string SpellEventsSql(PlanningRun run, int chunk)
     {
         var asOf = Iso(run.AsOfDate ?? new DateOnly(2026, 1, 25));
-        const string Lower1 = "concat(substring(h.1, 1, 8), leftPad(toString(toInt64(substring(h.1, 9, 6)) - 1), 6, '0'))";
-        const string Lower100 = "concat(leftPad(toString(toInt64(substring(h.1, 1, 8)) - 100), 8, '0'), substring(h.1, 9, 6))";
         var spells = $"{_database}.planning_spell WHERE run_id = {run.RunId} AND chunk = {chunk}";
         return $$"""
             SELECT e.1 AS outcome, e.2 AS days, e.3 AS cohort, e.4 AS from_tac, e.5 AS to_tac, e.6 AS month
             FROM (
-                SELECT if(length(kept) > {{PlanningOptions.MaxHandsetsPerNumber}},
-                          [(toUInt8(4), toUInt16(0), toUInt32(0), '', '', toUInt32(0))],
-                          arrayMap(i -> (
-                              toUInt8(multiIf(kept[i].3 = {{StillHeld}}, 3, nx[i] > 0, 1, 2)),
-                              toUInt16(greatest(0, least(65535, dateDiff('day', kept[i].2,
-                                  multiIf(kept[i].3 = {{StillHeld}}, toDate('{{asOf}}'), nx[i] > 0, kept[nx[i]].2, kept[i].3))))),
-                              toUInt32(if(kept[i].4 = 1, 0, toYYYYMM(kept[i].2))),
-                              kept[i].5,
-                              if(nx[i] > 0, kept[nx[i]].5, ''),
-                              toUInt32(if(nx[i] > 0, toYYYYMM(kept[nx[i]].2), 0))
-                          ), arrayEnumerate(kept))) AS events
+                SELECT arrayMap(i -> (
+                           toUInt8(multiIf(kept[i].3 = {{StillHeld}}, 3, nx[i] > 0, 1, 2)),
+                           toUInt16(greatest(0, least(65535, dateDiff('day', kept[i].2,
+                               multiIf(kept[i].3 = {{StillHeld}}, toDate('{{asOf}}'), nx[i] > 0, kept[nx[i]].2, kept[i].3))))),
+                           toUInt32(if(kept[i].4 = 1, 0, toYYYYMM(kept[i].2))),
+                           kept[i].5,
+                           if(nx[i] > 0, kept[nx[i]].5, ''),
+                           toUInt32(if(nx[i] > 0, toYYYYMM(kept[nx[i]].2), 0))
+                       ), arrayEnumerate(kept)) AS events
                 FROM (
                     SELECT kept,
                            arrayMap(i -> if(kept[i].3 = {{StillHeld}}, 0,
@@ -717,22 +950,17 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
                                    AND dateDiff('day', kept[i].3, kept[k].2) BETWEEN -{{PlanningOptions.ChangeOverlapDays}} AND {{PlanningOptions.ChangeGapDays}},
                                    arrayEnumerate(kept))), arrayEnumerate(kept)) AS nx
                     FROM (
-                        SELECT arrayFilter(h -> NOT has(imeis, {{Lower1}}) AND NOT has(imeis, {{Lower100}}), hs) AS kept
-                        FROM (
-                            SELECT msisdn,
-                                   arraySort(x -> (x.2, x.1), groupArray((imei, start, finish, dump, substring(imei, 1, 8)))) AS hs,
-                                   arrayMap(x -> x.1, hs) AS imeis
-                            FROM {{spells}}
-                            GROUP BY msisdn
-                        )
-                        WHERE length(hs) <= {{PlanningOptions.MaxImeisPerNumber}}
+                        SELECT arraySort(x -> (x.2, x.1), groupArray((imei, start, finish, dump, substring(imei, 1, 8)))) AS kept
+                        FROM {{spells}}
+                        GROUP BY msisdn
+                        HAVING count() <= {{PlanningOptions.MaxHandsetsPerNumber}}
                     )
                 )
             )
             ARRAY JOIN events AS e
             UNION ALL
             SELECT toUInt8(4), toUInt16(0), toUInt32(0), '', '', toUInt32(0)
-            FROM (SELECT msisdn FROM {{spells}} GROUP BY msisdn HAVING count() > {{PlanningOptions.MaxImeisPerNumber}})
+            FROM (SELECT msisdn FROM {{spells}} GROUP BY msisdn HAVING count() > {{PlanningOptions.MaxHandsetsPerNumber}})
             """;
     }
 

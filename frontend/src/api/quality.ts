@@ -20,6 +20,16 @@ export interface FeedQualityFinding {
   explanation: string
 }
 
+/** What a whole file measures, each against the files just before it (IM-19). */
+export type FileMeasureName = 'rows' | 'simChanges' | 'handsetChanges'
+
+/** A measure of the day's file that is far from its usual value, in either direction. */
+export interface FileMeasureFinding {
+  measure: FileMeasureName
+  value: number
+  usual: number
+}
+
 export interface FeedQualityDay {
   date: string
   rows: number
@@ -32,6 +42,7 @@ export interface FeedQualityDay {
   multiNumberSimRows: number
   flagged: boolean
   findings: FeedQualityFinding[]
+  unusual?: FileMeasureFinding[]
 }
 
 export interface FeedQualityResponse {
@@ -55,6 +66,47 @@ export const CHECK_LABELS: Record<FeedQualityCheck, string> = {
   },
 }
 
+export const MEASURE_LABELS: Record<FileMeasureName, string> = {
+  get rows() {
+    return i18n.global.t('fileMeasures.rows')
+  },
+  get simChanges() {
+    return i18n.global.t('charts.simChanges')
+  },
+  get handsetChanges() {
+    return i18n.global.t('charts.handsetChanges')
+  },
+}
+
+/** What flagged a day, by its code: one of the checks, or a measure of the whole file. */
+export function checkLabel(code: string): string {
+  return CHECK_LABELS[code as FeedQualityCheck] ?? MEASURE_LABELS[code as FileMeasureName] ?? code
+}
+
+export interface FileMeasureDay {
+  date: string
+  value: number
+  /** The middle value of the files before it, and the range a day like those falls in; null for the first files. */
+  usual: number | null
+  low: number | null
+  high: number | null
+  flagged: boolean
+}
+
+export interface FileMeasures {
+  /** How many files each day is compared with. */
+  files: number
+  measures: { measure: FileMeasureName; days: FileMeasureDay[] }[]
+}
+
+export function useFileMeasures() {
+  return useQuery({
+    queryKey: ['feed-quality', 'file-measures'],
+    queryFn: ({ signal }) => api.get<FileMeasures>('/api/v1/quality/file-measures', undefined, signal),
+    staleTime: 5 * 60_000,
+  })
+}
+
 /**
  * Every measured day's file, judged against the ordinary days.
  *
@@ -75,7 +127,10 @@ export function useFeedQuality(options: { enabled?: MaybeRefOrGetter<boolean> } 
 export function flaggedDays(response: FeedQualityResponse | undefined): Map<string, string> {
   const out = new Map<string, string>()
   for (const day of response?.days ?? []) {
-    const reasons = day.findings.filter((f) => f.flagged).map((f) => CHECK_LABELS[f.check])
+    const reasons = [
+      ...day.findings.filter((f) => f.flagged).map((f) => CHECK_LABELS[f.check]),
+      ...(day.unusual ?? []).map((f) => MEASURE_LABELS[f.measure]),
+    ]
     if (reasons.length) out.set(day.date, reasons.join(i18n.global.t('lists.separator')))
   }
   return out

@@ -3,6 +3,7 @@ import { formatFull } from '@/lib/format'
 import { useMutation, useQuery } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
+import type { CurrentUse } from './currentUse'
 
 /*
   IMSI search.
@@ -81,6 +82,8 @@ export interface ImsiSearchResponse {
   timing: SearchTiming
   /** Rows of the one SIM searched for with no handset, which are left out (ADR-020). */
   leftOut: number
+  /** What the SIM is on now, for one complete IMSI. */
+  current?: CurrentUse | null
 }
 
 export interface ImsiHistoryEvent {

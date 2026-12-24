@@ -91,7 +91,7 @@ const flaggedBuckets = computed(() => buckets.value.filter((b) => b.flaggedDays.
       :error="changes.error.value"
       :is-empty="!loading && !buckets.some((b) => b.value !== null)"
       :empty-message="t(shown.length ? 'charts.awaitingVerification' : (rows?.length ?? 0) === 0 ? 'dashboard.cards.days.noFiles' : 'dashboard.cards.days.noDay')"
-      min-height="12rem"
+      min-height="8rem"
       gap="none"
       @retry="changes.refetch()"
     >

@@ -1,4 +1,5 @@
 using Sqm.Contracts.Quality;
+using Sqm.Domain.Quality;
 
 namespace Sqm.Application.Quality;
 
@@ -48,8 +49,29 @@ public static class QualityQueries
                 d.Day.UnknownTacRows, d.Day.ShiftedImeiRows, d.Day.MultiNumberSims, d.Day.MultiNumberSimRows,
                 d.Flagged,
                 [.. d.Findings.Select(x => new FeedQualityFindingInfo(
-                    x.Check.ToString(), x.Rate, x.Threshold, x.ReferenceMedian, x.Flagged, x.Explanation))]))]);
+                    x.Check.ToString(), x.Rate, x.Threshold, x.ReferenceMedian, x.Flagged, x.Explanation))],
+                [.. d.Unusual.Select(u => new UnusualFileInfo(NameOf(u.Measure), u.Value, u.Usual))]))]);
     }
+
+    /// <summary>Every whole file by each measure, beside the files before it.</summary>
+    public static async Task<FileMeasuresResponse> FileMeasuresAsync(IFeedQualityReader reader, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+
+        var files = await reader.GetFilesAsync(null, ct).ConfigureAwait(false);
+        return new FileMeasuresResponse(FileRules.Files, [.. FileRules.Measures.Select(measure => new FileMeasureInfo(
+            NameOf(measure),
+            [.. FileRules.Judge(files, measure).Select(d => new FileMeasureDayInfo(d.Date, d.Value, d.Usual, d.Low, d.High, d.Flagged))]))]);
+    }
+
+    /// <summary>A measure's code, as the interface knows it.</summary>
+    internal static string NameOf(FileMeasure measure) => measure switch
+    {
+        FileMeasure.Rows => "rows",
+        FileMeasure.SimChanges => "simChanges",
+        FileMeasure.HandsetChanges => "handsetChanges",
+        _ => throw new ArgumentOutOfRangeException(nameof(measure), measure, "Unknown measure."),
+    };
 
     /// <summary>The data-quality categories of the newest published run, or why there are none.</summary>
     public static async Task<QualitySignalsResponse> SignalsAsync(IQualityReader reader, CancellationToken ct)

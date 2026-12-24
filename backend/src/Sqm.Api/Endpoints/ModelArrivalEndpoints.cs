@@ -64,7 +64,7 @@ public static class ModelArrivalEndpoints
     private static async Task<IResult> NewModelsAsync(
         IModelArrivalReader reader, CancellationToken ct,
         DateOnly? from = null, DateOnly? to = null, string? brand = null, string? deviceType = null,
-        bool knownOnly = true, int page = 1, int pageSize = 50)
+        bool knownOnly = true, bool fewSims = false, int page = 1, int pageSize = 50)
     {
         var state = await reader.GetStateAsync(ct).ConfigureAwait(false);
         if (NotReady(state) is { } reason || state.DataThrough is not { } through)
@@ -82,7 +82,7 @@ public static class ModelArrivalEndpoints
             });
         }
 
-        var query = ModelArrivalQueries.Query(start, end, brand, deviceType, knownOnly, page, pageSize);
+        var query = ModelArrivalQueries.Query(start, end, brand, deviceType, knownOnly, page, pageSize, fewSims);
         var result = await reader.ListAsync(query, ct).ConfigureAwait(false);
         return Results.Ok(ModelArrivalQueries.NewModels(result, query, through));
     }

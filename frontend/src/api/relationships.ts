@@ -36,7 +36,15 @@ export interface PairedHandset {
   imei: string
   marketingName: string | null
   sharedSubscribers: number
+  /** Which rule says these two are one phone. `general` and `iphone` are likely, the others measured for the model. */
+  rule: PairRule
+  /** On how many phones of the model the rule was seen; null where nothing was learned for it. */
+  phonesLearned: number | null
+  /** The fixed distance between the two serial numbers, for `step` and `twinStep`. */
+  step: number | null
 }
+
+export type PairRule = 'nextSerial' | 'twinTac' | 'twinStep' | 'step' | 'general' | 'iphone'
 
 export interface RelationshipGraph {
   centre: string

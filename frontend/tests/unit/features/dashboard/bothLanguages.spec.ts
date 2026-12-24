@@ -101,10 +101,7 @@ function said(root: Node = document.body): string {
 const THEIRS = [
   'What the night shift watches', 'Operations', 'Night shift', 'Risk review', 'Finance', 'Sam Rivers', 'Ana Ruiz',
   'ana.ruiz', 's.rivers', 'Analysts', 'Supervisors', 'Samsung', 'Apple', 'Android', 'Smartphone', 'My vendors',
-  'The disk is full.', 'Internal Server Error', 'Too many widgets.', 'Unknown devices are hidden.',
-  // What only the API can say - which permission, why not ready, what failed - shown as sent until step 5.
-  'Needs the risk.view permission, which you do not have.', 'Risk signals are not available.',
-  'The server could not prepare this widget.',
+  'The disk is full.', 'Internal Server Error', 'Too many widgets.',
   'Failed to fetch', 'Me', 'zzzz',
 ]
 /** Codes and names that are Latin in either language (the glossary's "Kept in English", and products' own names). */
@@ -123,6 +120,8 @@ function inPersian(name: string, run: () => Promise<unknown>) {
     i18n.global.locale.value = 'fa'
     await run()
     const text = said()
+    // Two marks directly inside each other tear the words between them in the product's Persian typeface.
+    expect(document.body.innerHTML).not.toMatch(/\u2068\u2068/)
     // Something was said, and in Persian: a part that drew nothing would say no English either.
     expect(text).toMatch(/[\u0600-\u06ff]{3}/)
     expect(english(text)).toEqual([])
@@ -602,7 +601,7 @@ function snapshotOf(def: DashboardDefinition, lens: object = { countBy: 'subscri
       reason: Math.floor(i / statuses.length) % 2 ? null : API_REASONS[statuses[i % statuses.length]!],
       data: null,
       asOf: i % 3 ? '2026-11-30' : null,
-      notes: i === 0 ? ['Unknown devices are hidden.'] : [],
+      notes: i % 3 ? ['Changes, not people: a number that changed twice is counted twice.', 'Values under 7 are not stored.'] : [],
       effective: { countBy: 'subscribers', range: 'last30' },
     })),
   }
@@ -656,8 +655,22 @@ describe('exports, in Persian', () => {
     put(ReportView, { ...report, definition: { ...definition, defaults: {} }, snapshot: snapshotOf(definition, {}), urlLens: {} }),
   )
 
+  it("writes a card's day in both calendars and its cautions in Persian", async () => {
+    i18n.global.locale.value = 'fa'
+    const w = await put(ReportView, report)
+    const line = w.findAll('.report-card header p').find((p) => p.find('time').exists())!
+    expect(line.text().replace(/[\u200f\u2068\u2069]/g, '').replace(/\s+/g, ' ')).toBe(
+      'مربوط به ۹ آذر ۱۴۰۵ (2026-11-30). ' +
+        'شمار تعویض‌هاست، نه افراد: شماره‌ای که دو بار گوشی عوض کرده باشد دو بار شمرده می‌شود. مقدارهای کمتر از ۷ ذخیره نمی‌شوند.',
+    )
+    // The day, its Gregorian one and each caution keep an order of their own.
+    expect(line.get('time').attributes('dir')).toBe('auto')
+    expect(line.findAll('bdi')).toHaveLength(3)
+  })
+
   // The API words a card that runs on request, and one with no data of its own, the same every time: the page names
-  // those by their status, in either language. Which permission is missing only the API can say.
+  // those by their status. Which permission is missing only the API can say, and the page says it after it.
+  const forbidden = { en: API_REASONS.forbidden, fa: 'به مجوز risk.view نیاز دارد که شما ندارید.' }
   it.each(['fa', 'en'] as const)('names a card left out by its status where the API always words it alike (%s)', async (locale) => {
     i18n.global.locale.value = locale
     vi.spyOn(api, 'post').mockResolvedValue(snapshotOf(definition) as never)
@@ -666,7 +679,7 @@ describe('exports, in Persian', () => {
     let text = said()
     expect(text).toContain(i18n.global.t('dashboard.exporting.reasons.interactive'))
     expect(text).toContain(i18n.global.t('dashboard.exporting.reasons.noData'))
-    expect(text).toContain(API_REASONS.forbidden)
+    expect(text).toContain(forbidden[locale])
     expect(text).not.toContain(API_REASONS.interactive)
     expect(text).not.toContain(API_REASONS.noData)
     chosen.unmount()
@@ -675,7 +688,7 @@ describe('exports, in Persian', () => {
     text = said()
     expect(text).toContain(i18n.global.t('dashboard.report.status.interactive'))
     expect(text).toContain(i18n.global.t('dashboard.report.status.noData'))
-    expect(text).toContain(API_REASONS.forbidden)
+    expect(text).toContain(forbidden[locale])
     expect(text).not.toContain(API_REASONS.interactive)
     expect(text).not.toContain(API_REASONS.noData)
   })

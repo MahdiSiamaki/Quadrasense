@@ -27,6 +27,9 @@ import Modal from '@/design-system/Modal.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import ConditionTree from './ConditionTree.vue'
+import { identifiersIn } from '@/api/identifierExports'
+import IdentifierExportDialog from '@/features/exports/IdentifierExportDialog.vue'
+import { conditionsOf } from '@/features/exports/subject'
 import EntityPanel from './EntityPanel.vue'
 import {
   daysBefore,
@@ -267,12 +270,25 @@ function resort(sort: SortDraft[]) {
   execute({ ...ranRequest.value, sort, page: 1 })
 }
 
+/** The identifiers the rows on screen name: a file of them needs a reason, and one without any does not (NF-24). */
+const named = computed(() => identifiersIn(result.value?.columns ?? []))
+const asking = ref(false)
+const fileName = computed(() => `explorer-${(ranRequest.value?.dataset ?? 'Bindings').toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`)
+const conditions = computed(() => {
+  const request = ranRequest.value
+  const own = catalogue.data.value?.datasets.find((d) => d.dataset === request?.dataset)?.fields ?? []
+  return request ? conditionsOf(request, (name) => own.find((f) => f.name === name)?.label ?? name) : []
+})
+
 function exportCsv() {
   const request = ranRequest.value
   if (!request) return
+  if (named.value.length) {
+    asking.value = true
+    return
+  }
   exporter.mutate(request, {
-    onSuccess: (file) =>
-      saveFile(file, `explorer-${request.dataset.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`),
+    onSuccess: (file) => saveFile(file, fileName.value),
     onError: (error) => explain(error, new Map()),
   })
 }
@@ -550,6 +566,17 @@ const eventsNote = computed(() =>
         />
       </template>
     </SplitView>
+
+    <IdentifierExportDialog
+      v-if="ranRequest && result"
+      :open="asking"
+      :request="{ source: 'explorer', query: ranRequest }"
+      :subject="{ source: 'explorer', dataset: ranRequest.dataset, conditions }"
+      :identifiers="named"
+      :rows="result.reachable"
+      :file-name="fileName"
+      @close="asking = false"
+    />
 
     <SaveQueryDialog
       :open="dialog !== null"

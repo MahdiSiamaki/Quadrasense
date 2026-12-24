@@ -33,6 +33,10 @@ public sealed class RiskEndpointTests : IClassFixture<WebApplicationFactory<Prog
     private long? _imeiThreshold;
     private List<RiskEntityMeasures> _linked = [];
     private DateOnly? _flagged;
+    private long _setAside;
+    private long? _reference;
+    private RiskRuleCount _count = new(RiskRule.HighDeviceCount30, Risk: 12, Clean: 9, New: 4, DataQuality: 340);
+    private RiskPublishedRun? _before;
 
     public RiskEndpointTests(WebApplicationFactory<Program> factory) =>
         _factory = factory.WithWebHostBuilder(host => host.ConfigureTestServices(services =>
@@ -57,15 +61,16 @@ public sealed class RiskEndpointTests : IClassFixture<WebApplicationFactory<Prog
                 "get_CurrentValue" => Options(),
                 _ => throw new NotSupportedException(method.Name),
             }));
-            services.AddSingleton(TestStubs.Create<IFeedQualityReader>((_, args) =>
-                Task.FromResult<IReadOnlyList<FeedQualityDay>>(Days((DateOnly?)args[0], (DateOnly?)args[1]))));
+            services.AddSingleton(TestStubs.Create<IFeedQualityReader>((method, args) => method.Name == "GetFilesAsync"
+                ? Task.FromResult<IReadOnlyList<FileFigures>>([])
+                : Task.FromResult<IReadOnlyList<FeedQualityDay>>(Days((DateOnly?)args[0], (DateOnly?)args[1]))));
             services.AddSingleton(TestStubs.Create<IRiskReader>((method, args) => method.Name switch
             {
                 "GetStateAsync" => Task.FromResult(new RiskReadState(
                     true, new RiskPublishedRun(1, AsOf, 1, DateTimeOffset.UtcNow), null, AsOf,
-                    Enumerable.Range(0, 60).Select(i => AsOf.AddDays(-i)).ToHashSet())),
+                    Enumerable.Range(0, 60).Select(i => AsOf.AddDays(-i)).ToHashSet(), _before)),
                 "ListAsync" => List((RiskListQuery)args[1]!),
-                "CountAsync" => Task.FromResult<IReadOnlyList<RiskRuleCount>>([new RiskRuleCount(RiskRule.HighDeviceCount30, 12, 340)]),
+                "CountAsync" => Counts((RiskPublishedRun?)args[1], (IReadOnlyDictionary<RiskRule, RiskThreshold>)args[2]!),
                 "GetEntityAsync" => Task.FromResult<RiskEntityMeasures?>(Measures()),
                 "GetLinkedAsync" => Task.FromResult<IReadOnlyList<RiskEntityMeasures>>(_linked),
                 "DeviceTypesAsync" => Task.FromResult<IReadOnlyList<string>>(["Modem", "Smartphone"]),
@@ -83,7 +88,16 @@ public sealed class RiskEndpointTests : IClassFixture<WebApplicationFactory<Prog
         var options = new RiskOptions();
         options.Thresholds.HighDeviceCount30 = _threshold;
         options.Thresholds.SharedImeiSims30 = _imeiThreshold;
+        options.References.HighDeviceCount30 = _reference;
         return options;
+    }
+
+    /// <summary>Counted at the configured thresholds and against the run before, whatever a list was asked for with.</summary>
+    private Task<IReadOnlyList<RiskRuleCount>> Counts(RiskPublishedRun? before, IReadOnlyDictionary<RiskRule, RiskThreshold> thresholds)
+    {
+        Assert.Equal(_before, before);
+        Assert.Equal(_threshold, thresholds.GetValueOrDefault(RiskRule.HighDeviceCount30)?.Value ?? _threshold);
+        return Task.FromResult<IReadOnlyList<RiskRuleCount>>([.. thresholds.Keys.Select(rule => _count with { Rule = rule })]);
     }
 
     /// <summary>A million rows a day; on the flagged day, one in twenty is the shifted shape.</summary>
@@ -98,14 +112,15 @@ public sealed class RiskEndpointTests : IClassFixture<WebApplicationFactory<Prog
         return days;
     }
 
-    private static RiskEntityMeasures Measures() => new(
+    private RiskEntityMeasures Measures() => new(
         RiskFamily.Sim, Sim,
-        Sim: new RiskSimMeasures(40, 50, 30, 25, 12, 14, 60, 10, 20, 5, new DateOnly(2026, 9, 20), ["35000001", "35000002"]));
+        Sim: new RiskSimMeasures(40, 50, 30, 25, 12, 14, 60, _setAside, 20, 5, new DateOnly(2026, 9, 20), ["35000001", "35000002"]));
 
     private Task<RiskListPage> List(RiskListQuery query)
     {
         _lists.Add(query);
-        return Task.FromResult(new RiskListPage([query.Rule == RiskRule.SharedImeiSims30 ? Handset() : Measures()], 1, 3, 120));
+        var entity = RiskRules.Spec(query.Rule).Family == RiskFamily.Imei ? Handset() : Measures();
+        return Task.FromResult(new RiskListPage([entity with { IsNew = query.Before is not null }], 1, query.Before is null ? 0 : 1, 3, 120));
     }
 
     private async Task<(HttpStatusCode Status, JsonElement Body, string Raw)> SendAsync(HttpMethod method, string path, object? body = null)
@@ -157,20 +172,130 @@ public sealed class RiskEndpointTests : IClassFixture<WebApplicationFactory<Prog
         Assert.Equal(new RiskThreshold(20), Assert.Single(_lists).Threshold);
     }
 
-    [Fact]
-    public async Task Flagged_feed_days_in_the_window_hold_the_row_at_anomaly()
+    /// <summary>The cap is on the entry (ADR-014): the same flagged day, with and without evidence set aside.</summary>
+    [Theory]
+    [InlineData(0, "RiskSignal")]
+    [InlineData(10, "Anomaly")]
+    public async Task An_entry_is_judged_by_its_own_evidence_also_in_a_window_with_flagged_days(long setAside, string level)
     {
         _flagged = new DateOnly(2026, 9, 20);
+        _setAside = setAside;
 
         var (_, body, _) = await ListAsync(new { rule = "HighDeviceCount30" });
 
-        var reason = body.GetProperty("rows")[0].GetProperty("reasons")[0];
-        Assert.Equal(("Anomaly", true), (reason.GetProperty("level").GetString(), reason.GetProperty("capped").GetBoolean()));
-        Assert.Contains("shifted IMEIs; 2026-09-20 to 2026-09-20", reason.GetProperty("text").GetString(), StringComparison.Ordinal);
+        var row = body.GetProperty("rows")[0];
+        var reason = row.GetProperty("reasons")[0];
+        Assert.Equal(level, row.GetProperty("level").GetString());
+        Assert.Equal((level, setAside > 0), (reason.GetProperty("level").GetString(), reason.GetProperty("capped").GetBoolean()));
+        if (setAside > 0)
+        {
+            Assert.Equal((10L, 60L), (reason.GetProperty("setAside").GetInt64(), reason.GetProperty("additions").GetInt64()));
+            Assert.EndsWith(" 10 of its 60 additions were set aside as feed defects.", reason.GetProperty("text").GetString(), StringComparison.Ordinal);
+        }
 
         var (_, state, _) = await SendAsync(HttpMethod.Get, "/api/v1/risk/status");
         var rule = state.GetProperty("rules").EnumerateArray().Single(r => r.GetProperty("rule").GetString() == "HighDeviceCount30");
         Assert.Equal(["2026-09-20"], rule.GetProperty("flaggedDays").EnumerateArray().Select(d => d.GetString()));
+    }
+
+    [Theory]
+    [InlineData(12, false)]    // exactly a fifth longer than 10
+    [InlineData(13, true)]
+    public async Task A_list_more_than_a_fifth_longer_than_in_the_reference_month_is_held_as_a_whole(long listed, bool held)
+    {
+        _reference = 10;
+        _count = _count with { Risk = listed };
+
+        var (_, body, _) = await SendAsync(HttpMethod.Get, "/api/v1/risk/overview");
+        var rule = body.GetProperty("rules")[0];
+        Assert.Equal((held, held ? 0L : 9L, held ? 13L : 3L, 10L),
+            (rule.GetProperty("capped").GetBoolean(), rule.GetProperty("signals").GetInt64(), rule.GetProperty("anomalies").GetInt64(), rule.GetProperty("reference").GetInt64()));
+        Assert.Equal(held ? "Anomaly" : "RiskSignal", rule.GetProperty("level").GetString());
+
+        // The list itself, also when it is asked for with a threshold of its own, and the entity's page.
+        var level = held ? "Anomaly" : "RiskSignal";
+        var (_, list, _) = await ListAsync(new { rule = "HighDeviceCount30" });
+        Assert.Equal(level, list.GetProperty("rows")[0].GetProperty("level").GetString());
+        var (_, other, _) = await ListAsync(new { rule = "HighDeviceCount30", threshold = 30 });
+        Assert.Equal(level, other.GetProperty("rows")[0].GetProperty("level").GetString());
+        var (_, entity, _) = await SendAsync(HttpMethod.Post, "/api/v1/risk/entity", new { identifier = Sim });
+        Assert.Equal(level, entity.GetProperty("level").GetString());
+        Assert.Equal(held, entity.GetProperty("reasons")[0].GetProperty("text").GetString()!
+            .EndsWith("this list holds 13 entries against 10 in the clean reference month, so it is held as a whole.", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("HighDeviceCount30", null, 12, RiskEvidenceFilter.Any)]
+    [InlineData("HighDeviceCount30", "RiskSignal", 12, RiskEvidenceFilter.Clean)]
+    [InlineData("HighDeviceCount30", "Anomaly", 12, RiskEvidenceFilter.Mixed)]
+    [InlineData("HighDeviceCount30", "RiskSignal", 13, RiskEvidenceFilter.None)]    // held as a whole
+    [InlineData("HighDeviceCount30", "Anomaly", 13, RiskEvidenceFilter.Any)]
+    [InlineData("SharedImeiSimsEver", "RiskSignal", 12, RiskEvidenceFilter.None)]   // all-time, so an anomaly at most
+    [InlineData("SharedImeiSimsEver", "Anomaly", 12, RiskEvidenceFilter.Any)]
+    public async Task A_level_is_asked_of_the_reader_as_the_evidence_it_follows_from(string rule, string? level, long listed, RiskEvidenceFilter evidence)
+    {
+        _reference = 10;
+        _count = _count with { Risk = listed };
+
+        var (status, _, _) = await ListAsync(new { rule, level, threshold = 30 });
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(evidence, Assert.Single(_lists).Evidence);
+        Assert.Equal(level, _audited[^1].Detail!["level"]);
+    }
+
+    /// <summary>
+    /// A handset on an all-time list that is also over the 30-day limit: the list shows what its own rule says, so
+    /// that its rows, its filter and the overview's count agree, and names the other rule after it.
+    /// </summary>
+    [Fact]
+    public async Task A_list_shows_the_level_of_its_own_rule_and_that_rules_reason_first()
+    {
+        _imeiThreshold = 20;
+
+        var (_, body, _) = await ListAsync(new { rule = "SharedImeiSimsEver", threshold = 30 });
+
+        var row = body.GetProperty("rows")[0];
+        Assert.Equal("Anomaly", row.GetProperty("level").GetString());
+        Assert.Equal(["SharedImeiSimsEver:Anomaly", "SharedImeiSims30:RiskSignal", "SharedImeiNumbers30:Observation", "SharedImeiSimsNotRemoved:Observation"],
+            row.GetProperty("reasons").EnumerateArray().Select(r => $"{r.GetProperty("rule").GetString()}:{r.GetProperty("level").GetString()}"));
+    }
+
+    [Fact]
+    public async Task New_entries_are_told_from_the_last_run_of_an_earlier_day()
+    {
+        // Nothing to compare with: nothing is called new, and new entries alone cannot be asked for.
+        var (_, alone, _) = await ListAsync(new { rule = "HighDeviceCount30" });
+        Assert.Equal((JsonValueKind.Null, JsonValueKind.Null), (alone.GetProperty("comparedWith").ValueKind, alone.GetProperty("newEntries").ValueKind));
+        var (_, before, _) = await SendAsync(HttpMethod.Get, "/api/v1/risk/overview");
+        Assert.Equal((JsonValueKind.Null, JsonValueKind.Null), (before.GetProperty("comparedWith").ValueKind, before.GetProperty("rules")[0].GetProperty("newEntries").ValueKind));
+        var (refused, problem, _) = await ListAsync(new { rule = "HighDeviceCount30", newOnly = true });
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "Nothing to compare with"), (refused, problem.GetProperty("title").GetString()));
+
+        _before = new RiskPublishedRun(0, AsOf.AddDays(-2), 1, DateTimeOffset.UtcNow);
+        var (_, body, _) = await ListAsync(new { rule = "HighDeviceCount30", newOnly = true });
+        Assert.Equal(("2026-09-24", 1L), (body.GetProperty("comparedWith").GetString(), body.GetProperty("newEntries").GetInt64()));
+        Assert.True(body.GetProperty("rows")[0].GetProperty("isNew").GetBoolean());
+        Assert.Equal((_before, true), (_lists[^1].Before, _lists[^1].NewOnly));
+        Assert.Equal((true, 1L), (_audited[^1].Detail!["newOnly"], _audited[^1].Detail!["new"]));
+
+        var (_, overview, _) = await SendAsync(HttpMethod.Get, "/api/v1/risk/overview");
+        Assert.Equal(("2026-09-24", 4L), (overview.GetProperty("comparedWith").GetString(), overview.GetProperty("rules")[0].GetProperty("newEntries").GetInt64()));
+    }
+
+    [Theory]
+    [InlineData("risk", "Observation", false, "level")]
+    [InlineData("dataQuality", "Anomaly", false, "view")]
+    [InlineData("dataQuality", null, true, "view")]
+    public async Task An_unknown_level_and_one_asked_of_the_data_quality_view_are_refused(string view, string? level, bool newOnly, string field)
+    {
+        _before = new RiskPublishedRun(0, AsOf.AddDays(-2), 1, DateTimeOffset.UtcNow);
+
+        var (status, body, _) = await ListAsync(new { rule = "HighDeviceCount30", view, level, newOnly });
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.True(body.GetProperty("errors").TryGetProperty(field, out _));
+        Assert.Empty(_lists);
     }
 
     [Fact]
@@ -365,8 +490,8 @@ public sealed class RiskEndpointTests : IClassFixture<WebApplicationFactory<Prog
     }
 
     private static RiskEntityMeasures Handset() => new(
-        RiskFamily.Imei, "35000001000003", ImeiWindow: new RiskImeiWindowMeasures(40, 45, 3, 39, 50, 5, 17, 8, AsOf),
-        DeviceType: "Modem");
+        RiskFamily.Imei, "35000001000003", ImeiWindow: new RiskImeiWindowMeasures(40, 45, 3, 39, 50, 0, 17, 8, AsOf),
+        ImeiLifetime: new RiskImeiLifetimeMeasures(90, 88, 95, 12, 2), DeviceType: "Modem");
 
     [Fact]
     public async Task Only_a_list_page_adds_days_with_adds_peaks_and_the_device_type()
@@ -410,18 +535,26 @@ public sealed class RiskEndpointTests : IClassFixture<WebApplicationFactory<Prog
             sims.Split('\r')[0].TrimStart('\uFEFF'));
     }
 
+    /// <summary>A list that names somebody is asked for with a reason (ADR-038, <see cref="IdentifierExportEndpointTests"/>).</summary>
     [Fact]
-    public async Task Export_needs_data_export()
+    public async Task Export_needs_data_export_and_names_nobody()
     {
         var (status, _, _) = await SendAsync(HttpMethod.Post, "/api/v1/risk/export", new { rule = "HighDeviceCount30" });
         Assert.Equal(HttpStatusCode.Forbidden, status);
 
-        _held = [.. _held, Permissions.DataExport, Permissions.IdentifierReveal];
+        _held = [.. _held, Permissions.DataExport];
         var (ok, _, csv) = await SendAsync(HttpMethod.Post, "/api/v1/risk/export", new { rule = "HighDeviceCount30" });
         Assert.Equal(HttpStatusCode.OK, ok);
-        // A list of SIMs carries each one's ICCID, derived from its IMSI, right after it.
-        Assert.Contains(Sim + ",8998110100023456789,RiskSignal,true,40,50", csv, StringComparison.Ordinal);
+        // A list of SIMs carries each one's ICCID, derived from its IMSI, right after it - masked as the IMSI is.
+        Assert.Contains("43211******6789,899811*********6789,RiskSignal,true,40,50", csv, StringComparison.Ordinal);
         Assert.Equal(RiskEndpointsMaxReachable, _lists[^1].PageSize);
+
+        _held = [.. _held, Permissions.IdentifierReveal];
+        var (refused, body, _) = await SendAsync(HttpMethod.Post, "/api/v1/risk/export", new { rule = "HighDeviceCount30" });
+        Assert.Equal(HttpStatusCode.Forbidden, refused);
+        Assert.Contains("a reason is asked for first", body.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        Assert.Single(_lists);
+        Assert.Equal((Permissions.DataExport, AuditOutcome.Denied), (_audited[^1].Action, _audited[^1].Outcome));
     }
 
     private const int RiskEndpointsMaxReachable = 10_000;

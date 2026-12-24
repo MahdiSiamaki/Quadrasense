@@ -4,7 +4,9 @@ import { RouterView, useRoute } from 'vue-router'
 import { computed, defineAsyncComponent, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '@/features/auth/useAuth'
+import { useNotes } from '@/api/notes'
 import { adoptAppearance, releaseAppearance } from '@/lib/appearance'
+import { setChartNotes } from '@/lib/chart-notes'
 import AppSidebar from '@/features/shell/AppSidebar.vue'
 import { useSidebar } from '@/features/shell/useSidebar'
 import { reading, closeArticle } from '@/features/help/articles'
@@ -40,6 +42,10 @@ watch(
  */
 const bare = computed(() => route.meta['chrome'] === false)
 provide(headerSource, useHeaderSource(bare))
+
+// The notes on days, once for every chart (lib/chart-notes).
+const notes = useNotes({ enabled: () => !bare.value && user.value !== null })
+watch(notes.data, (list) => setChartNotes(list ?? []), { immediate: true })
 
 /*
   The phone's drawer is a native <dialog>, as Modal is: showModal() gives focus trapping, the page

@@ -74,21 +74,23 @@ public sealed class RiskRealDataTests
             s => s.Rule, s => new RiskThreshold(RiskEvaluation.Floor(s.Rule, options.Floors) - 1, s.Rule == RiskRule.Randomisation20 ? 0 : null));
 
         var watch = Stopwatch.StartNew();
-        var counts = (await reader.CountAsync(run, thresholds, 1.0, ct)).ToDictionary(c => c.Rule);
-        Write($"counts, every rule: {watch.ElapsedMilliseconds} ms");
+        var counts = (await reader.CountAsync(run, state.Before, thresholds, 1.0, ct)).ToDictionary(c => c.Rule);
+        Write($"counts, every rule: {watch.ElapsedMilliseconds} ms, new since {state.Before?.AsOf:yyyy-MM-dd}");
 
         foreach (var spec in RiskRules.Catalogue)
         {
             foreach (var view in RiskEvaluation.HasDataQualityView(spec.Rule) ? new[] { RiskView.Risk, RiskView.DataQuality } : [RiskView.Risk])
             {
-                var first = await reader.ListAsync(run, new RiskListQuery(spec.Rule, view, thresholds[spec.Rule], 1.0, 1, 500), ct);
-                var deep = await reader.ListAsync(run, new RiskListQuery(spec.Rule, view, thresholds[spec.Rule], 1.0, 20, 500), ct);
+                var before = view == RiskView.Risk ? state.Before : null;
+                var first = await reader.ListAsync(run, new RiskListQuery(spec.Rule, view, thresholds[spec.Rule], 1.0, 1, 500, Before: before), ct);
+                var deep = await reader.ListAsync(run, new RiskListQuery(spec.Rule, view, thresholds[spec.Rule], 1.0, 20, 500, Before: before), ct);
                 Write($"{spec.Rule,-26} {view,-11} total {first.Total,10:N0}  page 1: {first.ElapsedMs,5} ms, {first.RowsRead,11:N0} rows read;  page 20: {deep.ElapsedMs,5} ms");
 
                 Assert.Equal(view == RiskView.Risk ? counts[spec.Rule].Risk : counts[spec.Rule].DataQuality, first.Total);
 
                 if (view == RiskView.Risk)
                 {
+                    Assert.Equal(counts[spec.Rule].New, first.New);
                     var values = first.Rows.Select(r => RiskEvaluation.Evidence(r, run.AsOf, state.DaysWithData).Measures.Single(m => m.Rule == spec.Rule).Value).ToList();
                     Assert.Equal(values.OrderDescending(), values);
                 }

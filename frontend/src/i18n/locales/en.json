@@ -115,7 +115,8 @@
       "Failed": "Failed",
       "Quarantined": "Quarantined",
       "Cancelled": "Cancelled",
-      "Retrying": "Retrying"
+      "Retrying": "Retrying",
+      "Held": "Held"
     },
     "stages": {
       "VALIDATING": "Validating",
@@ -289,7 +290,6 @@
       "SuspiciousPattern": "Suspected pattern",
       "ConfirmedFraud": "Confirmed (by a person)"
     },
-    "heldByDefects": "{level} (held by feed defects)",
     "rules": {
       "SharedImeiSims30": {
         "title": "SIMs added to one IMEI, 30 days",
@@ -359,7 +359,12 @@
     "threshold": {
       "notCalibrated": "This rule is not calibrated, so nothing is judged at its configured threshold.",
       "belowFloor": "Values below {floor} are not stored, so a threshold under {least} cannot be listed. The Explorer can count smaller values from the history."
-    }
+    },
+    "counted": {
+      "RiskSignal": "{n} risk signal | {n} risk signals",
+      "Anomaly": "{n} anomaly | {n} anomalies"
+    },
+    "heldAsWhole": "{level} (list held as a whole)"
   },
   "vendorMovement": {
     "new": "new",
@@ -742,7 +747,7 @@
     "imsi": "{n} SIM | {n} SIMs",
     "msisdn": "{n} number | {n} numbers",
     "days": "{n} days to {day}",
-    "flag": "{n} of {total} days flagged: Anomaly at most",
+    "flag": "{n} of {total} days flagged",
     "flagged": "Flagged days",
     "emptyImei": "No handset passes this threshold",
     "emptySim": "No SIM passes this threshold",
@@ -1270,13 +1275,14 @@
       "risk": "Risk & Investigation",
       "quality": "Data Quality",
       "operations": "Data Operations",
-      "tools": "Analyst Tools"
+      "tools": "Analyst Tools",
+      "planning": "Network Planning"
     },
     "types": {
       "metric": {
         "kpi": {
           "name": "Metric KPI",
-          "description": "One headline figure - bindings, subscribers, SIM cards, handsets, unknown devices or TAC coverage - with what it does and does not count.",
+          "description": "One headline figure - bindings, subscribers, SIM cards, handsets, physical phones, unknown devices or TAC coverage - with what it does and does not count.",
           "presets": {
             "activeBindings": "Rows in the current state: one per distinct number-SIM-handset combination. This is the grain of the whole dataset, not a count of people. A row with no handset, its IMEI 000000 or malformed, is stored and left out here and in every figure beside it.",
             "distinctSubscribers": "Distinct phone numbers with at least one active binding - not a count of numbers in use today. A binding stays active until the source removes it, so a number that has gone quiet is still counted. Measured by when the feed last mentioned each number: 27.7% have never appeared in a daily file at all, coming from the initial dump; 36.1% were confirmed in the last 30 days, 22.3% within 90, and 13.9% not for over 90 days. Estimated with HyperLogLog (~0.5% error); exact counts are available via export.",
@@ -1286,7 +1292,8 @@
             "malformedImeiBindings": "Active rows whose IMEI is numeric but not 14 digits. The only genuine defect among the enrichment categories - worth raising with the source. Not the same as Unknown device: 000000 is a value the source uses on purpose for a handset it did not record, while a malformed IMEI should identify a handset and does not. Stored, and left out of every other figure, because no handset can be named.",
             "tacMatchedBindings": "Active bindings whose TAC (the first 8 digits of the IMEI) matched the GSMA device database, so manufacturer and model are known. An exact count: TAC coverage is the same figure as a share of active bindings. What it misses is the TACs GSMA does not know.",
             "unregisteredTacBindings": "Active bindings with a well-formed 14-digit IMEI whose TAC is absent from the GSMA database, so the model cannot be named. Counted exactly: active bindings minus those enriched from GSMA - never derived from the coverage percentage, which is rounded. A characteristic of the feed and of the GSMA export, not a defect in either.",
-            "tacCoveragePercent": "Share of active bindings whose TAC (the first 8 digits of the IMEI) matched the GSMA device database, so manufacturer and model are known."
+            "tacCoveragePercent": "Share of active bindings whose TAC (the first 8 digits of the IMEI) matched the GSMA device database, so manufacturer and model are known.",
+            "physicalPhones": "Handsets with a phone’s two IMEIs counted once, where the data shows which two belong together. A phone with two SIM slots has two IMEIs, and Handsets counts both once both have been used here. Models whose pair is not known stay counted by IMEI, so the true number is a little lower. Like Handsets, it includes phones that were replaced and never removed. Estimated."
           }
         },
         "kpiSummary": {
@@ -1448,6 +1455,29 @@
           "name": "Model network age",
           "description": "How long one model (TAC) has been on this network, since the feed first named one of its handsets."
         }
+      },
+      "planning": {
+        "classes": {
+          "name": "Readiness",
+          "description": "Numbers by class: what a 2G and 3G switch-off would leave them, whether they can take an eSIM, or which SIM slots of the phone ours are in.",
+          "presets": {
+            "sunset": "Which numbers would lose service if 2G and 3G were switched off.",
+            "esim": "Which numbers have a handset that takes an eSIM.",
+            "slots": "Which numbers have our SIM in one slot of a dual-SIM phone, and which in both."
+          }
+        },
+        "iot": {
+          "name": "IoT fleet",
+          "description": "Modems, modules, trackers and other machines, by type, by what a switch-off would do to them, or by the SIMs they carried."
+        },
+        "lifecycle": {
+          "name": "Handset changes",
+          "description": "The largest moves between vendors or models when a number changed handset."
+        },
+        "brands": {
+          "name": "Brand retention",
+          "description": "For each brand, how many customers stayed with it when they changed handset, and how many it gained and lost."
+        }
       }
     },
     "titles": {
@@ -1497,7 +1527,14 @@
       "unknownDevice": "Unknown device",
       "unregisteredTac": "Unregistered TAC",
       "vendorMovement": "Vendor movement",
-      "workersAndRebuilds": "Workers and rebuilds"
+      "workersAndRebuilds": "Workers and rebuilds",
+      "sunset": "2G/3G sunset",
+      "esimReadiness": "eSIM readiness",
+      "secondSim": "Second SIM",
+      "brandRetention": "Brand retention",
+      "handsetChanges": "Handset changes",
+      "iotFleet": "IoT fleet",
+      "physicalPhones": "Physical phones"
     },
     "templates": {
       "devicePopulation": {
@@ -1515,6 +1552,10 @@
       "dataOperations": {
         "name": "Data Operations & Quality",
         "description": "Freshness, the import queue and workers, blocked and missing days, recent imports and feed quality."
+      },
+      "management": {
+        "name": "Management",
+        "description": "How many, how ready for what is coming, and which brands the customers move between."
       }
     },
     "widget": {
@@ -1545,7 +1586,10 @@
         "entitiesImeisSimsOr": "Entities - IMEIs, SIMs or numbers, per the rule.",
         "questionsOwnMeasuresExact": "The question’s own measures: exact counts, or earliest and latest dates.",
         "noneLauncher": "None: a launcher.",
-        "daysSinceFirstSeen": "Days since first seen."
+        "daysSinceFirstSeen": "Days since first seen.",
+        "planningNumbers": "Numbers (MSISDNs) holding a handset, each in one class.",
+        "planningDevices": "Devices: distinct IMEIs, estimated.",
+        "planningChanges": "Changes of handset on a number, each counted once."
       },
       "timeScopes": {
         "everyDeliveredDayIn": "Every delivered day in the dashboard’s range; a missing day is a gap.",
@@ -1563,7 +1607,9 @@
         "everyDayInDashboards": "Every day in the dashboard’s range.",
         "currentBindingsOrEvent": "Current bindings, or the event log over the last N days of data or a date condition.",
         "none": "None.",
-        "asOfLatestDaily": "As of the latest daily file."
+        "asOfLatestDaily": "As of the latest daily file.",
+        "newestPlanningRun": "The newest planning run, for the day the card names.",
+        "everyChangeSinceStart": "Every change since the first daily file, up to the newest planning run."
       },
       "caveats": {
         "networkWideDailyMarts": "Network-wide: the daily marts have no vendor or device breakdown, so the dashboard’s filters do not apply.",
@@ -1612,7 +1658,11 @@
         "whatIsTypedIs": "What is typed is never saved with the dashboard. A number, SIM or handset is never put in a URL; a TAC opens its device page, whose address names the model.",
         "needsTargetLookupsPermission": "Needs the target lookup’s permission.",
         "notAgeOfAny": "Not the age of any handset.",
-        "lowerBoundForModel": "A lower bound for a model the initial dump already listed."
+        "lowerBoundForModel": "A lower bound for a model the initial dump already listed.",
+        "planningRunMayBeOlder": "A planning run is built while the import worker is idle, so it can be a few days behind the newest delivery.",
+        "secondSimLimit": "Second SIM: one slot in use means the other is empty or holds another operator’s SIM. The data cannot say which.",
+        "pairsAreOnePhone": "A phone’s two IMEIs count as one handset where the pair is known.",
+        "sameModelLeftOut": "A change to the same model again is left out."
       },
       "labels": {
         "series": "Series",
@@ -1679,7 +1729,9 @@
         "groupsToShow": "Groups to show",
         "opens": "Opens",
         "tac": "TAC",
-        "nameModel": "Name the model"
+        "nameModel": "Name the model",
+        "question": "Question",
+        "movesBetween": "Moves between"
       },
       "help": {
         "needsImportViewWithout": "Needs import.view; without it the chart is drawn unshaded.",
@@ -1783,7 +1835,15 @@
         "relationshipExplorer": "Relationship explorer",
         "deviceTac": "Device (TAC)",
         "ineffective": "No change",
-        "separatePopulation": "Separate population chart"
+        "separatePopulation": "Separate population chart",
+        "physicalPhonesEstimated": "Physical phones (estimated)",
+        "sunset": "2G/3G sunset",
+        "secondSim": "Second SIM",
+        "overDeliveries": "Trend over deliveries",
+        "afterSwitchOff": "After a 2G and 3G switch-off",
+        "simsCarried": "SIMs carried",
+        "wholeData": "All months",
+        "lastWholeMonth": "Last whole month"
       }
     },
     "explorerSettings": {
@@ -1820,14 +1880,18 @@
           "malformedImeiBindings": "Malformed IMEI",
           "tacMatchedBindings": "Enriched from GSMA",
           "unregisteredTacBindings": "Unregistered TAC",
-          "tacCoveragePercent": "TAC coverage"
+          "tacCoveragePercent": "TAC coverage",
+          "physicalPhones": "Physical phones"
         },
         "malformedImei": "IMEI ≠ 14 digits",
         "dormant": "estimated · includes dormant",
         "replaced": "estimated · includes replaced",
         "ofBindings": "of bindings",
         "shareOfBindings": "{share} of bindings",
-        "shareOfRows": "{share} of active rows"
+        "shareOfRows": "{share} of active rows",
+        "imeiPairs": "IMEI pairs",
+        "imeisEach": "estimated · {n} IMEIs each",
+        "notCountedYet": "not counted yet"
       },
       "days": {
         "missing": {
@@ -2135,7 +2199,7 @@
             "window": "Window",
             "moreThan": "More than",
             "atMost": "At most",
-            "heldBy": "Held at anomaly by"
+            "heldBy": "Rows set aside for"
           },
           "window": "{n} day to {date} | {n} days to {date}",
           "withData": "{withData} of {n} with data",
@@ -2194,7 +2258,7 @@
           },
           "na": "n/a",
           "naTitle": "An all-time count has no raw count and no share set aside.",
-          "held": "{n} of {days} ({checks}) - held at anomaly",
+          "held": "{n} of {days} ({checks})",
           "none": "None",
           "footer": "Feed defects only: entities that cross the threshold only through rows matching known feed defects, or whose evidence was mostly set aside. They are listed under data quality, not as risk."
         },
@@ -2539,9 +2603,10 @@
       "roles": "Roles",
       "audit": "Audit log",
       "security": "Security",
-      "campaignLists": "Campaign lists",
       "apiClients": "API clients",
-      "deviceImages": "Device images"
+      "deviceImages": "Device images",
+      "notifications": "Notifications",
+      "identifierExports": "Identifier exports"
     }
   },
   "appearance": {
@@ -3298,7 +3363,7 @@
       "startsWith": "starts with",
       "isEmpty": "is empty",
       "isNotEmpty": "is not empty",
-      "anIMEIIdentifiesOneRadioNotOne": "An IMEI identifies one radio, not one phone: a dual-SIM handset has two, and nothing in the feed says which two belong together.",
+      "anIMEIIdentifiesOneRadioNotOne": "An IMEI identifies one radio, not one phone: a dual-SIM handset has two. Where it is known which two belong together, Relationships shows it.",
       "activeMeansTheFeedHasNotYet2": "Active means the feed has not yet removed the binding - not that the SIM is in the handset today.",
       "simsAndHandsetsOfANumber": "SIMs and handsets of a number",
       "everySIMAndHandsetAPhoneNumber": "Every SIM and handset a phone number has been bound to, and which are still active.",
@@ -3635,9 +3700,6 @@
       "maskedGraph": "Identifiers are shown masked. Your account does not hold {permission}, so the server redacted them before sending, and a masked identifier cannot be explored further.",
       "withheldSection": "Withheld: you do not have permission to see {section}. This is not an empty result.",
       "confirmationDate": "last confirmed {day}",
-      "evidence": "{limit} The feed records a binding — number, SIM, handset — and has no field saying which two IMEIs are one device. A pair is shown only where the data makes it provable: the two IMEIs sit at a position manufacturers use for a second radio, they are the same model, {both} the same phone number has been seen on both.",
-      "pairTypes": "Manufacturers do not allocate alike, and there are two schemes here. {adjacent} — Xiaomi and Redmi: measured on one Redmi Note 12S TAC, 4,760 pairs at distance 1 and {zero} at distances 2, 3 and 1000. {twin} — Samsung, where the GSMA database lists both TACs under one model name: measured on Galaxy A51, 3,290 pairs at that offset and zero at the others.",
-      "pairCoverage": "The limit that remains is the feed itself. A handset's second radio appears only if a SIM of {network} network has used it, so a phone whose other slot holds another operator's SIM cannot be paired here at all. A handset with no pair shown is therefore {negative} shown to be single-SIM. Coverage will improve as probe data from other network nodes is added; until then the rule stays strict, because a wrong pairing is worse than a missing one — nobody re-checks a link that looks right.",
       "correlation": "Reference: {id}",
       "maskedBindings": "SIM and handset identifiers are shown masked. Your account does not hold {permission}, so the server redacted them before sending.",
       "datedChangesInvolving": "Dated changes involving {v0}",
@@ -3674,12 +3736,6 @@
       "twoIMEIsShownToBeTheTwo": "Two IMEIs shown to be the two radios of one dual-SIM phone.",
       "phoneNumber": "phone number | phone numbers",
       "noPairCouldBeShownForThis": "No pair could be shown for this identifier.",
-      "thisWillNotShowEveryRealPair": "This will not show every real pair, and that is expected.",
-      "adjacentSerialInOneTAC": "Adjacent serial in one TAC",
-      "zero": "zero",
-      "identicalSerialInATwinTAC": "Identical serial in a twin TAC",
-      "this": "this",
-      "not": "not",
       "phoneNumbers": "Phone numbers",
       "unusualLengthShownForReview": "unusual length, shown for review",
       "thisNumberHoldsNoHandset": "This number holds no handset.",
@@ -3691,11 +3747,9 @@
       "lookupFailed": "Lookup failed"
     },
     "planning": {
-      "validFor": "An approved list can be downloaded for {n} hour. | An approved list can be downloaded for {n} hours.",
       "decisionWithNote": "by {person}: “{note}”",
       "configuredBands": "The operator’s bands as configured: LTE {lte}; NR {nr}.",
       "keptVerbatim": "It is kept as written, not guessed.",
-      "approvalLimit": "Lists of more than {n} number need a second person's approval. | Lists of more than {n} numbers need a second person's approval.",
       "deliveryLabel": "Delivery {delivery}",
       "decisionBy": "by {person}",
       "downloadUntil": "until {until} · {n} download | until {until} · {n} downloads",
@@ -3727,9 +3781,6 @@
       "shareBase": "Every share is of the numbers holding a handset at this delivery: {total}.",
       "runPublication": "Published {time}, for delivery {delivery}.",
       "newerDelivery": "The data now runs to {through}; these figures describe {asOf}. The next run is built while the import worker is idle.",
-      "listsOfNumbersTakenOutOfThe": "The audit log records each campaign list request, its reason, the decision and every download. A second person must approve requests above the threshold and nobody may approve their own request.",
-      "everyListNeedsASecondPersonS": "Every list needs a second person's approval.",
-      "noCampaignListsYetAskForOne": "No campaign lists yet. Ask for one from a class on the Planning page.",
       "list": "List",
       "askedBy": "Asked by",
       "delivery": "Delivery",
@@ -3742,33 +3793,19 @@
       "olderDelivery": "The figures of this delivery follow the counting method used before {date}. Do not compare them with later deliveries.",
       "beforeEsim": "Before {date}, a row that names no handset counted too. A number with such a row beside a known handset was “{label}”.",
       "beforeSunset": "Before {date}, a row that names no handset counted too. A number with such a row beside a 2G or 3G handset was in none of these classes.",
-      "withinTheThreshold": "within the threshold",
       "withdraw": "Withdraw",
-      "approveThisCampaignList": "Approve this campaign list?",
-      "rejectThisCampaignList": "Reject this campaign list?",
-      "numbersAskedForBy": "{v0} numbers, asked for by {v1}: “{v2}”",
       "aNoteForTheRecordOptional": "A note for the record (optional)",
       "waitingForApproval": "Waiting for approval",
       "withdrawn": "Withdrawn",
       "label2g3GSunset": "2G/3G sunset",
       "requestACampaignList": "Request a campaign list",
-      "theNumbersLeaveTheSystemAsA": "The numbers leave the system as a file. Your reason is recorded, shown to whoever approves, and kept in the audit log.",
       "class": "Class",
-      "narrowedTo": "Narrowed to",
-      "everyModel": "every model",
-      "whyIsThisListNeeded": "Why is this list needed?",
       "forExampleThe2G3GMigrationCampaign": "For example: the 2G/3G migration campaign, first wave",
       "atLeast10Characters": "At least 10 characters.",
       "everyCampaignListIsApprovedByA": "Every campaign list is approved by a second person before it can be downloaded.",
       "nobodyApprovesTheirOwn": "Nobody approves their own.",
       "notAccepted": "Not accepted.",
       "waitingForASecondPerson": "Waiting for a second person",
-      "someoneHoldingTheApprovalPermissionDecidesYou": "Someone holding the approval permission decides; you will find it under Campaign lists.",
-      "openCampaignLists": "Open Campaign lists",
-      "request": "Request",
-      "vendor": "vendor {v0}",
-      "model": "model {v0}",
-      "type": "type {v0}",
       "band": "Band",
       "numbersHoldingAModelThatListsThe": "Numbers holding a model that lists the band. Estimated.",
       "distinctIMEIsEstimated": "Distinct IMEIs. Estimated.",
@@ -3938,7 +3975,7 @@
     "risk": {
       "configuredFloor": "Configured threshold: more than {threshold}; stored from {floor}.",
       "unconfiguredFloor": "Configured threshold: not calibrated; stored from {floor}.",
-      "screenedRows": "Rows matching those defects are set aside, and what remains is shown as an anomaly at most, never a risk signal.",
+      "screenedRows": "Rows matching those defects are set aside. An entry that loses any of its evidence this way stays an anomaly; an entry that loses none is a risk signal.",
       "listedLimit": "{total} listed, the first {reachable} reachable.",
       "listThreshold": "Threshold: more than {threshold}.",
       "viewThreshold": "Threshold: more than {threshold} (for this view only).",
@@ -4169,7 +4206,17 @@
       "missingDay": "Cannot determine which day '{file}' describes: its name does not say one date, and none was given for it.",
       "mismatch": "Row count mismatch for {day}: expected {nExpected} accepted rows, the store holds {nActual}. The day was removed rather than kept half-written.",
       "rejected": "Rejected: {nRejected} of {nTotal} rows ({rate}) failed validation. Nothing was imported.",
-      "diffLarge": "{nAdded} TACs added, {nRemoved} removed, {nChanged} changed, {nKept} unchanged. {nAffected} active binding(s) sit on a TAC it adds, removes or changes, as the Devices page counted them at the last published delivery. That is well above the {nThreshold} expected for one month's revision - worth confirming this is the intended file before activating."
+      "diffLarge": "{nAdded} TACs added, {nRemoved} removed, {nChanged} changed, {nKept} unchanged. {nAffected} active binding(s) sit on a TAC it adds, removes or changes, as the Devices page counted them at the last published delivery. That is well above the {nThreshold} expected for one month's revision - worth confirming this is the intended file before activating.",
+      "held": "Held: the file does not look like the files before it.",
+      "letIn": "Let in by {actor}: {reason}",
+      "turnedAway": "Refused by {actor}: {reason}",
+      "fileRows": "The file has {nRows} rows, usually {nUsual}.",
+      "fileSims": "{nNumbers} numbers changed SIM, usually {nUsual}.",
+      "fileHandsets": "{nNumbers} numbers changed handset, usually {nUsual}.",
+      "checkShifted": "{nRate}% of rows ({nRows}) carry an IMEI that looks shifted by one digit: first digit dropped, a 0 added at the end. Ordinary days are around {nUsual}% (median of {nDays} reference days); this is {nTimes} times that.",
+      "checkNumbers": "{nRate}% of SIMs ({nSims}) carried more than one phone number on this day. Ordinary days are around {nUsual}% (median of {nDays} reference days); this is {nTimes} times that.",
+      "checkMalformed": "{nRate}% of rows ({nRows}) carry an IMEI that is neither 14 digits nor the unknown-device code. Ordinary days are around {nUsual}% (median of {nDays} reference days); this is {nTimes} times that.",
+      "checkDevice": "{nRate}% of rows ({nRows}) carry the unknown-device code 000000. Ordinary days are around {nUsual}% (median of {nDays} reference days); this is {nTimes} times that."
     },
     "image": {
       "checksum": "the file's SHA-256 {idActual}... does not match image_sources.csv ({idExpected}...) - the file is not the one the package describes",
@@ -4421,7 +4468,6 @@
     "referenceOfThoseIMEIsThatLookShiftedByOne": "Of those, IMEIs that look shifted by one digit.",
     "referenceSIMsWithMoreThanOneNumberOnThe": "SIMs with more than one number on the day.",
     "referenceRowsThoseSIMsCarry": "Rows those SIMs carry.",
-    "referenceTrueWhenAnyCheckIsOutOfLine": "True when any check is out of line.",
     "referenceEveryCheckFlaggedOrNot": "Every check, flagged or not.",
     "referenceOneDaySCountsAndFindings": "One day's counts and findings.",
     "referenceShiftedImeiMultiNumberSimMalformedImeiOrUnknownDevice": "ShiftedImei, MultiNumberSim, MalformedImei or UnknownDevice.",
@@ -4717,8 +4763,8 @@
     "permissionplanning_viewHelp": "See the planning views: 2G/3G sunset readiness, 5G and band readiness, eSIM readiness, handset lifecycle, the IoT fleet and satellite devices - counts of numbers, bindings and handsets by device capability. A page of numbers also needs lookup.subscriber.",
     "permissioncampaign_export": "Export campaign lists",
     "permissioncampaign_exportHelp": "Request a list of the numbers in a planning class for a campaign, with a recorded reason, and download it once approved. Above the size threshold a second person must approve. Also needs lookup.subscriber.",
-    "permissioncampaign_approve": "Approve campaign lists",
-    "permissioncampaign_approveHelp": "Approve or reject another person's request for a campaign list. Never one's own.",
+    "permissioncampaign_approve": "Approve identifier exports",
+    "permissioncampaign_approveHelp": "Approve or reject another person's request for a file that names numbers, SIMs or handsets: every campaign list, and any other file over that person's daily allowance. Never one's own.",
     "permissionintegration_manage": "Manage integration clients",
     "permissionintegration_manageHelp": "Register the systems that call the integration API (Lodestone, Tessera), choose their scopes, rotate their secrets and deactivate them. A client with inventory.read and identifiers.reveal can read every subscriber's SIM and handset.",
     "analytics": "Analytics",
@@ -4814,16 +4860,13 @@
     "errorThatPasswordOrCodeIsNotRight": "That password or code is not right.",
     "errorThatCodeIsNotRightOrItHasAlt": "That code is not right, or it has expired.",
     "errorGiveTheFirstEntryToSendAgain1": "Give the first entry to send again: 1 sends the whole trail.",
-    "errorSayWhyTheListIsNeeded10To": "Say why the list is needed: 10 to 1,000 characters. It is shown to the approver and audited.",
     "errorTheClassToList": "The class to list.",
     "errorNoSuchRun": "No such run",
     "errorThatPlanningRunDoesNotHoldItsNumbers": "That planning run does not hold its numbers any more: only the two newest do. Ask from a current one.",
     "errorNothingToList": "Nothing to list",
-    "errorTheClassHoldsNoNumbersUnderTheseFilters": "The class holds no numbers under these filters.",
     "errorAtMost1000Characters": "At most 1,000 characters.",
     "errorAlreadyDecided": "Already decided",
     "errorExpired": "Expired",
-    "errorTheApprovalHasRunOutAskAgainThe": "The approval has run out. Ask again: the list is counted afresh.",
     "errorNotApproved": "Not approved",
     "errorTheRunIsGone": "The run is gone",
     "errorThePlanningRunThisListWasCountedOn": "The planning run this list was counted on no longer holds its numbers. Ask again from a current run.",
@@ -4937,6 +4980,406 @@
     "unknownDevice": "(unknown device)",
     "noBandsLTE": "Not configured for LTE: the operator's real band list is set as OperatorBands:Lte and OperatorBands:Nr. Until then no model is matched against the network; every band's population is shown as the catalogue states it.",
     "noBandsNR": "Not configured for NR: the operator's real band list is set as OperatorBands:Lte and OperatorBands:Nr. Until then no model is matched against the network; every band's population is shown as the catalogue states it.",
-    "noBandsLTEorNR": "Not configured for LTE or NR: the operator's real band list is set as OperatorBands:Lte and OperatorBands:Nr. Until then no model is matched against the network; every band's population is shown as the catalogue states it."
+    "noBandsLTEorNR": "Not configured for LTE or NR: the operator's real band list is set as OperatorBands:Lte and OperatorBands:Nr. Until then no model is matched against the network; every band's population is shown as the catalogue states it.",
+    "riskSetAside": "{n} of {total} additions is set aside as a feed defect | {n} of {total} additions are set aside as feed defects",
+    "permissionnote_write": "Write notes on days",
+    "permissionnote_writeHelp": "Add a note to a day, and remove one’s own. Everyone who sees a chart by day sees its notes.",
+    "errorItWaitsForADecision": "It waits for a decision",
+    "errorLetTheFileInOrRefuse": "Let the file in or refuse it, and say why.",
+    "errorSayWhy": "Say why",
+    "errorGiveAReasonOf10To500": "Give a reason of 10 to 500 characters.",
+    "errorItDoesNotWaitForADecision": "It does not wait for a decision",
+    "errorSomebodyHasDecidedAboutThisFile": "Somebody has decided about this file, or it was never held.",
+    "riskSetAsideChanges": "{n} of {total} SIM changes is set aside as a feed defect | {n} of {total} SIM changes are set aside as feed defects",
+    "riskWhole": "The list holds {n} entries against {reference} in the reference month, so it is held as a whole.",
+    "errorNothingToCompareWith": "Nothing to compare with",
+    "errorNoRunOfAnEarlierDayIsKept": "No run of an earlier day is kept, so no entry can be called new yet.",
+    "errorChooseADay": "Choose a day",
+    "errorTheDayTheNoteIsAbout": "The day the note is about, today or earlier.",
+    "errorSayWhatHappened": "Say what happened",
+    "errorWrite3To120Characters": "Write 3 to 120 characters.",
+    "errorANoteNamesNobody": "A note names nobody",
+    "errorEveryoneWhoSeesAChartByDay": "Everyone who sees a chart by day sees its notes. Leave out the number, the SIM or the handset.",
+    "errorNotYourNote": "Not your note",
+    "errorItWasRemovedAlreadyOrSomebodyElse": "It was removed already, or somebody else wrote it.",
+    "errorIdentifierExportsNeedAPermission": "Identifier exports need the \"data.export\", \"campaign.export\" or \"campaign.approve\" permission.",
+    "errorAFileFromExplorerNeedsBoth": "A file from Explorer needs both the \"explorer.query\" and \"data.export\" permissions.",
+    "errorAFileOfARiskListNeedsBoth": "A file of a risk list needs both the \"risk.view\" and \"data.export\" permissions.",
+    "errorACampaignListNeedsBoth": "A campaign list needs both the \"campaign.export\" and \"lookup.subscriber\" permissions.",
+    "errorSayWhyTheFileIsNeeded": "Say why the file is needed: 10 to 1,000 characters. It is shown to whoever approves it and audited.",
+    "errorTheFileWouldHoldNoRows": "The file would hold no rows.",
+    "errorDecidingAnIdentifierExportNeeds": "Deciding an identifier export needs the \"campaign.approve\" permission.",
+    "errorASecondPersonDecides": "A second person decides: nobody approves or rejects their own request.",
+    "errorYouNoLongerHoldThePermissions": "You no longer hold the permissions this file needs.",
+    "errorTheApprovalHasRunOut": "The approval has run out. Ask again: the rows are counted afresh.",
+    "errorAReasonIsNeeded": "A reason is needed",
+    "errorThisFileNamesSomebody": "This file names numbers, SIMs or handsets, so a reason is asked for first. Reload the page and export again.",
+    "errorNoIdentifiersInThisFile": "No identifiers in this file",
+    "errorThisFileNamesNobody": "This file names no number, SIM or handset, so it needs no reason. Export it from its own page.",
+    "errorTheQueryToExport": "The query to export.",
+    "errorTheListToExport": "The list to export.",
+    "referenceTrueWhenAnyCheckOrAMeasureOf": "True when any check, or a measure of the whole file, is out of line.",
+    "referenceTheMeasuresOfTheWholeFileThatAre": "The measures of the whole file that are far from their usual value; most days, none.",
+    "referenceAMeasureOfADaySWholeFile": "A measure of a day's whole file that is far from its usual value, above or below.",
+    "referenceRowsSimChangesOrHandsetChanges": "rows, simChanges or handsetChanges.",
+    "referenceWhatTheDaySFileMeasures": "What the day's file measures.",
+    "referenceTheMiddleValueOfThe28FilesBefore": "The middle value of the 28 files before it.",
+    "referenceHowTheTwoAreKnownToBeOne": "How the two are known to be one handset. Measured for the model: `nextSerial`, `twinTac` (the model's other TAC, the same serial), `twinStep` (the other TAC, a serial a fixed step away) and `step` (one TAC, a fixed step). Likely only: `general`, a pattern of other models where none is learned for this one, and `iphone`, two IMEIs of one iPhone model on one number.",
+    "referenceHowManyPhonesOfTheModelShowedThe": "How many phones of the model showed the rule; null for the likely ones.",
+    "referenceHowFarApartTheTwoSerialNumbersAre": "How far apart the two serial numbers are, for `step` and `twinStep`.",
+    "referenceWhenThatIsWhyItIsAnAnomaly": "When that is why it is an anomaly: how many of the entity's additions were set aside as feed defects.",
+    "referenceWithSetAsideAllOfTheEntitySAdditions": "With `setAside`: all of the entity's additions in the window, those set aside included.",
+    "reportEstimates": "Subscribers and handsets are HyperLogLog estimates (about 0.5% error).",
+    "reportPhones": "Physical phones are of the newest planning run, which may be a few days behind the other figures.",
+    "reportNetworkWide": "Network-wide: this source has no vendor or device breakdown, so the dashboard's filters do not apply.",
+    "reportGap": "A missing day is a gap, never a zero.",
+    "reportGapRow": "A missing day has no row: it is a gap, never a zero.",
+    "reportVolte": "VoLTE is not in the GSMA dataset and is not shown.",
+    "reportFirstSeen": "First seen is the first daily file that named the model - not a launch date.",
+    "reportHandsetsNow": "Handsets now are estimated.",
+    "reportFirstWeeks": "The first weeks after the data starts are mostly models the initial dump's month happened to miss.",
+    "reportSameDay": "Same-day definition: a change spanning midnight is not counted, so these are a floor.",
+    "reportMovement": "Movement counts events, not devices: a SIM moving between handsets thirty times is thirty adds and thirty removes.",
+    "reportInitialDump": "The starting point is the initial dump, which covers a 30-day window: part of the network's decline is that over-count resolving.",
+    "reportUneven": "The two periods have different numbers of delivered days, so their totals are not like for like.",
+    "reportNamesNobody": "Counts only: names nobody.",
+    "reportNewestRun": "Of the newest planning run, which may be a few days behind the rest of the dashboard.",
+    "reportChanges": "Changes, not people: a number that changed twice is counted twice.",
+    "reportObserved": "Observed, not proven: a level states how strong the evidence is, never that anyone did anything.",
+    "reportFiveCategories": "The five categories sum exactly to the active rows. A row with no handset, 000000, malformed or invalid, is left out of every count.",
+    "reportCategories": "A binding can be in more than one category.",
+    "reportExact": "SIMs and IMEIs are estimated (about 0.5%); bindings and numbers are exact.",
+    "reportVersion": "Activating a version changes the manufacturer and model behind every figure.",
+    "reportNetworkAge": "Days since the feed first named one of the model's handsets - not the age of any handset.",
+    "reportNoRun": "No planning run is published yet: the figures are built after a delivery, while nothing is being imported.",
+    "reportNotCounted": "The newest planning run was built before this was counted. The next one counts it.",
+    "reportNoRisk": "Risk signals are not available.",
+    "reportNoDeviceType": "A per-number rule has no device type.",
+    "reportNeverSeen": "This TAC has never been seen in this data.",
+    "reportNoDay": "No day is written yet.",
+    "reportNoFiles": "No daily files loaded yet.",
+    "reportAwaiting": "Daily population is awaiting verification.",
+    "reportNoSignals": "No measures run with data-quality categories has been published yet. The worker builds one once the import queue has been quiet for five minutes; it takes about two hours.",
+    "reportServer": "The server could not prepare this widget.",
+    "reportFloor": "Values under {n} are not stored.",
+    "reportNeeds": "Needs the {permissions} permission, which you do not have.",
+    "reportNoExport": "This widget type cannot be exported."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "unread": "{n} unread notification | {n} unread notifications",
+    "many": "{n}+",
+    "markAll": "Mark all as read",
+    "failed": "The notifications could not be loaded.",
+    "empty": "Nothing in the last 30 days.",
+    "new": "New",
+    "choose": "Choose what you are told",
+    "help": "Choose what the bell tells you about. Only what your permissions let you see is offered.",
+    "notSaved": "Your choice was not saved. Try again.",
+    "text": {
+      "feedLate": "The newest day in the data is {day}, {n} day ago. | The newest day in the data is {day}, {n} days ago.",
+      "feedMissing": "No file has arrived for {day}.",
+      "importFailed": "{file} was not imported.",
+      "importHeld": "{file} waits for a decision: it does not look like the files before it.",
+      "dayFlagged": "The file for {day} is flagged: {checks}.",
+      "riskReady": "Risk signals are ready for {day}, with {n} new entry. | Risk signals are ready for {day}, with {n} new entries.",
+      "planningReady": "Network planning is ready for {day}.",
+      "exportWaiting": "{person} asks for a file of {n} row and needs a second person. | {person} asks for a file of {n} rows and needs a second person.",
+      "exportDecided": "{person} approved your request. The file is ready to download.",
+      "exportRejected": "{person} rejected your request for a file.",
+      "backupOverdue": "The last good backup is from {day}.",
+      "riskReadyAlone": "Risk signals are ready for {day}.",
+      "backupNever": "No backup has succeeded yet."
+    },
+    "groups": {
+      "file": "Daily files",
+      "runs": "New results",
+      "approvals": "Identifier exports",
+      "system": "System"
+    },
+    "kinds": {
+      "feedLate": {
+        "name": "The data is falling behind",
+        "when": "The newest day is more than 45 days old. Repeated each week it lasts."
+      },
+      "feedMissing": {
+        "name": "A day is missing",
+        "when": "A later day has arrived and this one has not."
+      },
+      "importFailed": {
+        "name": "An import failed",
+        "when": "A file could not be imported, or was quarantined."
+      },
+      "importHeld": {
+        "name": "A file waits for a decision",
+        "when": "It does not look like the files before it, so nothing of it is imported yet."
+      },
+      "dayFlagged": {
+        "name": "A day is flagged",
+        "when": "A check finds something out of line in a day’s file."
+      },
+      "riskReady": {
+        "name": "Risk signals are ready",
+        "when": "A new risk run is published, with the number of new entries."
+      },
+      "planningReady": {
+        "name": "Network planning is ready",
+        "when": "A new planning run is published."
+      },
+      "exportWaiting": {
+        "name": "A request waits for approval",
+        "when": "A colleague asks for a file of identifiers that needs a second person."
+      },
+      "exportDecided": {
+        "name": "Your request is decided",
+        "when": "A colleague approved or rejected your request for a file."
+      },
+      "backupOverdue": {
+        "name": "A backup is overdue",
+        "when": "There is no good backup within the limit, or one failed."
+      }
+    }
+  },
+  "importGate": {
+    "waiting": "{n} file waits for a decision. | {n} files wait for a decision.",
+    "rowsAgainst": "{n} rows, usually {usual}",
+    "behind": "{n} later day waits behind it | {n} later days wait behind it",
+    "decideDay": "Decide about {day}",
+    "title": "Compared with the files before it",
+    "subtitle": "Usual is the middle value of the {n} file before it. | Usual is the middle value of the {n} files before it.",
+    "nothingWritten": "Nothing of this file is in the data yet.",
+    "behindLong": "{n} later day waits too, because days enter in order. | {n} later days wait too, because days enter in order.",
+    "released": "{person} let it in on {when}: “{reason}”",
+    "refused": "{person} refused it on {when}: “{reason}”",
+    "column": {
+      "measure": "Measure",
+      "file": "This file",
+      "usual": "Usual",
+      "allowed": "Allowed",
+      "result": "Result"
+    },
+    "measure": {
+      "rows": "Rows",
+      "addedShare": "Additions, share of rows",
+      "noHandsetShare": "No handset, share of rows",
+      "malformedShare": "Malformed IMEI, share of rows"
+    },
+    "between": "{low} to {high}",
+    "atLeast": "{low} or more",
+    "atMost": "{high} or less",
+    "out": "Out of line",
+    "fine": "As usual",
+    "release": "Import it anyway",
+    "refuse": "Refuse the file",
+    "noPermission": "Someone who may repeat an import decides.",
+    "releaseTitle": "Import this file anyway?",
+    "refuseTitle": "Refuse this file?",
+    "releaseEffect": "It goes back into the queue and is imported as it is. Your name and reason are recorded.",
+    "refuseEffect": "Nothing of it is imported, and the day stays missing until a good file arrives. Your name and reason are recorded.",
+    "reason": "Reason",
+    "reasonExample": "For example: the operator confirmed the short file",
+    "notTaken": "The decision was not recorded. Try again."
+  },
+  "notes": {
+    "open": "Notes on days",
+    "title": "Notes on days",
+    "description": "Everyone who sees a chart by day sees these notes. Never write a subscriber’s number.",
+    "day": "Day",
+    "text": "What happened",
+    "example": "For example: the Nowruz campaign began",
+    "add": "Add note",
+    "failed": "The note was not saved. Try again.",
+    "none": "No notes yet.",
+    "byProduct": "Added by the system",
+    "removeSure": "Yes, remove it",
+    "system": {
+      "gsmaVersion": "GSMA catalogue {version} came into use",
+      "countingMethod": "Planning numbers are counted by a new method from this day"
+    }
+  },
+  "fileMeasures": {
+    "rows": "Rows in the file",
+    "title": "Each file against the files before it",
+    "subtitle": "Usual is the middle value of the {n} file before it. | Usual is the middle value of the {n} files before it.",
+    "choose": "Measure",
+    "none": "No file is measured yet.",
+    "found": "{n} of {total} days is flagged. | {n} of {total} days are flagged.",
+    "rule": "A day is flagged when it is far outside its usual range, above or below.",
+    "range": "Usual range",
+    "outside": "Flagged",
+    "tooFew": "Too few files before it to compare",
+    "usual": "Usual {usual}, range {low} to {high}",
+    "chartLabel": "{measure} by day, with the usual range"
+  },
+  "riskLists": {
+    "length": "Entries",
+    "setAsideBy": "Rows set aside for",
+    "noReference": "no reference month",
+    "reference": "{n} in the reference month",
+    "held": "Held as a whole",
+    "heldLong": "The list is more than a fifth longer than in the reference month, so every entry stays an anomaly.",
+    "rule": "An entry with none of its evidence set aside is a risk signal; with any of it set aside, it stays an anomaly. A list more than a fifth longer than in the reference month is held at anomaly as a whole.",
+    "newCount": "{n} new | {n} new",
+    "newSince": "New since {day}",
+    "newOnly": "New entries only",
+    "new": "New",
+    "newCountSince": "{n} new since {day} | {n} new since {day}",
+    "both": "Risk signals and anomalies"
+  },
+  "fewSims": {
+    "show": "Only models on a few SIMs",
+    "mark": "Few SIMs",
+    "help": "More than 20 handsets for each SIM that held them: a few devices that change their IMEI, not people buying a new model.",
+    "leftOut": "{n} model seen on only a few SIMs is left out. | {n} models seen on only a few SIMs are left out.",
+    "showThem": "Show them"
+  },
+  "currentUse": {
+    "handset": "Current handset",
+    "handsetHelp": "The handset in use now, from the bindings the feed has not removed. When there are several, the newest is named only if it arrived clearly later than the rest and has stayed a week.",
+    "certainty": {
+      "certain": "Certain",
+      "likely": "Likely",
+      "unclear": "Not clear",
+      "none": "No handset"
+    },
+    "why": {
+      "certain": "It is the only active handset.",
+      "likely": "{n} handset is active. This one arrived clearly later than the rest. | {n} handsets are active. This one arrived clearly later than the rest.",
+      "unclear": "{n} handset is active and it is not clear that it is the one in use, so none is named. | {n} handsets are active and none is clearly the one in use, so none is named. All of them are in the list below.",
+      "none": "No handset is active."
+    },
+    "imeis": "IMEI | IMEIs",
+    "since": "Since",
+    "beforeData": "Before the daily files began",
+    "swap": "Swap check",
+    "swapHelp": "When the SIM or the handset last changed. A handset tried for less than a week is not a change, and one that has just come beside an older one is only marked as new. Look here before you change anything sensitive on the account.",
+    "recent": "New SIM or handset in the last {n} day | New SIM or handset in the last {n} days",
+    "notRecent": "No new SIM or handset in the last {n} day | No new SIM or handset in the last {n} days",
+    "simChanged": "SIM changed",
+    "simCame": "SIM came to its number",
+    "noChange": "No change seen",
+    "handsetChanged": "Handset changed",
+    "from": "from {handset}",
+    "together": "SIM and handset together since",
+    "owner": "Did the number change hands?",
+    "ownerChange": {
+      "none": "No sign of it",
+      "possible": "Possibly: {n} day without a SIM before this one | Possibly: {n} days without a SIM before this one",
+      "unknown": "The data cannot say"
+    },
+    "asOf": "As of {day}, the newest day in the data. Exact to the day, not to the hour.",
+    "mark": "Current",
+    "firstSeen": "First seen {day}"
+  },
+  "imeiPairs": {
+    "help": "Two IMEIs of one model on one number, as far apart as the maker puts the two radios of a phone. The rule is learned from the data, and each pair names its own.",
+    "limits": "A second IMEI that was never used on this network cannot be shown.",
+    "how": "How two IMEIs are matched",
+    "known": "Known",
+    "likely": "Likely",
+    "rule": {
+      "nextSerial": "This model gives its second IMEI the next serial number.",
+      "twinTac": "The model’s other TAC, with the same serial number.",
+      "twinStep": "The model’s other TAC, with the serial number {step} apart.",
+      "step": "This model’s two serial numbers are always {step} apart.",
+      "general": "A pattern many models share. Nothing is learned for this model yet.",
+      "iphone": "Two IMEIs of one iPhone model on one number. That is one phone in about 95 of 100 cases."
+    },
+    "seenOn": "Seen on {n} phone of this model. | Seen on {n} phones of this model."
+  },
+  "lifecyclePairs": {
+    "notYet": "In this delivery, a SIM moved to the other slot of the same phone still counts as a change. The next run counts it as one phone.",
+    "counted": "A phone’s two IMEIs count as one handset, on the {n} model whose pairs are known. | A phone’s two IMEIs count as one handset, on the {n} models whose pairs are known."
+  },
+  "slots": {
+    "tab": "Second SIM",
+    "year": "Model year",
+    "class": {
+      "one-slot": "Our SIM in one slot",
+      "both-slots": "Our SIMs in both slots",
+      "single-sim": "Phone with one IMEI",
+      "not-known": "Second IMEI not known"
+    },
+    "limit": "One slot in use means the other is empty or holds another operator’s SIM. The data cannot say which.",
+    "notBuilt": "The second SIM was not counted for this delivery. The next planning run adds it.",
+    "trendNote": "One point per delivery, from the first run that counted it.",
+    "phones": "Handsets and physical phones",
+    "phonesNote": "A phone with two SIM slots has two IMEIs. Where the pair is known, it counts once.",
+    "handsets": "Handsets (IMEIs)",
+    "handsetsHelp": "Every active IMEI, so a phone with two IMEIs can count twice.",
+    "physical": "Physical phones, estimated",
+    "perPhone": "IMEIs per phone"
+  },
+  "brands": {
+    "title": "Which brands keep their customers",
+    "subtitle": "Numbers that changed handset, by the brand they had before",
+    "allMonths": "All months",
+    "unfilteredOnly": "These figures are for the whole network only. Clear the filters to see them.",
+    "basis": "{n} change of handset, both brands known. | {n} changes of handset, both brands known.",
+    "sameModel": "{n} change to the same model again is left out. | {n} changes to the same model again are left out.",
+    "column": {
+      "changed": "Changed handset",
+      "stayed": "Stayed with the brand",
+      "gained": "Gained",
+      "lost": "Lost"
+    },
+    "details": "Details of {brand}",
+    "to": "Left {brand} for",
+    "from": "Came to {brand} from",
+    "months": "Stayed, by month"
+  },
+  "identifierExports": {
+    "title": "Export identifiers",
+    "recorded": "The file names {kinds}. Your reason is kept in the audit log and shown to whoever approves it.",
+    "kind": {
+      "msisdn": "numbers",
+      "imsi": "SIMs",
+      "imei": "handsets"
+    },
+    "what": "Content",
+    "rows": "Rows",
+    "why": "Why is this file needed?",
+    "example": "For example: SIMs the security office asked about",
+    "allowance": "Your allowance today",
+    "taken": "{taken} of {rows} rows used",
+    "atOnce": "It downloads at once and leaves {n} row for today. | It downloads at once and leaves {n} rows for today.",
+    "over": "This is more than the {n} row left for today, so a second person approves it first. | This is more than the {n} rows left for today, so a second person approves it first.",
+    "send": "Send for approval",
+    "told": "The bell tells you when it is decided.",
+    "open": "Open Identifier exports",
+    "from": {
+      "explorer": "Explorer: {dataset}",
+      "risk": "Risk list: {rule}"
+    },
+    "narrowedBy": "filtered by {fields}",
+    "pageHelp": "Every file that names numbers, SIMs or handsets: what it held, who asked for it and why, who approved it, and how often it was downloaded.",
+    "rule": "You may take out {n} row a day; {taken} used today. More than that, and every campaign list, needs a second person. | You may take out {n} rows a day; {taken} used today. More than that, and every campaign list, needs a second person.",
+    "valid": "An approved file can be downloaded for {n} hour. | An approved file can be downloaded for {n} hours.",
+    "none": "No file yet.",
+    "names": "names {kinds}",
+    "within": "within the allowance",
+    "file": "File",
+    "waiting": "Waiting ({n})",
+    "approveTitle": "Approve this file?",
+    "rejectTitle": "Reject this file?",
+    "asked": "{n} row, asked for by {person}: “{why}” | {n} rows, asked for by {person}: “{why}”",
+    "unread": "Your allowance could not be read. It is checked when you export."
+  },
+  "planningCards": {
+    "sunset": "Numbers, by what a 2G and 3G switch-off would leave them",
+    "esim": "Numbers, by whether their handset takes an eSIM",
+    "slots": "Numbers, by the SIM slots of the phone our SIMs are in",
+    "iot": "Modems, modules, trackers and other machines",
+    "lifecycle": "The largest moves when a number changed handset",
+    "asOf": "Planning figures of {day}.",
+    "open": "Open in Planning",
+    "onNumbers": "on {n} number | on {n} numbers",
+    "devices": "devices",
+    "split": {
+      "deviceType": "Device type",
+      "exposure": "After a 2G and 3G switch-off",
+      "simRotation": "SIMs carried"
+    },
+    "iotCount": "{n} device, estimated | {n} devices, estimated"
   }
 }

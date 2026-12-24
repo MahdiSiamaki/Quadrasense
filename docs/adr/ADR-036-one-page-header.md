@@ -28,7 +28,7 @@ while the page scrolls.
 
 - **In it, in this order** (R2): the menu button and the mark below 1024 px, the parent page, the page's name, its help, and
   what it is (a badge, the dashboard's switcher and star); then a running upload, the date of the data and the page's
-  actions.
+  actions. *(Since 2026-12-23 the bell of the notification centre stands last, on every page, and is never moved into the ⋯ menu: ADR-040.)*
 - **The name is written once**, in the page's only `h1` (R3). With tabs, the header names the page and the tab names the
   part. With a parent, the header names the thing itself: the model, the file, the person. Two places keep an `h1` of their
   own: the pages of `features/auth/` and the report an export draws (`ReportView.vue`).

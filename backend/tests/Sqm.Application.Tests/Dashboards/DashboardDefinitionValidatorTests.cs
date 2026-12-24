@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Sqm.Application.Dashboards;
+using Sqm.Application.DataImport;
 using Sqm.Application.Explorer;
 
 namespace Sqm.Application.Tests.Dashboards;
@@ -88,7 +89,7 @@ public sealed class DashboardDefinitionValidatorTests
     [Fact]
     public void The_contract_loads_with_every_type_it_names()
     {
-        Assert.Equal(33, Contract.Types.Count);
+        Assert.Equal(37, Contract.Types.Count);
         Assert.Contains("risk.list", Contract.Types.Keys);
         Assert.All(Contract.Types.Values, t => Assert.True(t.Size.MinW <= t.Size.W && t.Size.MinH <= t.Size.H, t.Type));
     }
@@ -102,6 +103,14 @@ public sealed class DashboardDefinitionValidatorTests
             Assert.True(result.IsValid, $"{type}: {string.Join("; ", result.Errors.Select(e => $"{e.Path}: {e.Message}"))}");
         }
     }
+
+    /// <summary>
+    /// The list of imports is filtered by state, and the loader reads the contract's names as the server's own.
+    /// A state in one of them only is a filter that finds nothing, or one that cannot be chosen.
+    /// </summary>
+    [Fact]
+    public void The_import_states_of_the_contract_are_those_an_import_can_have() =>
+        Assert.Equal(Enum.GetNames<ImportJobStatus>().Order(), Contract.Types["ops.recentImports"].Config["statuses"].Values!.Order());
 
     [Fact]
     public void An_empty_dashboard_is_valid()

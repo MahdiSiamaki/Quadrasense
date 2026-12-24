@@ -36,7 +36,7 @@ public sealed partial class PostgresImportJobRepository
                    (j.status IN ('UPLOADED', 'QUEUED', 'RETRYING')
                     OR (j.cancellable AND j.status NOT IN ('COMPLETED', 'PARTIALLY_COMPLETED',
                                                            'DUPLICATE', 'FAILED', 'QUARANTINED',
-                                                           'CANCELLED')))
+                                                           'CANCELLED', 'HELD')))
                                         AS Cancellable,
                    j.cancel_requested   AS CancelRequested,
                    j.current_stage      AS CurrentStage,
@@ -251,6 +251,8 @@ public sealed partial class PostgresImportJobRepository
             Command(ProgressSql, new { job = jobId }, ct)).ConfigureAwait(false);
         var quarantine = await connection.QueryAsync<QuarantineGroup>(
             Command(QuarantineSql, new { job = jobId }, ct)).ConfigureAwait(false);
+        var hold = await connection.QuerySingleOrDefaultAsync<HoldRow>(
+            Command(HoldSql + " WHERE h.job_id = @job", new { job = jobId }, ct)).ConfigureAwait(false);
 
         return new ImportJobDetail(
             row.ToSummary(),
@@ -266,7 +268,8 @@ public sealed partial class PostgresImportJobRepository
             row.SupersedesJobId,
             row.ReprocessOfJobId,
             row.ArchiveName,
-            row.HasEffectiveDay);
+            row.HasEffectiveDay,
+            hold?.ToHold());
     }
 
     private sealed record JobDetailRow(
@@ -529,7 +532,8 @@ public sealed partial class PostgresImportJobRepository
     {
         // The claim's own rule, asked the other way round: an earlier day with no landed job holds
         // back every later queued day of its source. Reported only when nothing for that day is
-        // queued or running - once it is being imported again, the wait ends on its own.
+        // queued or running - once it is being imported again, the wait ends on its own. A day whose file
+        // was refused at the gate holds nothing back: that was decided.
         const string Sql = """
             SELECT b.source_code AS SourceCode, b.business_date AS BusinessDate, b.id AS JobId,
                    b.status::text AS Status,
@@ -542,6 +546,7 @@ public sealed partial class PostgresImportJobRepository
                      WHERE business_date IS NOT NULL
                      ORDER BY source_code, business_date, id DESC) AS b
              WHERE b.status IN ('FAILED', 'CANCELLED')
+               AND NOT EXISTS (SELECT 1 FROM imports.import_hold h WHERE h.job_id = b.id AND h.decision = 'refused')
                AND NOT EXISTS (SELECT 1 FROM imports.import_job landed
                                 WHERE landed.source_code = b.source_code
                                   AND landed.business_date = b.business_date

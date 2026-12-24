@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { computed, ref } from 'vue'
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { api } from '@/api/client'
 import type { PlanningTrendPoint } from '@/api/planning'
 import { formatCompact, formatDate, formatDateTimeBoth, formatFull, formatSequenceBoth } from '@/lib/format'
 import { setLanguage } from '@/i18n'
@@ -84,8 +86,11 @@ vi.mock('@/api/planning', () => ({
 const { default: PlanningPage } = await import('@/features/planning/PlanningPage.vue')
 
 function render(withChart = false) {
+  // The notes on the chart's days and the allowance for identifiers are read by their own parts; here they stay unread.
+  vi.spyOn(api, 'get').mockImplementation(() => new Promise(() => {}))
   return mount(PlanningPage, {
     global: {
+      plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]],
       stubs: { PlanningBreakdown: true, PlanningNumbers: true, PlanningTrendChart: !withChart },
     },
   })

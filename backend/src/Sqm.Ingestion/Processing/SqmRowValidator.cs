@@ -32,6 +32,12 @@ internal enum RowVerdict
     Reject,
 }
 
+/// <summary>What a row counts towards when the whole file is measured. Meaningless for a rejected row.</summary>
+/// <param name="Added">It adds a binding rather than removing one.</param>
+/// <param name="NoHandset">Its IMEI is the unknown-device sentinel.</param>
+/// <param name="Malformed">Its IMEI is neither 14 characters nor the sentinel, as the day's checks count it.</param>
+internal readonly record struct RowFacts(bool Added, bool NoHandset, bool Malformed);
+
 /// <summary>One rule that a row broke.</summary>
 internal sealed record RowFinding(string RuleCode, string? Column, RowVerdict Verdict, string? Value);
 
@@ -84,10 +90,20 @@ internal static class SqmRowValidator
     /// The first four are the ones read; ClickHouse skips the rest by name.
     /// </param>
     /// <returns>The strongest verdict any rule produced.</returns>
-    public static RowVerdict Validate(ReadOnlySpan<char> line, List<RowFinding> findings, int columns = 4)
+    public static RowVerdict Validate(ReadOnlySpan<char> line, List<RowFinding> findings, int columns = 4) =>
+        Validate(line, findings, columns, out _);
+
+    /// <inheritdoc cref="Validate(ReadOnlySpan{char}, List{RowFinding}, int)" />
+    /// <param name="line">One data row.</param>
+    /// <param name="findings">Where broken rules are appended.</param>
+    /// <param name="columns">How many columns the header declared.</param>
+    /// <param name="facts">What the row counts towards.</param>
+    public static RowVerdict Validate(
+        ReadOnlySpan<char> line, List<RowFinding> findings, int columns, out RowFacts facts)
     {
         ArgumentNullException.ThrowIfNull(findings);
         ArgumentOutOfRangeException.ThrowIfLessThan(columns, 4);
+        facts = default;
 
         // One slot more than expected, so a row with too many fields is counted as such.
         Span<Range> fields = columns < 32 ? stackalloc Range[columns + 1] : new Range[columns + 1];
@@ -106,6 +122,9 @@ internal static class SqmRowValidator
         var label = line[fields[3]].Trim();
 
         var verdict = RowVerdict.Accept;
+        var noHandset = imei.Equals(UnknownDeviceSentinel, StringComparison.Ordinal);
+        facts = new RowFacts(
+            label.Equals("add", StringComparison.Ordinal), noHandset, !noHandset && imei.Length != WellFormedImeiLength);
 
         // Parsed, not measured. Twenty digits was the only bound, and a UInt64 holds nineteen and
         // a bit: 99999999999999999999 passed, and ClickHouse stored it wrapped, as
@@ -143,8 +162,7 @@ internal static class SqmRowValidator
                 SqmRules.ImeiNotNumeric, "imei", RowVerdict.Warn, imei.ToString()));
             verdict = Strongest(verdict, RowVerdict.Warn);
         }
-        else if (imei.Length != WellFormedImeiLength
-                 && !imei.Equals(UnknownDeviceSentinel, StringComparison.Ordinal))
+        else if (facts.Malformed)
         {
             findings.Add(new RowFinding(
                 SqmRules.ImeiLength, "imei", RowVerdict.Warn, imei.ToString()));

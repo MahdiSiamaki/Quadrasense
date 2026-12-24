@@ -38,9 +38,10 @@ public enum HistoryReadiness
 /// <param name="InDump">The initial dump listed it.</param>
 /// <param name="Events">Its events, unordered.</param>
 /// <param name="Active">Current state's verdict: not yet removed by the feed.</param>
+/// <param name="DeviceType">GSMA device type.</param>
 public sealed record StoredBinding(
     ulong Msisdn, ulong Imsi, string Imei, string? Tac, string? Brand, string? Model,
-    bool InDump, IReadOnlyList<BindingEvent> Events, bool Active);
+    bool InDump, IReadOnlyList<BindingEvent> Events, bool Active, string? DeviceType = null);
 
 /// <summary>The bindings of one number, SIM or handset, and what reading them cost.</summary>
 /// <param name="Bindings">Most recently changed first, at most the limit asked for.</param>

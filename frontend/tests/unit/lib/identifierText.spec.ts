@@ -28,6 +28,9 @@ const ALLOWED: Record<string, string> = {
 /** An identifier printed as it came: `{{ row.imei }}`, `{{ match.msisdn }}`, `{{ iccid }}`. */
 const RAW = /\{\{\s*(?:[\w$]+!?\??\.)*(?:msisdn|imsi|imei|iccid)\s*\}\}/i
 
+/** A name printed as it came: `row.vendor`, `m.model`; not the message a column's title comes from. */
+const NAME = /(?<!['.\w])[\w$]+!?\??\.(?:model|marketingName|brand|manufacturer|vendor)\b(?!')/
+
 /** Comments are prose: they may name a formatter without calling it. */
 function code(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '')
@@ -55,7 +58,21 @@ describe('every identifier is written by IdentifierText', () => {
     expect(offenders).toEqual([])
   })
 
+  /*
+    A model or a maker is written in Latin letters and often starts or ends with a digit, a bracket or a full stop. On a
+    Persian page those went to the wrong end: "1130201-BV", of the brand "Not Known", was drawn "BV · Not Known-1130201".
+  */
+  it("gives a model's and a maker's name a direction of its own", () => {
+    const offenders = files.filter(([file]) => file.endsWith('.vue')).flatMap(([file, source]) => [...source.matchAll(/\{\{([^}]*)\}\}/g)]
+      .filter((m) => NAME.test(m[1]!) && !m[1]!.includes('isolated(')
+        && source.lastIndexOf('<bdi', m.index) <= source.lastIndexOf('</bdi>', m.index))
+      .map((m) => `${file} ${m[0]}`))
+    expect(offenders).toEqual([])
+  })
+
   it('recognises what it is looking for', () => {
+    expect(NAME.test(' m.model ?? t(\'dashboard.cards.newModels.notInGsma\') ')).toBe(true)
+    expect(NAME.test(" t('risk.columns.model') ")).toBe(false)
     expect(GROUPED.test("import { formatFull, formatImei } from '@/lib/format'")).toBe(true)
     expect(RAW.test('{{ row.imei }}')).toBe(true)
     expect(RAW.test('{{ match!.msisdn }}')).toBe(true)

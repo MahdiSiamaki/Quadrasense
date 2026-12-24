@@ -64,12 +64,13 @@ public sealed partial class DashboardWidgetDataLoader
         var counts = overview.Rules.ToDictionary(r => r.Rule, StringComparer.Ordinal);
         return Done(
             Data(("status", status), ("overview", overview)), overview.AsOf, [NamesNobody, Observed],
-            Table(["Rule", "Listed", "Level", "Held by feed defects", "Data quality (not risk)", "Note"],
+            Table(["Rule", "Listed", "New", "Level", "Risk signals", "Anomalies", "Held as a whole", "Data quality (not risk)", "Note"],
                 [.. status.Rules.Where(r => wanted.Contains(r.Rule, StringComparer.Ordinal)).Select(r => counts.TryGetValue(r.Rule, out var n)
-                    ? Row(RuleTitle(r.Rule), n.Listed, n.Level, n.Capped, n.DataQuality, null)
-                    : Row(RuleTitle(r.Rule), null, null, null, null,
+                    ? Row(RuleTitle(r.Rule), n.Listed, n.NewEntries, n.Level, n.Signals, n.Anomalies, n.Capped, n.DataQuality, null)
+                    : Row(RuleTitle(r.Rule), null, null, null, null, null, null, null,
                         r.Threshold is null ? "Not calibrated: nothing is judged." : "Not available."))],
-                Visible, $"At each rule's configured threshold, rules {overview.RuleSetVersion}."));
+                Visible, $"At each rule's configured threshold, rules {overview.RuleSetVersion}."
+                    + (overview.ComparedWith is { } day ? $" New: not on the list on {day}." : "")));
     }
 
     private async Task<WidgetDataResult> RiskDistributionAsync(Config c, CancellationToken ct)

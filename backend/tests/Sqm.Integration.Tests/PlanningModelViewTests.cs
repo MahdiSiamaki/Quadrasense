@@ -562,6 +562,17 @@ public sealed class PlanningModelViewTests : IAsyncLifetime
         var streamed = new List<ulong>();
         Assert.Equal(2, await Reader().StreamNumbersAsync(1, "sunset", "ready-lte", null, xiaomi, r => { streamed.Add(r.Msisdn); return ValueTask.CompletedTask; }, ct));
         Assert.Equal([2UL, 4UL], streamed);
+
+        // Not narrowed, a ready number's models come from the index as well: the whole class, each with every
+        // model it holds, on the page and in the file.
+        string Line(PlanningNumberRead r) => $"{r.Msisdn}|{string.Join(",", r.Models.Order(StringComparer.Ordinal))}";
+        var whole = (await Reader().ListNumbersAsync(1, "sunset", "ready-lte", null, PlanningFilter.None, 1, 50, ct))!.Value;
+        Assert.Equal(5, whole.Total);
+        Assert.Equal("4|Galaxy One,Redmi Two", Line(whole.Rows[3]));
+        Assert.All(whole.Rows, r => Assert.NotEmpty(r.Models));
+        var file = new List<string>();
+        Assert.Equal(5, await Reader().StreamNumbersAsync(1, "sunset", "ready-lte", null, PlanningFilter.None, r => { file.Add(Line(r)); return ValueTask.CompletedTask; }, ct));
+        Assert.Equal(whole.Rows.Select(Line), file);
     }
 
     private ClickHouseIngestionStore Store() => new(

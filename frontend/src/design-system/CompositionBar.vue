@@ -18,7 +18,8 @@ import { formatFull, formatPercent } from '@/lib/format'
  * pulling ECharts in for that would add a dependency to no purpose.
  */
 const props = defineProps<{
-  data: Array<{ key: string; count: number; percent: number }>
+  /** `color` is a token for a class that has its own colour elsewhere; the rest take the palette in order. */
+  data: Array<{ key: string; count: number; percent: number; color?: string }>
 }>()
 
 const { t } = useI18n()
@@ -31,7 +32,7 @@ const segments = computed(() => {
   // The token name stays the same when the palette changes, but its luminance can change.
   void revision.value
   return props.data.map((d, i) => {
-    const token = UNKNOWN_KEYS.has(d.key) ? '--viz-null' : `--viz-${(i % 8) + 1}`
+    const token = d.color ?? (UNKNOWN_KEYS.has(d.key) ? '--viz-null' : `--viz-${(i % 8) + 1}`)
     return {
       ...d,
       label: bucketLabel(d.key),

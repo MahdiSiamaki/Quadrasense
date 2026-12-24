@@ -13,6 +13,7 @@ import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
 import ImsiSummaryCard from './ImsiSummaryCard.vue'
 import ImsiHistoryPanel from './ImsiHistoryPanel.vue'
+import CurrentUseCards from './CurrentUseCards.vue'
 import DerivedIccid from './DerivedIccid.vue'
 import {
   describeTerm,
@@ -257,6 +258,8 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
         {{ t('screens.lookup.unusualImsi', { digits: formatFull(result.term.length), length: formatFull(IMSI_LENGTH) }) }}
       </p>
 
+      <CurrentUseCards v-if="result.current" :current="result.current" of="sim" />
+
       <ImsiSummaryCard v-if="result.summary" :summary="result.summary" :imsi="result.term" />
 
       <Card flush>
@@ -324,9 +327,9 @@ const masked = computed(() => result.value?.identifiers === 'Masked')
 
               <td>
                 <template v-if="match.marketingName || match.manufacturer">
-                  <span class="block">{{ match.marketingName ?? match.manufacturer }}</span>
+                  <span class="block"><bdi>{{ match.marketingName ?? match.manufacturer }}</bdi></span>
                   <span class="block text-2xs text-[var(--c-text-muted)]">
-                    {{ match.manufacturer }}
+                    <bdi>{{ match.manufacturer }}</bdi>
                     <template v-if="match.deviceType"> · {{ match.deviceType }}</template>
                     <template v-if="match.operatingSystem"> · {{ match.operatingSystem }}</template>
                   </span>

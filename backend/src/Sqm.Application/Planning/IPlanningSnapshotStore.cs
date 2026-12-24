@@ -3,7 +3,13 @@ namespace Sqm.Application.Planning;
 /// <summary>One of the planning snapshot's tables, built chunk by chunk.</summary>
 public enum PlanningTable
 {
-    /// <summary>Per number: its sunset, eSIM and IoT classes, and who holds which model (N1, N3).</summary>
+    /// <summary>
+    /// Per phone whose two IMEIs are known: whether both are in use, and by whom (the second SIM, physical
+    /// phones). First, because the numbers' classes read it. A chunk is a set of models.
+    /// </summary>
+    Slots,
+
+    /// <summary>Per number: its sunset, eSIM, IoT and slot classes, and who holds which model (N1, N3, the second SIM).</summary>
     Numbers,
 
     /// <summary>Per IoT / M2M device, all time: the SIMs and numbers it has carried (N5).</summary>
@@ -71,7 +77,7 @@ public sealed record PlanningRun(
 /// </summary>
 public interface IPlanningSnapshotStore
 {
-    /// <summary>False when migration 030, 031 or 032 (or the radio profiles of 029) has not been applied.</summary>
+    /// <summary>False when one of the planning migrations, 030 to 040 (or the radio profiles of 029), has not been applied.</summary>
     Task<bool> PlanningDeployedAsync(CancellationToken ct);
 
     /// <summary>What a run would be built from now.</summary>

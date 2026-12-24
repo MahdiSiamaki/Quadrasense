@@ -16,6 +16,10 @@ vi.mock('@/features/imports/useImportQueries', () => ({
     missingBusinessDates: Array.from({ length: state.missing }, () => '2026-12-10'),
   }] } }),
 }))
+vi.mock('@/api/notifications', () => ({
+  useNotifications: () => ({ data: { value: { items: [], unread: 3 } }, isPending: { value: false }, isError: { value: false } }),
+  useMarkRead: () => ({ mutate: () => {} }),
+}))
 vi.mock('@/features/imports/uploadQueue', () => ({
   useUploadQueue: () => ({ totals: { __v_isRef: true, value: { files: 2, percent: 43, msLeft: null } } }),
 }))
@@ -51,6 +55,8 @@ it.each(['en', 'fa'] as const)('shows the name once, an upload and missing days 
     expect(view.text()).toContain(lang === 'en' ? '2 days missing' : '۲ روز کم است')
     expect(view.text()).toContain(lang === 'en' ? 'Uploading 2 files' : 'بارگذاری ۲ فایل')
     expect(view.get('[data-header-actions]').text()).toContain('Test')
+    // The bell is on every page, with what is new on it (NF-13).
+    expect(view.get('button[aria-haspopup=dialog][aria-label]').attributes('aria-label')).toBe(lang === 'en' ? '3 unread notifications' : '۳ اعلان خوانده‌نشده')
   } finally { view.unmount() }
 })
 

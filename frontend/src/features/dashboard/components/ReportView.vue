@@ -17,7 +17,8 @@ import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import type { DashboardSnapshot } from '@/api/dashboards'
 import DateText from '@/design-system/DateText.vue'
-import { formatFull, isolated, plainDay } from '@/lib/format'
+import { reportText } from '@/i18n/service'
+import { formatFull } from '@/lib/format'
 import { EXPORT_PIXEL_RATIO, provideReportMode } from '@/lib/report-mode'
 import { getWidget, isList } from '../registry'
 import { effectiveLens, viewWords } from '../composables/lens'
@@ -70,11 +71,6 @@ const showBinding = computed(() => items.value.some(({ widget, data }) =>
 
 const view = computed(() => viewWords({ ...props.definition.defaults, ...props.urlLens }).join(' · '))
 
-/** What a card's data is as of, in the source's own terms: a day is written in the person's calendars, words as they are. */
-function asOf(text: string): string {
-  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? plainDay(text) : text
-}
-
 /**
  * Only a plot needs a definite height. Tables and figures must grow to
  * include every visible row and any wrapping notes at the paper width.
@@ -118,8 +114,10 @@ const warnings = provideWarnings()
           <h2 class="text-sm font-semibold"><bdi>{{ cardTitle(widget) }}</bdi></h2>
           <p v-if="widget.subtitle" class="text-xs text-[var(--c-text-muted)]"><bdi>{{ widget.subtitle }}</bdi></p>
           <p v-if="data!.asOf || data!.notes.length" class="mt-0.5 text-2xs text-[var(--c-text-muted)]">
-            <template v-if="data!.asOf">{{ t('dashboard.report.asOf', { when: isolated(asOf(data!.asOf)) }) }}</template>
-            <template v-for="note in data!.notes" :key="note">{{ ' ' }}<bdi>{{ note }}</bdi></template>
+            <I18nT v-if="data!.asOf" keypath="dashboard.report.asOf" tag="span" scope="global">
+              <template #when><DateText :value="data!.asOf" /></template>
+            </I18nT>
+            <template v-for="note in data!.notes" :key="note">{{ ' ' }}<bdi>{{ reportText(note) }}</bdi></template>
           </p>
         </header>
         <!--
@@ -129,7 +127,7 @@ const warnings = provideWarnings()
         -->
         <div class="flex-[1_0_auto] px-4 py-3" :style="{ height: height(widget) }" data-report-body>
           <p v-if="data!.status !== 'ok'" class="text-sm text-[var(--c-text-secondary)]">
-            <bdi v-if="data!.reason && !NAMED_BY_STATUS.has(data!.status)">{{ data!.reason }}</bdi>
+            <bdi v-if="data!.reason && !NAMED_BY_STATUS.has(data!.status)">{{ reportText(data!.reason) }}</bdi>
             <template v-else>{{ t(`dashboard.report.status.${data!.status}`) }}</template>
           </p>
           <WidgetErrorBoundary v-else-if="getWidget(widget.type)">

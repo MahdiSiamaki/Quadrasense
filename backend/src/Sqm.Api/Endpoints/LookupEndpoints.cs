@@ -1,4 +1,6 @@
 using Sqm.Application.Abstractions;
+using Sqm.Application.Lookup;
+using Sqm.Application.Timeline;
 using Sqm.Contracts.Lookup;
 using Sqm.Domain.Identifiers;
 
@@ -32,7 +34,7 @@ public static class LookupEndpoints
         // URLs and logs is the control that is actually doing the work.
         group.MapPost("/msisdn", LookupByMsisdnAsync)
             .WithName("LookupByMsisdn")
-            .WithSummary("Every binding for one subscriber number, active and historical.");
+            .WithSummary("Every binding for one subscriber number, active and historical, with the handset it is on now and its last changes.");
 
         return app;
     }
@@ -50,6 +52,7 @@ public static class LookupEndpoints
     private static async Task<IResult> LookupByMsisdnAsync(
         LookupRequest request,
         IDeviceAnalyticsStore store,
+        CurrentUseReader uses,
         IAuditLog audit,
         HttpContext http,
         CancellationToken ct)
@@ -91,6 +94,9 @@ public static class LookupEndpoints
         // is what the user typed, so it stays; the SIMs and handsets behind it are what the
         // permission protects.
         var reveal = user.Can(Permissions.IdentifierReveal);
+        var current = rows.Count > 0
+            ? await uses.GetAsync(TimelineCentre.Msisdn, msisdn.Value.ToString(), reveal, ct).ConfigureAwait(false)
+            : null;
 
         return Results.Ok(new
         {
@@ -99,6 +105,7 @@ public static class LookupEndpoints
             count = rows.Count,
             leftOut = lookup.LeftOut,
             identifiers = reveal ? IdentifierVisibility.Full : IdentifierVisibility.Masked,
+            current,
             bindings = reveal
                 ? rows
                 : [.. rows.Select(r => r with

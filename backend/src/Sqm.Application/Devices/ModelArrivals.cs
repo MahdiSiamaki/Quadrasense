@@ -16,8 +16,21 @@ public sealed record ModelArrivalState(bool Deployed, bool Complete, int DaysWri
 /// <param name="KnownOnly">Only models GSMA knows. An unknown TAC has no name to list it under.</param>
 /// <param name="Page">From 1.</param>
 /// <param name="PageSize">Rows per page.</param>
+/// <param name="FewSims">Only the models on a handful of SIMs, which are left out otherwise.</param>
 public sealed record NewModelQuery(
-    DateOnly From, DateOnly To, string? Brand, string? DeviceType, bool KnownOnly, int Page, int PageSize);
+    DateOnly From, DateOnly To, string? Brand, string? DeviceType, bool KnownOnly, int Page, int PageSize,
+    bool FewSims = false)
+{
+    /// <summary>
+    /// More handsets than this for each SIM that held them and a model is a few devices changing their IMEI,
+    /// not people buying a new one.
+    /// </summary>
+    /// <remarks>
+    /// Measured on 2026-10-31: of 87,763 models in use, 114 have more than two handsets to a SIM and 15 more
+    /// than twenty; of the 13,324 first seen since January, three (1,286 handsets on 47 SIMs).
+    /// </remarks>
+    public const int HandsetsPerSim = 20;
+}
 
 /// <summary>A model and when the feed first named it.</summary>
 /// <param name="Tac">The TAC.</param>
@@ -34,7 +47,11 @@ public sealed record NewModelRow(
     long? Handsets, long? Sims);
 
 /// <summary>One page of new models.</summary>
-public sealed record NewModelPage(IReadOnlyList<NewModelRow> Rows, long Total, long ElapsedMs);
+/// <param name="Rows">The page.</param>
+/// <param name="Total">How many models match.</param>
+/// <param name="LeftOut">Models that match but for being on a handful of SIMs; 0 when those are the ones listed.</param>
+/// <param name="ElapsedMs">How long the query took.</param>
+public sealed record NewModelPage(IReadOnlyList<NewModelRow> Rows, long Total, long LeftOut, long ElapsedMs);
 
 /// <summary>How many models first appeared in one period.</summary>
 /// <param name="PeriodStart">The period's first day.</param>

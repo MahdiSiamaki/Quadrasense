@@ -99,11 +99,11 @@ const caption = computed(() => {
                   :to="`/devices/${m.tac}`"
                   class="font-medium [overflow-wrap:anywhere] text-[var(--c-accent)] hover:underline"
               >
-                  {{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}
+                  <bdi>{{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}</bdi>
                 </RouterLink>
-                <span v-else class="font-medium [overflow-wrap:anywhere]">{{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}</span>
+                <bdi v-else class="font-medium [overflow-wrap:anywhere]">{{ m.model ?? t('dashboard.cards.newModels.notInGsma') }}</bdi>
                 <span class="block text-xs text-[var(--c-text-muted)]">
-                  <template v-if="m.brand">{{ m.brand }} · </template><span class="tabular font-mono">{{ m.tac }}</span>
+                  <template v-if="m.brand"><bdi>{{ m.brand }}</bdi> · </template><span class="tabular font-mono">{{ m.tac }}</span>
                 </span>
               </td>
               <td class="tabular whitespace-nowrap"><DateText :value="m.firstSeen" /></td>
@@ -126,7 +126,7 @@ const caption = computed(() => {
             <template #n>{{ formatFull(result.total) }}</template>
             <template #from><DateText :value="result.from" /></template>
             <template #to><DateText :value="result.to" /></template>
-          </I18nT><template v-if="mode === 'view'">{{ ' ' }}<RouterLink to="/devices/new-models" class="text-[var(--c-accent)] hover:underline">
+          </I18nT><template v-if="result.fewSimsLeftOut">{{ ' ' }}{{ t('fewSims.leftOut', { n: formatFull(result.fewSimsLeftOut) }, result.fewSimsLeftOut) }}</template><template v-if="mode === 'view'">{{ ' ' }}<RouterLink to="/devices/new-models" class="text-[var(--c-accent)] hover:underline">
               {{ t('dashboard.cards.newModels.all') }}
             </RouterLink></template>
         </p>

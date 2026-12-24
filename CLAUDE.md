@@ -174,7 +174,7 @@ A person can change the theme, typeface, text size, density, accent, corners and
 (ADR-023). A new page follows if it uses the tokens; a new chart must set its option through
 `setThemedOption` and redraw on `useChartRevision`, and a test fails otherwise.
 
-Seventeen traps that have already cost time, all still live:
+Eighteen traps that have already cost time, all still live:
 
 - **zrender cannot parse `oklch()`.** Passing a token straight to ECharts yields `undefined` and
   the series disappears on hover. Resolve through `frontend/src/lib/chart-colors.ts`.
@@ -238,6 +238,11 @@ Seventeen traps that have already cost time, all still live:
 - **`truncate` cuts an English name's start on a Persian page.** It cuts at the end of the page's line, and there
   that is where the name begins: "Top vendors by movement" showed as "…by movement". A name is `truncate-name` on a
   `<bdi>` (`tokens.css`). No test can see where a text is cut: look in a browser, in both languages.
+- **`getBoundingClientRect` measures a box as drawn, `offsetWidth` as laid out.** A menu is drawn at 97% while it
+  appears. The header measured its buttons by the first after every update, so one that fitted in the menu and not in
+  the row went back and forth without end, and Vue's updates stopped for the whole page: half of the cards stayed
+  loading, about once in 200 openings, until 2026-12-23. What is measured after an update and changes that update is
+  measured as laid out.
 
 The UI conventions these and the layout review settled are in
 `docs/architecture/16-ui-design-system.md`.
@@ -252,10 +257,10 @@ Never write "users" or "devices" without saying which unit. Samsung is 49,752,77
 questions. Distinct counts in the marts use `uniq()` (HyperLogLog, ~0.5% error) and the UI labels
 them *estimated* for that reason.
 
-Dual-SIM handsets carry **two IMEIs**, one per radio — 76.9% of bindings. Two pairing schemes are
-confirmed: Xiaomi/Redmi allocate the second IMEI as serial +1 within the same TAC, Samsung uses a
-twin TAC (+100) with an identical serial. A rule that handles only the first will silently miss
-every Samsung, which is how the second was found.
+Dual-SIM handsets carry **two IMEIs**, one per radio — 76.9% of bindings. **Which two are one phone is learned
+from the data for each model** (ADR-037, `docs/discovery/08-two-imeis-one-phone.md`), because no two patterns are
+enough: the next serial number in one TAC (Redmi, Poco) and a TAC 100 higher with the same serial number (Samsung)
+find only 56 of 100 pairs. Never write a maker's pattern into code; read `sqm.planning_imei_pair` of the published run.
 
 ## Git
 
@@ -295,20 +300,25 @@ The full stack is Docker (`infra/docker-compose.yml`): ClickHouse on `localhost:
 PostgreSQL on `localhost:15432`. Uploaded originals live outside the repository, at the path in
 `ImportStorage:RootPath`.
 
+**The laptop's data ends at 2026-10-31 and stays there** (the owner, 2026-12-22): new daily files are imported on the
+department VM only, because the laptop has no room for them. It is good for testing code and measuring cost. A
+statement about today - how fresh the data is, what a list holds now - is read on the VM, read-only. No further full
+dump can be asked of the operator, so nothing may depend on one.
+
 **Away from that machine — in a cloud session, in CI, on a fresh clone — none of it is present.**
 That is expected and the test suite is built for it: `Sqm.Integration.Tests` probes for a database
 and skips with a reason when there is none. Measured with no database, as the department pipeline runs
-it (the pinned SDK's Linux container), 2026-12-02:
+it (the pinned SDK's Linux container), 2026-12-24:
 
 ```
-Sqm.Domain.Tests          259 passed
-Sqm.Application.Tests     316 passed
-Sqm.Ingestion.Tests       208 passed
-Sqm.Integration.Tests     458 passed, 404 skipped   <- no database
-                         1241 passed, 404 skipped, 0 failed
+Sqm.Domain.Tests          291 passed
+Sqm.Application.Tests     388 passed
+Sqm.Ingestion.Tests       226 passed
+Sqm.Integration.Tests     593 passed, 464 skipped   <- no database
+                         1498 passed, 464 skipped, 0 failed
 ```
 
-So a green `dotnet test` in a cloud session means 1,241 of 1,645. What it cannot do is prove anything
+So a green `dotnet test` in a cloud session means 1,498 of 1,962. What it cannot do is prove anything
 about real data. Do not report a database-backed claim as verified when the integration tests
 skipped — say which ones skipped and why.
 

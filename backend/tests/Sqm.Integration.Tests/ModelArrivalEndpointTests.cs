@@ -53,7 +53,8 @@ public sealed class ModelArrivalEndpointTests : IClassFixture<WebApplicationFact
     {
         _queries.Add(query);
         return Task.FromResult(new NewModelPage(
-            [new NewModelRow("35000003", "Apple", "iPhone 17", "Smartphone", new DateOnly(2026, 9, 20), 7, 120, 900, 950)], 1, 12));
+            [new NewModelRow("35000003", "Apple", "iPhone 17", "Smartphone", new DateOnly(2026, 9, 20), 7, 120, 900, 950)],
+            1, query.FewSims ? 0 : 3, 12));
     }
 
     private async Task<(HttpStatusCode Status, JsonElement Body)> GetAsync(string path)
@@ -85,6 +86,18 @@ public sealed class ModelArrivalEndpointTests : IClassFixture<WebApplicationFact
 
         var row = body.GetProperty("rows")[0];
         Assert.Equal(("2026-09-20", 6), (row.GetProperty("firstSeen").GetString(), row.GetProperty("networkAgeDays").GetInt32()));
+    }
+
+    [Fact]
+    public async Task Models_on_a_handful_of_SIMs_are_left_out_and_counted_until_they_are_asked_for()
+    {
+        var (_, body) = await GetAsync("/api/v1/devices/new-models");
+        Assert.False(_queries[0].FewSims);
+        Assert.Equal(3, body.GetProperty("fewSimsLeftOut").GetInt64());
+
+        (_, body) = await GetAsync("/api/v1/devices/new-models?fewSims=true");
+        Assert.True(_queries[1].FewSims);
+        Assert.Equal(0, body.GetProperty("fewSimsLeftOut").GetInt64());
     }
 
     [Fact]

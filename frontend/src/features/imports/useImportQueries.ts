@@ -55,6 +55,8 @@ export function useImportDetail(jobId: MaybeRefOrGetter<number>) {
       if (q.state.status === 'error') return false
       const data = q.state.data as ImportJobDetail | undefined
       if (!data) return RUNNING_POLL_MS
+      // Only a person moves a held file on.
+      if (data.summary.status === 'Held') return LIST_POLL_MS
       return isTerminal(data.summary.status) ? false : RUNNING_POLL_MS
     },
   })
@@ -104,6 +106,16 @@ export function useBlockages(options: { enabled?: MaybeRefOrGetter<boolean> } = 
   return useQuery({
     queryKey: ['imports', 'blockages'],
     queryFn: ({ signal }) => importsApi.blockages(signal),
+    refetchInterval: 15000,
+    enabled: computed(() => toValue(options.enabled ?? true)),
+  })
+}
+
+/** Files the gate stopped, waiting for a person. Polled with the blockages: both say why a day is not arriving. */
+export function useHeldImports(options: { enabled?: MaybeRefOrGetter<boolean> } = {}) {
+  return useQuery({
+    queryKey: ['imports', 'held'],
+    queryFn: ({ signal }) => importsApi.held(signal),
     refetchInterval: 15000,
     enabled: computed(() => toValue(options.enabled ?? true)),
   })
@@ -165,5 +177,11 @@ export function useImportActions() {
     onSuccess: invalidate,
   })
 
-  return { cancel, reprocess, queueFile, invalidate }
+  const decide = useMutation({
+    mutationFn: ({ jobId, decision, reason }: { jobId: number; decision: 'release' | 'refuse'; reason: string }) =>
+      importsApi.decide(jobId, decision, reason),
+    onSuccess: invalidate,
+  })
+
+  return { cancel, reprocess, queueFile, decide, invalidate }
 }

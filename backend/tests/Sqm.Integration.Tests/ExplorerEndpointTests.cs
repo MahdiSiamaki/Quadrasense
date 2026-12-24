@@ -434,25 +434,25 @@ public sealed class ExplorerEndpointTests : IClassFixture<WebApplicationFactory<
     }
 
     /// <summary>
-    /// Each IMSI column of an export is followed by the ICCID the operator's numbering derives from it.
+    /// A file that names somebody is asked for with a reason (ADR-038, <see cref="IdentifierExportEndpointTests"/>);
+    /// without the names the same query exports as before.
     /// </summary>
-    /// <remarks>The feed carries no ICCID (2026-10-26); the heading says the column is derived.</remarks>
-    [Fact]
-    public async Task An_export_carries_each_sims_derived_iccid_beside_its_imsi()
+    [Theory]
+    [InlineData("msisdn")]
+    [InlineData("imsi")]
+    [InlineData("imei")]
+    public async Task A_file_that_names_somebody_is_not_exported_without_a_reason(string identifier)
     {
         _held = [.. _held, Permissions.DataExport, Permissions.IdentifierReveal];
 
-        var (status, csv, _) = await SendRawAsync(HttpMethod.Post, "/api/v1/explorer/export", new
-        {
-            dataset = "Bindings",
-            where = new { field = "msisdn", @operator = "Equals", values = new[] { Msisdn } },
-            columns = new[] { "msisdn", "imsi", "imei", "model" },
-        });
+        var (status, body) = await PostAsync("/api/v1/explorer/export", Query("model", identifier));
 
-        Assert.Equal(HttpStatusCode.OK, status);
-        var lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        Assert.Contains("ICCID (derived from", lines[0], StringComparison.Ordinal);
-        Assert.Contains($"{Imsi},{Iccid},{Imei}", lines[1], StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Forbidden, status);
+        Assert.Contains("a reason is asked for first", body.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        Assert.Empty(_ran);
+        Assert.Equal((Permissions.DataExport, AuditOutcome.Denied), (Assert.Single(_audited).Action, _audited[0].Outcome));
+
+        Assert.Equal(HttpStatusCode.OK, (await SendRawAsync(HttpMethod.Post, "/api/v1/explorer/export", Query("model"))).Status);
     }
 
     [Fact]

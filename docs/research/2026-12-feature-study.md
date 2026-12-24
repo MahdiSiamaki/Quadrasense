@@ -1,14 +1,29 @@
 # Feature study: what to add, and what to improve
 
 **Date:** 2026-12-22, on the data through 2026-10-31 (268 daily files).
-**Status:** for the product owner's decision. **Nothing here is built or approved.** Approving an item approves its
-direction; a visible change still gets its prototype and its own yes (`docs/architecture/21-design-governance.md`).
+**Status:** the owner chose the first and second groups of section 6 on 2026-12-22, as one feature
+(`docs/design/first-and-second-group.md`). **The rest is not approved.** Approving an item approves its direction; a visible change
+still gets its prototype and a yes (`docs/architecture/21-design-governance.md`).
 **Follows:** `2026-10-feature-research.md`. Section 5 says what became of each of its items.
 **Method:** every module read in the code and the documents; read-only measurements on the laptop's data; and
 comparable platforms read at their own documentation (Sources). No product code was changed.
 
 **NF** is a new feature, **IM** an improvement to something that exists. **Sizes** compare the work, they are not
 measured. **S**: one page part, or one query. **M**: a new page or table with its tests. **L**: several of them.
+
+> **Decided and corrected on 2026-12-22, after the study**
+>
+> - **The first two groups are chosen**, fifteen items: one prototype, one approval, one build, one merge.
+> - **A new full dump (NF-21) is off for now.** The owner can ask the operator for no further dump at present, only the one of
+>   January exists.
+> - **The live data is on the department's server.** This study measured the laptop's copy, which the owner no longer updates and which
+>   ends on 31 October. The server held 298 files on that day, through 30 November. So "52 days old, and nobody had been told" describes
+>   the copy, not the product in use. That no message is sent about a late or damaged file stands.
+> - **IM-13 was tested further** (`docs/discovery/08-two-imeis-one-phone.md`). About one in five of the changes in Lifecycle is not a
+>   change, not one in ten: once a phone's two stays are joined, ends that never happened go too. And two IMEIs of one iPhone model on
+>   one number are one phone only when both are in **one TAC**; in two TACs they are nearly always two phones.
+>
+> The sentences below that this changes are marked SUPERSEDED and kept.
 
 ---
 
@@ -18,8 +33,8 @@ The product is strong at describing the estate and careful about what it claims.
 more than any missing chart:
 
 1. **Some figures we already show are wrong, and can be put right with the data we hold.** Of the handsets with two IMEIs,
-   the product can pair 42%, and only 18% of the Samsungs. About 2.2 million "handset changes" in Lifecycle, one in ten,
-   are one phone showing its other IMEI (section 2.1).
+   the product can pair 42%, and only 18% of the Samsungs. About 2.2 million "handset changes" in Lifecycle, one in ten
+   (SUPERSEDED: about one in five), are one phone showing its other IMEI (section 2.1).
 2. **Nobody is told when something goes wrong.** A late, short or damaged file changes the pages and sends no message.
    Seven kinds of notice exist, all about security and backups (section 2.7).
 3. **The fraud pages list, but nothing follows.** Every windowed list is held at *Anomaly*, although nothing was set
@@ -36,7 +51,7 @@ more than any missing chart:
 All of it uses data we already hold. **If only one thing is built, build IM-13**: it corrects what is on the screen now
 and opens two new insights.
 
-One request to the operator is worth more than most features: **a new full dump** (NF-21). At least 31% of the bindings
+(SUPERSEDED: not possible for now.) One request to the operator is worth more than most features: **a new full dump** (NF-21). At least 31% of the bindings
 we call active can no longer be true, and only a fresh dump can say which.
 
 ---
@@ -92,7 +107,8 @@ Galaxy A34 and A55:
 - **At least three of four dual-SIM phones hold our SIM in one slot only.** Both slots are used on 16% to 25% of them. In
   the others, the second slot is empty or holds another operator's SIM; the data cannot say which.
 - **"Handsets" counts IMEIs, so it counts these phones 1.16 to 1.25 times.** If all two-IMEI models behave alike, the
-  81.9 million handsets are roughly 69 to 73 million phones. That last step is an estimate, not a measurement.
+  81.9 million handsets are roughly 69 to 73 million phones. That last step is an estimate, not a measurement. (Counted over the whole network on
+  2026-12-23, once this was built: 82.1 million handsets are 72.3 million phones, and 20% of the phones of models with a sure rule use both slots.)
 
 Opensignal's November 2026 report on the Philippines gives the reason to care: customers there added a second SIM 3.8
 times for each time they switched operator.
@@ -151,7 +167,7 @@ on a machine's IMEI, and 70% of those sightings were gone within a day.
 
 ### 2.7 The daily file: late, short, and nobody told
 
-- **Late.** The newest day in the data is 31 October, 52 days before this study. The freshness card says so to whoever
+- **Late.** (SUPERSEDED: this is the laptop's copy.) The newest day in the data is 31 October, 52 days before this study. The freshness card says so to whoever
   opens it. Eleven days between January and October never came.
 - **Damaged.** A simple rule - today against the middle value of the last 28 files - would have raised its hand on the
   first day of the defects of 25 August and 15 September, and one day into that of 27 July, with about one false alarm a
@@ -218,7 +234,7 @@ changed to **another model**:
 
 | # | Feature | Elsewhere | What our data says | Needs | Size |
 |---|---|---|---|---|---|
-| **NF-13** | **Notification centre.** A bell in the page header: file late or missing, import failed, day flagged, risk or planning run finished, a list waiting for your approval, backup overdue. Each person chooses. It works inside the product now; e-mail joins when the mail relay exists. (D2, X1) | Metabase, Soda | 2.7: the newest day was 52 days old, and nobody had been told | - | M |
+| **NF-13** | **Notification centre.** A bell in the page header: file late or missing, import failed, day flagged, risk or planning run finished, a list waiting for your approval, backup overdue. Each person chooses. It works inside the product now; e-mail joins when the mail relay exists. (D2, X1) | Metabase, Soda | 2.7: a late, short or damaged file changes the pages and tells nobody | - | M |
 | **NF-14** | **Tell me when.** A limit on any figure: above, below, or passing a goal | Metabase alerts | - | After NF-13 | S |
 | **NF-15** | **Monthly report.** After the month's last file: one PDF and its CSVs, in Persian and English. Downloaded in the product now, by e-mail later. (X1) | DIRBS monthly reports, Metabase subscriptions | - | Your choice of pages | M |
 | **NF-16** | **What changed, in sentences.** After each file: the few largest movements and what drove them, with a link to each. (October's "since my last visit") | Tableau Pulse, Metabase X-rays | - | - | M |
@@ -231,7 +247,7 @@ changed to **another model**:
 | # | Feature | Elsewhere | What our data says | Needs | Size |
 |---|---|---|---|---|---|
 | **NF-20** | **A gate before a file enters.** Too short, or too unlike the last files: it waits for a person instead of changing every figure | DIRBS refuses such a dump at import | 2.7: at half the usual size, no false stop in 240 files | - | S |
-| **NF-21** | **A new full dump, compared.** Ask the operator for one now, then twice a year. PI compares it with its own state, reports the difference and starts again from the truth. The January dump covered about a month, so a new one also leaves out whatever was silent for that month: compare first, then decide | - | 2.3: at least 31% of active bindings are leftovers, and no document asks for a second dump | **The operator**: the same file as in January | M |
+| **NF-21** | **Off for now (2026-12-22): no further dump can be asked for.** A new full dump, compared. Ask the operator for one now, then twice a year. PI compares it with its own state, reports the difference and starts again from the truth. The January dump covered about a month, so a new one also leaves out whatever was silent for that month: compare first, then decide | - | 2.3: at least 31% of active bindings are leftovers, and no document asks for a second dump | **The operator**: the same file as in January | M |
 | **NF-22** | **Evidence file for the operator.** One click for a flagged day: counts, examples, the questions to answer. (D1) | - | Two such files were written by hand this autumn | - | M |
 | **NF-23** | **SIM catalogue.** What the TAC list is for handsets, for cards: a range of IMSIs gives the card type, the supplier, the batch, physical or eSIM | - | It would answer the eSIM question in the backlog, and show which **SIMs**, not only which phones, a 2G/3G switch-off strands | **Ganjineh or the card team**: one file | M |
 
@@ -314,7 +330,7 @@ Backlog, unchanged: finished rows for filtered breakdowns.
 
 | # | Improvement | Why | Size |
 |---|---|---|---|
-| **IM-13** | **Learn how each model's two IMEIs relate** at each planning run, and keep it in a table. Use it in Lifecycle, in Explorer's pairs and wherever IMEIs are counted as phones. For iPhones, two IMEIs of one model on one number are one phone | 2.1: one in ten of the changes shown is not a change. The replacement rates on the page move with it | M |
+| **IM-13** | **Learn how each model's two IMEIs relate** at each planning run, and keep it in a table. Use it in Lifecycle, in Explorer's pairs and wherever IMEIs are counted as phones. For iPhones, two IMEIs of one model on one number are one phone, when both are in one TAC | 2.1: one in five of the changes shown is not a change. The replacement rates on the page move with it | M |
 | **IM-14** | **Enter the operator's bands on a page** | They are a deployment setting today, and still empty | S |
 | **IM-15** | **Campaign lists from more views**: other slot, lifecycle age, IoT | The approval steps exist; only switch-off and eSIM use them | M |
 
@@ -442,7 +458,7 @@ NF-04 and NF-21 read or rebuild the largest tables. They are cheaper after the m
 
 | From | What | It opens |
 |---|---|---|
-| **The operator** | **A new full dump**, the same file as in January | NF-21. The largest gain in accuracy there is |
+| **The operator** | **A new full dump**, the same file as in January. **Not possible for now (2026-12-22)** | NF-21. The largest gain in accuracy there is |
 | The operator | What a removal means, and when it is sent (D4, a written data contract) | A sound meaning for "active" |
 | The operator | The LTE and 5G band numbers | The band view, which matches nothing until then |
 | The operator | Corrected files for 15 September to 20 October | True figures for those five weeks |
@@ -514,10 +530,15 @@ log would show it, and could change the order inside each group.
 ## 10. Questions for you
 
 1. **Do you agree with the first group** (section 6)? Its visible parts would come to you as prototypes first.
+   *Answered 2026-12-22: the first and the second group, as one feature.*
 2. **Risk signals:** the cap is your decision (ADR-014). May it move from the list to the entity (IM-16)?
+   *Answered 2026-12-22: yes, IM-16 is chosen.*
 3. **Will you ask the operator for a new full dump** (NF-21)? I can prepare the request.
+   *Answered 2026-12-22: not possible for now.*
 4. **Swap check:** inside the product only, or also for other systems (NF-01)?
+   *Asked with the prototype: inside the product only, until the owner names who may ask.*
 5. **Taking numbers out:** the same reason and second person for every export, or a daily allowance (NF-24)?
+   *Asked with the prototype: a reason always, 10,000 rows a day, and a second person over that.*
 
 ---
 

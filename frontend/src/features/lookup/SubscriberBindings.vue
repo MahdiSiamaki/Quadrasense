@@ -5,11 +5,12 @@ import DataTable from '@/design-system/DataTable.vue'
 import { formatFull } from '@/lib/format'
 import { I18nT, useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
-import { lookupMsisdn, type LookupResult } from '@/api/dashboard'
+import { lookupMsisdn, type BindingRow, type LookupResult } from '@/api/dashboard'
 import { ApiError } from '@/api/client'
 import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
+import CurrentUseCards from './CurrentUseCards.vue'
 import DerivedIccid from './DerivedIccid.vue'
 import HelpTip from '@/design-system/HelpTip.vue'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
@@ -52,6 +53,13 @@ async function search(value: string) {
 
 watch(() => props.msisdn, (value) => void search(value), { immediate: true })
 
+/** The rows the first card names. Masked IMEIs can look alike, so then no row is marked. */
+function isCurrent(binding: BindingRow) {
+  const handset = result.value?.current?.handset
+  return result.value?.identifiers === 'Full' && binding.isActive && !!handset && handset.imeis.includes(binding.imei)
+    && (handset.certainty === 'certain' || handset.certainty === 'likely')
+}
+
 function errorMessage(e: unknown): string {
   if (e instanceof ApiError) {
     const fields = e.fieldErrors.map((f) => f.message)
@@ -78,6 +86,8 @@ function correlationId(e: unknown): string | null {
         </I18nT>
       </p>
     </Notice>
+
+    <CurrentUseCards v-if="result?.current" :current="result.current" of="number" />
 
     <Card
       v-if="result"
@@ -119,7 +129,10 @@ function correlationId(e: unknown): string | null {
           </template>
           <template #cells="{ row: b }">
             <td>
-              <StatusBadge compact :tone="b.isActive ? 'success' : 'neutral'">{{ b.isActive ? t('screens.users.active2') : t('screens.lookup.inactive') }}</StatusBadge>
+              <span class="flex flex-wrap items-center gap-1">
+                <StatusBadge compact :tone="b.isActive ? 'success' : 'neutral'">{{ b.isActive ? t('screens.users.active2') : t('screens.lookup.inactive') }}</StatusBadge>
+                <StatusBadge v-if="isCurrent(b)" compact tone="accent" :dot="false">{{ t('currentUse.mark') }}</StatusBadge>
+              </span>
               <!--
                 A binding no daily file has ever mentioned is active only because the initial
                 dump listed it and nothing has removed it. The dump covers a 30-day window, not
@@ -144,10 +157,10 @@ function correlationId(e: unknown): string | null {
               <IdentifierText :value="b.imei" kind="imei" />
             </td>
             <td>
-              <span v-if="b.marketingName">{{ b.marketingName }}</span>
+              <bdi v-if="b.marketingName">{{ b.marketingName }}</bdi>
               <span v-else class="text-[var(--c-text-muted)] italic">{{ t('screens.lookup.unknownDevice') }}</span>
               <span v-if="b.manufacturer" class="ms-1.5 text-xs text-[var(--c-text-muted)]">
-                {{ b.manufacturer }}
+                <bdi>{{ b.manufacturer }}</bdi>
               </span>
             </td>
             <td class="text-[var(--c-text-secondary)]">{{ b.deviceType ?? '—' }}</td>

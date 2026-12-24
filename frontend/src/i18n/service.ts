@@ -1,5 +1,5 @@
 import { i18n } from '@/i18n'
-import { formatDateBoth, formatFull } from '@/lib/format'
+import { formatDateBoth, formatFull, isolated } from '@/lib/format'
 import en from './locales/en.json'
 import type { RoleDetail, RoleRef } from '@/api/admin'
 
@@ -46,6 +46,19 @@ export function validationText(text: string): string {
     })
   const history = /^That password is one of your last (\d+)\. Choose one you have not used recently\.$/.exec(text)
   if (history) return i18n.global.t('service.historyPassword', { n: formatFull(Number(history[1])) })
+  return serviceText(text)
+}
+
+/** What a dashboard's report says beside a card - its cautions, or why the card is missing. Two of them name something. */
+export function reportText(text: string): string {
+  if (i18n.global.locale.value === 'en') return text
+  const floor = /^Values under (\d+) are not stored\.$/.exec(text)
+  if (floor) return i18n.global.t('service.reportFloor', { n: formatFull(Number(floor[1])) })
+  const needs = /^Needs the ([\w.]+(?:, [\w.]+)*) permissions?, which you do not have\.$/.exec(text)
+  if (needs) {
+    const permissions = needs[1]!.split(', ').map((p) => isolated(p)).join(i18n.global.t('lists.separator'))
+    return i18n.global.t('service.reportNeeds', { permissions })
+  }
   return serviceText(text)
 }
 

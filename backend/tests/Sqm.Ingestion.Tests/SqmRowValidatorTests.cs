@@ -165,6 +165,24 @@ public class SqmRowValidatorTests
             SqmRowValidator.Validate("18446744073709551615,432110123456789,35085748000001,add", findings));
     }
 
+    /// <summary>
+    /// What the gate counts, as the day's checks count it once the rows are in: malformed is a length, so an
+    /// IMEI of 14 characters that are not all digits is warned about and not counted.
+    /// </summary>
+    [Theory]
+    [InlineData("35085748000001,add", true, false, false)]
+    [InlineData("35085748000001,remove", false, false, false)]
+    [InlineData("000000,add", true, true, false)]
+    [InlineData("35085748,remove", false, false, true)]
+    [InlineData(",add", true, false, true)]
+    [InlineData("3508574800000A,add", true, false, false)]
+    public void A_row_says_what_it_counts_towards(string rest, bool added, bool noHandset, bool malformed)
+    {
+        SqmRowValidator.Validate("9121234567,432110123456789," + rest, [], 4, out var facts);
+
+        Assert.Equal(new RowFacts(added, noHandset, malformed), facts);
+    }
+
     [Fact]
     public void A_row_is_checked_against_the_columns_its_header_declared()
     {

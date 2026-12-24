@@ -1,8 +1,8 @@
 # Proposals and decisions
 
-> **The owner approved everything on this page on 2026-12-14**, in version A wherever there was a choice. This page is the record:
-> what was decided, why, and what it costs. **What to build is only in [`roadmap.md`](roadmap.md)**, with the specification, the
-> criteria and the tests of each package.
+> **The owner approved proposals 1 to 9 and the corrections F1 to F12 and S1 to S7 on 2026-12-14**, in version A wherever there was a
+> choice, **and proposal 10 on 2026-12-23**, as its prototype shows it. This page is the record: what was decided, why, and what it costs. What to build is
+> only in [`roadmap.md`](roadmap.md) for the first round, and in [`first-and-second-group.md`](first-and-second-group.md) for proposal 10.
 
 The evidence is in [`audit.md`](audit.md), by the issue numbers used below. The owner decided from the pictures at commit `0630f5a`,
 which also holds the versions that were not chosen. Each proposal had been drawn by itself, so the pictures were then made to agree
@@ -24,6 +24,7 @@ which also holds the versions that were not chosen. Each proposal had been drawn
 | F1, F2 | Wrong figures on Network planning | Correct them | - | **Built 2026-12-14** | W1 |
 | F3 to F9, F11, F12 | The other faults | Correct them | - | Approved 2026-12-14 | W1b, W2, W3, W7 |
 | S1 to S7 | Smaller corrections | Make them | - | Approved 2026-12-14 | W2, W5, W7 |
+| 10 | Fifteen features: the first and second groups of the feature study | As the prototype shows them | - | Approved 2026-12-23 | One feature |
 
 **Three earlier decisions change** when their package is built, and stay true until then:
 
@@ -161,9 +162,67 @@ not.
 
 **What is lost.** Some rows become 2 to 6 px taller.
 
+## 10. Fifteen features of the study, as one
+
+**Evidence:** [the feature study of December 2026](../research/2026-12-feature-study.md). **Design, item by item:**
+[`first-and-second-group.md`](first-and-second-group.md). **Prototype:** the product itself with the changes in it, on made-up data
+([`prototypes/app`](prototypes/README.md#the-product-itself-as-a-prototype)).
+
+The owner chose the first two groups of the study on 2026-12-22 and asked for one prototype, one approval, one build and one merge. **Approved
+on 2026-12-23, all fifteen and the five decisions below, as the prototype shows them.**
+
+**What is wrong.** Some figures count one phone twice, or show a few devices that change their IMEI as the year's largest new model. A
+late, short or damaged file tells nobody. And each audience lacks one answer that the data already holds.
+
+| Item | Where | What a person sees |
+|---|---|---|
+| **IM-13** One phone, two IMEIs | Explorer, Relationships; Planning, Lifecycle; a Help article | How a pair is known, *Known* or *Likely*; about a fifth fewer handset changes |
+| **IM-16** The cap on the entry | Risk signals | *Risk signal* and *Anomaly* on one list; one choice, *Show*, in place of the switch |
+| **IM-05** Models held by a handful of SIMs | Devices, New models, and its card | They are left out, counted in one line, and shown on request |
+| **IM-19** Three more measures of the file | Data quality | One card: rows, SIM changes, handset changes, with the usual range |
+| **NF-13** Notification centre | The header of every page; Settings, Notifications | A bell, a panel, and a choice of what to be told |
+| **NF-20** A gate before a file enters | Import Center, the import's page | *Held*, the comparison, and *Import it anyway* or *Refuse the file* |
+| **NF-01** Swap check, **IM-08** Current handset | Explorer, Details | Two cards above the list of bindings |
+| **IM-17** New since the last run | Risk signals, its dashboard card | *New*, *New entries only*, and a count |
+| **IM-01** Planning on a dashboard | The card catalogue, a template *Management* | Four cards and a ready page |
+| **NF-17** Notes on the time axis | Every chart by day | A line with a flag, its words in the tooltip, and *Notes* in the chart's menu |
+| **NF-06** The second SIM | Planning, a tab *Second SIM* | Classes, breakdown, trend, numbers, campaign list |
+| **NF-07** Physical phones | Key figures, Second SIM | One more figure, marked estimated |
+| **NF-08** Which brands keep their customers | Planning, Lifecycle | One card; a row opens |
+| **NF-24** One rule for taking identifiers out | Explorer, Risk signals, Planning, Settings | One dialog with a reason and the day's allowance; one list of every file |
+
+**Decisions the approval includes.**
+
+- **The allowance:** 10,000 rows for each person each day, the most one Explorer export can hold today. A reason every time.
+- **Who decides about a held file:** whoever may repeat an import today. Later days wait for the answer.
+- **Who writes notes:** Analyst and Administrator, through a new permission, `note.write`. Everyone who sees a chart reads them.
+- **iPhone pairs:** shown and marked *Likely*, because about 5 of 100 are two phones.
+- **The swap check for other systems:** not now. The owner first names who may ask.
+
+**What is lost.** One more thing in the header of every page. Lifecycle's figures change once, and older deliveries keep the old way of
+counting and say so. About 2,000 entries become risk signals where there were none, so somebody has to look at them, and two of them that are
+linked can show as a *Suspected pattern*, which ADR-014 always allowed and the cap prevented. Whoever exports
+identifiers writes a reason each time. A held file stops the later days until a person decides.
+
+**Earlier decisions that change** when this is built, and stay true until then:
+
+- ADR-014 caps a whole risk list while its window has flagged days. The cap moves to the entry, and a list that is more than a fifth
+  longer than in the clean reference month is still held as a whole.
+- The risk list's switch between risk and data quality (proposal 8) becomes one choice of four.
+- Settings, *Campaign lists* becomes *Identifier exports*. The old address leads to the new one.
+
+**Corrected on the way,** because they stand on the pages above: a page with buttons in its header could stop while it opened, with half of
+its cards still loading (`HeaderActions.vue`: it measured the buttons as drawn, and the menu they move into is drawn 3% smaller for its
+first 150 ms, so one that fitted there and not in the row went back and forth without end); Lifecycle's *Time to a change* drew no table for anyone who may export; the
+TAC on New models broke over two lines at 1440 px; a space was missing in *Day by day* on Data quality; the column title *Numbers* broke
+inside the word on Campaign lists; New models showed an empty table when its list could not be loaded, and did not say why; and in Persian a
+threshold stood on its unit, a model touched its brand in the list of bindings, the line under a file's name ran in the wrong order, and on
+the rules of Risk signals a column title broke inside the word and the checks stood behind English commas, and the numbered steps of Help
+showed English numerals.
+
 ---
 
-## 10. Faults
+## Faults
 
 Wrong whatever was decided above.
 
@@ -217,7 +276,7 @@ again is not possible, because their state is not kept.
 
 **What is lost.** A single line from end to end. Two or three lines of text under the chart, for as long as it shows older deliveries.
 
-## 11. Smaller corrections
+## Smaller corrections
 
 | | What was wrong | Package |
 |---|---|---|

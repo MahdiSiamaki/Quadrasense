@@ -106,12 +106,21 @@ public sealed class PlanningRealDataTests
         Write($"KPI subscribers for delivery {sunset.Run.AsOfSequence}: {kpi:N0}; planning numbers: {sunset.TotalNumbers:N0}");
         Assert.InRange(sunset.TotalNumbers, (long)(kpi * 0.99), (long)(kpi * 1.01));
 
-        // No number in two classes, and the summary is the rows'.
-        var rows = await QueryAsync($"""
-            SELECT concat(toString(count()), '|', toString(uniqExact(msisdn)))
-            FROM sqm.planning_number WHERE run_id = {sunset.Run.RunId} AND NOT (sunset = 4 AND reason IN (1, 2))
-            """);
-        Assert.Equal($"{sunset.TotalNumbers}|{sunset.TotalNumbers}", rows);
+        // No number in two classes, and the summary is the rows'. A quarter of the numbers at a time: an exact count
+        // of all 75 million at once took 2.3 GB, on a laptop where Docker had 4 GB left (2026-12-24).
+        long rows = 0, numbers = 0;
+        for (var quarter = 0; quarter < 4; quarter++)
+        {
+            var counted = (await QueryAsync($"""
+                SELECT concat(toString(count()), '|', toString(uniqExact(msisdn)))
+                FROM sqm.planning_number
+                WHERE run_id = {sunset.Run.RunId} AND NOT (sunset = 4 AND reason IN (1, 2)) AND msisdn % 4 = {quarter}
+                """)).Split('|');
+            rows += long.Parse(counted[0], System.Globalization.CultureInfo.InvariantCulture);
+            numbers += long.Parse(counted[1], System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        Assert.Equal((sunset.TotalNumbers, sunset.TotalNumbers), (rows, numbers));
         Assert.InRange(sunset.ExposedGsmOnly, 0, sunset.Classes.Single(c => c.Class == "exposed").Numbers);
 
         var esim = (await Reader().GetEsimAsync(null, PlanningFilter.None, ct))!;
@@ -234,13 +243,23 @@ public sealed class PlanningRealDataTests
         // Every class, the largest first: the ready class's 65 M numbers once failed a page at the read
         // path's memory cap (found on the department VM, 2026-10-30), and exposed used 95% of it.
         var ct = TestContext.Current.CancellationToken;
-        foreach (var (view, planningClass) in new[] { ("sunset", "ready-lte"), ("sunset", "exposed"), ("esim", "not-capable"), ("sunset", "not-assessable") })
+        foreach (var (view, planningClass) in new[]
         {
+            ("sunset", "ready-lte"), ("sunset", "exposed"), ("esim", "not-capable"), ("sunset", "not-assessable"), ("slots", "one-slot"), ("slots", "both-slots"),
+        })
+        {
+            // A run from before the second SIM was counted has no such classes.
+            if (view == "slots" && !(await Reader().GetSlotsAsync(null, PlanningFilter.None, ct))!.Built)
+            {
+                continue;
+            }
+
             var watch = Stopwatch.StartNew();
             var deep = await Reader().ListNumbersAsync(null, view, planningClass, null, PlanningFilter.None, 199, 50, ct);
             Write($"{view}/{planningClass}, page 199: {watch.ElapsedMilliseconds} ms, {deep!.Value.Total:N0} in the class");
 
             Assert.Equal(50, deep.Value.Rows.Count);
+            Assert.All(deep.Value.Rows, r => Assert.NotEmpty(r.Models));
             Assert.True(deep.Value.Rows.Select(r => r.Msisdn).SequenceEqual(deep.Value.Rows.Select(r => r.Msisdn).Order()));
             Assert.Equal(deep.Value.Total, await Reader().CountNumbersAsync(deep.Value.Run.RunId, view, planningClass, null, PlanningFilter.None, ct));
         }

@@ -125,6 +125,20 @@ public sealed record KpiSummary(
     /// counted, or when a filter on a model excludes them anyway. Added to it, this is every active row.
     /// </summary>
     public long SetAsideBindings { get; init; }
+
+    /// <summary>
+    /// The phones the handsets are: a phone's two IMEIs counted once, where the pair is known (ADR-037).
+    /// They are the newest planning run's, which may be a few days older than the delivery. Null until a
+    /// run has counted them, and for a filter on the number, which no phone has.
+    /// </summary>
+    public long? PhysicalPhones { get; init; }
+
+    /// <summary>
+    /// That run's handsets for each of those phones. Not <see cref="DistinctDevices"/> over
+    /// <see cref="PhysicalPhones"/>: the two may be of different days, and a model new this week would
+    /// seem to have more IMEIs than its phones carry. Null with them, and where there is no phone.
+    /// </summary>
+    public double? ImeisPerPhone { get; init; }
 }
 
 /// <summary>One row of a "top N by dimension" result.</summary>

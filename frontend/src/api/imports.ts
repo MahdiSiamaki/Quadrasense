@@ -19,6 +19,8 @@ const BASE = import.meta.env.VITE_API_BASE_URL ?? ''
 export type ImportStatus =
   | 'Uploaded'
   | 'Queued'
+  /** Stopped at the gate, before a row was written: a person decides. */
+  | 'Held'
   | 'Validating'
   | 'Parsing'
   | 'Normalizing'
@@ -65,7 +67,7 @@ export type StatusTone = 'success' | 'warning' | 'danger' | 'running' | 'neutral
 
 export function statusTone(status: ImportStatus): StatusTone {
   if (status === 'Completed') return 'success'
-  if (status === 'PartiallyCompleted' || status === 'Duplicate' || status === 'Retrying') return 'warning'
+  if (status === 'PartiallyCompleted' || status === 'Duplicate' || status === 'Retrying' || status === 'Held') return 'warning'
   if (status === 'Failed' || status === 'Quarantined') return 'danger'
   if (RUNNING.has(status)) return 'running'
   return 'neutral'
@@ -168,6 +170,45 @@ export interface StageDuration {
   jobs: number
 }
 
+/** What the gate compares, before anything of a file is written. */
+export type HoldMeasureName = 'rows' | 'addedShare' | 'noHandsetShare' | 'malformedShare'
+
+export interface HoldMeasure {
+  measure: HoldMeasureName
+  /** Rows, or a share from 0 to 1. */
+  value: number
+  /** The middle value of the files before it. */
+  usual: number
+  /** Outside these the file is held. Null where that side has no limit. */
+  low: number | null
+  high: number | null
+  out: boolean
+}
+
+/** Why a file waits at the gate, and what was decided. */
+export interface ImportHold {
+  heldAt: string
+  /** How many files it was compared with. */
+  files: number
+  /** Later files of the same source that wait for it. */
+  waitingBehind: number
+  measures: HoldMeasure[]
+  decision: 'released' | 'refused' | null
+  decidedBy: string | null
+  decidedAt: string | null
+  reason: string | null
+}
+
+export interface HeldImport {
+  jobId: number
+  sourceCode: string
+  originalFileName: string
+  businessDate: string | null
+  heldAt: string
+  waitingBehind: number
+  measures: HoldMeasure[]
+}
+
 export interface ImportJobDetail {
   summary: ImportJobSummary
   /** Includes a replacement for this job on the same day. */
@@ -185,6 +226,8 @@ export interface ImportJobDetail {
   reprocessOfJobId: number | null
   /** The archive the file was unpacked from, if it arrived in one. The archive itself is not kept. */
   archiveName: string | null
+  /** Set when the gate stopped it, whatever was decided since. */
+  hold?: ImportHold | null
 }
 
 export interface ImportPage {
@@ -305,6 +348,12 @@ export const importsApi = {
 
   blockages: (signal?: AbortSignal) =>
     api.get<QueueBlockage[]>('/api/v1/imports/blockages', undefined, signal),
+
+  held: (signal?: AbortSignal) => api.get<HeldImport[]>('/api/v1/imports/held', undefined, signal),
+
+  /** A person's answer at the gate. The reason goes into the audit trail and the import's own events. */
+  decide: (jobId: number, decision: 'release' | 'refuse', reason: string) =>
+    api.post<void>(`/api/v1/imports/${jobId}/${decision}`, { reason }),
 
   unqueuedFiles: (signal?: AbortSignal) =>
     api.get<UnqueuedFile[]>('/api/v1/imports/unqueued-files', undefined, signal),

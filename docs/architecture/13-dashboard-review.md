@@ -194,6 +194,9 @@ therefore two IMSIs *and* two IMEIs. Dual-SIM is neutral to the ratio, not a for
 above handsets. And when the second slot holds a rival's SIM, neither its IMSI nor its IMEI
 appears here at all, because a binding requires a SIM on this network.
 
+> **Added 2026-12-23.** Neutral to that ratio, but not to the word *phones*: a phone whose two slots were both used is two handsets here. The
+> figure *Physical phones* beside *Handsets* counts a known pair once (ADR-037; `19-network-planning.md`, section 9).
+
 What actually lifts handsets above SIMs is **accumulation, not simultaneity**. Only 57.6M of
 75.6M SIMs have exactly one active handset; 10.7M have two, 3.3M have three, with a long tail.
 Splitting the same ratio by how recently the feed confirmed the binding shows it plainly:

@@ -22,7 +22,8 @@ import { useI18n } from 'vue-i18n'
  *
  * What is typed keeps its own direction on either page. A password, an address, a number, a code or a
  * `latin` field is left to right, box and button with it. Anything else follows its own first letter once
- * there is one; an empty field follows the page, or a Persian placeholder would sit at the wrong end.
+ * there is one; an empty field follows the page, or a Persian placeholder would sit at the wrong end. So does
+ * a figure with a unit: digits alone count as left to right, and the figure would stand on its unit.
  *
  * The hint and the error are isolated: one may be the server's, in English on a Persian page, and its full stop
  * would come first.
@@ -118,7 +119,7 @@ onMounted(() => {
           ref="input"
           :type="inputType"
           :model-value="modelValue"
-          :dir="!leftToRight && modelValue ? 'auto' : undefined"
+          :dir="!leftToRight && !unit && modelValue ? 'auto' : undefined"
           :placeholder="placeholder"
           :autocomplete="autocomplete"
           :required="required"

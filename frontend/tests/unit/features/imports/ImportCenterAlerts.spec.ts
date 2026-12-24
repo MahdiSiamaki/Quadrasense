@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { ref } from 'vue'
-import type { UnqueuedFile, WorkerHealth } from '@/api/imports'
+import type { HeldImport, UnqueuedFile, WorkerHealth } from '@/api/imports'
 import { ApiError } from '@/api/client'
 import Notice from '@/design-system/Notice.vue'
 
@@ -12,6 +12,7 @@ import Notice from '@/design-system/Notice.vue'
  */
 const health = ref<WorkerHealth | null>(null)
 const unqueued = ref<UnqueuedFile[]>([])
+const held = ref<HeldImport[]>([])
 const queueFile = {
   mutate: vi.fn(),
   isPending: ref(false),
@@ -30,6 +31,7 @@ const idle = (data: unknown) => ({
 vi.mock('@/features/imports/useImportQueries', () => ({
   useBlockages: () => idle([]),
   useFreshness: () => idle([]),
+  useHeldImports: () => ({ data: held }),
   useImportActions: () => ({ queueFile }),
   useImportHistory: () => idle({ items: [], total: 0, page: 1, pageSize: 25 }),
   useStageDurations: () => idle([]),
@@ -110,10 +112,25 @@ const firstNoticeButton = (w: Awaited<ReturnType<typeof page>>) => w.findAllComp
 beforeEach(() => {
   health.value = workers()
   unqueued.value = []
+  held.value = []
   queueFile.mutate.mockReset()
   queueFile.isPending.value = false
   queueFile.variables.value = undefined
 })
+
+/** A short file the gate stopped (NF-20), with two later days behind it. */
+const short: HeldImport = {
+  jobId: 512,
+  sourceCode: 'SQM',
+  originalFileName: 'daily_subs_device_sim_info_2026-10-27.csv',
+  businessDate: '2026-10-27',
+  heldAt: '2026-10-28T06:00:00Z',
+  waitingBehind: 2,
+  measures: [
+    { measure: 'rows', value: 1_200_000, usual: 3_800_000, low: 1_900_000, high: null, out: true },
+    { measure: 'addedShare', value: 0.51, usual: 0.52, low: 0.4, high: 0.65, out: false },
+  ],
+}
 
 describe('Import Center', () => {
   it('says nothing when the store is there and every file has a job', async () => {
@@ -166,6 +183,29 @@ describe('Import Center', () => {
     await firstNoticeButton(wrapper).trigger('click')
 
     expect(alerts(wrapper)[0]).toContain('It is not where it was recorded.')
+  })
+})
+
+describe('a file stopped at the gate', () => {
+  it('is named with what is unusual, what waits behind it, and the way to decide', async () => {
+    held.value = [short]
+
+    const wrapper = await page()
+    const notice = alerts(wrapper)[0]!
+    expect(notice).toContain('1 file waits for a decision.')
+    expect(notice).toContain('daily_subs_device_sim_info_2026-10-27.csv')
+    expect(notice).toContain('1,200,000 rows, usually 3,800,000')
+    expect(notice).toContain('2 later days wait behind it')
+    expect(wrapper.findAllComponents(RouterLinkStub).map((l) => l.props('to'))).toContain('/imports/512')
+  })
+
+  it('leaves out what does not apply, and counts several', async () => {
+    held.value = [{ ...short, waitingBehind: 0 }, { ...short, jobId: 513, measures: [short.measures[1]!], waitingBehind: 0 }]
+
+    const notice = alerts(await page())[0]!
+    expect(notice).toContain('2 files wait for a decision.')
+    expect(notice).not.toContain('behind it')
+    expect(notice.split('usually')).toHaveLength(2)
   })
 })
 

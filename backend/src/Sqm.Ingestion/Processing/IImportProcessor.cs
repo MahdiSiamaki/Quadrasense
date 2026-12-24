@@ -93,9 +93,11 @@ public interface IImportContext
 /// against the job - which is what makes the freshness card and "effective import for this
 /// day" correct for browser uploads.
 /// </param>
+/// <param name="Hold">What the file was stopped over, when it ended <see cref="ImportJobStatus.Held"/>.</param>
 public sealed record ImportOutcome(
     ImportJobStatus Status,
     ImportCounters Counters,
     bool MakeEffective,
     string Message,
-    DateOnly? BusinessDate = null);
+    DateOnly? BusinessDate = null,
+    HoldRequest? Hold = null);

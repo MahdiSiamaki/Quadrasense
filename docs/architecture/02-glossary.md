@@ -216,6 +216,10 @@ Four words that are casually interchangeable in conversation and strictly distin
 | **SIM** | IMSI | one subscriber identity module |
 | **subscriber** | MSISDN | one phone number |
 
+**A handset here is an IMEI, not a phone.** A phone with two SIM slots has two IMEIs, one for each radio. *Physical phones* counts the two once
+where the data has shown which two belong together (ADR-037), and is marked estimated. *Second SIM* says whether the number in the phone's
+other slot is ours too.
+
 "How many Samsungs are on the network" is a question about devices; "whose handset is this" is a
 question about a handset. The permission model draws the same line — `device.view` opens the
 catalogue and names nobody, while `device.identifiers` lists everyone who owns a model.
@@ -240,6 +244,12 @@ way. A well-formed IMEI whose TAC is merely missing from the catalogue is a hand
 > **SUPERSEDED (2026-11-05).** This used to read: "They are shown, labelled `(unknown device)`, and
 > never silently dropped: hiding them would understate every device total by about a twentieth." The
 > argument assumed they were people, and had not been measured.
+
+## Held
+
+A daily file that is unlike the 28 files before it - half the rows, or a share of additions, of rows without a handset or of malformed IMEIs
+far off - is **held** before a row of it is written, until a person lets it in or refuses it (ADR-039). A quarantined file cannot be read; a
+held one can, and may be right.
 
 ## Quarantine, and "partially completed"
 

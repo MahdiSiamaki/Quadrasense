@@ -67,8 +67,24 @@ public sealed class RiskOptionsTests
         Assert.Equal(2, options.Problems().Count);
     }
 
+    /// <summary>The all-time counts have no reference window, so their lists are never compared with one.</summary>
     [Fact]
-    public void The_version_follows_thresholds_shares_and_floors_but_not_compute()
+    public void Each_windowed_rule_has_a_reference_length_of_its_own()
+    {
+        var options = new RiskOptions
+        {
+            References = new RiskReferenceOptions
+            {
+                SharedImeiSims30 = 1, SharedImeiNumbers30 = 2, HighDeviceCount30 = 3, RapidDeviceChange7 = 4, Randomisation20 = 5, RepeatedSimChange7 = 6,
+            },
+        };
+
+        Assert.Equal([1L, 2L, null, null, 3L, 4L, 5L, 6L], RiskRules.Catalogue.Select(s => options.Reference(s.Rule)));
+        Assert.All(RiskRules.Catalogue, s => Assert.Null(new RiskOptions().Reference(s.Rule)));
+    }
+
+    [Fact]
+    public void The_version_follows_thresholds_shares_floors_and_references_but_not_compute()
     {
         var baseline = new RiskOptions().Version();
         Assert.Equal(8, baseline.Length);
@@ -79,10 +95,12 @@ public sealed class RiskOptionsTests
         var share = new RiskOptions { MaxDefectShare = 0.5 };
         var floor = new RiskOptions();
         floor.Floors.ImeiSimsEver = 30;
+        var reference = new RiskOptions();
+        reference.References.RepeatedSimChange7 = 49;
         var compute = new RiskOptions();
         compute.Compute.Chunks = 8;
 
-        Assert.Equal(4, new[] { baseline, threshold.Version(), share.Version(), floor.Version() }.Distinct().Count());
+        Assert.Equal(5, new[] { baseline, threshold.Version(), share.Version(), floor.Version(), reference.Version() }.Distinct().Count());
         Assert.Equal(baseline, compute.Version());
         Assert.Equal(threshold.Version(), threshold.Settings().Version);
     }

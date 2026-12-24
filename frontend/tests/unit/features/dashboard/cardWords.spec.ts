@@ -20,6 +20,7 @@ import {
   RISK_DEVICE_TYPES,
   RISK_REASON,
   SNAPSHOTS,
+  snapshotOf,
   TAC_VERSIONS,
 } from './cardFixtures'
 
@@ -46,10 +47,12 @@ vi.mock('echarts/core', () => ({
     dispatchAction: () => {},
     getOption: () => ({}),
     isDisposed: () => false,
+    convertToPixel: () => 300,
     getWidth: () => 600,
     getHeight: () => 300,
   }),
   graphic: { LinearGradient: class {} },
+  format: { getTextRect: (text: string) => ({ width: text.length * 6, height: 11 }), encodeHTML: (text: string) => text },
 }))
 
 vi.mock('@/features/auth/useAuth', async (importOriginal) => {
@@ -64,7 +67,7 @@ vi.mock('@/api/client', async (importOriginal) => {
 })
 
 /** Codes keep their letters in Persian: they are what people type into other systems. */
-const CODES = /(?<![A-Za-z])(?:MSISDN|IMSI|IMEI|TAC|SIM|eSIM|GSMA|LTE|VoLTE|IMS|IoT|M2M|eUICC|ISO|HyperLogLog|CSV|API|SQM)(?![A-Za-z])/g
+const CODES = /(?<![A-Za-z])(?:MSISDN|IMSI|IMEI|TAC|SIM|eSIM|GSMA|GSM|LTE-M|LTE|VoLTE|IMS|NB-IoT|IoT|M2M|eUICC|ISO|HyperLogLog|CSV|API|SQM)(?![A-Za-z])/g
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -80,6 +83,9 @@ const STORED: Record<string, RegExp> = {
   'risk.deviceTypes': /Mobile Phone\/Feature phone|Smartphone|Tablet/g,
   'risk.list': new RegExp(`${escaped(RISK_REASON)}|Samsung`, 'g'),
   'ops.recentImports': /SQM_\d+\.csv\.gz/g,
+  'planning.iot': /Modem|Module/g,
+  'planning.lifecycle': /Samsung|Xiaomi|Galaxy A12|Redmi 15C/g,
+  'planning.brands': /Samsung|Xiaomi|Apple|Nokia/g,
   'tools.modelNetworkAge': /Samsung|Galaxy A26/g,
   'tools.explorerAggregate': /Vendor|count|Samsung|Apple/g,
 }
@@ -157,7 +163,7 @@ async function draw(type: string, { countBy = 'bindings', includeUnknownDevice =
   }
   const snapshot =
     mode === 'export'
-      ? { id: instance.id, type, status: 'ok', reason: null, data: data ?? SNAPSHOTS[type as keyof typeof SNAPSHOTS], asOf: '2026-10-06', notes: [], effective: {} }
+      ? { id: instance.id, type, status: 'ok', reason: null, data: data ?? snapshotOf(type, instance.config), asOf: '2026-10-06', notes: [], effective: {} }
       : undefined
   const wrapper = mount(getWidget(type)!.component, {
     props: { instance, lens: { countBy, includeUnknownDevice, range: 'all' }, active: true, mode, snapshot } as never,
@@ -381,7 +387,8 @@ describe('in Persian', () => {
   it("names a level held by feed defects, and a rule's unit by its code", async () => {
     i18n.global.locale.value = 'fa'
     const overview = await draw('risk.overview')
-    expect(overview.text()).toContain('ناهنجاری (نگه‌داشته به سبب نقص داده ورودی)')
+    expect(overview.text()).toContain('ناهنجاری (کل فهرست)')
+    expect(overview.text()).toContain('۵۰۰ مورد در ماه مرجع')
     const status = await draw('risk.status')
     expect(status.text()).toContain('سیم‌کارت (IMSI)')
     expect(status.text()).toContain('تعویض سیم‌کارت')

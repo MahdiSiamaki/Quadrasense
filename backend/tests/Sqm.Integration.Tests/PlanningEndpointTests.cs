@@ -60,7 +60,15 @@ public sealed class PlanningEndpointTests : IClassFixture<WebApplicationFactory<
                 "GetLifecycleAsync" => Task.FromResult<LifecycleResponse?>(new LifecycleResponse(
                     Run, false, _built, "2026-01", "2026-10", 12, [],
                     [new LifecycleMoveRow("Nokia", "Samsung", 12, 9)], [],
-                    [new LifecycleCohortRow("2026-02", 100, 12, 88, 5.5, null, null, 3.25, null, null)], null, 0, [], [], [])),
+                    [new LifecycleCohortRow("2026-02", 100, 12, 88, 5.5, null, null, 3.25, null, null)], null, 0, null, [], [], [])),
+                "GetSlotsAsync" => Task.FromResult<SlotsResponse?>(_published
+                    ? new SlotsResponse(Run, ((PlanningFilter)args[1]!).Any, true, 3, [new PlanningClassRow("one-slot", "Our SIM in one slot", 3, 100, 3, 3)], [], new PlanningPhones(5, 4), [])
+                    : null),
+                "GetBrandsAsync" => Task.FromResult<BrandsResponse?>(new BrandsResponse(
+                    Run, true, ["2026-02", "2026-03"], (string?)args[1], 12, 1,
+                    [new PlanningBrandRow("Nokia", 12, 3, 4, 9, -5, [new("Samsung", 4)], [new("Samsung", 9)], [new("2026-02", 25, -5)])])),
+                "GetBreakdownAsync" => Task.FromResult<PlanningBreakdownResponse?>(new PlanningBreakdownResponse(
+                    Run, (string)args[1]!, (string)args[2]!, (string)args[3]!, [new PlanningBreakdownRow("2021", "2021", null, 7, 8, 9)], 1)),
                 _ => throw new NotSupportedException(method.Name),
             }));
         }));
@@ -175,11 +183,55 @@ public sealed class PlanningEndpointTests : IClassFixture<WebApplicationFactory<
     [Theory]
     [InlineData("/api/v1/planning/breakdown?view=sunset&class=exposed&by=colour")]
     [InlineData("/api/v1/planning/breakdown?view=weather&class=exposed&by=vendor")]
-    public async Task A_breakdown_by_anything_but_its_four_properties_is_refused(string path)
+    [InlineData("/api/v1/planning/breakdown?view=sunset&class=exposed&by=year")]     // a year is the second SIM's alone
+    public async Task A_breakdown_by_anything_but_its_properties_is_refused(string path)
     {
         var (status, _) = await SendAsync(HttpMethod.Get, path);
 
         Assert.Equal(HttpStatusCode.BadRequest, status);
+    }
+
+    [Fact]
+    public async Task The_second_sim_is_a_view_like_the_others()
+    {
+        var (status, view) = await SendAsync(HttpMethod.Get, "/api/v1/planning/slots?vendor=Samsung");
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.True(view.GetProperty("filtered").GetBoolean());
+        Assert.Equal((5, 4), (view.GetProperty("phones").GetProperty("handsets").GetInt32(), view.GetProperty("phones").GetProperty("phones").GetInt32()));
+
+        var (byYear, rows) = await SendAsync(HttpMethod.Get, "/api/v1/planning/breakdown?view=slots&class=one-slot&by=year");
+        Assert.Equal((HttpStatusCode.OK, "2021"), (byYear, rows.GetProperty("rows")[0].GetProperty("key").GetString()));
+
+        var (numbers, _) = await SendAsync(HttpMethod.Post, "/api/v1/planning/numbers", new { view = "slots", @class = "one-slot" });
+        Assert.Equal(HttpStatusCode.OK, numbers);
+        Assert.Equal("slots", Assert.Single(_audited).Detail!["view"]);
+
+        _published = false;
+        var (before, _) = await SendAsync(HttpMethod.Get, "/api/v1/planning/slots");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, before);
+    }
+
+    [Theory]
+    [InlineData("", null)]
+    [InlineData("?month=latest", "latest")]
+    [InlineData("?month=2026-03", "2026-03")]
+    public async Task Brands_answer_for_the_month_asked_for(string query, string? month)
+    {
+        var (status, view) = await SendAsync(HttpMethod.Get, "/api/v1/planning/brands" + query);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(month, view.GetProperty("month").GetString());
+        Assert.Equal(-5, view.GetProperty("rows")[0].GetProperty("net").GetInt32());
+        Assert.Empty(_audited);
+    }
+
+    [Fact]
+    public async Task A_month_that_is_no_month_is_refused()
+    {
+        var (status, body) = await SendAsync(HttpMethod.Get, "/api/v1/planning/brands?month=March");
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.True(body.GetProperty("errors").TryGetProperty("month", out _));
     }
 
     [Fact]

@@ -135,7 +135,7 @@ function clearRange() {
               </span>
 
               <span v-if="event.marketingName || event.manufacturer" class="text-[var(--c-text-muted)]">
-                {{ event.marketingName ?? event.manufacturer }}
+                <bdi>{{ event.marketingName ?? event.manufacturer }}</bdi>
               </span>
 
               <span class="tabular text-[var(--c-text-muted)]">

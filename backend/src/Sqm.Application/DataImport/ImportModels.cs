@@ -213,6 +213,7 @@ public sealed record ImportJobSummary(
 /// <param name="ReprocessOfJobId">The job this one re-runs.</param>
 /// <param name="ArchiveName">The archive the file was unpacked from, if it was.</param>
 /// <param name="HasEffectiveDay">An import is in effect for this source and day, possibly a later revision.</param>
+/// <param name="Hold">Why the gate stopped it, and what was decided since; null when it did not.</param>
 public sealed record ImportJobDetail(
     ImportJobSummary Summary,
     long FileId,
@@ -227,7 +228,53 @@ public sealed record ImportJobDetail(
     long? SupersedesJobId,
     long? ReprocessOfJobId,
     string? ArchiveName = null,
-    bool HasEffectiveDay = false);
+    bool HasEffectiveDay = false,
+    ImportHold? Hold = null);
+
+/// <summary>One thing the gate compares, before anything of a file is written.</summary>
+/// <param name="Measure">rows, addedShare, noHandsetShare or malformedShare.</param>
+/// <param name="Value">Rows, or a share from 0 to 1.</param>
+/// <param name="Usual">The middle value of the files before it.</param>
+/// <param name="Low">Below this the file is held; null where that side has no limit.</param>
+/// <param name="High">Above this it is held; null likewise.</param>
+/// <param name="Out">Whether this measure is outside its limits.</param>
+public sealed record HoldMeasure(string Measure, double Value, double Usual, double? Low, double? High, bool Out);
+
+/// <summary>What the gate stopped a file over.</summary>
+/// <param name="Files">How many files it was compared with.</param>
+/// <param name="Measures">Everything that was compared, in line or not.</param>
+public sealed record HoldRequest(int Files, IReadOnlyList<HoldMeasure> Measures);
+
+/// <summary>Why a file waits at the gate, and what was decided.</summary>
+/// <param name="HeldAt">When the gate stopped it.</param>
+/// <param name="Files">How many files it was compared with.</param>
+/// <param name="WaitingBehind">Later days of the same source that are queued behind it.</param>
+/// <param name="Measures">Everything that was compared, in line or not.</param>
+/// <param name="Decision">released, refused, or null while it waits.</param>
+/// <param name="DecidedBy">Who decided.</param>
+/// <param name="DecidedAt">When.</param>
+/// <param name="Reason">Why, in their words.</param>
+public sealed record ImportHold(
+    DateTimeOffset HeldAt, int Files, int WaitingBehind, IReadOnlyList<HoldMeasure> Measures,
+    string? Decision, string? DecidedBy, DateTimeOffset? DecidedAt, string? Reason);
+
+/// <summary>A file that waits at the gate.</summary>
+public sealed record HeldImport(
+    long JobId, string SourceCode, string OriginalFileName, DateOnly? BusinessDate, DateTimeOffset HeldAt,
+    int WaitingBehind, IReadOnlyList<HoldMeasure> Measures);
+
+/// <summary>What became of a person's answer at the gate.</summary>
+public enum HoldDecisionResult
+{
+    /// <summary>Taken: let in, it is queued again; refused, it has ended.</summary>
+    Taken,
+
+    /// <summary>No such job.</summary>
+    NotFound,
+
+    /// <summary>It does not wait at the gate: it never did, or somebody has decided.</summary>
+    NotHeld,
+}
 
 /// <summary>What became of a request to cancel a job.</summary>
 public enum CancelRequestResult
@@ -246,6 +293,12 @@ public enum CancelRequestResult
     /// into the history and the marts. It finishes, and can be imported again afterwards.
     /// </summary>
     PastPointOfNoReturn,
+
+    /// <summary>
+    /// It waits at the gate, where a person lets it in or refuses it, and says why. A cancel would end it
+    /// without a reason and leave the later days waiting for it.
+    /// </summary>
+    Held,
 }
 
 /// <summary>Filters for the import history list.</summary>

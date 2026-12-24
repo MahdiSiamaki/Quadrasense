@@ -29,7 +29,8 @@
       ],
       "use": [
         "Make your own copy of a template to change it. Unit, range and filters stay in the address, so a link shows a colleague the same view.",
-        "Edit adds, removes, moves and resizes cards; each card’s settings choose what it shows. A card’s ? names its unit and opens its article."
+        "Edit adds, removes, moves and resizes cards; each card’s settings choose what it shows. A card’s ? names its unit and opens its article.",
+        "A note marks a day on every chart by day, for everyone: open Notes on days from a chart’s menu to read them, and to add one if your permissions let you. The system adds its own, such as the day a GSMA version came into use."
       ],
       "how": [
         {
@@ -54,9 +55,9 @@
     "short": "Numbers, SIMs and handsets whose observed changes are out of line with the rest of the network.",
     "parts": {
       "what": "Each rule counts one kind of change, such as SIMs added to one handset in 30 days, and lists what passes its threshold.",
-      "use": "Start at Overview, open a rule’s list, then open an identifier to see its history. You can change the threshold for your own view. The configured one stays as it is.",
+      "use": "Start at Overview, open a rule’s list, then open an identifier to see its history. Narrow a list by level, or to what is **New** since the last run of an earlier day. You can change the threshold for your own view. The configured one stays as it is.",
       "how": "Thresholds come from measured data. Rows matching a known fault in the daily files are set aside before counting. The level tells you how strong the evidence is.",
-      "limits": "A known fault on a flagged day can limit the affected rule to Anomaly. The data quality list shows counts that crossed the threshold only before screening or had too much evidence set aside.",
+      "limits": "An entry with evidence set aside stays at Anomaly, and a list much longer than its reference month is held there as a whole. The data quality list shows counts that crossed the threshold only before screening or had too much evidence set aside. A list exported with its identifiers asks for a reason: see [Identifier exports](/help/identifier-exports).",
       "misread": "A level never says that anyone did anything. A repair shop and a fraudster can look the same because both put many SIMs in one handset."
     }
   },
@@ -64,9 +65,9 @@
     "title": "Evidence levels",
     "short": "How strong the evidence is, from Observation to Suspected pattern. Never a verdict.",
     "parts": {
-      "what": "An observation records a measure. An anomaly stands out. A risk signal needs clean evidence. A suspected pattern needs risk signals from at least two different families among linked numbers, SIMs and handsets.",
+      "what": "An observation records a measure. An anomaly stands out. A risk signal needs evidence of which nothing was set aside. A suspected pattern needs risk signals from at least two different families among linked numbers, SIMs and handsets.",
       "limits": "Only a person can confirm. The system never sets “Confirmed” itself.",
-      "how": "A rule with a window gives Risk signal to what crosses its threshold on clean evidence. It gives Anomaly instead when most of the evidence was set aside as feed defects, or while a day of its window is flagged by a check that bears on it. An all-time rule gives Anomaly at most.",
+      "how": "A rule with a window gives Risk signal to an entry that crosses its threshold with none of its evidence set aside as feed defects. It gives Anomaly when any of it was. When a rule’s whole list is more than a fifth longer than in its clean reference month, the list is held at Anomaly. An all-time rule gives Anomaly at most.",
       "misread": "A level never says that anyone did anything: it says how strong the evidence is."
     }
   },
@@ -258,7 +259,7 @@
         "id": "dual-sim",
         "title": "Dual-SIM handsets",
         "blocks": [
-          "A dual-SIM phone has two IMEIs, one for each radio, and handsets are counted by IMEI - so it counts as two. Nothing in the files says which two IMEIs belong to one phone. The Explorer's relationships view shows them as a pair when the same number has been seen on both and the makers' numbering links them: Xiaomi and Redmi give the second IMEI the next serial in the same TAC; Samsung gives it a twin TAC, one hundred higher, with the same serial."
+          "A phone with two SIM slots has two IMEIs, one for each radio, and handsets are counted by IMEI, so it can count as two. Nothing in the files says which two IMEIs belong to one phone, but each maker’s way of numbering shows it, and the system learns those ways from the data. [Two IMEIs, one phone](/help/two-imeis) explains the rules, how far to trust them and where they are used."
         ]
       },
       {
@@ -1203,7 +1204,8 @@
           "steps": [
             "For every TAC, PI keeps the first daily file that named it. A TAC the initial dump already listed was seen before the data starts, and never counts as new.",
             "The models first seen within the period are listed by their first day, newest first, then by handsets now, largest first.",
-            "Network age = the latest delivered day − first seen, in days."
+            "Network age = the latest delivered day − first seen, in days.",
+            "A model with more than 20 handsets for each SIM that held them is a few devices changing their IMEI, not a population. The card leaves such models out and says how many."
           ]
         }
       ],
@@ -1324,7 +1326,7 @@
     "short": "One headline figure for the current population, with what it counts and what it leaves out.",
     "parts": {
       "what": [
-        "One headline figure for the current population: bindings, subscribers, SIM cards, handsets, rows with no handset, or how many bindings GSMA could name, with what it counts and what it leaves out."
+        "One headline figure for the current population: bindings, subscribers, SIM cards, handsets, physical phones, rows with no handset, or how many bindings GSMA could name, with what it counts and what it leaves out."
       ],
       "read": [
         {
@@ -1353,7 +1355,7 @@
           "terms": [
             [
               "Figure",
-              "One of the nine below; Active bindings by default."
+              "One of the ten below; Active bindings by default."
             ],
             [
               "Number format",
@@ -1400,6 +1402,11 @@
                 "Handsets (estimated)",
                 "Distinct 14-digit IMEIs with an active binding.",
                 "Estimated, including replaced handsets"
+              ],
+              [
+                "Physical phones (estimated)",
+                "Handsets with [a phone’s two IMEIs](/help/two-imeis) counted once, where the pair is known.",
+                "IMEIs for each phone"
               ],
               [
                 "Unknown device (bindings)",
@@ -1458,7 +1465,8 @@
         {
           "list": [
             "Current population: the date range does not apply.",
-            "A binding stays active until the source removes it, so dormant numbers and replaced handsets are still counted."
+            "A binding stays active until the source removes it, so dormant numbers and replaced handsets are still counted.",
+            "Physical phones comes from the newest planning run, so it can be a few days behind the other figures."
           ]
         }
       ],
@@ -1499,7 +1507,7 @@
           "terms": [
             [
               "Figures",
-              "Any of the nine figures of the Metric KPI, in the order chosen. By default: Active bindings, Subscribers, SIM cards, Handsets, Unknown device and TAC coverage."
+              "Any of the ten figures of the Metric KPI, in the order chosen. By default: Active bindings, Subscribers, SIM cards, Handsets, Unknown device and TAC coverage."
             ],
             [
               "Number format",
@@ -1850,7 +1858,7 @@
       "how": [
         {
           "steps": [
-            "A day is out of line when at least one of the four feed checks flags it (see Feed quality trend).",
+            "A day is out of line when at least one of the four feed checks flags it (see Feed quality trend), or when its rows, SIM changes or handset changes are far from the 28 files before it.",
             "A missing day is a business day in the platform's calendar of expected days that no file covered.",
             "Both kinds are merged and listed newest first."
           ]
@@ -2135,7 +2143,8 @@
       "misread": [
         {
           "list": [
-            "A superseded import did not fail: a later import of the same day took its place."
+            "A superseded import did not fail: a later import of the same day took its place.",
+            "Held is not failed: the file waits for a person to import it or refuse it."
           ]
         }
       ]
@@ -2417,8 +2426,8 @@
               "The highest level the rule can give: Risk signal for a rule with a window, Anomaly for an all-time one."
             ],
             [
-              "Held at anomaly by",
-              "The feed checks that hold the rule at Anomaly, and how many days of its window they flagged."
+              "Rows set aside for",
+              "The feed checks that set rows aside for this rule, and how many days of its window they flagged. An entry that lost rows this way stays at Anomaly."
             ],
             [
               "Not calibrated",
@@ -2444,7 +2453,7 @@
             "A measures run counts, for every IMEI, SIM and number, what each rule measures in its window, after the screens set aside rows that match known feed defects.",
             "Each threshold is cut from the measured counts at the number of entities analysts can review, and the rule set is versioned.",
             "A run goes stale when the data changes after it: a new, late or corrected day, a GSMA version activated, or the storage floors changed. A new run is computed while the import worker is idle.",
-            "A rule with a window is held at Anomaly while any day of its window is flagged by a feed check that bears on it."
+            "Flagged days do not decide the level by themselves. Each entry is judged by its own evidence, and a list is held at Anomaly as a whole only when it is more than a fifth longer than in its clean reference month."
           ]
         }
       ],
@@ -2453,7 +2462,7 @@
           "steps": [
             "Data through [[2026-10-31]]. Risk as of [[2026-10-31]], published on [[2026-11-06]], and stale: the data changed after the run.",
             "Rules `f9a02c5e`. IMEIs one SIM was added to, 30 days: window of 30 days to [[2026-10-31]], all 30 with data; more than 188; at most Risk signal.",
-            "Held at anomaly by: shifted IMEIs, SIMs with several numbers and malformed IMEIs, with all 30 days of the window flagged.",
+            "Rows set aside for: shifted IMEIs, SIMs with several numbers and malformed IMEIs, with all 30 days of the window flagged.",
             "SIMs ever on one IMEI: all time, more than 1,564, at most Anomaly."
           ]
         },
@@ -2471,7 +2480,7 @@
         {
           "list": [
             "Stale is not wrong: the figures hold for their day, and a newer run follows.",
-            "At most Risk signal is a ceiling, not the level today: flagged days can hold the rule at Anomaly."
+            "At most Risk signal is a ceiling, not the level today: an entry with evidence set aside stays at Anomaly."
           ]
         }
       ]
@@ -2493,7 +2502,11 @@
             ],
             [
               "Level",
-              "The level the rule gives what it lists today."
+              "How many of the entries listed are risk signals and how many are anomalies, or Held as a whole when the entire list stays at Anomaly."
+            ],
+            [
+              "New",
+              "How many of the entries were not on the list in the last run of an earlier day, at the same threshold. A run repeated for the same day changes nothing."
             ],
             [
               "Data quality (not risk)",
@@ -2526,14 +2539,14 @@
           "steps": [
             "Listed: entities whose count after the screens is more than the threshold.",
             "Data quality: entities over the threshold only before the screens, or more than half of whose adds in the window were set aside.",
-            "Level: Anomaly for an all-time rule, or for a rule with a window while any day of it is flagged by a feed check that bears on the rule; otherwise Risk signal."
+            "Level: Risk signal for an entry with none of its evidence set aside, Anomaly for one with any of it set aside, and Anomaly for everything on an all-time rule or on a list held as a whole. A list is held when it is more than a fifth longer than in the rule’s clean reference month."
           ]
         }
       ],
       "example": [
         {
           "steps": [
-            "On the run as of [[2026-10-31]], every rule shows Anomaly: the feed-quality monitor flagged every day of each rule’s window, and the two all-time rules never go higher.",
+            "On the run as of [[2026-10-31]], the list of Days with a SIM change on one number, 7 days, is held as a whole: it is about twice as long as in the clean reference month. The two all-time rules never go above Anomaly.",
             "Days with a SIM change on one number, 7 days: 2,440 numbers are over the threshold only through feed defects, and are listed under Data quality (not risk).",
             "The Listed column and the other rules’ data-quality figures are left out here: each is under 1,000, and this help quotes no group that small."
           ]
@@ -2552,7 +2565,7 @@
         {
           "list": [
             "A count is not a count of fraud.",
-            "Anomaly on every rule does not mean every entity is suspect: it means feed defects overlap the windows, so nothing is read as a risk signal."
+            "Held as a whole does not mean every entity is suspect. It means the list grew more than behaviour explains, so feed defects are the likelier reason and nothing on it is read as a risk signal."
           ]
         }
       ]
@@ -2804,14 +2817,14 @@
     "short": "Per rule, how many are over the threshold on clean evidence and how many only through feed defects.",
     "parts": {
       "what": [
-        "For each rule: how many entities are over the threshold on clean evidence, how many only through feed defects, and the flagged days that hold the rule at Anomaly."
+        "For each rule: how many entities are over the threshold on clean evidence, how many only through feed defects, and the flagged days in its window."
       ],
       "read": [
         {
           "terms": [
             [
               "Clean evidence",
-              "Entities over the threshold after the screens: the ones the rule lists."
+              "Entities over the threshold after the screens: the ones the rule lists. Those that lost part of their evidence are among them, as anomalies."
             ],
             [
               "Feed defects only",
@@ -2823,7 +2836,7 @@
             ],
             [
               "Flagged days in the window",
-              "How many days of the rule’s window a relevant feed check flagged, and which checks: then the rule is held at Anomaly."
+              "How many days of the rule’s window a relevant feed check flagged, and which checks. Rows that match their defects are set aside."
             ],
             [
               "n/a",
@@ -2847,7 +2860,7 @@
         {
           "steps": [
             "Share set aside = feed defects only ÷ (clean evidence + feed defects only) × 100.",
-            "A rule with a window is held at Anomaly while any day of its window is flagged by a check that bears on it."
+            "A flagged day does not hold the rule at Anomaly by itself. The [risk levels](/help/levels) article says how the level is given."
           ]
         }
       ],
@@ -2855,7 +2868,7 @@
         {
           "steps": [
             "On the run as of [[2026-10-31]], Days with a SIM change on one number, 7 days: 2,440 numbers are over the threshold only through feed defects, most of all the numbers over it.",
-            "All 7 days of its window were flagged for SIMs with several numbers, so the rule is held at Anomaly.",
+            "All 7 days of its window were flagged for SIMs with several numbers.",
             "The other figures in the table are left out here: each is under 1,000, and this help quotes no group that small."
           ]
         },
@@ -2906,7 +2919,7 @@
             ],
             [
               "Reason",
-              "The rule’s own sentence: the count, the window, the threshold, the rule set, and why the level is held."
+              "The rule’s own sentence: the count, the window, the threshold, the rule set, and how much of the evidence was set aside."
             ],
             [
               "The line under the list",
@@ -2944,7 +2957,7 @@
             ]
           ]
         },
-        "The card needs `risk.view` and the lookup permission of what the rule lists: `lookup.imei` for an IMEI, `lookup.imsi` for a SIM, `lookup.subscriber` for a number. Export needs `data.export`."
+        "The card needs `risk.view` and the lookup permission of what the rule lists: `lookup.imei` for an IMEI, `lookup.imsi` for a SIM, `lookup.subscriber` for a number. Export needs `data.export` and a reason: see [Identifier exports](/help/identifier-exports)."
       ],
       "how": [
         {
@@ -2960,7 +2973,7 @@
           "steps": [
             "A made-up row, with an identifier and count of the same shape as real ones: SIM (IMSI) `432119990012345`, Anomaly.",
             "Its reason reads: the SIM was added to 212 different IMEIs in the 30 days to [[2026-10-31]], all 30 with data; the threshold is more than 188, in rules `f9a02c5e`.",
-            "It goes on: all 30 days of the window were flagged by the feed-quality monitor, so the count may carry feed defects and the row is shown as an anomaly."
+            "It goes on: 9 of the adds were set aside because they match a feed defect, so the row is shown as an anomaly, not as a risk signal."
           ]
         },
         "No real row is shown here: every list on the laptop is under 1,000, and each row names one subscriber."
@@ -3254,7 +3267,8 @@
         "A model’s list of identifiers is read from a copy of the current state ordered by IMEI, where each model is one contiguous range; the same filter on the main table reads all of its 295 million rows."
       ],
       "limits": [
-        "A TAC GSMA does not list is still a handset, counted everywhere, but its model is unknown. Images are proposed by a sourcing tool and shown only once a person has approved them."
+        "A TAC GSMA does not list is still a handset, counted everywhere, but its model is unknown. Images are proposed by a sourcing tool and shown only once a person has approved them.",
+        "New models leaves out models whose handsets were all held by a handful of SIMs. Press **Show them** to see only those."
       ],
       "misread": [
         "First seen is not a launch date, and network age is not the age of any handset: a model the initial dump already listed shows “at least”."
@@ -3270,13 +3284,16 @@
       ],
       "use": [
         "In Simple, type a number, an IMSI or the start of one, an IMEI or an ICCID; the box says how it reads what you typed before anything is sent. In Advanced, choose the data, the conditions, the groups and the measures, then press Run; a question can be saved and placed on a dashboard.",
-        "With Auto, the box reads the type from the length: 10 digits is a number (also written `0…`, `+98…` or `0098…`), 14 a handset, 15 a SIM, and 19 beginning `8998` a SIM’s ICCID, which is derived from the IMSI and searched as it. To search SIMs by the start of their IMSI, choose IMSI."
+        "With Auto, the box reads the type from the length: 10 digits is a number (also written `0…`, `+98…` or `0098…`), 14 a handset, 15 a SIM, and 19 beginning `8998` a SIM’s ICCID, which is derived from the IMSI and searched as it. To search SIMs by the start of their IMSI, choose IMSI.",
+        "The details of a number or a SIM open with two cards. **Current handset** names the handset in use now and says how sure that is. **Swap check** gives the last change of SIM and of handset, and says whether a new one came in the last 7 days, even beside an older one."
       ],
       "how": [
-        "The server estimates a question’s cost before it runs and refuses one over the limit. Counts are exact. On the current bindings, rows with no handset are left out unless the question names an IMEI or a TAC."
+        "The server estimates a question’s cost before it runs and refuses one over the limit. Counts are exact. On the current bindings, rows with no handset are left out unless the question names an IMEI or a TAC.",
+        "Current handset is Certain when one handset is active. It is Likely when several are, and one was seen at least 14 days after every other and has been there for a week. Otherwise it is Not clear, and none is named. A phone’s two IMEIs count as one, where [the pair is known](/help/two-imeis).",
+        "A handset tried for less than a week is not a change. Of 100 handsets that turn up beside another one on a number, 88 are gone within six days. A SIM is judged more strictly: another SIM in the place of the present one is a change even for a day."
       ],
       "limits": [
-        "Each run is audited with its field names, never their values. Exporting needs `data.export`, and showing identifiers in full needs `identifier.reveal`."
+        "Each run is audited with its field names, never their values. Exporting needs `data.export`, and a file that names numbers, SIMs or handsets also asks for a reason and uses your daily allowance: see [Identifier exports](/help/identifier-exports). Showing identifiers in full needs `identifier.reveal`. The swap check is exact to the day, not to the hour, and speaks for the newest day in the data."
       ],
       "misread": [
         "The current bindings are the state on the latest day; the event log is every add and remove on its date. The same question can give different answers on the two."
@@ -3288,20 +3305,22 @@
     "short": "What the handsets on the network can do, counted in numbers, and campaign lists drawn from it.",
     "parts": {
       "what": [
-        "What the handsets on the network can do, counted in subscriber numbers: for a 2G or 3G shutdown, bands, 5G modes, eSIM, satellite access and the IoT fleet. Campaign lists take the numbers of one class out of the page, with a reason and an approval."
+        "What the handsets on the network can do, counted in subscriber numbers: for a 2G or 3G shutdown, bands, 5G modes, eSIM, satellite access and the IoT fleet. Also which SIM slots of the phone ours are in, what people change to when they change handset, and which brands keep their customers. Campaign lists take the numbers of one class out of the page, with a reason and an approval."
       ],
       "use": [
-        "Choose a question, read each class with its count, and narrow by vendor, model or device type. To act on a class, ask for its campaign list with a reason; once approved, it can be downloaded for 72 hours."
+        "Choose a question, read each class with its count, and narrow by vendor, model or device type. To act on a class, ask for its campaign list with a reason; once approved, it can be downloaded for 72 hours from [Identifier exports](/settings/identifier-exports). To follow the figures on a dashboard, add a card from the Network Planning group or start from the Management template."
       ],
       "how": [
         "Each handset’s capabilities come from its GSMA record, and the counts come from a planning run over the latest delivery. A list is read from the same run its counts came from.",
-        "A model counts as 5G only when its GSMA record lists an NR band. SA is read from `5G-2Series`, NSA from options 3, 4 and 7 or an EN-DC combination; nothing is inferred from the bands alone."
+        "A model counts as 5G only when its GSMA record lists an NR band. SA is read from `5G-2Series`, NSA from options 3, 4 and 7 or an EN-DC combination; nothing is inferred from the bands alone.",
+        "In handset changes, Second SIM and brand retention, a phone’s two IMEIs count as one handset where [the pair is known](/help/two-imeis)."
       ],
       "limits": [
         "A capability missing from a GSMA record stays unknown. A list above the size the server sets waits for a second person, and nobody may approve their own request; until that size is set, every list does."
       ],
       "misread": [
-        "Unknown is not unsupported: a handset whose GSMA record is silent may well have the capability."
+        "Unknown is not unsupported: a handset whose GSMA record is silent may well have the capability.",
+        "A number’s class comes from all its handsets together, so a model can be listed in a class that is not its own. An iPhone is under Our SIM in one slot when the number also has another phone in use."
       ]
     }
   },
@@ -3313,16 +3332,18 @@
         "The Import Center receives the daily subscriber files and the GSMA device database, keeps every original, and shows each import from upload to its last stage."
       ],
       "use": [
-        "Upload a file. Follow a job through its stages, open it for its counts, and import a day again when a corrected file comes. A new GSMA version waits until someone activates it."
+        "Upload a file. Follow a job through its stages, open it for its counts, and import a day again when a corrected file comes. A new GSMA version waits until someone activates it.",
+        "A daily file that does not look like the 28 before it is **Held** before a row of it is written. Its page shows what is unusual; import it anyway or refuse it, with a reason. That needs the permission to import a day again."
       ],
       "how": [
-        "A daily file’s day is read from its name; a name with no date, a date in the future or one that reads two ways waits for a person to say. Days are applied in order, and importing a day again replaces its earlier data."
+        "A daily file’s day is read from its name; a name with no date, a date in the future or one that reads two ways waits for a person to say. Days are applied in order, and importing a day again replaces its earlier data.",
+        "A file is held when it has under half of the usual rows, or when its share of additions, of rows with no handset or of malformed IMEIs is far outside the last 28 files. With fewer than 7 earlier files nothing is held."
       ],
       "limits": [
-        "A day that fails holds back the later days of its source until it is imported again. A stage taking longer than usual says so, with how long it usually takes."
+        "A day that fails, or waits as **Held**, keeps back the later days of its source until it is imported or refused. A stage taking longer than usual says so, with how long it usually takes."
       ],
       "misread": [
-        "A superseded import did not fail: a later import of the same day replaced it. Partially completed is not a failure either: a daily file landed with some rows rejected, which the job lists; a GSMA file is loaded and waits for activation."
+        "A held file is not a broken one: it can be read, but it does not look like the files before it. A superseded import did not fail: a later import of the same day replaced it. Partially completed is not a failure either: a daily file landed with some rows rejected, which the job lists; a GSMA file is loaded and waits for activation."
       ]
     }
   },
@@ -3337,7 +3358,7 @@
         "Read the figures at the top, then the categories, the daily feed checks and the days to be careful with. Each card’s ? opens its article, with an example."
       ],
       "how": [
-        "Four checks judge each daily file against the ordinary days of [[2026-01-26]] to [[2026-07-26]]: a day is flagged when a check’s rate is above 5 times its median there. The categories are counted by each measures run."
+        "Four checks judge each daily file against the ordinary days of [[2026-01-26]] to [[2026-07-26]]: a day is flagged when a check’s rate is above 5 times its median there. Three measures of the file, its rows, its SIM changes and its handset changes, are judged against the 28 files before it: a day is flagged when one is further from their middle value than eight times their usual spread, above or below. The categories are counted by each measures run."
       ],
       "limits": [
         "Nothing here is evidence about a subscriber. A check sees only what one file shows: a defect spread evenly over every day would look ordinary."
@@ -3394,10 +3415,10 @@
     "short": "Your password, your authenticator, your recovery codes and your preferences.",
     "parts": {
       "what": [
-        "What is yours to change: your password, your authenticator and recovery codes, the email or phone that can reset your password, and your preferences: language, theme, text size and the rest."
+        "What is yours to change: your password, your authenticator and recovery codes, the email or phone that can reset your password, what the bell tells you about, and your preferences: language, theme, text size and the rest."
       ],
       "use": [
-        "Open the account menu: Profile for the password, the authenticator and the recovery codes; Preferences for how the pages look."
+        "Open the account menu: Profile for the password, the authenticator and the recovery codes; Preferences for how the pages look. The bell in the header lists the last 30 days of notifications; [Settings](/settings/notifications) is where you choose what it tells you."
       ],
       "how": [
         "Every account signs in with a password and a code from an authenticator app, so that a stolen password is not enough. Preferences are saved to your account and follow you to any browser."
@@ -3415,7 +3436,7 @@
     "short": "Who can sign in and what each may do, the sign-in policy, the audit trail, and the systems and lists PI hands out.",
     "parts": {
       "what": [
-        "The settings administrators keep: users, roles and their permissions, security (the sign-in policy, the audit trail and the backups), campaign-list approvals, the systems that call the integration API, and device images waiting for review."
+        "The settings administrators keep: users, roles and their permissions, security (the sign-in policy, the audit trail and the backups), the files of identifiers taken out and their approval, the systems that call the integration API, and device images waiting for review."
       ],
       "use": [
         "Each section has its own permission, and the settings menu shows the ones you may open. Users and roles go together: give a person roles, not permissions one by one; the permission matrix shows every role side by side."
@@ -3424,7 +3445,7 @@
         "A role is a named set of permissions, and a user holds the union of their roles. Changes to users, roles and security settings are recorded in the audit log. Session lengths apply to sessions started afterwards; the lockout and the idle sign-out apply at once."
       ],
       "limits": [
-        "Nobody approves their own campaign list. A device image reaches the catalogue only when a person approves it. Password expiry and password history are there, off until an administrator turns them on."
+        "Nobody approves their own request for [a file of identifiers](/help/identifier-exports). A device image reaches the catalogue only when a person approves it. Password expiry and password history are there, off until an administrator turns them on."
       ],
       "misread": [
         "A user who sees a page but not its data holds a role with the page’s permission but not the data’s: read the permission matrix, not the menu."
@@ -3468,6 +3489,744 @@
       ],
       "misread": [
         "Red is not wrong figures: they are complete up to their day, and only the day is old."
+      ]
+    }
+  },
+  "two-imeis": {
+    "title": "Two IMEIs, one phone",
+    "short": "How the system knows that two IMEIs belong to one phone, how far to trust it, and what it cannot know.",
+    "sections": [
+      {
+        "id": "why",
+        "title": "Why a phone has two IMEIs",
+        "blocks": [
+          "An IMEI names a radio, not a phone. A phone that keeps two SIMs active at once has a radio for each, and GSMA, the body that assigns IMEIs, asks for a separate IMEI for each radio. An eSIM counts as a SIM here, so a phone with one SIM slot and an eSIM has two IMEIs as well.",
+          "Each row of the operator’s files carries one IMEI, and nothing in the files says which two belong to one phone. The system works it out. This page explains how, how sure it is, and where it stops."
+        ]
+      },
+      {
+        "id": "parts",
+        "title": "What the digits of an IMEI say",
+        "blocks": [
+          "The system keeps the first 14 digits of an IMEI. They have two parts:",
+          {
+            "terms": [
+              [
+                "TAC",
+                "The first eight digits. They name the model, and GSMA assigns them."
+              ],
+              [
+                "Serial number",
+                "The last six digits. The maker gives them to each unit, in its own way."
+              ]
+            ]
+          },
+          "GSMA leaves serial numbers to the maker, so there is no single rule for the two numbers of a phone. But nearly every maker keeps to one way for a whole model. That regularity is what the system looks for."
+        ]
+      },
+      {
+        "id": "record",
+        "title": "What GSMA’s record says",
+        "blocks": [
+          "GSMA’s record of a model can state how many IMEIs each phone has. This is where the search starts:",
+          {
+            "table": {
+              "head": [
+                "The record says",
+                "Share of handsets",
+                "What the system does"
+              ],
+              "rows": [
+                [
+                  "Two or more",
+                  "79%",
+                  "Looks for the pair."
+                ],
+                [
+                  "One",
+                  "6%",
+                  "Never shows a pair."
+                ],
+                [
+                  "Nothing about it",
+                  "14%",
+                  "Looks for the pair if the device is a phone."
+                ],
+                [
+                  "The model is not in the catalogue",
+                  "0.1%",
+                  "Learns nothing. Shows a likely pair at most."
+                ]
+              ]
+            }
+          },
+          "The shares are of the handsets in use on [[2026-10-31]]. The record says how many, never which two. And where it says nothing, about half of the handsets are of models that turn out to have pairs. So the record is a starting point, not the proof."
+        ]
+      },
+      {
+        "id": "evidence",
+        "title": "How a rule is learned",
+        "blocks": [
+          "The proof comes from the phones. When someone moves a SIM from one slot to the other, the same number appears with both IMEIs of the phone. Each planning run takes about 1.6 million numbers, spread over all number ranges, and looks for that in their whole history:",
+          {
+            "steps": [
+              "Of these it keeps every number that has had exactly two IMEIs of one model, at any time since the data began.",
+              "It measures how far apart the two are: the two TACs, and the distance between the two serial numbers.",
+              "It counts, for each model, how many different phones show the same distance.",
+              "A distance that at least **three different phones** show becomes a rule of the model."
+            ]
+          },
+          "Why three? On the numbers tested, chance alone would have made about ten false rules out of two phones that agree, and fewer than one out of three.",
+          "Two different models on one number are two phones, so they are no evidence. Nor is a number that has had three or more IMEIs of one model, because nothing says which two belong together.",
+          "Rules are learned again in every planning run. A new model gets its rule once three of its phones have shown one, and a model can have more than one rule."
+        ]
+      },
+      {
+        "id": "rules",
+        "title": "The rules, one by one",
+        "blocks": [
+          "The share is of all the phones on which the test found both IMEIs, iPhones aside.",
+          {
+            "table": {
+              "head": [
+                "Rule",
+                "Share",
+                "Mostly"
+              ],
+              "rows": [
+                [
+                  "The next serial number",
+                  "40.0%",
+                  "Redmi, Poco, Xiaomi, Realme, Nokia"
+                ],
+                [
+                  "Another TAC, same serial number",
+                  "31.5%",
+                  "Samsung"
+                ],
+                [
+                  "A TAC 100 higher, same serial number",
+                  "15.8%",
+                  "Samsung"
+                ],
+                [
+                  "Same TAC, serial numbers a fixed distance apart",
+                  "12.2%",
+                  "Nokia, Huawei, Honor"
+                ],
+                [
+                  "Another TAC and a fixed distance",
+                  "0.4%",
+                  "A few Nokia and Samsung models"
+                ]
+              ]
+            }
+          },
+          "What each rule means, with two made-up IMEIs as an example:",
+          {
+            "terms": [
+              [
+                "The next serial number",
+                "`86000012123456` and `86000012123457`. The two radios get consecutive numbers at the factory. GSMA’s own guide for makers shows this way."
+              ],
+              [
+                "Another TAC, same serial number",
+                "`35000011123456` and `35000087123456`. The maker holds two TACs for one model, one for each radio, and gives both radios the same serial number. The same guide shows this way too. The system learns which TAC goes with which: in the test, each had exactly one partner."
+              ],
+              [
+                "A TAC 100 higher",
+                "`35000011123456` and `35000111123456`. A common case of the rule above, and the only Samsung pattern the system knew before."
+              ],
+              [
+                "A fixed distance",
+                "`35000022123456` and `35000022223456`. The maker splits the serial numbers of one TAC into two ranges, one for each radio. The distance belongs to the model: 100,000, 50,000 and 200,000 are the most common."
+              ],
+              [
+                "Another TAC and a fixed distance",
+                "`35000033223456` and `35000044098456`. Both change, always by the same amount. This is rare."
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "general",
+        "title": "Models with no rule yet",
+        "blocks": [
+          "Where nothing has been learned for a model, two patterns that many models share are tried: the next serial number, and a TAC 100 higher with the same serial number. A pair found this way is marked **Likely**, never **Known**."
+        ]
+      },
+      {
+        "id": "iphone",
+        "title": "iPhones",
+        "blocks": [
+          "The two serial numbers of an iPhone follow no distance that can be learned. What the data does show is that both IMEIs of an iPhone share one TAC. So two IMEIs of one iPhone model on one number are taken for one phone only when the TAC is the same, and the pair is always marked **Likely**.",
+          "About 95 in 100 such pairs are one phone. The others are people who replaced an iPhone with another of the same model. Two IMEIs in two TACs are two iPhones."
+        ]
+      },
+      {
+        "id": "reliable",
+        "title": "How reliable each rule is",
+        "blocks": [
+          "The rules were tested on 1.86 million numbers, with the data up to [[2026-10-31]]. They were learned from one half of the numbers and judged on the other half.",
+          {
+            "table": {
+              "head": [
+                "Rule",
+                "Wrong pairs in 10,000",
+                "Marked"
+              ],
+              "rows": [
+                [
+                  "The next serial number",
+                  "about 5",
+                  "Known"
+                ],
+                [
+                  "Another TAC, at the same or a fixed distance",
+                  "fewer than 3",
+                  "Known"
+                ],
+                [
+                  "Same TAC, a fixed distance",
+                  "about 5",
+                  "Known"
+                ],
+                [
+                  "A shared pattern, nothing learned",
+                  "about 300",
+                  "Likely"
+                ],
+                [
+                  "iPhone, same TAC",
+                  "400 to 500",
+                  "Likely"
+                ]
+              ]
+            }
+          },
+          "Four other checks agree:",
+          {
+            "list": [
+              "**Coverage.** The rules find 98.5% of the phones whose two IMEIs appear on one number. The two patterns used before found 55.8%.",
+              "**A second witness.** If two IMEIs are one phone, other numbers that used the phone often show both as well. That was so for 56% to 60% of the known pairs, and for only 2% to 3% of pairs known to be two separate phones.",
+              "**Later data.** Of the new pairs that appeared in November 2026, 99% followed a rule learned before that month.",
+              "**Learned twice.** Learned again from other numbers, most of them new, the rules came out the same for 99 of every 100 phones. Only rare models differed."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "used",
+        "title": "Where the rules are used",
+        "blocks": [
+          {
+            "list": [
+              "[Explorer](/explorer), relationships: each pair is shown with its rule and its mark, Known or Likely.",
+              "[Planning](/planning?tab=lifecycle), Lifecycle: a SIM moved to the other slot of the same phone is not a change of handset. Brand retention is counted from the same changes.",
+              "[Planning](/planning?tab=slots), Second SIM: whether our SIMs are in one slot of the phone or in both.",
+              "Physical phones, on dashboards: a phone counts once where its pair is known."
+            ]
+          },
+          "Every other count of handsets is still a count of IMEIs, so a phone with two can count twice there. [Reading the numbers](/help/reading-the-numbers#dual-sim) says more about the units."
+        ]
+      },
+      {
+        "id": "limits",
+        "title": "What cannot be known",
+        "blocks": [
+          {
+            "list": [
+              "**A second IMEI never used here.** If the other slot has always held another operator’s SIM, or none, its IMEI never reaches our files. The rules can say what it would be, but the system shows only IMEIs it has seen.",
+              "**A model with no rule yet.** iPhones aside, that is about 1 in 100 of the phones to which GSMA’s record gives two IMEIs, and about 1 in 8 of the phones it says nothing about.",
+              "**A changed or copied IMEI.** The system reads the IMEI the network reported. A phone whose IMEI was altered can look like half of another phone.",
+              "**Who owns the phone.** A pair says that two IMEIs are one device. It says nothing about a person."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "example",
+        "title": "An example from start to finish",
+        "blocks": [
+          {
+            "steps": [
+              "A number is seen with IMEI `35000011123456` from March, and with `35000087123456` from June. Both are the same Samsung model.",
+              "The TACs differ, `35000011` and `35000087`. The serial number is the same, `123456`.",
+              "The model has a rule: these two TACs go together at the same serial number. It was learned from 1,400 phones.",
+              "So this is one phone. [Explorer](/explorer) shows the pair as **Known**, with the rule. Planning counts no change of handset in June: the SIM moved to the other slot.",
+              "Had the second IMEI been `35000087123999`, no rule would fit. It would be a second phone of the same model, and June would count as a change."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "check",
+        "title": "Checking a phone in your hand",
+        "blocks": [
+          {
+            "steps": [
+              "Dial `*#06#`. The phone shows all of its IMEIs. The label on the box lists them too.",
+              "Leave out the fifteenth digit of each. It is a check digit, and the system keeps 14.",
+              "Search either one in [Explorer](/explorer) and open its relationships. If both have been used on this network, the other one is there."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "identifier-exports": {
+    "title": "Identifier exports",
+    "short": "Files that name numbers, SIMs or handsets: why a reason is asked for, how much is free each day, and when a second person decides.",
+    "parts": {
+      "what": [
+        "Every file that leaves the system with subscribers’ numbers, SIMs or handsets in it, from the Explorer, a risk list, a dashboard card or Planning. One rule covers them all, and one page lists them all."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Content",
+              "Where the file comes from, its conditions, and which identifiers it names."
+            ],
+            [
+              "Rows",
+              "How many identifiers the file may hold."
+            ],
+            [
+              "Reason",
+              "What the person who asked for it wrote."
+            ],
+            [
+              "State",
+              "Within the allowance, waiting, approved, rejected or withdrawn, and who decided."
+            ],
+            [
+              "Downloads",
+              "How often the file has been taken."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "steps": [
+            "Press Export where the list is: in the Explorer, on a risk list or in Planning.",
+            "Write why the file is needed, in at least 10 characters. Whoever approves it reads your words, and the audit log keeps them.",
+            "Look at your allowance. If the file fits in what is left for today, it downloads at once. If it does not, send it for approval.",
+            "The bell tells you when it is decided. An approved file waits on [Identifier exports](/settings/identifier-exports) and can be downloaded for 72 hours."
+          ]
+        },
+        "To decide on a colleague’s request, open the same page, read what the file holds and why it is needed, then approve or reject it."
+      ],
+      "how": [
+        {
+          "terms": [
+            [
+              "Allowance",
+              "10,000 rows for each person each day. It counts the rows of the files you took at once, and starts again at midnight."
+            ],
+            [
+              "Over the allowance",
+              "A second person who holds `campaign.approve` decides."
+            ],
+            [
+              "Campaign lists",
+              "The numbers of one Planning class, taken for a campaign. They need a second person however short they are, unless the server sets a size below which they do not."
+            ],
+            [
+              "Files of counts",
+              "They name nobody, so they need no reason and use none of the allowance."
+            ]
+          ]
+        },
+        "An approved file is made when it is downloaded, from the question that was approved, and never holds more rows than were approved. Every download is in the audit log."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Nobody approves their own request.",
+            "One file from the Explorer or a risk list holds at most 10,000 rows.",
+            "Where identifiers are masked, the file names nobody. It is made as before, with no reason, and is not listed here."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "Waiting is not refused. The request stays until someone decides or you withdraw it.",
+            "The page shows what was taken out and why, not what was done with it afterwards."
+          ]
+        }
+      ]
+    }
+  },
+  "planning-classes": {
+    "title": "Readiness",
+    "short": "Numbers by class: what a 2G and 3G switch-off would leave them, whether they can take an eSIM, or which SIM slots ours are in.",
+    "parts": {
+      "what": [
+        "Every subscriber number that holds a handset, each in one class, for one of three questions: a 2G and 3G switch-off, eSIM, or the second SIM slot."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "The bar",
+              "Each class’s share of the numbers. Together they are 100%."
+            ],
+            [
+              "The list",
+              "Each class with its count of numbers and its share."
+            ],
+            [
+              "The line at the foot",
+              "The day the figures belong to, and a link to the page behind them."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Question",
+              "2G/3G sunset (the default), eSIM or Second SIM."
+            ],
+            [
+              "Show as",
+              "Composition bar (the default), Trend over deliveries, or Table."
+            ]
+          ]
+        },
+        {
+          "table": {
+            "head": [
+              "Question",
+              "Class",
+              "Which numbers"
+            ],
+            "rows": [
+              [
+                "2G/3G sunset",
+                "Ready: LTE or 5G",
+                "A handset of the number has LTE or 5G."
+              ],
+              [
+                "2G/3G sunset",
+                "Ready: LTE-M / NB-IoT only",
+                "A machine on the low-power LTE networks, which a switch-off does not touch."
+              ],
+              [
+                "2G/3G sunset",
+                "Exposed: 2G/3G only",
+                "No handset of the number has LTE, so it would lose service."
+              ],
+              [
+                "2G/3G sunset",
+                "Not assessable",
+                "The model is not in the catalogue, or its record lists no band."
+              ],
+              [
+                "eSIM",
+                "An eSIM-capable handset",
+                "A handset of the number takes an eSIM."
+              ],
+              [
+                "eSIM",
+                "No eSIM-capable handset, every one known",
+                "Every handset is known, and none takes an eSIM."
+              ],
+              [
+                "eSIM",
+                "Not stated for at least one handset",
+                "None is known to take an eSIM, and at least one record does not say."
+              ],
+              [
+                "Second SIM",
+                "Our SIMs in both slots",
+                "Both IMEIs of the phone have a SIM of ours."
+              ],
+              [
+                "Second SIM",
+                "Our SIM in one slot",
+                "Only one of the phone’s two IMEIs has a SIM of ours."
+              ],
+              [
+                "Second SIM",
+                "Second IMEI not known",
+                "The phone should have two IMEIs, but [its pair is not known](/help/two-imeis)."
+              ],
+              [
+                "Second SIM",
+                "Phone with one IMEI",
+                "By GSMA’s record it has one. Devices that are not phones are here too, when their record does not say."
+              ]
+            ]
+          }
+        },
+        "The dashboard’s range, filters and unit do not apply: the card counts the whole network, in numbers."
+      ],
+      "how": [
+        {
+          "steps": [
+            "The figures come from the newest planning run, built from one delivery.",
+            "A number with several handsets is counted once, by the handset that answers the question best.",
+            "Share = the numbers of the class ÷ all numbers that hold a handset × 100."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "2G/3G sunset: 64.9M of 74.6M numbers are ready with LTE or 5G, 86.9%.",
+            "9.70M numbers, 13.0%, would lose service: none of their handsets has LTE.",
+            "52,000 numbers, 0.07%, cannot be assessed.",
+            "eSIM: 6.46M numbers, 8.65%, hold a handset that takes one.",
+            "Second SIM: 38.0M numbers, 50.9%, are on a phone with our SIM in one slot only. 21.0M, 28.1%, have ours in both."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "A planning run is built while the import worker is idle, so it can be a few days behind the newest delivery.",
+            "Second SIM: one slot in use means the other is empty or holds another operator’s SIM. The data cannot say which.",
+            "Second SIM: old handsets stay in the data until the feed removes them, and each one makes both slots more likely. Of the numbers with an answer, 28 in 100 are in both slots when they have one handset, and 56 in 100 when they have three.",
+            "GSMA’s catalogue does not say which handsets have VoLTE. A handset with LTE can still lose voice when 3G goes."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "Ready does not mean the number uses LTE. The files say which handset a number has, never which network it used.",
+            "An eSIM-capable handset is not an eSIM in use."
+          ]
+        }
+      ]
+    }
+  },
+  "planning-iot": {
+    "title": "IoT fleet",
+    "short": "The machines on the network, by type, by what a switch-off would do to them, or by the SIMs they carried.",
+    "parts": {
+      "what": [
+        "The machines on the network: modems, modules, routers and other devices that are not phones, and the numbers they are on."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "The figure",
+              "How many devices, by distinct IMEI, and on how many numbers. Both are estimates."
+            ],
+            [
+              "The list",
+              "The same fleet, split the way the card is set, largest first."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Split by",
+              "Device type (the default), After a 2G and 3G switch-off, or SIMs carried."
+            ]
+          ]
+        },
+        "The dashboard’s range, filters and unit do not apply: the card counts the whole network."
+      ],
+      "how": [
+        {
+          "steps": [
+            "A device belongs to the fleet when GSMA gives its model one of these types: Modem, Dongle, IoT Device, WLAN Router, Module, Vehicle or Connected Computer.",
+            "After a 2G and 3G switch-off puts each device in one class, by the bands of its GSMA record.",
+            "SIMs carried groups the devices in use by how many different SIMs each has held since the data began."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "7.58M devices, on 8.76M numbers.",
+            "Modems are 5.00M of them, 66.1%, and dongles 1.17M, 15.5%.",
+            "After a 2G and 3G switch-off: 3.79M devices, half of the fleet, have LTE or 5G. 3.48M have only 2G and would go silent.",
+            "SIMs carried: 3.91M devices, 51.5%, have held one SIM only."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "GSMA has no type for trackers. A tracker sold as a module or an IoT device is counted there and cannot be told apart.",
+            "A device whose TAC the catalogue lacks has no type, so it is not in the figure."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "Devices and numbers are two counts: one device can hold several SIMs in turn.",
+            "Many SIMs in one machine is how some modems are used. By itself it is no sign of fraud."
+          ]
+        }
+      ]
+    }
+  },
+  "planning-lifecycle": {
+    "title": "Handset changes",
+    "short": "What people change to when a number changes handset, and the largest moves between makers or models.",
+    "parts": {
+      "what": [
+        "Every change of handset on a number since the first daily file: whether it went to a newer model, an older one or the same again, and the largest moves."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "The bar",
+              "The changes by kind: to a newer model (an upgrade), to an older model, to the same model again, or neither."
+            ],
+            [
+              "The list",
+              "The largest moves from one maker or model to another, with their number of changes."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Moves between",
+              "Vendor (the default) or Model."
+            ],
+            [
+              "How many",
+              "The rows of the list, from 3 to 20. The default is 5."
+            ]
+          ]
+        },
+        "The dashboard’s range, filters and unit do not apply: every change since the data began is counted."
+      ],
+      "how": [
+        {
+          "steps": [
+            "A handset counts only if it stayed on the number for at least 7 days.",
+            "The next handset replaces it when the old one left within 7 days after the new one arrived, or up to 30 days before.",
+            "A phone’s two IMEIs count as one handset, where [the pair is known](/help/two-imeis). A SIM moved to the other slot is not a change.",
+            "Newer and older are judged by the dates on which GSMA assigned the two models’ TACs."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "16.7M changes from January to October 2026.",
+            "54.9% went to a newer model and 39.6% to an older one. 4.38% took the same model again, and for 1.14% the dates do not say.",
+            "The largest move between two makers: 1.07M changes from Samsung to Xiaomi, against 856,000 the other way."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Handsets already in use when the data began have no first day, so the time they were kept is not known.",
+            "On models whose pair is not known, a SIM moved to the other slot still looks like a change to the same model."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A change is not a purchase. People pass phones on, borrow them, and go back to an old one.",
+            "An older model is not a cheaper one: the date is when GSMA assigned the TAC, not a price or a launch."
+          ]
+        }
+      ]
+    }
+  },
+  "planning-brands": {
+    "title": "Brand retention",
+    "short": "For each brand, how many customers stayed with it when they changed handset, and how many it gained and lost.",
+    "parts": {
+      "what": [
+        "Which brands keep their customers: of the numbers that changed away from a handset of a brand, how many took the same brand again, and where the others went."
+      ],
+      "read": [
+        {
+          "terms": [
+            [
+              "Changed handset",
+              "How many times a handset of this brand was replaced."
+            ],
+            [
+              "Stayed with the brand",
+              "The share of those changes whose next handset is of the same brand."
+            ],
+            [
+              "Net",
+              "Customers gained from other brands, minus those lost to them."
+            ]
+          ]
+        }
+      ],
+      "use": [
+        {
+          "terms": [
+            [
+              "Period",
+              "All months (the default) or Last whole month."
+            ],
+            [
+              "How many",
+              "The brands in the list, from 3 to 20. The default is 8."
+            ]
+          ]
+        },
+        "A row opens to the brands on the other side and to the months. The dashboard’s range, filters and unit do not apply."
+      ],
+      "how": [
+        {
+          "steps": [
+            "The card reads the same changes of handset that the Handset changes card counts.",
+            "A change is used when the brand is known on both sides. A change to the same model again is left out.",
+            "Brands are the makers as the rest of the product names them. Redmi and Poco count as Xiaomi, and today’s Nokia phones as HMD.",
+            "Stayed = changes to the same brand ÷ all changes away from it × 100. Net = gained − lost."
+          ]
+        }
+      ],
+      "example": [
+        {
+          "steps": [
+            "Of the changes away from a Samsung, 41.9% went to another Samsung.",
+            "Apple kept 41.3%, Xiaomi 33.7%, HMD 15.6% and Huawei 6.82%.",
+            "So when a Huawei handset is replaced, more than nine times in ten the next one is of another brand."
+          ]
+        },
+        "Figures from the laptop data of [[2026-10-31]], rounded to three significant digits."
+      ],
+      "limits": [
+        {
+          "list": [
+            "Only this network’s numbers are counted. A customer who left for another operator is not in the figure.",
+            "The same model again is left out, because on models whose pair is not known it can be the same phone in its other slot."
+          ]
+        }
+      ],
+      "misread": [
+        {
+          "list": [
+            "A brand with a high share can still lose customers: look at Net as well.",
+            "The figure is about changes, not people. A number that changed three times counts three times."
+          ]
+        }
       ]
     }
   }

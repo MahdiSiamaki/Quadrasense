@@ -23,6 +23,7 @@ export const Permission = {
   DashboardEdit: 'dashboard.edit',
   DashboardShare: 'dashboard.share',
   DashboardManage: 'dashboard.manage',
+  NoteWrite: 'note.write',
   DeviceView: 'device.view',
   LookupImei: 'lookup.imei',
   DeviceIdentifiers: 'device.identifiers',

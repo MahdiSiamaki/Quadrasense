@@ -53,7 +53,8 @@ async function clear(chip?: FilterChip) {
       }"
     >
       <slot />
-      <div v-if="$slots.check" class="flex min-h-(--control-h) items-center"><slot name="check" /></div>
+      <!-- On a row that starts at its labels, a box stands beside the controls and not beside their labels. -->
+      <div v-if="$slots.check" class="flex min-h-(--control-h) items-center" :class="{ 'text-xs lg:mt-[calc(1lh+var(--field-gap))]': layout === 'risk' }"><slot name="check" /></div>
       <Button v-if="$slots.more" class="h-(--control-h)" :aria-expanded="expanded" :aria-controls="moreId" @click="expanded = !expanded">
         <Icon name="filter" :size="15" />{{ t('filterBar.more') }}
         <span v-if="hidden" class="tabular grid size-4.5 place-items-center rounded-full bg-[var(--c-accent)] text-2xs text-[var(--c-accent-text)]">{{ formatFull(hidden) }}</span>

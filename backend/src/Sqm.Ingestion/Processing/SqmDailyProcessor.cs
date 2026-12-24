@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Sqm.Application.DataImport;
+using Sqm.Domain.Quality;
 
 namespace Sqm.Ingestion.Processing;
 
@@ -104,9 +105,22 @@ internal sealed partial class SqmDailyProcessor(
                 businessDate);
         }
 
+        var hold = await AtTheGateAsync(job, validation, businessDate, ct).ConfigureAwait(false);
+
         if (await context.IsCancellationRequestedAsync(ct).ConfigureAwait(false))
         {
             return Cancelled(validation);
+        }
+
+        if (hold is not null)
+        {
+            return new ImportOutcome(
+                ImportJobStatus.Held,
+                new ImportCounters(RowsInput: validation.TotalRows),
+                MakeEffective: false,
+                "Held: the file does not look like the files before it.",
+                businessDate,
+                hold);
         }
 
         // From here to the fold an operator's cancel stops the load where it is: what was written
@@ -377,6 +391,28 @@ internal sealed partial class SqmDailyProcessor(
     private Task<int> ResolveSequenceAsync(DateOnly businessDate, CancellationToken ct) =>
         analytics.ResolveSequenceForDateAsync(businessDate, ct);
 
+    /// <summary>
+    /// The file beside the files before it, before a row of it is written: what it is out of line on, or null
+    /// when it may go in.
+    /// </summary>
+    /// <remarks>
+    /// Asked once for a file. Letting it in is an answer, so neither its next attempt nor another import of the
+    /// same bytes is stopped again; a refused file that somebody imports again is asked about again.
+    /// </remarks>
+    private async Task<HoldRequest?> AtTheGateAsync(
+        ClaimedJob job, ValidationResult validation, DateOnly businessDate, CancellationToken ct)
+    {
+        if (await repository.IsLetInAsync(job.FileId, ct).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        return await feedQuality.BeforeDayAsync(
+            new FileFigures(
+                businessDate, validation.AcceptedRows, validation.AddedRows, validation.NoHandsetRows, validation.MalformedRows),
+            ct).ConfigureAwait(false);
+    }
+
     /// <summary>Reads the whole file, checking every row, writing nothing.</summary>
     private static async Task<ValidationResult> ValidateAsync(
         ClaimedJob job, IImportContext context, IImportJobRepository repository, CancellationToken ct)
@@ -443,7 +479,14 @@ internal sealed partial class SqmDailyProcessor(
 
             result.TotalRows++;
             findings.Clear();
-            var verdict = SqmRowValidator.Validate(line, findings, columns.Length);
+            var verdict = SqmRowValidator.Validate(line, findings, columns.Length, out var facts);
+
+            if (verdict != RowVerdict.Reject)
+            {
+                result.AddedRows += facts.Added ? 1 : 0;
+                result.NoHandsetRows += facts.NoHandset ? 1 : 0;
+                result.MalformedRows += facts.Malformed ? 1 : 0;
+            }
 
             switch (verdict)
             {
@@ -583,6 +626,13 @@ internal sealed partial class SqmDailyProcessor(
         public long WarnedRows { get; set; }
 
         public long RejectedRows { get; set; }
+
+        /// <summary>Accepted rows that add a binding; the next two are accepted rows too.</summary>
+        public long AddedRows { get; set; }
+
+        public long NoHandsetRows { get; set; }
+
+        public long MalformedRows { get; set; }
 
         public Dictionary<string, RuleGroup> Groups { get; } = new(StringComparer.Ordinal);
 

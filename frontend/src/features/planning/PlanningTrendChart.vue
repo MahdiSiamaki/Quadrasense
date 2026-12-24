@@ -13,6 +13,7 @@ import { setThemedOption, themed } from '@/lib/chart-theme'
 import { edgeDateLabels } from '@/lib/chart-axis'
 import { chartColor } from '@/lib/chart-colors'
 import { legendLines } from '@/lib/chart-legend'
+import { noteMarks, notesAt, notesByDay, noteTooltip } from '@/lib/chart-notes'
 import { tooltipBounds } from '@/lib/chart-tooltip'
 import { reportInitOptions, useReportMode } from '@/lib/report-mode'
 import { planningTrend, type TrendClass, type TrendPoint } from './trend'
@@ -36,6 +37,17 @@ const { t } = useI18n()
 const trend = computed(() => planningTrend(props.points, props.series))
 const change = computed(() => trend.value.changes[0])
 
+/** A point is a delivery, so a day's note stands on the first delivery that could show what happened. */
+const noted = computed(() => {
+  const { rows } = trend.value
+  const first = rows.find((row) => row.date)?.date
+  return notesAt((day) => {
+    if (report || !first || day < first) return null
+    const at = rows.findIndex((row) => row.date !== null && row.date >= day)
+    return at < 0 ? null : at
+  })
+})
+
 const container = ref<HTMLElement | null>(null)
 const chart = shallowRef<echarts.ECharts | null>(null)
 const revision = useChartRevision()
@@ -58,7 +70,7 @@ function tooltip(index: number) {
       quiet(t('screens.planning.olderCount', { count: formatFull(n) })))].join('<br/>')
   })
   const title = current === methods[0] ? head : `${head} &nbsp; ${quiet(t('screens.planning.olderMethod'))}`
-  return [title, ...lines].join('<br/>')
+  return [title, ...lines].join('<br/>') + noteTooltip(noted.value.get(index))
 }
 
 function render() {
@@ -130,7 +142,7 @@ function render() {
         axisLabel: { color: muted, fontSize: 10, formatter: (v: number) => formatCompact(v) },
         splitLine: { lineStyle: { color: border, type: 'dashed' } },
       },
-      series: [...series, ...marks],
+      series: [...series, ...marks, ...noteMarks(noted.value.keys())],
     },
     { notMerge: true },
   )
@@ -164,6 +176,7 @@ onBeforeUnmount(() => {
 })
 
 watch(() => [props.points, props.series, props.unit], render, { deep: true })
+watch(notesByDay, render)
 watch(revision, () => requestAnimationFrame(render))
 </script>
 

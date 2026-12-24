@@ -52,7 +52,7 @@ const bars = [
             <th scope="col" class="text-end font-medium">{{ t('appearance.preview.share') }}</th>
           </template>
           <template #cells="{ row }">
-            <td>{{ row.vendor }}</td>
+            <td><bdi>{{ row.vendor }}</bdi></td>
             <td class="text-end">{{ row.bindings }}</td>
             <td class="text-end">{{ row.share }}</td>
           </template>

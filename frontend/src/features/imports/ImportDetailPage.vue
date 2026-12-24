@@ -16,6 +16,7 @@ import DateText from '@/design-system/DateText.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import ImportProgressPanel from './ImportProgressPanel.vue'
 import EventTimeline from '@/design-system/EventTimeline.vue'
+import ImportHoldCard from './ImportHoldCard.vue'
 import FilePreview from './FilePreview.vue'
 import {
   useImportDetail,
@@ -59,7 +60,8 @@ const samples = useQuarantineSamples(jobId, openRule)
 const summary = computed(() => detail.data.value?.summary)
 const typicals = useStageDurations(() => summary.value?.sourceCode)
 
-const running = computed(() => (summary.value ? !isTerminal(summary.value.status) : false))
+const held = computed(() => summary.value?.status === 'Held')
+const running = computed(() => (summary.value ? !isTerminal(summary.value.status) && !held.value : false))
 
 /*
  * Cancel. Offered while the server says it would be taken (`cancellable`), and asked about first:
@@ -102,7 +104,7 @@ const counters = computed(() => {
     { get label() { return t('screens.imports.rowsRead') }, value: formatFull(s.rowsInput) },
     { get label() { return t('screens.imports.rowsImported') }, value: formatFull(s.rowsInserted) },
     ...(s.rowsInvalid > 0 ? [{ get label() { return t('imports.status.Quarantined') }, value: formatFull(s.rowsInvalid), warn: true }] : []),
-    { get label() { return t('screens.imports.attempt') }, value: String(s.attempt) },
+    { get label() { return t('screens.imports.attempt') }, value: formatFull(s.attempt) },
     { get label() { return t('screens.imports.duration') }, value: formatDuration(s.durationMs) },
   ]
 })
@@ -133,7 +135,7 @@ function toggleRule(summaryId: number) {
         </Button>
         <Button v-if="stopping" variant="danger" size="sm" pending>{{ t('screens.imports.stopping') }}</Button>
         <Button
-          v-if="!running && detail.data.value.isBlobPresent"
+          v-if="!running && !held && detail.data.value.isBlobPresent"
           size="sm"
           :pending="reprocess.isPending.value"
           @click="confirmingRepeat = true"
@@ -152,8 +154,8 @@ function toggleRule(summaryId: number) {
     >
       <div v-if="detail.data.value && summary" class="space-y-5">
         <p class="text-sm wrap-anywhere text-[var(--c-text-secondary)]">
-          {{ summary.sourceCode }}<template v-if="summary.businessDate"> · <DateText :value="summary.businessDate" /></template>
-          · {{ formatBytes(summary.fileBytes) }}
+          <bdi>{{ summary.sourceCode }}</bdi><template v-if="summary.businessDate"> · <DateText :value="summary.businessDate" /></template>
+          · <bdi>{{ formatBytes(summary.fileBytes) }}</bdi>
           · <I18nT keypath="screens.imports.uploader" scope="global">
             <template #actor><bdi>{{ summary.createdBy }}</bdi></template>
           </I18nT>
@@ -228,6 +230,8 @@ function toggleRule(summaryId: number) {
             </Button>
           </template>
         </Modal>
+
+        <ImportHoldCard v-if="detail.data.value.hold" :job-id="jobId" :hold="detail.data.value.hold" />
 
         <!-- Live progress. Only while something is actually happening; a finished job showing a
              full progress bar adds nothing the status badge has not already said. -->

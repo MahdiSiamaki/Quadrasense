@@ -45,14 +45,36 @@ public sealed record RiskPublishedRun(ulong RunId, DateOnly AsOf, ulong Fingerpr
 /// <param name="Stale">Why that run no longer matches today's data, or null when it does.</param>
 /// <param name="DataThrough">The latest day of the event log.</param>
 /// <param name="DaysWithData">Every day the binding history holds, so a window can say how many of its days had data.</param>
+/// <param name="Before">
+/// The newest published run of an earlier day whose rows are kept: what an entry is new against. Not simply the
+/// run before: a run is built again for the same day when a day is corrected or a GSMA version comes into use,
+/// and against that one nothing would ever be new.
+/// </param>
 public sealed record RiskReadState(
-    bool Deployed, RiskPublishedRun? Run, string? Stale, DateOnly? DataThrough, IReadOnlySet<DateOnly> DaysWithData);
+    bool Deployed, RiskPublishedRun? Run, string? Stale, DateOnly? DataThrough, IReadOnlySet<DateOnly> DaysWithData,
+    RiskPublishedRun? Before = null);
 
 /// <summary>A SIM's stored measures.</summary>
 public sealed record RiskSimMeasures(
     long Imeis30, long Imeis30Raw, long Imeis20, long Tacs20, long Imeis7, long Imeis7Raw,
     long Adds30, long AddsSetAside30, int AddDays30, long MaxImeisOneDay30, DateOnly? MaxDay30,
     IReadOnlyList<string> TopTacs20);
+
+/// <summary>Which entries a list keeps, by how clean their evidence is. A level follows from it (<see cref="RiskRules"/>).</summary>
+public enum RiskEvidenceFilter
+{
+    /// <summary>All of them.</summary>
+    Any,
+
+    /// <summary>Only those with nothing set aside as a feed defect.</summary>
+    Clean,
+
+    /// <summary>Only those with something set aside.</summary>
+    Mixed,
+
+    /// <summary>None: the list is held as a whole, or its rule is all-time, so it has no entry at the level asked for.</summary>
+    None,
+}
 
 /// <summary>An IMEI's stored windowed measures.</summary>
 public sealed record RiskImeiWindowMeasures(
@@ -83,14 +105,19 @@ public sealed record RiskNumberMeasures(long Changes7, long Changes7Raw, DateOnl
 public sealed record RiskEntityMeasures(
     RiskFamily Family, string Key,
     RiskSimMeasures? Sim = null, RiskImeiWindowMeasures? ImeiWindow = null, RiskImeiLifetimeMeasures? ImeiLifetime = null,
-    RiskNumberMeasures? Number = null, string? Tac = null, string? Brand = null, string? Model = null, string? DeviceType = null);
+    RiskNumberMeasures? Number = null, string? Tac = null, string? Brand = null, string? Model = null, string? DeviceType = null)
+{
+    /// <summary>On a list: it was not on it in the run compared with.</summary>
+    public bool IsNew { get; init; }
+}
 
 /// <summary>One page of a list.</summary>
 /// <param name="Rows">The page, in list order.</param>
 /// <param name="Total">Every entity in the list.</param>
+/// <param name="New">Of those, the ones that were not on it in the run compared with; 0 without one.</param>
 /// <param name="ElapsedMs">Server time.</param>
 /// <param name="RowsRead">Rows read.</param>
-public sealed record RiskListPage(IReadOnlyList<RiskEntityMeasures> Rows, long Total, long ElapsedMs, long RowsRead);
+public sealed record RiskListPage(IReadOnlyList<RiskEntityMeasures> Rows, long Total, long New, long ElapsedMs, long RowsRead);
 
 /// <summary>A list read: which rule, which view, at which thresholds, which page.</summary>
 /// <param name="Rule">The rule whose list is read.</param>
@@ -103,9 +130,13 @@ public sealed record RiskListPage(IReadOnlyList<RiskEntityMeasures> Rows, long T
 /// GSMA device types to keep, or empty for all: the handset's own for an IMEI list, the type of the SIM's
 /// most frequent TAC in 20 days for a SIM list. Number lists have none.
 /// </param>
+/// <param name="Evidence">Which entries to keep, by how clean their evidence is.</param>
+/// <param name="Before">The run entries are new against, or null to tell none.</param>
+/// <param name="NewOnly">Only the new ones; none without <paramref name="Before"/>.</param>
 public sealed record RiskListQuery(
     RiskRule Rule, RiskView View, RiskThreshold Threshold, double MaxDefectShare, int Page, int PageSize,
-    IReadOnlyList<string>? DeviceTypes = null);
+    IReadOnlyList<string>? DeviceTypes = null, RiskEvidenceFilter Evidence = RiskEvidenceFilter.Any,
+    RiskPublishedRun? Before = null, bool NewOnly = false);
 
 /// <summary>Entities whose value falls in [From, To).</summary>
 /// <param name="From">Lower bound, inclusive.</param>
@@ -122,7 +153,12 @@ public sealed record RiskBucket(long From, long? To, long Clean, long? Raw);
 public sealed record RiskChangeDay(DateOnly Date, long Changes, long MultiNumber, long Unscreened);
 
 /// <summary>How many entities a rule lists, in each view.</summary>
-public sealed record RiskRuleCount(RiskRule Rule, long Risk, long DataQuality);
+/// <param name="Rule">The rule.</param>
+/// <param name="Risk">In the risk view.</param>
+/// <param name="Clean">Of those, with nothing set aside as a feed defect.</param>
+/// <param name="New">Of those in the risk view, not on it in the run compared with; 0 without one.</param>
+/// <param name="DataQuality">In the data-quality view.</param>
+public sealed record RiskRuleCount(RiskRule Rule, long Risk, long Clean, long New, long DataQuality);
 
 /// <summary>Reads the published risk snapshot and the per-day SIM changes. Read-only.</summary>
 public interface IRiskReader
@@ -145,9 +181,10 @@ public interface IRiskReader
     /// <summary>The GSMA device types a list can be narrowed to, as the active GSMA version names them.</summary>
     Task<IReadOnlyList<string>> DeviceTypesAsync(CancellationToken ct);
 
-    /// <summary>Per rule, how many entities each view lists at these thresholds.</summary>
+    /// <summary>Per rule, how many entities each view lists at these thresholds, and how many are new since <paramref name="before"/>.</summary>
     Task<IReadOnlyList<RiskRuleCount>> CountAsync(
-        RiskPublishedRun run, IReadOnlyDictionary<RiskRule, RiskThreshold> thresholds, double maxDefectShare, CancellationToken ct);
+        RiskPublishedRun run, RiskPublishedRun? before, IReadOnlyDictionary<RiskRule, RiskThreshold> thresholds, double maxDefectShare,
+        CancellationToken ct);
 
     /// <summary>Everything stored for one entity, or null when it has no row anywhere.</summary>
     Task<RiskEntityMeasures?> GetEntityAsync(RiskPublishedRun run, RiskFamily family, string key, CancellationToken ct);

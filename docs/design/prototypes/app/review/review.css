@@ -1,0 +1,11 @@
+/* The product's own tokens and fonts, read where they are. */
+@import '../../../../../frontend/src/design-system/tokens.css';
+@import '../../../../../frontend/src/design-system/fonts.css';
+@import '../../../../../frontend/src/design-system/appearance.css';
+@source '../../../../../frontend/src/design-system';
+@source './';
+
+html {
+  background: var(--c-canvas);
+  scrollbar-gutter: stable;
+}

@@ -32,7 +32,7 @@ async function render(path: string) {
 
 for (const language of ['en', 'fa'] as const) {
   it.each([
-    ['/planning', 'bands', 'esim', 6], ['/risk', 'imei', 'sim', 5],
+    ['/planning', 'bands', 'esim', 7], ['/risk', 'imei', 'sim', 5],
   ] as const)('returns from the third tab to the second on %s in ' + language, async (path, second, third, count) => {
     i18n.global.locale.value = language
     const { router, view, close } = await render(path + '?tab=unknown' + (path === '/planning' ? '&vendor=Sample' : ''))

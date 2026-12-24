@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { identifiersIn } from '@/api/identifierExports'
+import IdentifierExportDialog from '@/features/exports/IdentifierExportDialog.vue'
+import { conditionsOf } from '@/features/exports/subject'
 import Notice from '@/design-system/Notice.vue'
 import DataTable from '@/design-system/DataTable.vue'
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { ApiError, saveFile } from '@/api/client'
 import {
@@ -71,11 +74,19 @@ function go() {
   if (r && canRun.value) run.mutate(r)
 }
 
+/** Grouped by a number, a SIM or a handset, the file names them, so it needs a reason (NF-24). */
+const named = computed(() => identifiersIn(result.value?.columns ?? []))
+const asked = ref<ExplorerQueryRequest | null>(null)
+const conditions = computed(() => {
+  const own = catalogue.data.value?.datasets.find((d) => d.dataset === asked.value?.dataset)?.fields ?? []
+  return asked.value ? conditionsOf(asked.value, (name) => own.find((f) => f.name === name)?.label ?? name) : []
+})
+
 async function exportCsv() {
   const r = request()
   if (!r) return
-  const file = await exporter.mutateAsync(r)
-  saveFile(file, 'explorer-aggregate.csv')
+  if (named.value.length) asked.value = r
+  else saveFile(await exporter.mutateAsync(r), 'explorer-aggregate.csv')
 }
 
 // A result is true only of the query it ran: a change clears it.
@@ -205,5 +216,16 @@ function verdict(code: PlanVerdict): string {
         <template #date><DateText :value="dataThrough" /></template>
       </I18nT>
     </p>
+
+    <IdentifierExportDialog
+      v-if="asked && result"
+      open
+      :request="{ source: 'explorer', query: asked }"
+      :subject="{ source: 'explorer', dataset: asked.dataset, conditions }"
+      :identifiers="named"
+      :rows="result.reachable"
+      file-name="explorer-aggregate.csv"
+      @close="asked = null"
+    />
   </div>
 </template>

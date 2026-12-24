@@ -1,6 +1,7 @@
 # ADR-014: Risk signals - levels, measures and thresholds
 
-- **Status:** Accepted. Thresholds cut on 2026-10-05 (see "The cut")
+- **Status:** Accepted. Thresholds cut on 2026-10-05 (see "The cut"). The cap moved from the list to the entity on 2026-12-22
+  (see "The cap, 2026-12-22")
 - **Date:** 2026-10-02
 - **Decided by:** the product owner (levels, feed-defect handling, SIM-change definition, no score,
   versioned configuration with a review-capacity cut, who may see it - all on 2026-10-02)
@@ -43,7 +44,7 @@ exactly two IMEIs, 83.7% sit on two different models). **No numeric score** (dec
   zeros, or the shifted shape (the feed-quality test, unchanged) - or when the feed-quality monitor
   listed its SIM under several numbers that day (`dq_multi_number_sim_day`). Raw counts sit beside
   clean ones, so the set-aside is visible.
-- **Families capped.** Row screens are not proven complete, so a crossing whose window overlaps days
+- **Families capped.** (SUPERSEDED 2026-12-22 by "The cap, 2026-12-22".) Row screens are not proven complete, so a crossing whose window overlaps days
   flagged for a check relevant to the rule is shown as an Anomaly, never a Risk signal: IMEI rules
   by shifted IMEIs and multi-number SIMs, SIM rules by those and malformed IMEIs, number rules by
   multi-number SIMs. Multi-number SIMs are flagged on every day from 2026-07-28, so with the feed as it is
@@ -115,6 +116,52 @@ to your own judgement"). Decided, and why:
 RepeatedSimChange7 is the exception to "about 500": more than one day would list 550, over the
 capacity, so the cut is more than two. Every recent window is capped at Anomaly while the feed defects
 last, so these lists show anomalies until corrected files arrive.
+
+## The cap, 2026-12-22
+
+The product owner's decision (IM-16 of the feature study, `docs/research/2026-12-feature-study.md`, 2.4): **the cap goes on the entity, not
+on the list.** The shifted IMEIs ended on 2026-10-20, and the lists came back to the length they had in the clean reference month:
+
+| Rule | Reference | Early October | 2026-10-31 | Of these, nothing set aside |
+|---|---:|---:|---:|---:|
+| HighDeviceCount30 | 493 | 423 | 394 | 371 (94%) |
+| Randomisation20 | 486 | 546 | 264 | 246 (93%) |
+| RapidDeviceChange7 | 488 | 616 | 508 | 486 (96%) |
+| SharedImeiSims30 | 500 | 581 | 514 | 443 (86%) |
+| SharedImeiNumbers30 | 500 | 579 | 514 | 443 (86%) |
+| RepeatedSimChange7 | 49 | 1,556 | 102 | held as a whole |
+
+- **An entry is judged by its own evidence.** With none of its additions set aside it is a Risk signal, also in a window with flagged days.
+  With any of them set aside it is an Anomaly, and the reason says how many of how many. Above `MaxDefectShare` it is not assessable, as
+  before.
+- **A standing test keeps the caution where it is needed.** A list more than a fifth longer than in the reference month is held as a whole:
+  every entry on it is an Anomaly, and the list says so with the two lengths. Nobody has to decide it, and nobody has to undo it. On
+  2026-10-31 it holds RepeatedSimChange7 (102 against 49; the study counted 103, one of which is mostly set aside and so not on the list).
+  The fifth is a judgement: the longest of the other lists was 4% over.
+- **The hold is decided at the configured threshold**, where the reference was measured (`Risk:References`, part of the rule set's version).
+  A list asked for with a threshold of its own is held when the configured one is.
+- **A list speaks for its own rule.** One entity can be a risk signal by one rule and an anomaly by another, held one. On a list an entry
+  stands at the level that list's rule gives it, with that rule's reason first, so the levels on the page, the choice of a level and the
+  overview's counts are one thing. The entity's own answer, and what the integration API serves, is the highest level of all its rules.
+- **The all-time rules keep their ceiling.** They have no window and stop at Anomaly, as before.
+- **A Suspected pattern is possible again.** It needs risk signals of two families on linked entities, and with every list capped there were
+  none. On the run of 2026-10-31, 30 of the 705 SIMs and 14 of the 443 handsets that are risk signals are linked to each other.
+- **Why not keep the cap on the list:** it hid 1,989 entries with clean evidence behind the same label as entries that are mostly feed
+  defects. The set-aside rows can make a list miss an entity. They cannot add one.
+
+## New since the last run, 2026-12-23
+
+The product owner's decision (IM-17). An entry is **new** when it is on a rule's list now, at the threshold the list is read with, and was not
+on that rule's list in the last run **of an earlier day**.
+
+- **Why an earlier day, and not simply the run before.** A run is built again for the same day whenever a day is corrected, a GSMA version
+  comes into use or the definition changes: one day of November was built three times. Told from the run before it, a rebuilt run has nothing
+  new, and the entries of that day would lose their mark within hours.
+- **What is kept for it.** The rows of the two newest runs were kept already. The last run of an earlier day is now kept beside them, its
+  lists only: the quality categories, most of a run's size, are not compared.
+- **What it costs.** Nothing is stored for an entry. A list tests its rows against the other run's rows with the same condition: 20 to 40 ms a
+  statement on the laptop, over the runs of October.
+- **What it does not say.** New is about this list and this threshold. An entity can be new here and have been on another list for months.
 
 ## Measured on the real data, 2026-10-02
 
@@ -351,6 +398,6 @@ Nothing planned in M0-M12 is left.
 - Thresholds live in the API's `Risk` configuration section with the cut above; a change goes through
   reviewed configuration, and its version hash appears in every reason and audit entry.
 - With the current feed, every list is capped at Anomaly. Corrected files for 2026-07-27..09-26 are
-  the way out; the capacity cut does not change that.
+  the way out; the capacity cut does not change that. (SUPERSEDED 2026-12-22: see "The cap, 2026-12-22".)
 - A late or corrected day, a GSMA activation or a floor change makes the published measures stale,
   labelled on the page, until the worker's next idle run publishes new ones.

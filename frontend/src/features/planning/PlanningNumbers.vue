@@ -3,10 +3,10 @@ import Notice from '@/design-system/Notice.vue'
 import DataTable from '@/design-system/DataTable.vue'
 import { useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
-import { usePlanningNumbers, type PlanningFilter, type PlanningNumberPage } from '@/api/planning'
+import { usePlanningNumbers, type PlanningFilter, type PlanningNumberPage, type PlanningNumbersView } from '@/api/planning'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import Pagination from '@/design-system/Pagination.vue'
-import { formatFull } from '@/lib/format'
+import { formatFull, isolated } from '@/lib/format'
 
 const { t } = useI18n()
 
@@ -15,12 +15,11 @@ const { t } = useI18n()
  * numbers - and masked unless the caller may reveal identifiers.
  *
  * A page, not a list to take away: the first 10,000 rows can be paged through here. A whole class as
- * a campaign list leaves the system only through the controlled export (CampaignRequestDialog), with
- * its own permission, a recorded reason and a second person's approval (the product owner's decision
- * of 2026-10-21).
+ * a campaign list leaves the system only through the one rule for identifiers (IdentifierExportDialog,
+ * ADR-038), with its own permission, a recorded reason and a second person's approval.
  */
 const props = defineProps<{
-  view: 'sunset' | 'esim'
+  view: PlanningNumbersView
   planningClass: string
   reason?: string | null
   run: number | null
@@ -32,17 +31,26 @@ const page = ref(1)
 const result = ref<PlanningNumberPage | null>(null)
 const load = usePlanningNumbers()
 
+/** The answer asked for last is the one shown: a slow page of one class may arrive after a quick one of another. */
+let asked = 0
+
 async function fetchPage(p: number) {
+  const mine = ++asked
   page.value = p
-  result.value = await load.mutateAsync({
-    view: props.view,
-    class: props.planningClass,
-    reason: props.reason ?? null,
-    runId: props.run,
-    page: p,
-    pageSize: PAGE_SIZE,
-    ...props.filter,
-  })
+  try {
+    const answer = await load.mutateAsync({
+      view: props.view,
+      class: props.planningClass,
+      reason: props.reason ?? null,
+      runId: props.run,
+      page: p,
+      pageSize: PAGE_SIZE,
+      ...props.filter,
+    })
+    if (mine === asked) result.value = answer
+  } catch {
+    // Said in the notice below, from load.error.
+  }
 }
 
 watch(() => [props.view, props.planningClass, props.reason, props.run, props.filter], () => void fetchPage(1), { immediate: true, deep: true })
@@ -78,7 +86,7 @@ watch(() => [props.view, props.planningClass, props.reason, props.run, props.fil
             <td v-if="planningClass === 'not-assessable'" class="text-[var(--c-text-secondary)]">{{ r.reason ?? '—' }}</td>
             <td class="tabular text-end">{{ formatFull(r.handsets) }}</td>
             <td class="tabular text-end">{{ formatFull(r.bindings) }}</td>
-            <td class="text-[var(--c-text-secondary)]">{{ r.models.length ? r.models.join(', ') : '—' }}</td>
+            <td class="text-[var(--c-text-secondary)]">{{ r.models.length ? r.models.map(isolated).join(t('lists.separator')) : '—' }}</td>
           </template>
         </DataTable>
       </div>

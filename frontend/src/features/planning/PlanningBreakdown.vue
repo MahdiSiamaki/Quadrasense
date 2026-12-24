@@ -48,12 +48,14 @@ async function exportCsv() {
   saveFile(file, `planning-${props.view}-${props.planningClass}-by-${by.value}.csv`)
 }
 
-const BY: { value: PlanningBy; label: string }[] = [
+const ALL: { value: PlanningBy; label: string }[] = [
   { value: 'vendor', get label() { return t('dashboard.lens.filters.vendor') } },
   { value: 'model', get label() { return t('risk.columns.model') } },
   { value: 'deviceType', get label() { return t('dashboard.lens.filters.deviceType') } },
   { value: 'tac', get label() { return t('risk.columns.tac') } },
+  { value: 'year', get label() { return t('slots.year') } },
 ]
+const BY = computed(() => ALL.filter((b) => b.value !== 'year' || props.view === 'slots'))
 
 const unknownKey = (key: string) => key.startsWith('(unknown')
 </script>
@@ -88,9 +90,9 @@ const unknownKey = (key: string) => key.startsWith('(unknown')
               :to="`/devices/${r.tac}`"
               class="text-[var(--c-accent)] hover:underline"
           >
-              {{ r.label }}
+              <bdi>{{ r.label }}</bdi>
             </RouterLink>
-            <span v-else :class="unknownKey(r.key) ? 'text-[var(--c-text-muted)]' : ''">{{ unknownKey(r.key) ? serviceText(r.label) : r.label }}</span>
+            <bdi v-else :class="unknownKey(r.key) ? 'text-[var(--c-text-muted)]' : ''">{{ unknownKey(r.key) ? serviceText(r.label) : r.label }}</bdi>
             <span v-if="by === 'tac'" class="tabular ms-2 text-2xs text-[var(--c-text-muted)]">{{ r.key || '—' }}</span>
           </td>
           <td class="tabular text-end">{{ formatFull(r.numbers) }}</td>

@@ -13,7 +13,10 @@ public static class Stub
         return proxy;
     }
 
-    /// <summary>A completed task carrying the return type's default, for calls a test ignores.</summary>
+    /// <summary>
+    /// A completed task carrying the return type's default, for calls a test ignores: for a list, an empty
+    /// one, since no store ever answers without a list.
+    /// </summary>
     public static object? Default(MethodInfo method)
     {
         ArgumentNullException.ThrowIfNull(method);
@@ -27,9 +30,13 @@ public static class Stub
         if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Task<>))
         {
             var result = type.GenericTypeArguments[0];
+            object? value = result.IsValueType ? Activator.CreateInstance(result)
+                : result.IsGenericType && result.GetGenericTypeDefinition() == typeof(IReadOnlyList<>)
+                    ? Array.CreateInstance(result.GenericTypeArguments[0], 0)
+                    : null;
             return typeof(Task).GetMethod(nameof(Task.FromResult))!
                 .MakeGenericMethod(result)
-                .Invoke(null, [result.IsValueType ? Activator.CreateInstance(result) : null]);
+                .Invoke(null, [value]);
         }
 
         return type.IsValueType && type != typeof(void) ? Activator.CreateInstance(type) : null;

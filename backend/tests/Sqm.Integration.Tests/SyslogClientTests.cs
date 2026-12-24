@@ -52,7 +52,9 @@ public sealed class SyslogClientTests : IDisposable
         Protocol = protocol,
         Framing = framing,
         TrustedCaPath = ca,
-        Timeout = TimeSpan.FromSeconds(5),
+        // No test here waits for it to run out. Five seconds were too few for a handshake while a starved runner
+        // started everything at once (the pipeline's image, 2026-12-24).
+        Timeout = TimeSpan.FromSeconds(30),
     };
 
     [Fact]

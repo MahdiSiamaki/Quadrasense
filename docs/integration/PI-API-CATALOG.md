@@ -222,7 +222,8 @@ at a time, `docs/operations/dedicated-hardware.md`).
 ### `POST /inventory/relationships`
 
 The relationship explorer's graph: the numbers, SIMs and handsets connected to the identifier, with binding
-counts, and handsets that share subscribers (dual-SIM pairs).
+counts, and in `paired` the other IMEI of a phone that has two. Each entry says the rule it was found by (`rule`), on how many
+phones the rule was learned (`phonesLearned`, null for a pattern that is only likely) and how far apart the two serial numbers are (`step`).
 
 ```json
 { "identifier": "35085748000001" }
@@ -420,7 +421,8 @@ At most 100 events a request. The valid events of a delivery are stored whatever
 ### `GET /quality/feed?from={date}&to={date}` and `GET /quality/signals`
 
 The Data quality page's figures: each daily file judged against the ordinary days, and the signals over the
-current state. Aggregates only. The shapes are the UI's own (`FeedQualityResponse`, `QualitySignalsResponse`
+current state. Aggregates only. Each day also lists in `unusual` the measures of its whole file - rows, SIM changes, handset changes - that
+are far from the 28 files before it; most days, none. The shapes are the UI's own (`FeedQualityResponse`, `QualitySignalsResponse`
 in the OpenAPI document).
 
 ## A client's first hour

@@ -31,6 +31,9 @@ public interface IPlanningReader
     /// <summary>N3 for a run.</summary>
     Task<EsimResponse?> GetEsimAsync(ulong? runId, PlanningFilter filter, CancellationToken ct);
 
+    /// <summary>The second SIM and the physical phones for a run.</summary>
+    Task<SlotsResponse?> GetSlotsAsync(ulong? runId, PlanningFilter filter, CancellationToken ct);
+
     /// <summary>N5 for a run.</summary>
     Task<IotResponse?> GetIotAsync(ulong? runId, PlanningFilter filter, CancellationToken ct);
 
@@ -44,9 +47,16 @@ public interface IPlanningReader
     Task<LifecycleResponse?> GetLifecycleAsync(ulong? runId, PlanningFilter filter, int moves, CancellationToken ct);
 
     /// <summary>
-    /// One class of a view (<c>sunset</c>, <c>esim</c>, <c>iot</c>, <c>bands</c> or <c>ntn</c>) broken
-    /// down by <c>vendor</c>, <c>model</c>, <c>deviceType</c> or <c>tac</c>, largest first. A
-    /// <c>bands</c> class names the operator's bands only through <paramref name="bands"/>.
+    /// Which brands keep their customers, for a run that still holds its changes: in one month
+    /// (<c>yyyy-MM</c>, or <c>latest</c> for the last one the run saw whole), or in all of them.
+    /// </summary>
+    Task<BrandsResponse?> GetBrandsAsync(ulong? runId, string? month, CancellationToken ct);
+
+    /// <summary>
+    /// One class of a view (<c>sunset</c>, <c>esim</c>, <c>slots</c>, <c>iot</c>, <c>bands</c> or
+    /// <c>ntn</c>) broken down by <c>vendor</c>, <c>model</c>, <c>deviceType</c> or <c>tac</c>, largest
+    /// first, and <c>slots</c> by the model's <c>year</c> too, newest first. A <c>bands</c> class names the
+    /// operator's bands only through <paramref name="bands"/>.
     /// </summary>
     Task<PlanningBreakdownResponse?> GetBreakdownAsync(
         ulong? runId, string view, string planningClass, string by, PlanningFilter filter, int limit,

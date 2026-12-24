@@ -46,7 +46,16 @@ public sealed record RelatedNode(
 /// How many phone numbers have been seen on both. This is the evidence: it is what distinguishes
 /// a real pair from two handsets that merely came off the line one after another.
 /// </param>
-public sealed record PairedHandset(string Imei, string? MarketingName, int SharedSubscribers);
+/// <param name="Rule">
+/// How the two are known to be one handset. Measured for the model: <c>nextSerial</c>,
+/// <c>twinTac</c> (the model's other TAC, the same serial), <c>twinStep</c> (the other TAC, a serial a fixed
+/// step away) and <c>step</c> (one TAC, a fixed step). Likely only: <c>general</c>, a pattern of other
+/// models where none is learned for this one, and <c>iphone</c>, two IMEIs of one iPhone model on one number.
+/// </param>
+/// <param name="PhonesLearned">How many phones of the model showed the rule; null for the likely ones.</param>
+/// <param name="Step">How far apart the two serial numbers are, for <c>step</c> and <c>twinStep</c>.</param>
+public sealed record PairedHandset(
+    string Imei, string? MarketingName, int SharedSubscribers, string Rule, long? PhonesLearned, int? Step);
 
 /// <summary>Everything connected to one identifier.</summary>
 /// <param name="Centre">The identifier that was explored.</param>

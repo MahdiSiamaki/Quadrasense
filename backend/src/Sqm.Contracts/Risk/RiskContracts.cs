@@ -14,7 +14,7 @@ namespace Sqm.Contracts.Risk;
 /// <param name="TacsThreshold">For Randomisation20: the TAC count that must also be crossed.</param>
 /// <param name="Floor">The smallest value stored; a threshold below <c>Floor - 1</c> is refused.</param>
 /// <param name="Ceiling">The highest level the rule can give: Anomaly for all-time counts, RiskSignal otherwise.</param>
-/// <param name="CappingChecks">The feed-quality checks whose flagged days hold the rule at Anomaly.</param>
+/// <param name="CappingChecks">The feed-quality checks whose defects can inflate the count: their rows are set aside.</param>
 /// <param name="FlaggedDays">yyyy-MM-dd days in the window flagged for one of those checks.</param>
 /// <param name="HasDataQualityView">Whether the list has a data-quality view.</param>
 public sealed record RiskRuleInfo(
@@ -56,14 +56,23 @@ public sealed record RiskStatusResponse(
 
 /// <summary>How many entities one rule lists, and at which level. Names nobody.</summary>
 /// <param name="Rule">The rule.</param>
-/// <param name="Level">The level the listed entities get from this rule: Anomaly or RiskSignal.</param>
-/// <param name="Capped">True when flagged feed days hold the rule at Anomaly in this window.</param>
+/// <param name="Level">The highest level on the list: RiskSignal, Anomaly, or Observation when it is empty.</param>
+/// <param name="Capped">True when the whole list is held at Anomaly: it is more than a fifth longer than in the reference month.</param>
 /// <param name="Listed">Entities over the threshold on clean, assessable evidence.</param>
+/// <param name="Signals">Of those, at Risk signal: nothing of their evidence was set aside.</param>
+/// <param name="Anomalies">Of those, at Anomaly.</param>
 /// <param name="DataQuality">Entities in the data-quality view: over it only through feed defects.</param>
-public sealed record RiskOverviewRule(string Rule, string Level, bool Capped, long Listed, long DataQuality);
+/// <param name="NewEntries">Entities that were not on this list in the run compared with; null when there is none.</param>
+/// <param name="Reference">The list's length in the clean reference month; null when none was measured.</param>
+public sealed record RiskOverviewRule(
+    string Rule, string Level, bool Capped, long Listed, long Signals, long Anomalies, long DataQuality, long? NewEntries, long? Reference);
 
 /// <summary>Per rule, how many entities are listed.</summary>
-public sealed record RiskOverviewResponse(string RuleSetVersion, string AsOf, IReadOnlyList<RiskOverviewRule> Rules);
+/// <param name="RuleSetVersion">The rule set's version.</param>
+/// <param name="AsOf">yyyy-MM-dd the measures are as of.</param>
+/// <param name="ComparedWith">yyyy-MM-dd of the last run of an earlier day, which new entries are told from; null when none is kept.</param>
+/// <param name="Rules">Every rule with a threshold.</param>
+public sealed record RiskOverviewResponse(string RuleSetVersion, string AsOf, string? ComparedWith, IReadOnlyList<RiskOverviewRule> Rules);
 
 /// <summary>A page of a rule's list. Thresholds may be overridden for this request only; they are audited, never saved.</summary>
 /// <param name="Rule">The rule.</param>
@@ -76,9 +85,11 @@ public sealed record RiskOverviewResponse(string RuleSetVersion, string AsOf, IR
 /// GSMA device types to keep; empty or null for all. An IMEI list filters on the handset's own type, a SIM
 /// list on the type of the SIM's most frequent TAC in 20 days. Not for number lists.
 /// </param>
+/// <param name="Level">"RiskSignal" or "Anomaly": only the entries at that level; null for both. Not for the data-quality view.</param>
+/// <param name="NewOnly">Only the entries that were not on the list in the run compared with. Not for the data-quality view.</param>
 public sealed record RiskListRequest(
     string Rule, string? View = null, long? Threshold = null, long? TacsThreshold = null, int Page = 1, int PageSize = 50,
-    IReadOnlyList<string>? DeviceTypes = null);
+    IReadOnlyList<string>? DeviceTypes = null, string? Level = null, bool NewOnly = false);
 
 /// <summary>One rule's verdict on one entity.</summary>
 /// <param name="Rule">The rule.</param>
@@ -87,7 +98,10 @@ public sealed record RiskListRequest(
 /// <param name="Threshold">What it was compared with; null when the rule has none.</param>
 /// <param name="Capped">True when held at Anomaly.</param>
 /// <param name="Text">The server's explanation.</param>
-public sealed record RiskReasonInfo(string Rule, string Level, long Value, long? Threshold, bool Capped, string Text);
+/// <param name="SetAside">When that is why it is an anomaly: how many of the entity's additions were set aside as feed defects.</param>
+/// <param name="Additions">With <c>setAside</c>: all of the entity's additions in the window, those set aside included.</param>
+public sealed record RiskReasonInfo(
+    string Rule, string Level, long Value, long? Threshold, bool Capped, string Text, long? SetAside, long? Additions);
 
 /// <summary>A column of a list.</summary>
 /// <param name="Name">The key in each row's values.</param>
@@ -98,12 +112,13 @@ public sealed record RiskColumnInfo(string Name, string Label, string Type);
 /// <summary>One entity in a list.</summary>
 /// <param name="Key">The identifier; masked without identifier.reveal.</param>
 /// <param name="Drillable">The key is complete and can be opened.</param>
-/// <param name="Level">The family's level from the measures on the row.</param>
+/// <param name="Level">The level this list's rule gives it. The entity's own level, from every rule, is on its page.</param>
 /// <param name="Assessable">False when most of its evidence was set aside as feed defects.</param>
-/// <param name="Reasons">Every measured rule, highest level first.</param>
+/// <param name="IsNew">It was not on this list in the run compared with.</param>
+/// <param name="Reasons">This list's rule first, then every other measured rule, highest level first.</param>
 /// <param name="Values">Column values by name.</param>
 public sealed record RiskListRow(
-    string Key, bool Drillable, string Level, bool Assessable,
+    string Key, bool Drillable, string Level, bool Assessable, bool IsNew,
     IReadOnlyList<RiskReasonInfo> Reasons, IReadOnlyDictionary<string, object?> Values);
 
 /// <summary>A page of a rule's list.</summary>
@@ -122,11 +137,14 @@ public sealed record RiskListRow(
 /// <param name="Masked">Keys are masked.</param>
 /// <param name="RuleSetVersion">The rule set's version.</param>
 /// <param name="AsOf">yyyy-MM-dd the measures are as of.</param>
+/// <param name="ComparedWith">yyyy-MM-dd of the last run of an earlier day, which new entries are told from; null when none is kept.</param>
+/// <param name="NewEntries">Entities in this list that were not on it in that run; null when there is nothing to compare with.</param>
 /// <param name="ElapsedMs">Server time.</param>
 public sealed record RiskListResponse(
     string Rule, string View, string Kind, long Threshold, long? TacsThreshold, bool Overridden,
     IReadOnlyList<RiskColumnInfo> Columns, IReadOnlyList<RiskListRow> Rows,
-    long Total, long Reachable, int Page, int PageSize, bool Masked, string RuleSetVersion, string AsOf, long ElapsedMs);
+    long Total, long Reachable, int Page, int PageSize, bool Masked, string RuleSetVersion, string AsOf,
+    string? ComparedWith, long? NewEntries, long ElapsedMs);
 
 /// <summary>Entities whose value falls in [From, To). Names nobody.</summary>
 /// <param name="From">Lower bound, inclusive.</param>

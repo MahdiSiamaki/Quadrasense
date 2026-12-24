@@ -12,9 +12,10 @@ import { reportInitOptions, useReportMode } from '@/lib/report-mode'
 import { setThemedOption } from '@/lib/chart-theme'
 import { chartColor } from '@/lib/chart-colors'
 import { tooltipBounds } from '@/lib/chart-tooltip'
+import { noteMarks, notesAt, notesByDay, noteTooltip } from '@/lib/chart-notes'
 import { feedQualityMarkArea, feedQualityTooltip } from '@/lib/feed-quality-bands'
 import type { TrendGrain } from './config'
-import type { TrendBucket } from './populationTrend'
+import { bucketKey, type TrendBucket } from './populationTrend'
 
 echarts.use([LineChart, GridComponent, TooltipComponent, MarkAreaComponent, CanvasRenderer])
 
@@ -88,6 +89,11 @@ function render() {
   const line = cssVar('--viz-1')
 
   const keys = props.buckets.map((b) => b.key)
+  const drawn = new Set(keys)
+  const noted = notesAt((day) => {
+    const key = bucketKey(day, props.grain)
+    return !report && drawn.has(key) ? key : null
+  })
   const flaggedKeys = new Map(props.buckets.filter((b) => b.flaggedDays.length > 0).map((b) => [b.key, 'flagged']))
   const data = props.buckets.map((b, i) => {
     if (b.value === null) return null
@@ -109,11 +115,12 @@ function render() {
         formatter: (params: Array<{ dataIndex: number }>) => {
           const bucket = props.buckets[params[0]?.dataIndex ?? 0]
           if (!bucket) return ''
+          const notes = noteTooltip(noted.get(bucket.key))
           if (bucket.lastDelivered !== null && bucket.value === null) {
-            return `<strong>${heading(bucket)}</strong><br/>${t('charts.awaitingVerification')}`
+            return `<strong>${heading(bucket)}</strong><br/>${t('charts.awaitingVerification')}${notes}`
           }
           if (bucket.value === null || bucket.lastDelivered === null) {
-            return `<strong>${heading(bucket)}</strong><br/>${t(props.grain === 'day' ? 'charts.notDelivered' : 'charts.noDayDelivered')}`
+            return `<strong>${heading(bucket)}</strong><br/>${t(props.grain === 'day' ? 'charts.notDelivered' : 'charts.noDayDelivered')}${notes}`
           }
           const lines = [`<strong>${heading(bucket)}</strong>`, `${t('charts.estimatedBindings')} &nbsp; ${formatFull(bucket.value)}`]
           if (props.grain !== 'day') {
@@ -121,7 +128,7 @@ function render() {
               t('charts.asOfLastDelivered', { day: plainDay(bucket.lastDelivered), n: formatFull(bucket.delivered) }, bucket.delivered),
             )
           }
-          return lines.join('<br/>') + flaggedLine(bucket)
+          return lines.join('<br/>') + flaggedLine(bucket) + notes
         },
       },
       xAxis: {
@@ -154,6 +161,7 @@ function render() {
           ...(props.chart === 'area' ? { areaStyle: { opacity: 0.15 } } : {}),
           markArea: feedQualityMarkArea(keys, flaggedKeys),
         },
+        ...noteMarks(noted.keys()),
       ],
     },
     { notMerge: true },
@@ -188,6 +196,7 @@ onBeforeUnmount(() => {
 })
 
 watch(() => [props.buckets, props.grain, props.chart, props.flagged], render, { deep: true })
+watch(notesByDay, render)
 watch(revision, () => requestAnimationFrame(render))
 </script>
 

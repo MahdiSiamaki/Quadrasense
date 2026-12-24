@@ -2,6 +2,7 @@ using System.Globalization;
 using Sqm.Api.Auth;
 using Sqm.Application.Abstractions;
 using Sqm.Application.Identity;
+using Sqm.Application.Lookup;
 using Sqm.Application.Timeline;
 using Sqm.Contracts.Lookup;
 using Sqm.Domain.Identifiers;
@@ -60,6 +61,7 @@ public static class ImsiEndpoints
         HttpContext http,
         IDeviceAnalyticsStore store,
         ITimelineStore timelines,
+        CurrentUseReader uses,
         IAuditLog audit,
         CancellationToken ct)
     {
@@ -144,6 +146,11 @@ public static class ImsiEndpoints
             Timing: new SearchTiming(outcome.ElapsedMs, outcome.RowsExamined))
         {
             LeftOut = outcome.LeftOut,
+
+            // Of the whole SIM, not of what the filters left: a filter on another brand does not change what it is in.
+            Current = term.Value.IsExact
+                ? await uses.GetAsync(TimelineCentre.Imsi, term.Value.Digits, reveal, ct).ConfigureAwait(false)
+                : null,
         });
     }
 

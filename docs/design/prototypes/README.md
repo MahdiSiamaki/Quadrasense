@@ -1,10 +1,11 @@
 # Prototypes
 
-Working pages of the design the owner approved on 2026-12-14, beside the pages as they were. They are built from the product's own
-tokens, messages and components, and from new parts in `src/parts`. Every name and figure in them is made up. No production file
-imports this folder, and the product's build does not read it.
+Two of them. **`src`** holds working pages of the design the owner approved on 2026-12-14, beside the pages as they were. They are built
+from the product's own tokens, messages and components, and from new parts in `src/parts`. **`app`** is the product itself with the fifteen
+features of proposal 10 in it, [described at the end](#the-product-itself-as-a-prototype). Every name and figure in both is made up. No
+production file imports this folder, and the product's build does not read it.
 
-What to build from them is in [`../roadmap.md`](../roadmap.md). The decisions are in [`../proposals.md`](../proposals.md).
+What to build from `src` is in [`../roadmap.md`](../roadmap.md). The decisions are in [`../proposals.md`](../proposals.md).
 
 ## Open them
 
@@ -56,3 +57,43 @@ to build.**
   for the others.
 - **Not a second design system.** A part in `src/parts` is a drawing of a shared part, and goes when the product has that part.
 - **Not frozen.** They use the product's tokens and components, so a change to those changes the picture.
+
+## The product itself, as a prototype
+
+`app` runs the real interface of this checkout on a stand-in for the server, so what the owner approves is the code that gets merged, not a
+drawing of it. A page around it lists the fifteen items, each beside today's page:
+
+| Folder | What it is |
+|---|---|
+| `app/api` | The stand-in: it answers the app's own requests from made-up data, and keeps what a person does until the page is loaded again |
+| `app/review` | The list of the items, their texts, and the frame that shows *Today* and *Proposed* |
+| `app/router.ts` | The app's routes behind a `#`, so the pages open from any folder |
+| `app/vite.config.mjs` | The three builds |
+
+*Today* is built from a second checkout, on `main`:
+
+```bash
+cd frontend && npm ci
+export PROTOTYPES_OUT=<a folder>
+LOOK=proposed npx vite build --config ../docs/design/prototypes/app/vite.config.mjs
+LOOK=today APP=<another checkout>/frontend npx vite build --config ../docs/design/prototypes/app/vite.config.mjs
+LOOK=review npx vite build --config ../docs/design/prototypes/app/vite.config.mjs
+```
+
+Serve the folder from any web server and open `index.html`. One picture alone has its own address:
+
+```
+proposed/index.html#~lang=fa&theme=dark&state=empty&item=NF-20~/imports
+```
+
+| Part | Values |
+|---|---|
+| `lang`, `theme` | `en`, `fa`; `light`, `dark` |
+| `state` | `ready`, `loading`, `empty`, `error`, for the requests of the item named in `item` only |
+| `look` | An identifier handed to the Explorer: `explorer:9121234001`, or `explorer:relationships:<IMEI>`. The numbers 9121234001 to 9121234007 have a story |
+| `at`, `press` | The card to open at and the button to press, by the key of their words |
+| after the last `~` | The page's own address |
+
+**What is not real in it:** the server. The stand-in answers in the shape the real one will have. Counting, permissions, the gate and the
+allowance are the backend's work and are proven there, not here. An item the owner refuses is taken out of the interface again before the
+merge.

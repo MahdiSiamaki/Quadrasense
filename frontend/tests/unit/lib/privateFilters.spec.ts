@@ -62,7 +62,8 @@ it('rejects a count below the floor and audits one valid override without exposi
   await flushPromises()
   expect(post).toHaveBeenCalledTimes(1)
   expect(post.mock.calls[0]?.[1]).toEqual({
-    rule: rule.rule, view: 'risk', threshold: null, tacsThreshold: null, deviceTypes: ['Tablet'], page: 3, pageSize: 100,
+    rule: rule.rule, view: 'risk', threshold: null, tacsThreshold: null, deviceTypes: ['Tablet'],
+    level: null, newOnly: false, page: 3, pageSize: 100,
   })
   const input = view.get('[data-filters] input')
   await input.setValue('4')

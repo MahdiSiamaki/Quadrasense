@@ -146,8 +146,8 @@ describe('an import status', () => {
   const statuses = Object.keys(en.imports.status) as ImportStatus[]
   const badge = (status: ImportStatus) => mount(StatusBadge, { props: { status } }).text()
 
-  it('is in words in both languages, all seventeen', () => {
-    expect(statuses).toHaveLength(17)
+  it('is in words in both languages, all eighteen', () => {
+    expect(statuses).toHaveLength(18)
     expect(statuses.map(badge)).toEqual(Object.values(en.imports.status))
     expect(badge('PartiallyCompleted')).toBe('Partially completed')
     persian()

@@ -8,7 +8,7 @@ rules live. The decision and its evidence are in
 
 | Piece | Where | What it does |
 |---|---|---|
-| Widget contract | `frontend/src/features/dashboard/registry/widget-contract.json` | The allow-list: 33 types, their config fields and bounds, permissions, lens filters, count units, time scope and execution. Embedded into `Sqm.Application`; both sides validate against it, and a spec fails if the registry and the contract disagree. |
+| Widget contract | `frontend/src/features/dashboard/registry/widget-contract.json` | The allow-list: 37 types, their config fields and bounds, permissions, lens filters, count units, time scope and execution. Embedded into `Sqm.Application`; both sides validate against it, and a spec fails if the registry and the contract disagree. |
 | Definition validator | `Sqm.Application/Dashboards/DashboardDefinitionValidator.cs` | Refuses unknown types and fields, out-of-bound values, bad layouts and ids, identifier-bearing Explorer queries. Stores a normalised definition. |
 | Store | `Sqm.Infrastructure/Identity/PostgresDashboardStore.cs`, migration `016_dashboards.sql` | `dashboard.dashboard` (JSONB definition, revision), `dashboard_grant`, `favorite`, `user_default`. |
 | Service | `Sqm.Application/Dashboards/DashboardService.cs` | Access (owner, grants via user or role, `dashboard.*` permissions), optimistic concurrency, audit. |
@@ -50,7 +50,7 @@ the exported rows carry.
 
 | Type | Source | Unit | Perm | Filters | Time | Config (defaults) | Empty / error | CSV | Caveats |
 |---|---|---|---|---|---|---|---|---|---|
-| `metric.kpi` | `/dashboard/kpi` | metric's own | — | V D O T U | current | metric (activeBindings), numberFormat compact, precision 1, definition and qualifier on | skeleton, then retry | visible | estimates labelled |
+| `metric.kpi` | `/dashboard/kpi` | metric's own | — | V D O T U | current | metric (activeBindings), numberFormat compact, precision 1, definition and qualifier on | skeleton, then retry | visible | estimates labelled; Physical phones is the newest planning run's (below) |
 | `metric.kpiSummary` | `/dashboard/kpi` | each metric's | — | V D O T U | current | metrics (six), numberFormat, precision, definitions | same | visible | one request for all |
 | `population.trend` | `/dashboard/daily-changes` | estimated active bindings | — (shading: import.view) | — | series | grain day/week/month, line/area, flagged shading, missing days | "No daily files loaded yet" / "No delivered day in this range" | visible | network-wide; a missing day is a gap |
 
@@ -114,6 +114,26 @@ the exported rows carry.
 | `tools.quickLookup` | the lookup page | — | the target's lookup permission | — | none | target | — | — | value never saved, never in a URL |
 | `tools.modelNetworkAge` | `/devices/{tac}/network-age` (+ detail) | days | device.view | — | current | TAC (required), name the model | not ready / never seen | full | not the age of any handset |
 
+### Network Planning
+
+Added on 2026-12-23 (IM-01). The four cards read the planning page's own runs, always the newest one, so a card may be a few days behind the
+key figures and says which day it is of. They are never drawn from the figures the store keeps by day: the way of counting changed on the way,
+and a line through that change would show a movement nobody made.
+
+| Type | Source | Unit | Perm | Filters | Time | Config (defaults) | Empty / error | CSV | Caveats |
+|---|---|---|---|---|---|---|---|---|---|
+| `planning.classes` | `/planning/sunset`, `/esim` or `/slots` | numbers | planning.view | — | current | 2G/3G sunset, as shares in one bar (or by delivery, or a table) | not built yet, with the reason | full | second SIM: another operator's SIM cannot be seen |
+| `planning.iot` | `/planning/iot` | devices | planning.view | — | current | by device type | not built yet | full | devices are an estimate |
+| `planning.lifecycle` | `/planning/lifecycle` | changes of handset | planning.view | — | current | moves between brands, 5 | not built yet | topN | a phone's two IMEIs are one phone |
+| `planning.brands` | `/planning/brands` | changes of handset | planning.view | — | current | all months, 8 brands | not built yet, or no change in the month | topN | the same model again is left out |
+
+The planning cards' answers are kept in the API until a new run, delivery or GSMA version: 0.03 s instead of up to 13
+(`docs/architecture/19-network-planning.md`, *Answers that are kept*).
+
+**Physical phones** (NF-07) is a choice of the two key-figure cards, not a type of its own. Without a run that counted phones it says so, and no
+figure is guessed. With one filter it reads the run's device ages less its pairs, both of whose TACs the filter chose
+(`ClickHouseAnalyticsStore.Phones.cs`). `docs/architecture/19-network-planning.md`, section 9, has the count itself.
+
 ### Two readings of a delivered day
 
 **Active network population** shows `activeBindings`, the estimated number of active
@@ -135,7 +155,7 @@ See [rebuilding the series](../operations/deployment/06-resilience.md#daily-popu
 
 ## Card height
 
-Each of the 33 widget definitions declares its `growth`. A chart takes the remaining height
+Each of the 37 widget definitions declares its `growth`. A chart takes the remaining height
 with at least 240 px for the plot. A list includes a heading, up to five rows as a minimum
 and a footer when there is more to show. It takes extra whole rows where they fit.
 The rule overview shows all its rules. Charts in table mode follow the list rule.
@@ -159,8 +179,9 @@ its own warning, including in an individual export.
 
 Code, not data (`frontend/src/features/dashboard/templates/`): **Device Population** (version 5
 places the population and activity cards after Key figures, each with its own menu
-and export. It opens at `/` until a person chooses another default), **Security & Risk**,
-**Support**, **Data Operations & Quality**. A template opens read-only; *Copy to my dashboards*
+and export; version 6 adds Physical phones to them. It opens at `/` until a person chooses another default),
+**Management** (the estate on one page for whoever decides: key figures, readiness, brands and changes),
+**Security & Risk**, **Support**, **Data Operations & Quality**. A template opens read-only; *Copy to my dashboards*
 makes it editable. Security & Risk version 2 starts with the rule overview.
 Existing copies keep their saved layout.
 

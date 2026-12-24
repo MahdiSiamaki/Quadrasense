@@ -33,7 +33,7 @@ public static class PlanningEndpoints
     /// <summary>Rows paging can reach. Beyond it is a campaign list, which is the controlled export's.</summary>
     public const int MaxReachable = 10_000;
 
-    private static readonly string[] Views = ["sunset", "esim", "iot", "bands", "ntn"];
+    private static readonly string[] Views = ["sunset", "esim", "slots", "iot", "bands", "ntn"];
 
     /// <summary>Why a list of numbers cannot be narrowed by model for this class in this run.</summary>
     public const string NotNarrowable =
@@ -62,6 +62,14 @@ public static class PlanningEndpoints
         builder.MapGet("/esim", EsimAsync)
             .WithName("GetPlanningEsim")
             .WithSummary("N3: numbers by whether they hold an eSIM-capable handset. Names nobody.");
+
+        builder.MapGet("/slots", SlotsAsync)
+            .WithName("GetPlanningSlots")
+            .WithSummary("Numbers by whether our SIMs are in one slot of a two-SIM phone or in both, and the physical phones in use. Names nobody.");
+
+        builder.MapGet("/brands", BrandsAsync)
+            .WithName("GetPlanningBrands")
+            .WithSummary("Per brand, the changes of handset away from it: how many stayed with it, whom it lost to and won from. Names nobody.");
 
         builder.MapGet("/iot", IotAsync)
             .WithName("GetPlanningIot")
@@ -112,6 +120,24 @@ public static class PlanningEndpoints
     private static async Task<IResult> EsimAsync(
         IPlanningReader reader, ulong? run, string? vendor, string? model, string? deviceType, CancellationToken ct) =>
         Answer(await reader.GetEsimAsync(run, new PlanningFilter(vendor, model, deviceType), ct).ConfigureAwait(false));
+
+    private static async Task<IResult> SlotsAsync(
+        IPlanningReader reader, ulong? run, string? vendor, string? model, string? deviceType, CancellationToken ct) =>
+        Answer(await reader.GetSlotsAsync(run, new PlanningFilter(vendor, model, deviceType), ct).ConfigureAwait(false));
+
+    private static async Task<IResult> BrandsAsync(IPlanningReader reader, ulong? run, string? month, CancellationToken ct)
+    {
+        var asked = string.IsNullOrWhiteSpace(month) ? null : month;
+        if (asked is not (null or "latest") && !DateOnly.TryParseExact(asked + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal)
+            {
+                ["month"] = ["A month as 2026-10, or \"latest\" for the last whole one."],
+            });
+        }
+
+        return Answer(await reader.GetBrandsAsync(run, asked, ct).ConfigureAwait(false));
+    }
 
     private static async Task<IResult> IotAsync(
         IPlanningReader reader, ulong? run, string? vendor, string? model, string? deviceType, CancellationToken ct) =>
@@ -259,9 +285,9 @@ public static class PlanningEndpoints
         var view = request.View ?? "sunset";
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
 
-        if (view is not ("sunset" or "esim"))
+        if (view is not ("sunset" or "esim" or "slots"))
         {
-            errors["view"] = ["\"sunset\" or \"esim\"."];
+            errors["view"] = ["\"sunset\", \"esim\" or \"slots\"."];
         }
 
         if (request.PageSize is < 1 or > MaxPageSize)
@@ -343,9 +369,9 @@ public static class PlanningEndpoints
             errors["view"] = ["One of: " + string.Join(", ", Views) + "."];
         }
 
-        if (by is null || !Breakdowns.Contains(by, StringComparer.Ordinal))
+        if (by is null || !(Breakdowns.Contains(by, StringComparer.Ordinal) || (by == "year" && view == "slots")))
         {
-            errors["by"] = ["One of: " + string.Join(", ", Breakdowns) + "."];
+            errors["by"] = ["One of: " + string.Join(", ", Breakdowns) + "; the second SIM by year too."];
         }
 
         return errors.Count > 0 ? Results.ValidationProblem(errors) : null;
@@ -356,6 +382,7 @@ public static class PlanningEndpoints
         "vendor" => "Vendor",
         "model" => "Model",
         "deviceType" => "Device type",
+        "year" => "GSMA allocation year",
         _ => "TAC",
     };
 

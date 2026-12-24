@@ -19,6 +19,7 @@ import { edgeDateLabels } from '@/lib/chart-axis'
 import { legendPlace } from '@/lib/chart-legend'
 import { chartColor } from '@/lib/chart-colors'
 import { fillCalendar, isMissing } from '@/lib/calendar'
+import { noteMarks, notesAt, notesByDay, noteTooltip } from '@/lib/chart-notes'
 import { feedQualityMarkArea, feedQualityTooltip } from '@/lib/feed-quality-bands'
 import type { DailyChurn } from '@/api/dashboard'
 import { tooltipBounds } from '@/lib/chart-tooltip'
@@ -91,6 +92,7 @@ function render() {
 
   // Every calendar day, so a day not delivered breaks both lines rather than being bridged.
   const days = fillCalendar(props.data)
+  const noted = notesAt((day) => (!report && days.some((d) => d.date === day) ? day : null))
   const value = (pick: (row: DailyChurn) => number) =>
     days.map((d) => (isMissing(d) ? null : pick(d)))
 
@@ -131,12 +133,13 @@ function render() {
         formatter: (params: Array<{ dataIndex: number }>) => {
           const row = days[params[0]?.dataIndex ?? 0]
           if (!row) return ''
-          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>${t('charts.notDelivered')}`
+          const notes = noteTooltip(noted.get(row.date))
+          if (isMissing(row)) return `<strong>${plainDay(row.date)}</strong><br/>${t('charts.notDelivered')}${notes}`
           return [
             `<strong>${plainDay(row.date)}</strong>`,
             `${t('charts.simChanges')} &nbsp; ${formatFull(row.simChanges)}`,
             `${t('charts.handsetChanges')} &nbsp; ${formatFull(row.deviceChanges)}`,
-          ].join('<br/>') + feedQualityTooltip(row.date, props.flagged)
+          ].join('<br/>') + feedQualityTooltip(row.date, props.flagged) + notes
         },
       },
       xAxis: {
@@ -152,7 +155,7 @@ function render() {
         splitLine: { lineStyle: { color: border, type: 'dashed' } },
       },
       dataZoom: report ? [] : [{ type: 'inside', start: props.zoomStart, end: 100 }],
-      series,
+      series: [...series, ...noteMarks(noted.keys())],
     },
     { notMerge: true },
   )
@@ -177,6 +180,7 @@ onBeforeUnmount(() => {
 
 watch(() => [props.data, props.flagged, props.series, props.chart, props.zoomStart], render, { deep: true })
 watch(revision, () => requestAnimationFrame(render))
+watch(notesByDay, render)
 </script>
 
 <template>

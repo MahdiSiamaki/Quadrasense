@@ -23,6 +23,9 @@ public sealed class FeedQualityMonitorTests
 
         public FeedQualityDay? Today { get; init; }
 
+        /// <summary>The day's whole file, after a month of ordinary ones; none by default.</summary>
+        public FileFigures? File { get; init; }
+
         public List<(string Severity, string Message)> Notes { get; } = [];
 
         public int Reads { get; private set; }
@@ -36,9 +39,19 @@ public sealed class FeedQualityMonitorTests
                 : Stub.Default(m));
 
             // Thirty ordinary reference days for the reference window; the day itself otherwise.
-            var reader = Stub.Create<IFeedQualityReader>((_, args) =>
+            var reader = Stub.Create<IFeedQualityReader>((m, args) =>
             {
                 Reads++;
+                if (m.Name == "GetFilesAsync")
+                {
+                    return Task.FromResult<IReadOnlyList<FileFigures>>(File is null ? [] :
+                    [
+                        .. Enumerable.Range(1, 28).Reverse().Select(i =>
+                            new FileFigures(Sep20.AddDays(-i), 6_500_000, 3_300_000, 300, 3_500, 20_000, 900_000)),
+                        File,
+                    ]);
+                }
+
                 IReadOnlyList<FeedQualityDay> days = (DateOnly?)args[0] == options.ReferenceFrom
                     ? [.. Enumerable.Range(0, 30).Select(i => Ordinary(options.ReferenceFrom.AddDays(i)))]
                     : Today is null ? [] : [Today];
@@ -86,6 +99,26 @@ public sealed class FeedQualityMonitorTests
         var note = Assert.Single(run.Notes);
         Assert.Equal("info", note.Severity);
         Assert.Contains("in line with the 30 reference days", note.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_file_far_from_the_usual_as_a_whole_is_said_measure_by_measure()
+    {
+        // No check of its rows is out of line: it is the file that is strange.
+        var run = new Run
+        {
+            Today = Ordinary(Sep20),
+            File = new FileFigures(Sep20, 13_512_331, 6_900_000, 600, 7_000, 41_026, 950_000),
+        };
+
+        await run.ExecuteAsync();
+
+        Assert.Equal(
+            [
+                ("warning", "Feed quality: The file has 13,512,331 rows, usually 6,500,000."),
+                ("warning", "Feed quality: 41,026 numbers changed SIM, usually 20,000."),
+            ],
+            run.Notes);
     }
 
     [Fact]

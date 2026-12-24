@@ -13,74 +13,77 @@ namespace Sqm.Integration.Tests;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The case is the one that found the twin-TAC scheme (docs/architecture/14-relationship-explorer.md):
-/// a Galaxy A51 whose two IMEIs are one serial in TACs a hundred apart, 35446411 and 35446511, both
-/// carrying the same numbers. Until 2026-10-19 a search by either IMEI showed no pair: the pair
-/// search ran only when the graph had other handsets, and a handset centre never does.
+/// Two models whose two IMEIs are one serial in two TACs. The Galaxy A51 is the one that found the scheme
+/// (docs/architecture/14-relationship-explorer.md), with its TACs a hundred apart; until 2026-10-19 a search
+/// by either of its IMEIs showed no pair. The Galaxy A54's are nowhere near each other, and no pair was
+/// found for it at all before a model's distance was learned (ADR-037).
 /// </para>
 /// <para>
 /// Real data, as the API's user. The pair is found in the data rather than named here: the
 /// repository is public, and no subscriber's identifiers belong in it. Skips, saying so, without
-/// the database, or if the feed holds no such pair sharing a number - the data moves, and this does
-/// not invent it.
+/// the database, before a planning run has learned the pairs, or if the feed holds no such pair sharing a
+/// number - the data moves, and this does not invent it.
 /// </para>
 /// </remarks>
 [Collection("clickhouse-scratch")]
-public sealed class RelationshipPairRealDataTests : IAsyncLifetime
+public sealed class RelationshipPairRealDataTests : IDisposable
 {
     private const string Endpoint = "http://localhost:18123/";
 
     private readonly HttpClient _reader = ClickHouseTestHttp.Client(TimeSpan.FromMinutes(1));
-    private string? _unavailable;
-    private string _handset = "";
-    private string _otherRadio = "";
-    private string _sharedNumber = "";
 
-    public async ValueTask InitializeAsync()
-    {
+    public RelationshipPairRealDataTests() =>
         _reader.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
             "Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes("sqm_app:sqm_dev")));
 
+    public void Dispose() => _reader.Dispose();
+
+    /// <summary>A phone of the model with both IMEIs on one number, and no more than two, as a dual-SIM phone has.</summary>
+    private async Task<(string Lower, string Higher, string Number)> FindAsync(string tac, string otherTac)
+    {
         try
         {
-            // Two short ranges of the table's key, one per TAC: the same serial in both, sharing a
-            // number, and no more than two numbers, as a dual-SIM phone has.
-            using var response = await _reader.PostAsync(Endpoint, new StringContent("""
+            var learned = await QueryAsync("EXISTS TABLE sqm.planning_imei_pair") == "1"
+                ? await QueryAsync($"""
+                    SELECT count() FROM sqm.planning_imei_pair WHERE tac = '{tac}' AND other_tac = '{otherTac}'
+                      AND run_id = (SELECT max(run_id) FROM sqm.planning_run FINAL WHERE state = 'published')
+                    """)
+                : "0";
+            Assert.SkipWhen(learned == "0", $"no published planning run has learned the pair of TACs {tac} and {otherTac}");
+
+            // Two short ranges of the table's key, one per TAC.
+            var found = (await QueryAsync($"""
                 SELECT a.imei, b.imei, toString(min(a.msisdn))
                 FROM (SELECT imei, msisdn FROM sqm.binding_by_imei FINAL
-                      WHERE imei >= '35446411' AND imei < '35446412' AND length(imei) = 14) AS a
+                      WHERE imei >= '{tac}' AND imei < '{Next(tac)}' AND length(imei) = 14) AS a
                 INNER JOIN (SELECT imei, msisdn FROM sqm.binding_by_imei FINAL
-                      WHERE imei >= '35446511' AND imei < '35446512' AND length(imei) = 14) AS b
+                      WHERE imei >= '{otherTac}' AND imei < '{Next(otherTac)}' AND length(imei) = 14) AS b
                     ON substring(a.imei, 9) = substring(b.imei, 9) AND a.msisdn = b.msisdn
                 GROUP BY a.imei, b.imei
                 HAVING uniqExact(a.msisdn) <= 2
                 ORDER BY a.imei
                 LIMIT 1
                 FORMAT TabSeparated
-                """, Encoding.UTF8, "text/plain"), TestContext.Current.CancellationToken);
-            var body = (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Trim();
-            var found = body.Split('\t');
-            if (!response.IsSuccessStatusCode || found.Length != 3)
-            {
-                _unavailable = response.IsSuccessStatusCode
-                    ? "the feed holds no Galaxy A51 twin pair sharing a number"
-                    : $"the pair could not be looked up: {body}";
-            }
-            else
-            {
-                (_handset, _otherRadio, _sharedNumber) = (found[0], found[1], found[2]);
-            }
+                """)).Split('\t');
+            Assert.SkipWhen(found.Length != 3, $"the feed holds no pair of TACs {tac} and {otherTac} sharing a number");
+            return (found[0], found[1], found[2]);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            _unavailable = $"no analytics store at {Endpoint}: {ex.Message}";
+            Assert.Skip($"no analytics store at {Endpoint}: {ex.Message}");
+            throw;
         }
     }
 
-    public ValueTask DisposeAsync()
+    private static string Next(string tac) =>
+        (int.Parse(tac, System.Globalization.CultureInfo.InvariantCulture) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private async Task<string> QueryAsync(string sql)
     {
-        _reader.Dispose();
-        return ValueTask.CompletedTask;
+        using var response = await _reader.PostAsync(
+            Endpoint, new StringContent(sql, Encoding.UTF8, "text/plain"), TestContext.Current.CancellationToken);
+        var body = (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Trim();
+        return response.IsSuccessStatusCode ? body : throw new InvalidOperationException($"ClickHouse refused: {body}");
     }
 
     private sealed class Factory : IHttpClientFactory
@@ -99,34 +102,20 @@ public sealed class RelationshipPairRealDataTests : IAsyncLifetime
         .GetRelationshipsAsync(kind, identifier, new RelationshipSections(true, true, true), TestContext.Current.CancellationToken);
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_handset_shows_its_other_radio(bool fromTheOtherRadio)
+    [InlineData("35446411", "35446511", "Galaxy A51")]
+    [InlineData("35004012", "35705938", "Galaxy A54 5g")]
+    public async Task A_handset_shows_its_other_radio_from_either_end_and_from_the_number(string tac, string otherTac, string model)
     {
-        if (_unavailable is not null)
+        var (lower, higher, number) = await FindAsync(tac, otherTac);
+
+        foreach (var (centre, partner) in new[] { (lower, higher), (higher, lower) })
         {
-            Assert.Skip(_unavailable);
+            var pair = Assert.Single((await ExploreAsync(RelatedKind.Imei, centre)).Paired);
+            Assert.Equal((partner, model, "twinTac"), (pair.Imei, pair.MarketingName, pair.Rule));
+            Assert.InRange(pair.SharedSubscribers, 1, 2);
+            Assert.True(pair.PhonesLearned >= 3);
         }
 
-        var (centre, partner) = fromTheOtherRadio ? (_otherRadio, _handset) : (_handset, _otherRadio);
-        var graph = await ExploreAsync(RelatedKind.Imei, centre);
-
-        var pair = Assert.Single(graph.Paired);
-        Assert.Equal(partner, pair.Imei);
-        Assert.Equal("Galaxy A51", pair.MarketingName);
-        Assert.InRange(pair.SharedSubscribers, 1, 2);
-    }
-
-    [Fact]
-    public async Task The_number_they_share_shows_the_pair_as_before()
-    {
-        if (_unavailable is not null)
-        {
-            Assert.Skip(_unavailable);
-        }
-
-        var graph = await ExploreAsync(RelatedKind.Msisdn, _sharedNumber);
-
-        Assert.Contains(graph.Paired, p => p.Imei == _handset || p.Imei == _otherRadio);
+        Assert.Contains((await ExploreAsync(RelatedKind.Msisdn, number)).Paired, p => p.Imei == lower || p.Imei == higher);
     }
 }

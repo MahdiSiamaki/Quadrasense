@@ -69,6 +69,7 @@ export const definitions = [
 
   defineWidget<PopulationTrendConfig>({
     type: 'population.trend',
+    byDay: true,
     growth: 'chart',
     tags: ['trend', 'population', 'growth', 'over time', 'history'],
     aliases: ['bindings over time', 'active bindings trend', 'population history'],

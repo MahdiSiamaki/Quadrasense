@@ -238,6 +238,13 @@ On the first run the password policy rejected the fixture's own passwords: "Test
 for accounts named "Test something". The rule was right and the test data was wrong, which is the
 better way round.
 
+### A database of the test's own
+
+What needs rows no shared database may hold - a file that failed, a day that never came, a phone with two IMEIs - is tested on a database made
+for the test and dropped with it. `OperationalScratch` makes one in PostgreSQL from every migration as it ships; `PlanningScratch` makes one in
+ClickHouse with the planning migrations, and a whole planning run is built in it. So the statements that run on the server are the ones tested,
+against a real engine, and a migration that does not apply to an empty database fails here first.
+
 ---
 
 ### Still missing

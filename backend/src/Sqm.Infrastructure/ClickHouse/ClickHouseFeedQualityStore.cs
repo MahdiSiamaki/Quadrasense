@@ -54,4 +54,34 @@ public sealed class ClickHouseFeedQualityStore : IFeedQualityReader
             MultiNumberSimRows: ClickHouseJsonResult.Int64(row, 8),
             TacVersionId: ClickHouseJsonResult.Int32(row, 9)))];
     }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<FileFigures>> GetFilesAsync(DateOnly? toDate, CancellationToken ct)
+    {
+        // The day tables the dashboards chart, so a day cannot measure one thing here and another there. A day
+        // whose checks were not run yet has no share of malformed IMEIs, and is left out.
+        const string Sql = """
+            SELECT f.data_date, f.rows_total, f.added, q.unknown_device_rows, q.malformed_imei_rows,
+                   s.msisdn_changed, h.msisdn_changed
+            FROM (SELECT data_date, rows_total, added FROM agg_change_summary_daily FINAL WHERE data_date <= {to:Date}) AS f
+            INNER JOIN (SELECT data_date, unknown_device_rows, malformed_imei_rows FROM dq_daily FINAL) AS q ON q.data_date = f.data_date
+            LEFT JOIN (SELECT data_date, msisdn_changed FROM agg_sim_change_daily FINAL) AS s ON s.data_date = f.data_date
+            LEFT JOIN (SELECT data_date, msisdn_changed FROM agg_device_change_daily FINAL) AS h ON h.data_date = f.data_date
+            ORDER BY f.data_date
+            """;
+
+        var result = await _query.ExecuteAsync(Sql, new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["to"] = (toDate ?? new DateOnly(2100, 1, 1)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        }, ct).ConfigureAwait(false);
+
+        return [.. result.Rows.Select(row => new FileFigures(
+            Date: ClickHouseJsonResult.Date(row, 0) ?? default,
+            Rows: ClickHouseJsonResult.Int64(row, 1),
+            Added: ClickHouseJsonResult.Int64(row, 2),
+            NoHandsetRows: ClickHouseJsonResult.Int64(row, 3),
+            MalformedRows: ClickHouseJsonResult.Int64(row, 4),
+            SimChanges: ClickHouseJsonResult.Int64(row, 5),
+            HandsetChanges: ClickHouseJsonResult.Int64(row, 6)))];
+    }
 }

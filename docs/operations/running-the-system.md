@@ -55,6 +55,21 @@ altered, and seals what follows under the new one.
 **Nobody left who can administer?** The break-glass reset runs on the server, never through the API:
 `Sqm.Migrator --reset-password` or `--reset-two-step --username <name>` (`12-identity-and-access.md` §6).
 
+### Limits the owner may set
+
+Each is a setting of the API: an environment variable with two underscores (`IdentifierExport__DailyRows=5000`), or a line in `appsettings.json`.
+
+| Setting | Now | What it does |
+|---|---|---|
+| `IdentifierExport:DailyRows` | 10,000 | Rows naming numbers, SIMs or handsets one person may take out in a day without a second person (ADR-038). The day starts at midnight in Tehran |
+| `IdentifierExport:CampaignThreshold` | 0 | A campaign list above this many numbers waits for a second person whatever is left. 0 sends every list to one |
+| `IdentifierExport:ValidHours` | 72 | How long an approved file can be downloaded |
+| `Notifications:LateAfterDays` | 45 | The newest day is told as late once it is older than this (ADR-040) |
+| `Notifications:MissingAfter` | 6 hours | How long after a later day came in a day without a file is told as missing |
+| `Notifications:TellWithin` | 7 days | What is older than this when it is first found is not told, so a new installation does not start with a hundred notifications |
+
+The limits of the gate a daily file passes are rules of the data and stand in the code, `FileRules` (ADR-039).
+
 ## 3. Schema
 
 ```bash
@@ -217,6 +232,11 @@ dotnet run -- --refresh-risk-days [--from 2026-01-26] [--to 2026-09-26] [--force
 # migration 025; --force again when the first GSMA version arrives on a store loaded without one.
 dotnet run -- --refresh-tac-days [--from d] [--to d] [--force]
 
+# Build the daily population behind Active network population. Run once after migration 038, while nothing
+# imports; every import keeps it current. About 16 minutes on the laptop. Until then the chart has no line,
+# and NoHandsetRowsRealDataTests fails. More in deployment/06-resilience.md.
+dotnet run -- --refresh-population
+
 # Build the risk measures now (migration 024), instead of a chunk per idle moment of the worker.
 # Stop the worker first, or the two build the same run. --force retries a failed run.
 dotnet run -- --refresh-risk [--force]
@@ -268,13 +288,13 @@ reconciled to the row. See `docs/adr/ADR-009-device-module.md`.
 ## 7. Tests
 
 ```bash
-dotnet test backend/Sqm.slnx                   # 941: Domain 243, Ingestion 176, Application 105, Integration 417
-cd frontend && npm test                        # 265, in 37 files
+dotnet test backend/Sqm.slnx                   # 1,962: Domain 291, Ingestion 226, Application 388, Integration 1,057
+cd frontend && npm test                        # 1,571, in 154 files
 python tools/test_device_image_pipeline.py     # 46 checks, no network, no database
 python tools/test_device_image_package.py      # 111 checks, no network, no database
 ```
 
-Counted 2026-11-06. Integration tests run against a real PostgreSQL and ClickHouse and **skip with a
+Counted 2026-12-24. Integration tests run against a real PostgreSQL and ClickHouse and **skip with a
 reason** when none is reachable, rather than failing — so a green run without the stack proves only
 the tests that do not need it. They connect as `sqm_app`, not as the owner: connecting as the owner
 would leave the append-only guarantee untested while appearing to pass. A system proxy that

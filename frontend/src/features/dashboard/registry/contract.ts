@@ -5,7 +5,7 @@
 import raw from './widget-contract.json'
 import type { LensFilter } from '../types/definition'
 
-export type WidgetGroupId = 'overview' | 'devices' | 'change' | 'risk' | 'quality' | 'operations' | 'tools'
+export type WidgetGroupId = 'overview' | 'devices' | 'change' | 'risk' | 'quality' | 'operations' | 'planning' | 'tools'
 
 /** current: a current-population figure; series: per-day history; range: a from-to window; fixedWindow: precomputed windows; none: no time axis. */
 export type TimeCapability = 'current' | 'series' | 'range' | 'fixedWindow' | 'none'

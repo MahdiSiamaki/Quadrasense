@@ -95,15 +95,26 @@ export function riskWarning(run: NonNullable<RiskStatus['run']>) {
 
 export interface RiskOverviewRule {
   rule: string
+  /** The highest level on the list. */
   level: RiskLevel
+  /** The whole list is held at Anomaly: it is much longer than in the reference month. */
   capped: boolean
   listed: number
+  /** The list, by level: each entry is judged by its own evidence. */
+  signals: number
+  anomalies: number
   dataQuality: number
+  /** Entries that were not on this list in the run before; null when there is none to compare with. */
+  newEntries: number | null
+  /** The list's length in the clean reference month. */
+  reference: number | null
 }
 
 export interface RiskOverview {
   ruleSetVersion: string
   asOf: string
+  /** The run before this one, by its day. */
+  comparedWith: string | null
   rules: RiskOverviewRule[]
 }
 
@@ -114,6 +125,9 @@ export interface RiskReason {
   threshold: number | null
   capped: boolean
   text: string
+  /** How many of its additions the screens set aside, and of how many. */
+  setAside?: number | null
+  additions?: number | null
 }
 
 export interface RiskColumn {
@@ -128,9 +142,13 @@ export interface RiskRow {
   drillable: boolean
   level: RiskLevel
   assessable: boolean
+  /** On the list now, and not in the run before. */
+  isNew: boolean
   reasons: RiskReason[]
   values: Record<string, number | string | string[] | null>
 }
+
+export type RiskListLevel = 'RiskSignal' | 'Anomaly'
 
 export interface RiskListRequest {
   rule: string
@@ -141,6 +159,10 @@ export interface RiskListRequest {
   pageSize?: number
   /** For IMEI lists the handset's own type; for SIM lists the type of the SIM's most frequent TAC. */
   deviceTypes?: string[]
+  /** One level only. */
+  level?: RiskListLevel | null
+  /** Only what was not on the list in the run before. */
+  newOnly?: boolean
 }
 
 export interface RiskListResult {
@@ -159,6 +181,9 @@ export interface RiskListResult {
   masked: boolean
   ruleSetVersion: string
   asOf: string
+  /** The run before this one, by its day, and how many of the entries it did not have. */
+  comparedWith: string | null
+  newEntries: number | null
   elapsedMs: number
 }
 
@@ -377,7 +402,12 @@ export function riskReason(reason: RiskReason | undefined): string {
   }
   parts.push(t('service.riskVersion', { version: version[1] }))
   const caveat = text.slice(version.index + version[0].length).trim()
-  if (caveat.startsWith('An all-time count accumulates ')) parts.push(t('service.riskLifetime'))
+  const whole = /^Shown as an anomaly: this list holds ([\d,]+) entries against ([\d,]+) in the clean reference month, so it is held as a whole\.$/.exec(caveat)
+  if (reason.setAside && reason.additions) {
+    const said = reason.rule === 'RepeatedSimChange7' ? 'service.riskSetAsideChanges' : 'service.riskSetAside'
+    parts.push(t(said, { n: formatFull(reason.setAside), total: formatFull(reason.additions) }, reason.setAside))
+  } else if (whole) parts.push(t('service.riskWhole', { n: count(whole[1]!), reference: count(whole[2]!) }))
+  else if (caveat.startsWith('An all-time count accumulates ')) parts.push(t('service.riskLifetime'))
   else if (caveat.startsWith("Most of this entity's evidence ")) parts.push(t('service.riskDefects'))
   else if (caveat) {
     const flagged = /^Shown as an anomaly: (\d+) of the window's days are flagged by the feed-quality monitor \(([^;]+); (\d{4}-\d\d-\d\d) to (\d{4}-\d\d-\d\d)\), so the count may carry feed defects\.$/.exec(caveat)

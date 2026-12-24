@@ -52,7 +52,7 @@ const isString = (b: Block): b is string => typeof b === 'string'
     <ul v-else-if="'list' in block" class="mt-2 list-disc space-y-1 ps-5">
       <li v-for="(item, i) in block.list" :key="i"><ArticleBlocks :blocks="[item]" /></li>
     </ul>
-    <ol v-else-if="'steps' in block" class="mt-2 list-decimal space-y-2 ps-5 marker:font-semibold marker:text-[var(--c-text)]">
+    <ol v-else-if="'steps' in block" class="mt-2 list-decimal space-y-2 ps-5 rtl:[list-style-type:persian] marker:font-semibold marker:text-[var(--c-text)]">
       <li v-for="(step, i) in block.steps" :key="i">
         <template v-if="typeof step === 'string'"><ArticleBlocks :blocks="[step]" /></template>
         <template v-else>

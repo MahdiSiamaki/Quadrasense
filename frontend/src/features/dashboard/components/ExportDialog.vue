@@ -23,6 +23,7 @@ import Button from '@/design-system/Button.vue'
 import Modal from '@/design-system/Modal.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import { clearChartColorCache } from '@/lib/chart-colors'
+import { reportText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
 import { EXPORT_PIXEL_RATIO } from '@/lib/report-mode'
 import { getWidget } from '../registry'
@@ -340,7 +341,7 @@ const words = computed(() => {
               <strong><bdi>{{ title(w.id) }}</bdi></strong>
               -
               <template v-if="NAMED_BY_STATUS.has(w.status)">{{ t(`dashboard.exporting.reasons.${w.status}`) }}</template>
-              <bdi v-else-if="w.reason">{{ w.reason }}</bdi>
+              <bdi v-else-if="w.reason">{{ reportText(w.reason) }}</bdi>
               <template v-else-if="w.status === 'forbidden'">{{ t('dashboard.exporting.reasons.forbidden') }}</template>
               <template v-else>{{ t('dashboard.exporting.reasons.other') }}</template>
             </li>

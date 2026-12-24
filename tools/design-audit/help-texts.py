@@ -43,6 +43,19 @@ PAGES = {
     "phrases.imsi": "Lookup",
     "phrases.iccid": "Lookup",
     "phrases": "Shared",
+    "notifications": "Notifications",
+    "importGate": "Imports",
+    "notes": "Shared charts",
+    "fileMeasures": "Data quality",
+    "riskLists": "Risk",
+    "fewSims": "Devices",
+    "currentUse": "Explorer",
+    "imeiPairs": "Explorer",
+    "lifecyclePairs": "Network planning",
+    "slots": "Network planning",
+    "brands": "Network planning",
+    "planningCards": "Dashboards",
+    "identifierExports": "Identifier exports",
 }
 
 

@@ -12,6 +12,13 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Added
 
+- Which handset a number is on now, how sure that is, and when its SIM and its handset last changed, on every lookup of a
+  number or a SIM ([#148])
+- The second SIM: whose phones hold our SIM in one slot and whose in both, physical phones beside handsets, and which
+  brands keep their customers, on Network planning and as dashboard cards ([#148])
+- A gate before a daily file enters: one unlike the 28 files before it waits for a person, and three more measures of
+  each file stand on Data quality ([#148])
+- A bell with ten kinds of news, each for whom it concerns, and notes on days that every chart by day shows ([#148])
 - Resilience: each request's observation is journaled before it is answered, with probes and flushes shared between
   requests; credentials read from mounted files; key rotation that keeps authenticators and audit seals valid; a
   warning to the previous contact; worker metrics inside the data network; opt-in offsite archives and restore drills
@@ -40,6 +47,9 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Changed
 
+- Which two IMEIs are one phone is learned from the network at each planning run instead of taken from two patterns:
+  98.5% of the pairs that can be found are, against 55.8% ([#148])
+- A risk entry is judged by its own evidence, where a whole list was held at Anomaly, and says when it is new ([#148])
 - Device Population: the estimated active bindings, rebuilt from every binding's history after each import and checked
   against the KPI, are drawn apart from the file's daily adds, removes and no-change events, and a day not yet
   verified is left blank ([#144])
@@ -61,6 +71,13 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Fixed
 
+- Handset changes on Network planning no longer take a SIM moved to the phone's other slot for a new handset: 16.7 million
+  changes from January to October 2026 instead of 21.6 ([#148])
+- New models no longer lists models whose thousands of handsets share a few SIMs; a crowded page header no longer stops
+  a page while it opens; the import timeline's checks are in Persian ([#148])
+- Network planning names the models of every number in a class, where one that is ready for LTE showed a dash ([#148])
+- On Persian pages a model's or a maker's name keeps its own direction, and the hint in an empty field its order ([#148])
+- A dashboard exported in Persian says each card's cautions in Persian, and its day no longer stands at the wrong end ([#148])
 - The Add widget preview grows to what its content needs, as a dashboard card does: ten ranked bars and nine other
   previews no longer draw over their own notes; the README diagram's GSMA box fits its title ([#139])
 - Imports check a RAR's memory before decoding it, report a clean TAC load as completed and date history by the
@@ -84,6 +101,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Security
 
+- One rule for every file that names numbers, SIMs or handsets: a reason that is kept, 10,000 rows a person a day, and a
+  second person above that and for every campaign list ([#148])
 - Subscribers' identifiers are out of the repository's files: documents mask them as the product does, tests use
   made-up stand-ins, and a test fails on a real-looking one; git history still holds the earlier ones ([#141])
 
@@ -305,6 +324,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#148]: https://github.com/MahdiSiamaki/Quadrasense/pull/148
 [#147]: https://github.com/MahdiSiamaki/Quadrasense/pull/147
 [#146]: https://github.com/MahdiSiamaki/Quadrasense/pull/146
 [#145]: https://github.com/MahdiSiamaki/Quadrasense/pull/145

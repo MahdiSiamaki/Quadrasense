@@ -41,7 +41,8 @@ See `21-design-governance.md` for the supported screens.
 - **Identifiers stay Latin and left to right**: MSISDN, IMSI, IMEI, TAC, ICCID, keyset references, versions,
   file names, URLs, e-mail addresses, code. They are isolated (`dir="ltr"`, or `<bdi>` inside a sentence) so a
   Persian sentence cannot reorder their digits.
-- **User-entered text keeps its own direction**: `dir="auto"` on fields and on cells that show it.
+- **User-entered text keeps its own direction**: `dir="auto"` on fields and on cells that show it. An empty field with automatic
+  direction runs left to right in every browser and tears a Persian hint apart, so `FieldInput` leaves an empty one to the page.
 - **Numbers go through `lib/format.ts`**, the one door: never `toLocaleString()`. Which digits Persian uses is
   the owner's decision below.
 - **No uppercase or letter-spacing on Persian.** The sidebar's group captions are uppercase in English only.
@@ -77,7 +78,7 @@ diagnostics remain unchanged.
 | 2 | The shell and navigation (after the sidebar decision), the sign-in pages | The shell **done** 2026-12-02 (the sidebar, the bar above the page, the account menu with theme and language - ADR-034); the sign-in pages **done** 2026-12-03 (ADR-033, Decision 9) |
 | 3 | Shared components and formats (after the calendar and digits decisions) | The formats **done** 2026-12-02 (`lib/format.ts`); **dates and identifiers done** 2026-12-02, on every page, chart and export (ADR-033, Decision 6). The shared components' own words and sides **done** 2026-12-03 (ADR-033, Decision 7). The date field **done** 2026-12-03: a Jalali date, typed or picked (ADR-033, Decision 8) |
 | 4 | Pages, one area at a time: Dashboard and its widgets, Explorer, Devices, Risk, Planning, Imports, Data quality, Settings, Help, Profile | The dashboard's frame **done** 2026-12-05: the page, its dialogs, the lens bar, the switcher, a card's frame, menu and grid, and the report an export draws (ADR-033, Decision 10). The catalogue and a widget's settings **done** 2026-12-09: every description, unit, time scope and caveat, and every label, help and option (Decision 12). What each widget draws **done** 2026-12-10, in four parts: the overview and devices, change and quality, risk, and operations and tools (Decision 13). The remaining page templates, inline options and form notes moved to the two catalogues on 2026-12-12 (Decision 14). The physical direction baseline is empty. |
-| 5 | Text the API produces for people: messages shown on pages, e-mail and SMS, exports | Account mail and SMS, security notice headings, the CSV archive guide, permissions, report labels, API reference and known validation messages added on 2026-12-12. Unrecognised service prose, original incident details and source-specific notes remain verbatim. |
+| 5 | Text the API produces for people: messages shown on pages, e-mail and SMS, exports | Account mail and SMS, security notice headings, the CSV archive guide, permissions, report labels, API reference and known validation messages added on 2026-12-12. A card's cautions in a picture or a printout, and why a card is missing from one, on 2026-12-24 (`reportText`). Unrecognised service prose, original incident details, and the notes the server writes in the CSV archive's guide remain verbatim. |
 | 6 | End-to-end desktop checks in both languages and themes | Passed on the local stack on 2026-12-12. The scenarios and their limits are recorded below. |
 
 ## Coverage
@@ -100,8 +101,8 @@ Updated with each step.
 | Shared components (`src/design-system/`): the four states, paging, dialogs, text fields, switches, choices, progress, an import's timeline and statuses, figures, ranked tables, the shared charts | Yes | Yes |
 | The dashboard's frame: the page, its dialogs, sharing, the lens bar, the switcher, a card's frame and menu, the grid, the report an export draws | Yes; the names the product gives - templates, standard cards, widget types, groups - in either language, stored in English. What a card draws: below | Yes; the grid runs from the right and resizes by the bottom-left corner |
 | The catalogue (Add widget) and a widget's settings (Configure): descriptions, units, time scopes, caveats, labels, help, options | Yes, including the Explorer condition editor and the risk rule titles | Yes |
-| All 33 cards, on screen and in reports | Yes, including recognised risk reasons. Brands, GSMA types, file names and unrecognised diagnostics keep their original wording. | Ranked bars follow the language. Time runs left to right. |
-| Explorer, devices, lookups, timeline, risk, quality, network planning and campaign lists | Page text, named fields, filters, plan explanations and known report categories in both languages | Logical layout and LTR identifiers |
+| All 37 cards, on screen and in reports | Yes, including recognised risk reasons. Brands, GSMA types, file names and unrecognised diagnostics keep their original wording. | Ranked bars follow the language. Time runs left to right. |
+| Explorer, devices, lookups, timeline, risk, quality, network planning, identifier exports, notifications and notes on days | Page text, named fields, filters, plan explanations and known report categories in both languages | Logical layout and LTR identifiers |
 | Imports, profile, sessions, users, roles, permissions, audit, security and integration clients | Page text, form notes, permission explanations and progress in both languages. Original audit records and technical diagnostics are retained. | Logical layout, code blocks and paths keep their own direction |
 | Help and API reference | Guides and the current integration document's explanatory text. The OpenAPI download, identifiers, examples and endpoint paths are unchanged. | LTR code inside the reader's layout |
 
@@ -211,6 +212,10 @@ as well. The tests cannot determine the grammatical meaning of arbitrary text.
 - **A date inside a Persian sentence is isolated** with U+2068 and U+2069, written as the escapes `\u2068` and
   `\u2069` in `fa.json` so the next editor can see them. Edit the file as text: a JSON tool that rewrites it
   turns them back into invisible characters.
+- **A text is isolated once.** `plainDay`, `plainRange`, `formatDateBoth` and `formatDateTimeBoth` bring their own
+  marks. Two marks directly inside each other tear the text in Vazirmatn, though not in Segoe UI: every card of a
+  Persian export had its day at the wrong end, "آبان ۱۴۰۵ (2026-10-31)۹", until 2026-12-24. On a page `DateText`
+  needs no mark at all.
 - **A date on a page is `DateText`**, and a list of days `DayRuns` (`frontend/src/design-system/`). In Persian
   they write the Jalali date and carry the Gregorian one as the hover; "2 hours ago" carries the moment it stands
   for, in both languages. `tests/unit/lib/dateText.spec.ts` fails on a page that formats a date itself, prints one

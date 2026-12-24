@@ -16,6 +16,7 @@ import type { CapabilitySupport, DailyChange, DailyChurn, DimensionCount, KpiSum
 import type { DeviceDetail } from '@/api/devices'
 import type { ImportPage, QueueBlockage, SourceFreshness, WorkerHealth } from '@/api/imports'
 import type { ModelArrivals, ModelArrivalStatus, ModelNetworkAge, NewModelsResponse } from '@/api/modelArrivals'
+import type { BrandsView, IotView, LifecycleView, PlanningClassesView } from '@/api/planning'
 import type { FeedQualityResponse, QualitySignalsResponse } from '@/api/quality'
 import type { RiskChangeDay, RiskDeviceTypes, RiskDistribution, RiskOverview, RiskStatus } from '@/api/risk'
 import type { TacVersion } from '@/features/imports/useTacVersions'
@@ -56,6 +57,10 @@ export interface SnapshotShapes {
   'ops.workerHealth': { workerHealth: WorkerHealth; freshness: SourceFreshness[] }
   'ops.blockages': { blockages: QueueBlockage[]; freshness: SourceFreshness[] }
   'ops.tacVersion': { tacVersions: TacVersion[] }
+  'planning.classes': { view: PlanningClassesView }
+  'planning.iot': { view: IotView }
+  'planning.lifecycle': { view: LifecycleView }
+  'planning.brands': { view: BrandsView }
   /** device is the model's detail when showDetail is on; null otherwise or when unknown. */
   'tools.modelNetworkAge': { age: ModelNetworkAge | null; device: DeviceDetail | null }
 }

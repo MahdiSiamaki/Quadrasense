@@ -1,6 +1,7 @@
 # Feed quality — each day's file, measured against the ordinary days
 
-**Status:** Built 2026-09-30 (Phase 0 of the Explorer / Risk Signals work).
+**Status:** Built 2026-09-30 (Phase 0 of the Explorer / Risk Signals work). The file as a whole and the gate before a file enters were
+added on 2026-12-23 (ADR-039).
 **Read after:** `09-import-platform.md`.
 
 ---
@@ -166,15 +167,71 @@ SIMs and its threshold 3.4%, above every day measured since: the check would fla
 numbers the module SIMs really carry, which binding is true when a number is on two SIMs, and what changed
 on 27 July are questions for the operator. The days already delivered are not corrected.
 
+**The files of 29 and 30 November are cleaner than any before them (the VM, measured 2026-12-23).** They hold no malformed
+IMEI and no row without a handset; each of the 296 files before them had at least 865 and 77. On the same two days the
+multi-number SIMs doubled, from 41,953 to 79,402 and 106,913, and the numbers that changed SIM went from 16,025 to 33,537
+and 41,026. Something changed where the files are made. No check says so, because none expects a minimum of bad rows, and
+what it was is a question for the operator.
+
+## The file as a whole (2026-12-23)
+
+The four checks read what is inside the rows. None of them sees a file of half its size, or a day on which ten times as many people changed
+SIM. So three measures of the whole file joined them: its **rows**, and the **SIM changes** and **handset changes** it caused.
+
+They are not judged against the reference days. A file's size and its changes move with the network, and with the feed itself: the
+middle file had 10.5 million rows in September and 7.1 million in the last eleven days of October, and nothing is wrong with
+them. Each file is compared with **the 28 files before it** (`FileRules` in `Sqm.Domain` is the whole rule):
+
+- *Usual* is the middle value of those files. The *spread* is the middle distance from it, times 1.4826, which makes it read as a standard
+  deviation does, and at least 2% of the middle. One strange file among the 28 moves neither.
+- A day further than **eight spreads** from the middle, above or below, is flagged. With fewer than 14 files before it a day is measured and
+  not judged.
+
+On the 298 files of 26 January to 30 November 2026 that flags 21 days in five episodes:
+
+| Measure | Flagged | What it was |
+|---|---|---|
+| Handset changes | 16-28 September | the shifted IMEIs, known |
+| SIM changes | 5-9 August | the SIMs with several numbers, known |
+| SIM changes | 28 February | nothing else explains it |
+| Rows | 20 February (13.5 million) · 26 October (6.1 million) | nothing else explains them |
+
+A flagged day of either kind is the same to the reader: it joins *Day by day*, the marks on the charts by day, and the notifications.
+
+## The gate before a file enters (2026-12-23)
+
+A daily file that is plainly not a day of the feed now waits **before a row of it is written** (the import's state is `HELD`). ADR-039 has the
+decision; the rule is in `FileRules.AtTheGate`, against the same 28 files, and needs at least seven of them:
+
+| A file is held when | Limit | The nearest the 298 files came |
+|---|---|---|
+| its rows are under half the usual | 50% | 61% of the usual |
+| its share of additions is far off, either way | 8 spreads, and at least 8 points | 6.4 spreads above (15 August), 7.5 below (20 October) |
+| its share of rows without a handset is far above | the same | 0.21% of the rows (30 July to 1 August) |
+| its share of malformed IMEIs is far above | the same | **9.9% on 25 August and 9.2% on the 26th: both would have been held** |
+
+So it would have stopped one episode in ten months, the IMEIs cut to eight digits. It would not have stopped 2 and 3 May (4.6 and 4.8%
+malformed) or 6 and 7 November (5.6 and 5.1%), which the checks flag after the import. The limit of 8 points is what keeps it so rare: two
+rows in a thousand without a handset were far above the usual share at the end of July, and no reason to stop anything.
+
+The shares are counted while validation reads every row, so the gate costs no read of its own. Somebody who may repeat an import
+(`import.reprocess`) then imports the file as it is or refuses it, with a reason that is kept and audited. Until then the later days of the
+same source wait, because a day can only be folded on the one before it. A refused day stays missing until another file comes for it.
+
 ## Where it shows
 
 - **On the import.** Each flagged check is a warning note on the job's timeline; an ordinary day gets one
   info note. Never a failure: the data is what the operator sent, and refusing it would leave a gap the
-  dashboard counts as a missing day.
+  dashboard counts as a missing day. Only the gate stops a file, and only a person can refuse it.
 - **On the dashboard.** Flagged days are shaded on both daily charts, with the reason in the tooltip, for
   anyone who holds `import.view`.
-- **`GET /api/v1/quality/days?from=&to=`** — every measured day with its counts and findings, and the
-  reference it was judged against. `import.view`; counts only, nobody named.
+- **On Data quality.** *Each file against the files before it* draws one measure over its usual range; *Day by day* lists the flagged days of
+  both kinds.
+- **In the notifications.** A flagged day (`dayFlagged`) and a held file (`importHeld`), for anyone who holds `import.view` (ADR-040).
+- **`GET /api/v1/quality/days?from=&to=`** — every measured day with its counts and findings, the measures of the whole file that were out
+  of line (`unusual`), and the reference it was judged against. `import.view`; counts only, nobody named.
+- **`GET /api/v1/quality/file-measures`** — the three measures, every file with its usual value and range.
+- **`GET /api/v1/imports/held`** — the files that wait at the gate, with the comparison.
 
 ## Operating it
 
@@ -193,6 +250,8 @@ nothing fails for want of the check.
 
 - **A feed-level signal.** It says a day looks wrong, not which subscriber is affected — except for the
   multi-number SIMs, which are listed.
+- **"Usual" follows the files.** A change that lasts is flagged for about two weeks and is then the usual: 5-9 August flags five days of a
+  defect that has not ended. The four checks, with their fixed reference, are what keeps on saying so.
 - **A SIM with two numbers is not always a defect.** Number changes and recycling produce 500–900 a day;
   that is what the reference is for.
 - **Nothing is repaired, and the shifted IMEIs must not be.** The fix is corrected files from the

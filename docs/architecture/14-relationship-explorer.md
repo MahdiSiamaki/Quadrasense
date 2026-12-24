@@ -1,6 +1,7 @@
 # Relationship Explorer — what is a fact and what is inferred
 
-**Status:** Built 2026-09-17. Every figure measured against the running system.
+**Status:** Built 2026-09-17. Every figure measured against the running system. **Since 2026-12-23 the pairs are learned from the data**
+(ADR-037, `docs/discovery/08-two-imeis-one-phone.md`), and a number and a SIM open with two answers: the current handset and the swap check.
 **Read after:** `02-glossary.md`.
 
 ---
@@ -28,6 +29,35 @@ the operator holds. Each direction reads the copy of current state sorted for it
 Measured on handset `86453906******`: two bindings, one number, two SIMs (one active, one ended
 2026-04-15 — a SIM swap, visible because a binding is kept after it ends).
 
+## Which handset is it on now, and what has changed (2026-12-23)
+
+The two questions support and fraud ask first about a number stand above the list of its bindings, in Simple mode's Details. The page of a
+SIM has the same two cards. They ride on the lookup that is made and audited anyway: no second request, and no page of their own.
+
+**One number in five has several handsets the feed never removed**, so "the active one" is no answer. Each answer says how sure it is:
+
+| | When |
+|---|---|
+| *Certain* | it is the only handset not removed |
+| *Likely* | the feed last spoke of it at least **14 days** after every other, and it has been there for **7 days** |
+| *Not clear* | none of several is clearly the newest. **None is named** |
+
+What counts is when the feed last spoke of a handset, not that it is active: every add is a sighting, also of a binding it never removed.
+
+**A handset tried for less than 7 days is not a change of handset**, which is Lifecycle's own rule (`19-network-planning.md`, section 6). Of
+46,659 handsets that turned up beside another one on a number, 73% were gone after one day and 88% within six. Counted as changes, they made
+57% of the numbers look as if they had a new handset since January; with the rule it is 31%. A SIM is stricter: another SIM in the place of
+this one is a change even for a day, because that is what a swap looks like. A SIM or a handset that arrived in the last 7 days is marked
+either way.
+
+*Did the number change hands?* is *Possibly* after 30 days or more without any SIM before the present one, and *The data cannot say* where
+the feed never removed the earlier SIM.
+
+Measured on 100 stretches drawn at random (the laptop, 31 October 2026): of 12,418 numbers with a handset, 80.1% have a certain one, 13.3% a
+likely one, and for 6.6% none is named. Judged on four earlier days against the three weeks after each, on 50,545 answers: a handset called
+*Certain* was still there in 90.0% of the cases and one called *Likely* in 89.4%. `CurrentUseBuilder` is the whole rule, and its limits are
+constants beside it. Everything is exact to the day of a daily file, never to the hour, and the cards say "as of".
+
 ## The one derived section, and why it is narrow
 
 A dual-SIM phone carries **two IMEIs**, one per radio — the GSMA record confirms it for 76.9% of
@@ -37,6 +67,12 @@ What can be *shown* is a pair sitting at a position manufacturers use for a seco
 same model, where the same phone number has been seen on both. Proximity alone is not evidence:
 within a popular TAC roughly a quarter of serials sit next to another live handset simply because
 the model sold well. **The shared subscriber is what makes it a pair.**
+
+**Since 2026-12-23 where a model puts its second IMEI is learned from the data, model by model** (ADR-037). Each planning run learns the
+rules from 1.6 million numbers, and the card says which one it used, on how many phones it was seen, and whether the pair is *Known* or
+*Likely*. The two schemes below were the whole rule until then. They were right, and they found 56 of 100 pairs. Only a model with nothing
+learned still falls back on them, as *Likely*. A model GSMA gives one IMEI never gets a pair, and two iPhones of one TAC on one number are
+*Likely*, because iPhones follow no distance.
 
 **There are two allocation schemes, and only knowing one of them is how this was wrong to begin
 with.**
@@ -88,17 +124,14 @@ Stated on the page itself, because absence here is not evidence of absence in th
 from this operator, so a dual-SIM phone whose other slot holds a competitor's SIM has an IMEI that
 is simply not in this dataset.
 
-**A model may not have a twin TAC at all.** Galaxy A54 5G is `imeiQuantity = 2` with two SIM
-slots, but the +100 partner TAC `35004112` does not exist in the GSMA database, so no pair can be
-formed for it under either scheme. And of 1,435 Galaxy A54 numbers holding two or more active
-handsets, **98% are two different models** — a device replacement, not a second radio.
+> **SUPERSEDED (2026-12-23).** This used to say that a Galaxy A54 5G can have no pair, because the TAC 100 higher does not exist, and that
+> other schemes might exist. They do. Its other TAC is `35705938`, with the same serial number, and there are 1,844 such pairs of TACs and
+> 1,474 distances (`docs/discovery/08-two-imeis-one-phone.md`). The A54 is now one of the two cases `RelationshipPairRealDataTests` holds.
 
-**A scheme may exist that is not yet known.** Two were found; there is no reason to assume there
-are only two.
+**A model may be too rare to have shown its rule.** A rule needs three phones. That leaves 1 to 2 in 100 handsets of models with two IMEIs.
 
-So a handset showing no pair is **not** shown to be single-SIM. The product owner's plan is to
-improve coverage with probe data from other network nodes; until that exists the rule stays strict,
-because a wrong pairing is worse than a missing one — nobody re-checks a link that looks right.
+So a handset showing no pair is **not** shown to be single-SIM. The rule stays strict, because a wrong pairing is worse than a missing one —
+nobody re-checks a link that looks right.
 
 ## Permission is per identifier kind, not per page
 

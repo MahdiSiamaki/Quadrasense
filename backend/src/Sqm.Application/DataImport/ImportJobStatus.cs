@@ -24,6 +24,12 @@ public enum ImportJobStatus
     /// <summary>Waiting for a worker.</summary>
     Queued,
 
+    /// <summary>
+    /// Stopped at the gate before a row was written: the file is unlike the files before it, and a
+    /// person decides.
+    /// </summary>
+    Held,
+
     /// <summary>Structural checks: encoding, header, column contract.</summary>
     Validating,
 

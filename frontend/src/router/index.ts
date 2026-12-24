@@ -154,6 +154,7 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'userMenu.profile' },
   },
   { path: '/settings/audit', redirect: { name: 'audit' } },
+  { path: '/settings/campaign-lists', redirect: { name: 'identifier-exports' } },
   {
     path: '/monitoring',
     component: () => import('@/features/monitoring/MonitoringLayout.vue'),
@@ -207,6 +208,12 @@ const routes: RouteRecordRaw[] = [
         meta: { titleKey: 'settings.sections.appearance' },
       },
       {
+        path: 'notifications',
+        name: 'settings-notifications',
+        component: () => import('@/features/notifications/NotificationSettings.vue'),
+        meta: { titleKey: 'settings.sections.notifications' },
+      },
+      {
         path: 'users',
         name: 'users',
         component: () => import('@/features/admin/users/UsersPage.vue'),
@@ -243,10 +250,13 @@ const routes: RouteRecordRaw[] = [
         meta: { titleKey: 'settings.sections.security', permission: Permission.AuditView },
       },
       {
-        path: 'campaign-lists',
-        name: 'campaign-lists',
-        component: () => import('@/features/planning/CampaignListsPage.vue'),
-        meta: { titleKey: 'settings.sections.campaignLists', anyPermission: [Permission.CampaignExport, Permission.CampaignApprove] },
+        path: 'identifier-exports',
+        name: 'identifier-exports',
+        component: () => import('@/features/exports/IdentifierExportsPage.vue'),
+        meta: {
+          titleKey: 'settings.sections.identifierExports',
+          anyPermission: [Permission.DataExport, Permission.CampaignExport, Permission.CampaignApprove],
+        },
       },
       {
         path: 'api-clients',

@@ -228,7 +228,7 @@ async function submit() {
             </I18nT>
           </template>
           <FieldInput
-            dir="auto"
+            dir="ltr"
             id="client-networks"
             v-model="networks"
             :rows="3"
