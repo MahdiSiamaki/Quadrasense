@@ -71,6 +71,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Fixed
 
+- A dashboard in full screen scrolls again and has its ground, where the light theme stood on black, and a test that finds
+  class names without a rule; the satellite view on Network planning opens at once after its first reading ([#152])
 - Words that ran together where a sentence is written in two pieces - "Sealed and intact.Every one of…" on the audit log
   and eight more places - and a test that reads every template for it; the exports on Lifecycle stand in their cards'
   headers ([#150])
@@ -331,6 +333,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#152]: https://github.com/MahdiSiamaki/Quadrasense/pull/152
 [#150]: https://github.com/MahdiSiamaki/Quadrasense/pull/150
 [#149]: https://github.com/MahdiSiamaki/Quadrasense/pull/149
 [#148]: https://github.com/MahdiSiamaki/Quadrasense/pull/148
