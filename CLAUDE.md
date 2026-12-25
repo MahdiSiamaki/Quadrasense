@@ -28,13 +28,18 @@ Code that writes anywhere but a configured volume or `/tmp`, needs a particular 
 file the image does not carry works on the laptop and breaks the deployment. When in doubt, run
 `deploy/compose` - it enforces all of it.
 
-MCI's DevOps guide and its security red lines (`docs/operations/deployment/`) are MCI's internal
-documents, and **this repository is public**: cite them by section, never copy an address,
-hostname, URL, contact or ticket path out of them.
+`deploy/openshift/` describes the same system for MCI's platform (ADR-042). A new setting, configuration
+file, connection between two parts or grants file goes into both descriptions, and
+`OpenShiftManifestTests` fails otherwise.
 
-**Those two documents come first** (the product owner, 2026-11-09). Where one of them conflicts with
-another rule in this file or with an earlier decision, it wins: follow it and say so, rather than
-reopening the conflict as a question.
+MCI's DevOps guide, its security red lines and its service audit checklist are MCI's internal documents.
+The originals are on the owner's machine in `.private/mci/`, with an index; what they ask, and how
+Quadrasense stands to each point, is in `docs/operations/deployment/` (`03`, `04`, `07`). **This repository
+is public**: cite them by section, never copy an address, hostname, URL, contact or ticket path out of them.
+
+**Those documents come first** (the product owner, 2026-11-09; all of them since 2026-12-25). Where one of
+them conflicts with another rule in this file or with an earlier decision, it wins: follow it and say so,
+rather than reopening the conflict as a question.
 
 ## Suggestions not built
 
@@ -316,17 +321,17 @@ dump can be asked of the operator, so nothing may depend on one.
 **Away from that machine — in a cloud session, in CI, on a fresh clone — none of it is present.**
 That is expected and the test suite is built for it: `Sqm.Integration.Tests` probes for a database
 and skips with a reason when there is none. Measured with no database, as the department pipeline runs
-it (the pinned SDK's Linux container), 2026-12-24:
+it (the pinned SDK's Linux container), 2026-12-25:
 
 ```
 Sqm.Domain.Tests          291 passed
 Sqm.Application.Tests     388 passed
 Sqm.Ingestion.Tests       226 passed
-Sqm.Integration.Tests     593 passed, 465 skipped   <- no database
-                         1498 passed, 465 skipped, 0 failed
+Sqm.Integration.Tests     630 passed, 471 skipped   <- no database
+                         1535 passed, 471 skipped, 0 failed
 ```
 
-So a green `dotnet test` in a cloud session means 1,498 of 1,963. What it cannot do is prove anything
+So a green `dotnet test` in a cloud session means 1,535 of 2,006. What it cannot do is prove anything
 about real data. Do not report a database-backed claim as verified when the integration tests
 skipped — say which ones skipped and why.
 

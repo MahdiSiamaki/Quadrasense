@@ -40,7 +40,8 @@ What they assume:
 - **The .NET SDK exactly as `global.json` pins it.** The analyzers ship inside the SDK and warnings are
   errors, so another feature band is another set of warnings, and another verdict. Never edit `global.json`
   to fit the SDK you have: install the one it pins (`tools/cloud/setup.sh` does that on Linux).
-- **Node.** The pipeline's frontend job runs `node:24.19.0-alpine`.
+- **Node.** The pipeline's frontend job runs `node:24.19.0-alpine`; the web image is built with the version its
+  Dockerfile names, or the pipeline's `NODE_IMAGE`.
 - **Docker**, for the stack in `infra/docker-compose.yml`: ClickHouse on `localhost:18123`, PostgreSQL on
   `localhost:15432`.
 - **Python**, for the tools: `pip install -r tools/requirements.txt`.

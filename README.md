@@ -2,7 +2,7 @@
 
 <img src="docs/assets/readme/hero.svg" width="100%" alt="Quadrasense, the Primary Inventory of a mobile operator's SIM and eSIM estate. A number, a SIM and a handset meet in one binding.">
 
-<img src="docs/assets/readme/stack.svg" width="86%" alt=".NET 10, Vue 3, ClickHouse 25.8, PostgreSQL 17, OpenShift-ready containers, 40 architecture decision records">
+<img src="docs/assets/readme/stack.svg" width="86%" alt=".NET 10, Vue 3, ClickHouse 25.8, PostgreSQL 17, OpenShift-ready containers, 41 architecture decision records">
 
 [What it does](#what-it-does) &nbsp;·&nbsp; [The numbers](#the-numbers) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Five things first](#five-things-to-understand-first) &nbsp;·&nbsp; [Run it](#run-it) &nbsp;·&nbsp; [Deploying](#deploying) &nbsp;·&nbsp; [The documents](#the-documents)
 
@@ -21,7 +21,8 @@ one owns, and which of PI's responsibilities are built.
 
 > **Status.** Running on its first server, the department's VM, where each day's file is imported. The
 > laptop it is built on holds the history to 2026-10-31, for development and for measuring. A feature
-> reaches the server when the whole of it is done. Next is MCI's OpenShift.
+> reaches the server when the whole of it is done. Next is MCI's OpenShift: its files are ready and have
+> run on a small Kubernetes.
 
 ## What it does
 
@@ -203,16 +204,17 @@ databases, libraries - as a file for the system's own documentation. Memory is r
 #### Held to MCI's security red lines
 
 The administrators are told by e-mail or SMS when something needs them - the audit chain broken, the SIEM
-unreachable, a backup failed or overdue, sign-in failures piling up, a client's secret about to expire - and
+unreachable, a backup failed or overdue, sign-in failures piling up, a client's secret or the web certificate
+about to expire - and
 Prometheus reads metrics from a port nginx never serves. The operational database is backed up every night
-inside the stack and read back in full before the backup counts; a restore asks for an administrator's
-current authenticator code. Each ClickHouse user holds only what it was measured to use in 30 days of the
+inside the stack, encrypted once it has a key, and read back in full before the backup counts; a restore asks
+for an administrator's current authenticator code. Each ClickHouse user holds only what it was measured to use in 30 days of the
 server's query log - 2.5 million statements - proved on a server started from the deployed file. A scan of
 every image before it deploys - a critical vulnerability with a fix stops the release - is built and switched off
 until the department's Nexus serves the scanner. A test bed gets a
 synthetic estate on ITU's test network, never a real subscriber.
 
-[Red lines](docs/operations/deployment/04-security-red-lines.md) · [ADR-029](docs/adr/ADR-029-operations-metrics-notices-backups.md) · [ADR-031](docs/adr/ADR-031-red-line-platform-gaps.md)
+[Red lines](docs/operations/deployment/04-security-red-lines.md) · [Service audit](docs/operations/deployment/07-isms-checklist.md) · [ADR-029](docs/adr/ADR-029-operations-metrics-notices-backups.md) · [ADR-031](docs/adr/ADR-031-red-line-platform-gaps.md)
 
 </td>
 </tr>
@@ -344,7 +346,7 @@ Before the first sign-in come the grants, the seed and the first administrator.
 how the tests behave.
 
 ```bash
-dotnet test backend/Sqm.slnx    # 1,963 tests (291 Domain, 226 Ingestion, 388 Application, 1,058 Integration)
+dotnet test backend/Sqm.slnx    # 2,006 tests (291 Domain, 226 Ingestion, 388 Application, 1,101 Integration)
 cd frontend && npm test         # 1,573 tests in 154 files, including one intentional skip
 ```
 
@@ -363,7 +365,7 @@ grants as jobs that run on every start and do nothing when nothing changed.
 | Stage | Where | State |
 |---|---|---|
 | **1** | the department's VM | running since 2026-10-24; each day's file is imported there |
-| **2** | MCI's OpenShift: dev, uat, prd | planned |
+| **2** | MCI's OpenShift: dev, uat, prd, and a recovery site | the [manifests](deploy/openshift/) are ready and were tried on a small Kubernetes that enforces the same rules ([ADR-042](docs/adr/ADR-042-openshift-manifests.md)): every connection between the parts encrypted and opened by name, everything else refused |
 
 **How a change reaches a server:**
 
@@ -404,14 +406,14 @@ chosen because of that is [listed](docs/operations/dedicated-hardware.md), to re
 | [Data profiling report](docs/discovery/01-data-profiling-report.md) | what the data actually is, measured |
 | [Running the system](docs/operations/running-the-system.md) | setup, every batch command, the tests |
 | [Monitoring](docs/operations/monitoring.md) | what each monitoring page reads, and how to follow an event |
-| [Deployment](docs/operations/deployment/) | the containers, the department VM, MCI's OpenShift, the red lines, CI/CD |
+| [Deployment](docs/operations/deployment/) | the containers, the department VM, MCI's OpenShift, the red lines, the service audit, CI/CD, capacity and incidents |
 | [Integration](docs/integration/) | the API the estate's systems use: catalogue, matrix and gap analysis, architecture, OpenAPI; and MCI's Bulk Sender, which PI sends its SMS through |
 | [Backlog](docs/backlog.md) | suggestions not built yet, with their evidence and cost |
 | [Contributing](CONTRIBUTING.md) | how work on it is done: branches, proofs, both languages, what never enters the repository |
 | [Changelog](CHANGELOG.md) | every change, month by month, with the pull request that made it |
 
 <details>
-<summary><b>Architecture decisions</b>: forty ADRs, each with the evidence in it</summary>
+<summary><b>Architecture decisions</b>: forty-one ADRs, each with the evidence in it</summary>
 
 <br>
 
@@ -423,7 +425,7 @@ chosen because of that is [listed](docs/operations/dedicated-hardware.md), to re
 | [ADR-004](docs/adr/ADR-004-ingestion-strategy.md) | Ingestion: immutable event log, SHA-256 idempotency, TAC joined at query time | Accepted |
 | [ADR-005](docs/adr/ADR-005-frontend-architecture.md) | Frontend: **Vue 3** + Vite + Tailwind + headless primitives | Accepted |
 | [ADR-006](docs/adr/ADR-006-authentication-and-access-control.md) | Auth: **local accounts, server-side sessions, permission-based RBAC** | Accepted |
-| [ADR-007](docs/adr/ADR-007-deployment.md) | Deployment: **containers that run as OpenShift runs them** (non-root, any UID, read-only); the worker on its own; compose on the VM, then OpenShift | Proposed; stage 1 running |
+| [ADR-007](docs/adr/ADR-007-deployment.md) | Deployment: **containers that run as OpenShift runs them** (non-root, any UID, read-only); the worker on its own; compose on the VM, then OpenShift | Accepted |
 | [ADR-008](docs/adr/ADR-008-imsi-search.md) | IMSI search: a second table ordered by IMSI, and a skip index on the event log | Accepted |
 | [ADR-009](docs/adr/ADR-009-device-module.md) | Devices: a model is a TAC, and an IMEI-ordered table makes it a range | Accepted |
 | [ADR-010](docs/adr/ADR-010-device-images.md) | Device images: keyed by model, sourced from Commons under identity guards | Amended by ADR-011 |
@@ -457,6 +459,7 @@ chosen because of that is [listed](docs/operations/dedicated-hardware.md), to re
 | [ADR-038](docs/adr/ADR-038-one-rule-for-identifier-exports.md) | One rule for every file that names somebody: a reason, a day's allowance, and a second person above it | Accepted |
 | [ADR-039](docs/adr/ADR-039-a-gate-before-a-daily-file-enters.md) | A daily file unlike the 28 before it waits for a person before a row is written | Accepted |
 | [ADR-040](docs/adr/ADR-040-notifications-and-notes.md) | Notifications found by a service, told once, read under the permissions of the moment; notes belong to a day | Accepted |
+| [ADR-042](docs/adr/ADR-042-openshift-manifests.md) | The manifests for OpenShift: Kustomize, one rule for each connection, everything between the parts encrypted, real addresses in a repository of their own | Accepted |
 
 Every one of these was decided against measurement on the real dataset, not on reputation. Where a claim
 appears in these documents, the number behind it is there too.
@@ -502,7 +505,7 @@ docs/
     running-the-system.md          the development setup, every batch command, the tests
     monitoring.md                  what each monitoring page reads, and how to follow an event
     dedicated-hardware.md          every setting chosen because of the laptop, to revisit on real hardware
-    deployment/                    the containers, the department VM, MCI's OpenShift, red lines, CI/CD
+    deployment/                    the containers, the department VM, MCI's OpenShift, red lines, service audit, CI/CD
   adr/             Architecture Decision Records
   integration/     the API the estate's systems use: catalogue, matrix, architecture, OpenAPI; and MCI's Bulk Sender
   research/        what could be built next (October and December 2026), and what the worker can carry
@@ -529,6 +532,7 @@ infra/             the development environment as a compose file
 deploy/
   images/          the Dockerfiles: api, worker, migrator (one build) and web (SPA + nginx)
   compose/         the whole system as containers, run the way OpenShift runs them (ADR-007); releases, backups, the archive
+  openshift/       the same system for MCI's platform: manifests, an environment's example, release and promotion (ADR-042)
   monitoring/      alert rules for Prometheus
   host/            one-time server setup: the deploy runner, Docker's data root
   ci/              the kaniko build the GitLab pipeline runs, and the Trivy scan that waits for Nexus
