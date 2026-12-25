@@ -77,7 +77,7 @@ cd "$root/current/deploy/compose"
 # avoids on every other deploy.
 changed=""
 for pair in users.xml:users.d/sqm-users.xml memory.xml:config.d/memory.xml prometheus.xml:config.d/prometheus.xml \
-            system-logs.xml:config.d/system-logs.xml logging.xml:config.d/logging.xml; do
+            system-logs.xml:config.d/system-logs.xml logging.xml:config.d/logging.xml ports.xml:config.d/ports.xml; do
   file="clickhouse/${pair%%:*}"
   want="$(sha256sum "$file" | cut -d' ' -f1)"
   have="$(docker compose exec -T clickhouse sha256sum "/etc/clickhouse-server/${pair#*:}" < /dev/null 2>/dev/null | cut -d' ' -f1 || true)"
