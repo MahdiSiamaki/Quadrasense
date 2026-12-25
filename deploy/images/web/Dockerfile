@@ -11,13 +11,17 @@
 # Listens on 8080 (HTTP) and, when a certificate is mounted, 8443 (HTTPS): never a port below 1024,
 # which a non-root process cannot bind. The image's user is non-root and any UID works - see
 # docs/operations/deployment/01-container-images.md.
+#
+# nginx's own image rather than nginx-unprivileged: that one's last release of the supported line was behind
+# its security fixes (2026-12-25), and all it adds - a user and writable paths - nginx.conf here already has.
+# Either works as the base.
 
 # Empty means the default after ':-' below (see deploy/images/backend/Dockerfile).
 ARG NODE_IMAGE
 ARG NGINX_IMAGE
 
 # ------------------------------------------------------------------------------------- build
-FROM ${NODE_IMAGE:-node:24.19.0-alpine} AS build
+FROM ${NODE_IMAGE:-node:24.24.0-alpine} AS build
 
 # In MCI's network npm comes through the Nexus proxy, not registry.npmjs.org (FR-NSM-204/00 2-1).
 ARG NPM_REGISTRY=
@@ -33,7 +37,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # ------------------------------------------------------------------------------------ runtime
-FROM ${NGINX_IMAGE:-nginxinc/nginx-unprivileged:1.28-alpine} AS web
+FROM ${NGINX_IMAGE:-nginx:1.30.9-alpine} AS web
 
 # Owned by root and only readable: the process, whatever its UID, cannot change its own config.
 # The directory first: COPY --chmod would create it with the files' 0644, and a directory without
@@ -43,6 +47,7 @@ RUN install -d -o 0 -g 0 -m 0755 /etc/nginx/sqm
 USER 101
 COPY --chown=0:0 --chmod=0644 deploy/images/web/nginx.conf       /etc/nginx/nginx.conf
 COPY --chown=0:0 --chmod=0644 deploy/images/web/app.inc          /etc/nginx/sqm/app.inc
+COPY --chown=0:0 --chmod=0644 deploy/images/web/api.inc          /etc/nginx/sqm/api.inc
 COPY --chown=0:0 --chmod=0644 deploy/images/web/security.inc     /etc/nginx/sqm/security.inc
 COPY --chown=0:0 --chmod=0644 deploy/images/web/server-http.conf /etc/nginx/sqm/server.conf
 COPY --chown=0:0 --from=build /src/frontend/dist/  /usr/share/nginx/html/

@@ -80,7 +80,7 @@ services:
 
   postgres:
     <<: *hardened
-    image: ${POSTGRES_IMAGE:-postgres:17.11-bookworm}
+    image: ${POSTGRES_IMAGE:-postgres:17.12-bookworm}
     environment:
       POSTGRES_DB: sqm
       POSTGRES_USER: sqm
@@ -141,7 +141,7 @@ services:
   # psql itself, so it never appears on a command line.
   grants:
     <<: *hardened
-    image: ${POSTGRES_IMAGE:-postgres:17.11-bookworm}
+    image: ${POSTGRES_IMAGE:-postgres:17.12-bookworm}
     restart: "no"
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -292,7 +292,7 @@ services:
   # come from this directory. As sqm_backup, which can read every row and change nothing else.
   backup:
     <<: *hardened
-    image: ${POSTGRES_IMAGE:-postgres:17.11-bookworm}
+    image: ${POSTGRES_IMAGE:-postgres:17.12-bookworm}
     depends_on:
       grants: { condition: service_completed_successfully }
     environment:
@@ -318,7 +318,7 @@ services:
   # needs the owner, which a restore must have and the daily job must not.
   restore:
     <<: *hardened
-    image: ${POSTGRES_IMAGE:-postgres:17.11-bookworm}
+    image: ${POSTGRES_IMAGE:-postgres:17.12-bookworm}
     profiles: [restore]
     restart: "no"
     environment:

@@ -72,14 +72,14 @@ RUN set -eu; \
     cp -r db/analytics/migrations db/analytics/seed /out/migrator/db/analytics/
 
 # ------------------------------------------------------------------------------------ runtime
-FROM ${RUNTIME_IMAGE:-mcr.microsoft.com/dotnet/aspnet:10.0.11} AS runtime
+FROM ${RUNTIME_IMAGE:-mcr.microsoft.com/dotnet/aspnet:10.0.16} AS runtime
 
 # Any non-zero UID. OpenShift replaces it with one from the namespace's range; compose sets one
 # explicitly (deploy/compose/compose.yaml) to prove nothing depends on it.
 ARG APP_UID=10001
 
-# 8080 is the API, the one port nginx forwards to; 9464 answers /metrics and nothing else, for a
-# Prometheus inside the deployment's network (ADR-029).
+# 8080 is the API, the one port nginx forwards to; 9464 answers the metrics and the health probes and
+# nothing else, for a Prometheus inside the deployment's network (ADR-029).
 ENV ASPNETCORE_HTTP_PORTS="8080;9464" \
     DOTNET_NOLOGO=1 \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 \
