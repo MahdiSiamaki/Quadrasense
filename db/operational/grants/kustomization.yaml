@@ -1,0 +1,16 @@
+# For OpenShift only: these files as a ConfigMap, so there is one copy of them (deploy/openshift/base).
+# Kustomize has no wildcard: a new grants file is named here too, and OpenShiftManifestTests fails until it is.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+configMapGenerator:
+  - name: database-grants
+    files:
+      - 003_least_privilege.sql
+      - 005_device_catalog.sql
+      - 013_explorer.sql
+      - 016_dashboards.sql
+      - 021_campaign_export.sql
+      - 025_integration_api.sql
+      - 029_audit_chain.sql
+      - 030_operations.sql
+      - 032_monitoring_history.sql

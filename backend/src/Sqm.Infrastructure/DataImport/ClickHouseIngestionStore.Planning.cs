@@ -104,6 +104,12 @@ public sealed partial class ClickHouseIngestionStore : IPlanningSnapshotStore
         {
             reason = string.Create(CultureInfo.InvariantCulture, $"{pending} day(s) of the binding history are still being written");
         }
+        else if (await ScalarAsync(
+            $"SELECT count() FROM (SELECT 1 FROM {_database}.binding_current WHERE active = 1 LIMIT 1)", ct).ConfigureAwait(false) != 1)
+        {
+            // A new installation: the bounds of the chunks are quantiles, and those of an empty table are no numbers.
+            reason = "no binding is stored yet";
+        }
 
         return new PlanningInputs(sequence, asOfDate, fingerprint, tacVersion, reason is null, reason);
     }

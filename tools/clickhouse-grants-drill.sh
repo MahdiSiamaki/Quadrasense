@@ -21,7 +21,8 @@ port=18125
 image="${CLICKHOUSE_IMAGE:-clickhouse/clickhouse-server:25.8.33.6}"
 password="drill-$(date +%s)"
 
-cleanup() { docker rm -f "$name" >/dev/null 2>&1 || true; }
+# -v: the image declares a volume for its data, and each run would leave one behind.
+cleanup() { docker rm -f -v "$name" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 

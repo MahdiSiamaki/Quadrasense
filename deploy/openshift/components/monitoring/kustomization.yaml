@@ -1,0 +1,8 @@
+# The metrics and alert rules, for a cluster whose monitoring reads projects of its own ("user workload monitoring").
+# Apart from the base, because a project may only create these once the platform's operators have allowed it, and a
+# refused object would stop the whole deployment.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - scrape.yaml
+  - rules.yaml

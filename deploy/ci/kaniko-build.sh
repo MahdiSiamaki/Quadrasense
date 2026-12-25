@@ -1,7 +1,7 @@
 #!/bin/sh
 #
-# Builds one Quadrasense image with kaniko and pushes it to Nexus - the CI build, on the
-# department's instance runner. That runner has no Docker socket, deliberately (the department's
+# Builds one Quadrasense image with kaniko and pushes it to Nexus - the CI build, on the department's
+# instance runner and on MCI's (deploy/openshift/gitlab-ci.yml). The first has no Docker socket, deliberately (the department's
 # runner guide: the socket is root on the machine Nexus runs on, and an instance runner is open to
 # every project), so `docker build` cannot run there; kaniko builds the Dockerfile in user space
 # inside the job's own container and pushes the result itself.
@@ -12,7 +12,9 @@
 # from GitLab CI/CD variables - none is written here, because this file is also mirrored to a public
 # repository.
 #
-#   REGISTRY_PULL, REGISTRY_PUSH, IMAGE_PREFIX               where images come from and go to
+#   REGISTRY_PULL, REGISTRY_PUSH, IMAGE_PREFIX               where images come from and go to; without
+#                                                            REGISTRY_PULL, base images come from the
+#                                                            public registries, as MCI's guide has it
 #   NEXUS_PULL_USER/_PASS, NEXUS_PUSH_USER/_PASS              Protected, Masked
 #   NUGET_SOURCE, NPM_REGISTRY                                Nexus's NuGet and npm groups
 #   SDK_IMAGE, RUNTIME_IMAGE, NODE_IMAGE, NGINX_IMAGE         base images; empty = the Dockerfile's default
@@ -20,13 +22,14 @@
 set -eu
 
 component="${1:?usage: kaniko-build.sh <api|worker|migrator|web>}"
-: "${REGISTRY_PULL:?}" "${REGISTRY_PUSH:?}" "${IMAGE_PREFIX:?}" "${CI_COMMIT_SHORT_SHA:?}"
+: "${REGISTRY_PUSH:?}" "${IMAGE_PREFIX:?}" "${CI_COMMIT_SHORT_SHA:?}"
+REGISTRY_PULL="${REGISTRY_PULL:-}"
 
 # Stop here, naming the variable, when a credential did not arrive. Without this the job went on and
 # failed inside kaniko with "make sure you are authenticated correctly" (pipeline 366, 2026-10-26),
 # which hides the usual cause: the variable is missing, or Protected and this branch is not.
 missing=
-for name in NEXUS_PULL_USER NEXUS_PULL_PASS NEXUS_PUSH_USER NEXUS_PUSH_PASS; do
+for name in ${REGISTRY_PULL:+NEXUS_PULL_USER NEXUS_PULL_PASS} NEXUS_PUSH_USER NEXUS_PUSH_PASS; do
   eval "value=\${$name:-}"
   [ -n "$value" ] || missing="$missing $name"
 done
@@ -38,10 +41,14 @@ fi
 # Credentials for both registries, written where kaniko reads them - from Masked variables, never
 # echoed. base64 of "user:password", as Docker's config.json has it.
 auth() { printf '%s:%s' "$1" "$2" | base64 | tr -d '\n'; }
+pull=
+if [ -n "$REGISTRY_PULL" ]; then
+  pull="\"$REGISTRY_PULL\": { \"auth\": \"$(auth "$NEXUS_PULL_USER" "$NEXUS_PULL_PASS")\" },"
+fi
 mkdir -p /kaniko/.docker
 cat > /kaniko/.docker/config.json <<EOF
 { "auths": {
-    "$REGISTRY_PULL": { "auth": "$(auth "$NEXUS_PULL_USER" "$NEXUS_PULL_PASS")" },
+    $pull
     "$REGISTRY_PUSH": { "auth": "$(auth "$NEXUS_PUSH_USER" "$NEXUS_PUSH_PASS")" }
 } }
 EOF
@@ -69,10 +76,11 @@ echo "building $component -> $destination"
 
 # --registry-mirror: Docker Hub images (FROM node, nginx...) through Nexus's pull group, the
 # department's only permitted source.
+[ -z "$REGISTRY_PULL" ] || set -- --registry-mirror "$REGISTRY_PULL" "$@"
+
 /kaniko/executor \
   --context "$CI_PROJECT_DIR" \
   --dockerfile "$dockerfile" \
-  --registry-mirror "$REGISTRY_PULL" \
   --destination "$destination" \
   --snapshot-mode=redo \
   "$@"

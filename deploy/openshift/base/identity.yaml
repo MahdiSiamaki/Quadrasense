@@ -1,0 +1,15 @@
+# The one account every pod runs as. It has no role and no token: nothing in Quadrasense talks to the cluster.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: quadrasense
+automountServiceAccountToken: false
+---
+# The certificate authority that signs the certificates of our Services, put here by the platform
+# ("service serving certificates"). Every client checks the server it talks to against it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: service-ca
+  annotations:
+    service.beta.openshift.io/inject-cabundle: "true"

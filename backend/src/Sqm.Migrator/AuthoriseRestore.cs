@@ -11,7 +11,7 @@ namespace Sqm.Migrator;
 internal static class AuthoriseRestore
 {
     public const string Usage = """
-        usage: Sqm.Migrator --authorise-restore --username <administrator> --file <sqm-...dump>
+        usage: Sqm.Migrator --authorise-restore --username <administrator> --file <sqm-...dump[.gpg]>
                             [--connection <connection-string>]
 
         Asks for that administrator's current authenticator code and, if it is right, prints a token
@@ -111,7 +111,8 @@ internal static class AuthoriseRestore
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"authorised: restoring {file} until {result.ExpiresAt:yyyy-MM-dd HH:mm} UTC, once."));
         Console.WriteLine($"token: {result.Token}");
-        Console.WriteLine("Give it to: docker compose --profile restore run --rm restore " + file);
+        Console.WriteLine("restore.sh asks for it: docker compose --profile restore run --rm restore " + file
+            + ", or on OpenShift in the maintenance job (deploy/openshift/README.md).");
         return 0;
     }
 

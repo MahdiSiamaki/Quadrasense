@@ -42,6 +42,16 @@ export SQM_TAG="$sha"
 echo "== pulling $SQM_REGISTRY/{api,worker,migrator,web}:$sha"
 docker compose pull --quiet migrate api worker web
 
+# The stores' images are the vendors' own, from Docker Hub, and from this network a download is sometimes
+# cut. So a new one is fetched here, while everything still runs, and tried again: found out by the `up`
+# below, a cut would leave the old store stopped.
+for try in 1 2 3 4 5; do
+  docker compose pull --quiet --policy missing postgres clickhouse && break
+  [ "$try" -lt 5 ] || { echo "the stores' images could not be fetched; nothing was changed" >&2; exit 1; }
+  echo "   the stores' images did not arrive; trying again in 30 seconds"
+  sleep 30
+done
+
 # Starting the new worker stops the old one, and an import it is processing then starts again from
 # the beginning once its lease expires - 27 to 32 minutes of processing for a day on this server
 # (imports 28-36, 2026-10-26), and growing with the history. Nobody approves a deploy any more, so it
@@ -77,7 +87,7 @@ cd "$root/current/deploy/compose"
 # avoids on every other deploy.
 changed=""
 for pair in users.xml:users.d/sqm-users.xml memory.xml:config.d/memory.xml prometheus.xml:config.d/prometheus.xml \
-            system-logs.xml:config.d/system-logs.xml logging.xml:config.d/logging.xml; do
+            system-logs.xml:config.d/system-logs.xml logging.xml:config.d/logging.xml ports.xml:config.d/ports.xml; do
   file="clickhouse/${pair%%:*}"
   want="$(sha256sum "$file" | cut -d' ' -f1)"
   have="$(docker compose exec -T clickhouse sha256sum "/etc/clickhouse-server/${pair#*:}" < /dev/null 2>/dev/null | cut -d' ' -f1 || true)"

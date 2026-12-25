@@ -1,0 +1,40 @@
+# Quadrasense on OpenShift: everything that is the same in every environment.
+#
+# deploy/compose/compose.yaml is the specification: each object here is one of its services, with the same images,
+# commands and settings, and the configuration files come from where compose keeps them. The sizes are the department
+# server's, which are known to work; overlays/ changes them for an environment, and a site adds its own addresses
+# (site.example/). README.md says how to deploy; docs/operations/deployment/03-mci-openshift.md says why it is so.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../compose/clickhouse # ConfigMap clickhouse-config
+  - ../../compose/web # ConfigMap web-server
+  - ../../compose/backup # ConfigMap backup-scripts
+  - ../../../db/operational/grants # ConfigMap database-grants
+  - identity.yaml
+  - network.yaml
+  - clickhouse.yaml
+  - postgres.yaml
+  - setup.yaml
+  - api.yaml
+  - worker.yaml
+  - web.yaml
+  - backup.yaml
+  - maintenance.yaml
+
+# What only OpenShift needs, because there the connections between the parts are encrypted.
+configMapGenerator:
+  - name: clickhouse-tls-config
+    files:
+      - tls.xml=clickhouse/tls.xml
+  - name: postgres-config
+    files:
+      - pg_hba.conf=postgres/pg_hba.conf
+  - name: web-api
+    files:
+      - api.inc=web/api.inc
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: quadrasense

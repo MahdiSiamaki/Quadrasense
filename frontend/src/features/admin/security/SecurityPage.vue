@@ -61,6 +61,7 @@ const kindLabel: Record<string, string> = {
   get backup_failed() { return t('screens.security.backupFailed') },
   get backup_overdue() { return t('screens.security.backupOverdue') },
   get client_secret_expiring() { return t('screens.security.secretExpiring') },
+  get web_certificate_expiring() { return t('screens.security.certificateExpiring') },
 }
 </script>
 

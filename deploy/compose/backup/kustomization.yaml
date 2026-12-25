@@ -1,0 +1,9 @@
+# For OpenShift only: the scripts as a ConfigMap, so there is one copy of them (deploy/openshift/base).
+# Compose mounts the files themselves and does not read this one.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+configMapGenerator:
+  - name: backup-scripts
+    files:
+      - backup.sh
+      - restore.sh

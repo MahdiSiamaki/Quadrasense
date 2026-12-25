@@ -1,0 +1,109 @@
+# PostgreSQL: accounts, sessions, the audit trail, jobs, dashboards. One server; see 03-mci-openshift.md section 5.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  annotations:
+    service.beta.openshift.io/serving-cert-secret-name: postgres-tls
+spec:
+  selector:
+    app.kubernetes.io/name: postgres
+  ports:
+    - { name: postgres, port: 5432 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: postgres
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: postgres
+    spec:
+      serviceAccountName: quadrasense
+      automountServiceAccountToken: false
+      imagePullSecrets: [{ name: quadrasense-registry }]
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: postgres
+          image: postgres:17.12-bookworm
+          args:
+            - -c
+            - ssl=on
+            - -c
+            - ssl_cert_file=/etc/postgresql/tls/tls.crt
+            - -c
+            - ssl_key_file=/etc/postgresql/tls/tls.key
+            - -c
+            - ssl_min_protocol_version=TLSv1.2
+            - -c
+            - hba_file=/etc/postgresql/pg_hba.conf
+          env:
+            - { name: POSTGRES_DB, value: sqm }
+            - { name: POSTGRES_USER, value: sqm }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: quadrasense, key: SQM_PG_OWNER_PASSWORD } }
+            - { name: POSTGRES_INITDB_ARGS, value: "--encoding=UTF8 --locale-provider=icu --icu-locale=und-x-icu" }
+            # A directory inside the volume: initdb makes it, so it belongs to the UID that runs the server.
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          ports:
+            - { name: postgres, containerPort: 5432 }
+          startupProbe:
+            exec: { command: [pg_isready, -U, sqm, -d, sqm] }
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 120
+          readinessProbe:
+            exec: { command: [pg_isready, -U, sqm, -d, sqm] }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            exec: { command: [pg_isready, -U, sqm, -d, sqm] }
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 10
+          resources:
+            requests: { cpu: 100m, memory: 512Mi, ephemeral-storage: 100Mi }
+            limits: { cpu: "2", memory: 1Gi, ephemeral-storage: 1Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: tmp, mountPath: /tmp }
+            - { name: socket, mountPath: /var/run/postgresql }
+            - { name: shm, mountPath: /dev/shm }
+            - { name: config, mountPath: /etc/postgresql/pg_hba.conf, subPath: pg_hba.conf, readOnly: true }
+            - { name: tls, mountPath: /etc/postgresql/tls, readOnly: true }
+      volumes:
+        - name: tmp
+          emptyDir: { medium: Memory, sizeLimit: 64Mi }
+        - name: socket
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+        - name: shm
+          emptyDir: { medium: Memory, sizeLimit: 256Mi }
+        - name: config
+          configMap: { name: postgres-config }
+        - name: tls
+          # Readable by the group, owned by root: PostgreSQL accepts a key file that is no wider than this.
+          secret: { secretName: postgres-tls, defaultMode: 0440 }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: { storage: 20Gi }

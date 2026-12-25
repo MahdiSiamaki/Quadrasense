@@ -16,11 +16,11 @@ quarter="$(date -u +%Y)-Q$(( (10#$(date -u +%m)-1)/3+1 ))"
 archive() {
   local dump stage
   dump="$(stack exec -T backup bash -ec 'cd /var/lib/postgresql/data
-    latest=$(find . -maxdepth 1 -name "sqm-*.dump.sha256" -mmin -1500 | sort | tail -1)
+    latest=$(find . -maxdepth 1 -name "sqm-*.dump*.sha256" -mmin -1500 | sort | tail -1)
     test -n "$latest"
     sha256sum --status -c "$latest"
     basename "$latest" .sha256')"
-  [[ "$dump" =~ ^sqm-[0-9]{8}T[0-9]{6}Z.dump$ ]]
+  [[ "$dump" =~ ^sqm-[0-9]{8}T[0-9]{6}Z\.dump(\.gpg)?$ ]]
   stage="$root/.partial-$stamp"
   mkdir "$stage"
   stack cp "backup:/var/lib/postgresql/data/$dump" "$stage/$dump"
@@ -44,20 +44,22 @@ archive() {
 }
 
 drill() (
-  local snapshot pg ch
+  local snapshot pg ch dump
   snapshot="$(realpath "$root/latest")"
   [[ "$snapshot" == "$root/"* && -d "$snapshot/analytics" ]]
-  (cd "$snapshot" && sha256sum --status -c sqm-*.dump.sha256 && sha256sum --status -c files.sha256)
+  (cd "$snapshot" && sha256sum --status -c sqm-*.dump*.sha256 && sha256sum --status -c files.sha256)
   pg="$(image postgres)"
   ch="$(image clickhouse)"
-  # No host ports, data volumes, production credentials or network. Only a read-only snapshot.
-  docker run -i --rm --network none --user postgres --entrypoint bash "$pg" -euc '
+  dump="$(basename "$snapshot"/sqm-*.dump*.sha256 .sha256)"
+  # No host ports, data volumes, production credentials or network. Only a read-only snapshot. The backup
+  # container opens an encrypted dump: it has the key, and the rehearsal never does.
+  stack exec -T backup bash /backup-scripts/backup.sh open "$dump" < "$snapshot/$dump" | docker run -i --rm --network none --user postgres --entrypoint bash "$pg" -euc '
     d=$(mktemp -d)
     initdb -D "$d" -A trust >/dev/null
     pg_ctl -D "$d" -o "-h \"\" -k /tmp" -w start >/dev/null
     pg_restore -h /tmp -d postgres --exit-on-error --no-owner --no-acl
     psql -h /tmp -d postgres -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM ops.backup_run" >/dev/null
-    pg_ctl -D "$d" -w stop >/dev/null' < "$snapshot"/sqm-*.dump
+    pg_ctl -D "$d" -w stop >/dev/null'
   local uid
   uid="$(docker inspect --format '{{.Config.User}}' "$(stack ps -q clickhouse)")"
   id="$(docker run --rm -d --network none --user "${uid:?missing ClickHouse runtime user}" \

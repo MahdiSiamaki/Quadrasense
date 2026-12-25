@@ -148,10 +148,26 @@ public sealed class PostgresSecurityNoticeStore : ISecurityNoticeStore
                 WHERE c.is_active AND c.secret_expires_at < now() + @secretWarning
                 ON CONFLICT (dedupe_key) DO NOTHING
                 RETURNING 1
+            ), certificate AS (
+                -- The web address's certificate about to end: one notice a month before, one in its last week, one
+                -- once it has ended (ADR-042).
+                INSERT INTO auth.security_notice (kind, dedupe_key, subject, body)
+                SELECT 'web_certificate_expiring',
+                       'web_certificate_expiring:' || floor(extract(epoch FROM w.ends))::bigint || ':'
+                           || CASE WHEN w.ends <= now() THEN 'ended' WHEN w.ends < now() + interval '7 days' THEN 'week' ELSE 'soon' END,
+                       CASE WHEN w.ends <= now() THEN 'The web certificate has expired' ELSE 'The web certificate expires soon' END,
+                       CASE WHEN w.ends <= now()
+                            THEN format('The certificate of the web address expired %s UTC. Ask the certificate authority for a new one; from then on browsers refuse the address.', w.minute)
+                            ELSE format('The certificate of the web address expires %s UTC. Ask the certificate authority for a new one; from then on browsers refuse the address.', w.minute) END
+                FROM (SELECT @certificateEnds::timestamptz AS ends,
+                             to_char(@certificateEnds::timestamptz AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') AS minute) w
+                WHERE w.ends < now() + @certificateWarning
+                ON CONFLICT (dedupe_key) DO NOTHING
+                RETURNING 1
             )
             SELECT (SELECT count(*) FROM raised) + (SELECT count(*) FROM locked) + (SELECT count(*) FROM chain)
                  + (SELECT count(*) FROM siem) + (SELECT count(*) FROM failed) + (SELECT count(*) FROM overdue)
-                 + (SELECT count(*) FROM secrets)
+                 + (SELECT count(*) FROM secrets) + (SELECT count(*) FROM certificate)
             """;
 
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);
@@ -166,6 +182,8 @@ public sealed class PostgresSecurityNoticeStore : ISecurityNoticeStore
             exportAfter = rules.AuditExportAlertAfter,
             overdueAfter = rules.BackupOverdueAfter,
             secretWarning = rules.SecretExpiryWarning ?? TimeSpan.FromDays(14),
+            certificateEnds = rules.CertificateEndsAt?.ToUniversalTime(),
+            certificateWarning = rules.CertificateExpiryWarning ?? TimeSpan.FromDays(30),
         }, ct)).ConfigureAwait(false);
     }
 

@@ -36,6 +36,12 @@ Measured on the laptop on 2026-10-22, with data through 10 October:
 Docker keeps its volumes under `/var/lib/docker` by default - the 41.9 GB `/var`. Even moved to `/`
 (110 GB) the data does not fit, and a year from now it is ~600 GiB.
 
+**SUPERSEDED on 2026-12-25: it grows twice as fast.** Measured again, each daily file also leaves a share of about
+1 GiB in one derived table, `agg_tac_population`, which these 20 GiB did not count: **~60 GiB a month** with the
+originals. The disk has been enlarged since (section 9), and still it is a matter of months. Without the old shares
+of that table the growth is the ~30 GiB of this section again: decision 19 of the README, figures in
+[09-capacity-incidents-continuity.md](09-capacity-incidents-continuity.md) §1.
+
 **What to ask the department for:** a separate data disk of **1 TB** (about two years at the current feed),
 as its own logical volume mounted at `/srv/quadrasense`, `noexec,nodev,nosuid`, with Docker's
 `data-root` moved onto it. Without it, stage 1 can run only on a sample of the data - which tests the
@@ -113,7 +119,8 @@ Every deployment after that, including the first:
 `update.sh` refuses a checkout with local edits, pulls (fast-forward only) and then runs the
 `update.sh` it pulled, from the top - so a change to the script applies on the run that brings it.
 It builds the four application images tagged with the commit (`SQM_TAG`), writes that tag into
-`.env` through the link, and `docker compose up -d`. The stores' images are pulled from Docker Hub.
+`.env` through the link, and `docker compose up -d`. The stores' images are pulled from Docker Hub, by the
+pipeline's deployment too (up to five attempts, before anything running is touched).
 
 **It breaks a department rule**, learned after it was built: Nexus is the only permitted source of
 dependencies and no build may reach the internet directly - and `update.sh` builds from MCR, Docker
@@ -144,7 +151,7 @@ for target in api worker migrator; do
 done
 docker build -f deploy/images/web/Dockerfile -t quadrasense/web:$TAG .
 docker save quadrasense/api:$TAG quadrasense/worker:$TAG quadrasense/migrator:$TAG \
-            quadrasense/web:$TAG clickhouse/clickhouse-server:25.8.33.6 postgres:17.11-bookworm \
+            quadrasense/web:$TAG clickhouse/clickhouse-server:25.8.33.6 postgres:17.12-bookworm \
   | gzip > quadrasense-images-$TAG.tar.gz
 git archive --format=tar.gz -o quadrasense-$TAG.tar.gz HEAD
 ```
@@ -271,10 +278,14 @@ off the VM, and the data disk is one disk.
 
 | What | How | Where to |
 |---|---|---|
-| PostgreSQL | **The `backup` service** (ADR-029): nightly at `SQM_BACKUP_AT` (23:00 UTC), and at start when the last good one is a day old; each read back in full before it counts, with its SHA-256 beside it; the newest `SQM_BACKUP_KEEP` (7) kept in the `postgres-backups` volume. The Security page and `/metrics` show the last good one; the administrators are told when one fails or none is newer than 26 hours | the volume is on the data disk: a copy elsewhere is the infrastructure team's (red lines §2-4 row 2) |
+| PostgreSQL | **The `backup` service** (ADR-029): nightly at `SQM_BACKUP_AT` (23:00 UTC), and at start when the last good one is a day old; each read back in full before it counts, with its SHA-256 beside it; the newest `SQM_BACKUP_KEEP` (7) kept in the `postgres-backups` volume. **Encrypted once `.env` has a `SQM_BACKUP_KEY`** (below); until then the log says each day that it is not. The Security page and `/metrics` show the last good one; the administrators are told when one fails or none is newer than 26 hours | the volume is on the data disk: a copy elsewhere is the infrastructure team's (red lines §2-4 row 2) |
 | ClickHouse | `BACKUP DATABASE sqm TO Disk('backups', ...)` after adding a backup disk to the config; or an LVM snapshot of the data volume with ClickHouse stopped. Every table is also rebuilt from the originals and the pipeline | off the VM |
 | Originals | they are the backup of everything else - so they need one of their own | off the VM |
-| `.env`, `tls/` | with the department's secret handling, **never beside the database's backups**: `.env` holds the key that opens every authenticator and seals the audit trail | not in Git |
+| `.env`, `tls/` | with the department's secret handling, **never beside the database's backups**: `.env` holds the key that opens every authenticator and seals the audit trail, and the one that opens the backups | not in Git |
+
+**Turning encryption on**, once, by whoever keeps the server's secrets: `openssl rand -base64 32` on the server, the result
+as `SQM_BACKUP_KEY=` in `/opt/quadrasense/config/.env` **and in the vault**, then `docker compose up -d backup`. The next
+backup is `sqm-….dump.gpg`; the older ones stay readable as they are and go within a week. Changing the key: `06-…`.
 
 An [optional archive job](06-resilience.md) copies all three stores to
 an approved mount. It stays off until a destination and timer are configured.
@@ -299,6 +310,7 @@ it replaces is kept beside it under another name until someone drops it.
 |---|---|
 | **The authenticator key** | `SQM_TWO_STEP_KEY` in `.env`: every account must set up an authenticator (ADR-027), and outside Development the API refuses to start without the key. Generated on this server, `openssl rand -base64 32`, never typed anywhere else |
 | **Locked out of administration** | The break-glass reset, from this directory: `docker compose run --rm migrate dotnet Sqm.Migrator.dll --reset-password --username <name>` (or `--reset-two-step`). The password is typed, and audited as `command line` (ADR-027) |
+| **The web certificate** | The administrators are told a month before it ends, a week before, and when it has ended (ADR-042). A new one: `tls.crt` with its chain and `tls.key` over the old files in `/opt/quadrasense/config/tls/`, then `docker compose exec web nginx -s reload`. Nobody is signed out. The notice stays in the Security page's list, as every one does, and no further one comes |
 | **SMS** | `SQM_BULK_SENDER_*` in `.env` once MCI issues PI's short code and account: the six values, and the checks after the restart, are in `docs/integration/MCI-BULK-SENDER.md` §6. The password is written here, never typed into a chat |
 | **The SIEM** | `SQM_SYSLOG_HOST`, `_PORT` and, for an internal CA, `SQM_SYSLOG_CA_DIR` / `_CA_FILE` (`deploy/compose/siem/README.md`). Off until the SOC names its collector; the Audit page shows how far the export has got (ADR-028) |
 | **Metrics** | `/metrics` on port 9464 of the api container, inside the stack's network only - nginx never forwards it (ADR-029). Alert rules: `deploy/monitoring/prometheus-rules.yml` |

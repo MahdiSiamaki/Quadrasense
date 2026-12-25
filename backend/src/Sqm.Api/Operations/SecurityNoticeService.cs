@@ -32,6 +32,7 @@ public sealed partial class SecurityNoticeService : BackgroundService
     private readonly IContactDelivery _delivery;
     private readonly SecurityNoticeOptions _options;
     private readonly SyslogOptions _syslog;
+    private readonly WebCertificate _certificate;
     private readonly ILogger<SecurityNoticeService> _logger;
 
     /// <summary>Creates the service.</summary>
@@ -40,6 +41,7 @@ public sealed partial class SecurityNoticeService : BackgroundService
         IContactDelivery delivery,
         IOptions<SecurityNoticeOptions> options,
         IOptions<AuditOptions> audit,
+        WebCertificate certificate,
         ILogger<SecurityNoticeService> logger)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -49,6 +51,7 @@ public sealed partial class SecurityNoticeService : BackgroundService
         _delivery = delivery;
         _options = options.Value;
         _syslog = audit.Value.Syslog;
+        _certificate = certificate;
         _logger = logger;
     }
 
@@ -89,7 +92,9 @@ public sealed partial class SecurityNoticeService : BackgroundService
 
         var raised = await _store.RaiseDueAsync(new NoticeRules(
             _options.FailedSignIns, _options.FailedSignInWindow, _options.BackupOverdueAfter,
-            _syslog.IsConfigured, _syslog.AlertAfter, _options.SecretExpiryWarning), ct).ConfigureAwait(false);
+            _syslog.IsConfigured, _syslog.AlertAfter, _options.SecretExpiryWarning,
+            await _certificate.EndsAtAsync(ct).ConfigureAwait(false), _options.CertificateExpiryWarning), ct)
+            .ConfigureAwait(false);
 
         if (raised > 0)
         {
@@ -198,6 +203,7 @@ public sealed partial class SecurityNoticeService : BackgroundService
                 "backup_failed" => "شکست پشتیبان‌گیری",
                 "backup_overdue" => "تأخیر در پشتیبان‌گیری",
                 "client_secret_expiring" => "انقضای رمز کلاینت",
+                "web_certificate_expiring" => "انقضای گواهی وب",
                 _ => "هشدار امنیتی",
             };
             return new OutgoingMessage(

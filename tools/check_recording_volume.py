@@ -42,7 +42,7 @@ def drill(build, writable):
                     "Security__Notices__Enabled=false", "Audit__SealingEnabled=false",
                     "Logging__LogLevel__Default=Error", "HOME=/tmp"):
         args += ["-e", setting]
-    box = docker(*args, "mcr.microsoft.com/dotnet/aspnet:10.0.11", "dotnet", "Sqm.Api.dll")
+    box = docker(*args, "mcr.microsoft.com/dotnet/aspnet:10.0.16", "dotnet", "Sqm.Api.dll")
     if not re.fullmatch("[a-f0-9]{64}", box):
         raise RuntimeError("Missing new container id")
     try:

@@ -20,7 +20,7 @@ variables:
   IMAGE_PREFIX: quadrasense
   # global.json's SDK, exactly (CLAUDE.md), and the runtime the backend Dockerfile defaults to.
   DOTNET_SDK_VERSION: "10.0.400"
-  ASPNET_VERSION: "10.0.11"
+  ASPNET_VERSION: "10.0.16"
   # The test job's image is pulled by the runner's own Docker daemon, which retries a cut download
   # and keeps the image; it comes from MCR until Nexus proxies it (05, request 1).
   DOTNET_SDK_IMAGE: mcr.microsoft.com/dotnet/sdk:$DOTNET_SDK_VERSION

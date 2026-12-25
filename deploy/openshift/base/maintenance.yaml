@@ -1,0 +1,94 @@
+# What a person does by hand, as the owner of the database: the first administrator, a way back in for somebody locked
+# out, a restore. Never runs by itself (suspend); it is the pattern an operator starts for the occasion, with the
+# images and settings of the running release, and deletes afterwards. It ends by itself after two hours.
+#
+#   oc create job --from=cronjob/maintenance maintenance
+#   oc exec -it job/maintenance -c migrator -- dotnet Sqm.Migrator.dll --create-admin --username <name>
+#   oc exec -it job/maintenance -c database -- bash /backup-scripts/restore.sh <file>
+#   oc delete job maintenance
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: maintenance
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  schedule: "0 0 1 1 *"
+  suspend: true
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 7200
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: maintenance
+        spec:
+          serviceAccountName: quadrasense
+          automountServiceAccountToken: false
+          imagePullSecrets: [{ name: quadrasense-registry }]
+          restartPolicy: Never
+          terminationGracePeriodSeconds: 5
+          securityContext:
+            runAsNonRoot: true
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: migrator
+              image: quadrasense/migrator:unset
+              command: [sleep, "7200"]
+              env:
+                - name: POD_NAMESPACE
+                  valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+                - name: SQM_PG_OWNER_PASSWORD
+                  valueFrom: { secretKeyRef: { name: quadrasense, key: SQM_PG_OWNER_PASSWORD } }
+                - name: SQM_TWO_STEP_KEY
+                  valueFrom: { secretKeyRef: { name: quadrasense, key: SQM_TWO_STEP_KEY } }
+                - name: SQM_POSTGRES_CONNECTION
+                  value: Host=postgres.$(POD_NAMESPACE).svc;Port=5432;Database=sqm;Username=sqm;Password=$(SQM_PG_OWNER_PASSWORD);GSS Encryption Mode=Disable;SSL Mode=VerifyFull;Root Certificate=/etc/quadrasense/ca/service-ca.crt
+              resources:
+                requests: { cpu: 20m, memory: 64Mi, ephemeral-storage: 50Mi }
+                limits: { cpu: "1", memory: 512Mi, ephemeral-storage: 256Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              volumeMounts:
+                - { name: tmp, mountPath: /tmp }
+                - { name: service-ca, mountPath: /etc/quadrasense/ca, readOnly: true }
+            - name: database
+              image: postgres:17.12-bookworm
+              command: [sleep, "7200"]
+              env:
+                - name: POD_NAMESPACE
+                  valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+                - { name: PGHOST, value: postgres.$(POD_NAMESPACE).svc }
+                - { name: PGUSER, value: sqm }
+                - { name: PGDATABASE, value: sqm }
+                - { name: PGSSLMODE, value: verify-full }
+                - { name: PGSSLROOTCERT, value: /etc/quadrasense/ca/service-ca.crt }
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: quadrasense, key: SQM_PG_OWNER_PASSWORD } }
+                - name: SQM_BACKUP_KEY
+                  valueFrom: { secretKeyRef: { name: quadrasense, key: SQM_BACKUP_KEY } }
+              resources:
+                requests: { cpu: 20m, memory: 64Mi, ephemeral-storage: 50Mi }
+                limits: { cpu: "1", memory: 512Mi, ephemeral-storage: 256Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              volumeMounts:
+                - { name: tmp, mountPath: /tmp }
+                - { name: backups, mountPath: /var/lib/postgresql/data, readOnly: true }
+                - { name: scripts, mountPath: /backup-scripts, readOnly: true }
+                - { name: service-ca, mountPath: /etc/quadrasense/ca, readOnly: true }
+          volumes:
+            - name: tmp
+              emptyDir: { medium: Memory, sizeLimit: 64Mi }
+            - name: backups
+              persistentVolumeClaim: { claimName: backups }
+            - name: scripts
+              configMap: { name: backup-scripts }
+            - name: service-ca
+              configMap: { name: service-ca }

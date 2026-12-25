@@ -10,18 +10,9 @@ location = /healthz {
     return 200 "ok\n";
 }
 
-# The API. 'api' is the service name in compose and the Service name on OpenShift.
+# The API. How it is reached - address, headers, encryption - is api.inc, the same for all three.
 location /api/ {
-    proxy_pass http://api:8080;
-    proxy_http_version 1.1;
-    proxy_set_header Connection "";
-    proxy_set_header Host $host;
-
-    # Overwritten, never appended to: a client cannot pass its own chain through. The API trusts
-    # these headers (ASPNETCORE_FORWARDEDHEADERS_ENABLED) because nothing but this proxy can reach
-    # it - the API publishes no port, and on OpenShift a NetworkPolicy admits only this pod.
-    proxy_set_header X-Forwarded-For $remote_addr;
-    proxy_set_header X-Forwarded-Proto $scheme;
+    include /etc/nginx/sqm/api.inc;
 
     # Above the API's ClickHouse client timeout (180 s, Program.cs), so the API's own 504 is what
     # reaches the browser, not nginx's.
@@ -39,12 +30,7 @@ location ~ ^/api/v1/imports/[^/]+/upload$ {
     client_max_body_size 11g;
     proxy_request_buffering off;
 
-    proxy_pass http://api:8080;
-    proxy_http_version 1.1;
-    proxy_set_header Connection "";
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $remote_addr;
-    proxy_set_header X-Forwarded-Proto $scheme;
+    include /etc/nginx/sqm/api.inc;
     proxy_read_timeout 900s;
     proxy_send_timeout 900s;
 }
@@ -56,12 +42,7 @@ location ^~ /api/v1/imports/uploads {
     client_max_body_size 11g;
     proxy_request_buffering off;
 
-    proxy_pass http://api:8080;
-    proxy_http_version 1.1;
-    proxy_set_header Connection "";
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $remote_addr;
-    proxy_set_header X-Forwarded-Proto $scheme;
+    include /etc/nginx/sqm/api.inc;
     proxy_read_timeout 900s;
     proxy_send_timeout 900s;
 }

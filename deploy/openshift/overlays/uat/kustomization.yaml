@@ -1,0 +1,22 @@
+# The test bed the security office examines: production's architecture on small hardware, with invented data only (MCI
+# red line 1-3). What it approves is what goes to production, down to the digest of each image.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: quadrasense-uat
+
+resources:
+  - ../../base
+
+configMapGenerator:
+  - name: web-namespace
+    literals:
+      - namespace.inc=set $sqm_api_name api.quadrasense-uat.svc;
+
+patches:
+  - target: { kind: StatefulSet, name: clickhouse }
+    patch: |-
+      - { op: replace, path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage, value: 300Gi }
+  - target: { kind: PersistentVolumeClaim, name: uploads }
+    patch: |-
+      - { op: replace, path: /spec/resources/requests/storage, value: 100Gi }

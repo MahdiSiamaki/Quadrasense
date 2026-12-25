@@ -1,0 +1,160 @@
+# The API. A StatefulSet rather than a Deployment for one reason: every replica keeps a journal of its own, on a volume
+# of its own (docs/operations/monitoring.md, "Storage and failure handling"). Sessions are in PostgreSQL, so any
+# replica answers any request.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  annotations:
+    service.beta.openshift.io/serving-cert-secret-name: api-tls
+spec:
+  selector:
+    app.kubernetes.io/name: api
+  ports:
+    - { name: https, port: 8443 }
+---
+# The uploaded originals: written by the API, read by the worker, kept for ever. Shared file storage; the site names
+# its class. In the application's wave, because a claim can wait for its first pod and a wave waits for its claims.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uploads
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  accessModes: [ReadWriteMany]
+  resources:
+    requests: { storage: 250Gi }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: api
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  serviceName: api
+  replicas: 2
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: api
+    spec:
+      serviceAccountName: quadrasense
+      automountServiceAccountToken: false
+      imagePullSecrets: [{ name: quadrasense-registry }]
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: api
+      containers:
+        - name: api
+          image: quadrasense/api:unset
+          # What a site sets: the public address, and the mail, SMS and SIEM settings when it has them
+          # (site.example/kustomization.yaml).
+          envFrom:
+            - configMapRef: { name: api-settings }
+            - secretRef: { name: api-settings, optional: true }
+          env:
+            - name: POD_NAMESPACE
+              valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+            - name: SQM_PG_APP_PASSWORD
+              valueFrom: { secretKeyRef: { name: quadrasense, key: SQM_PG_APP_PASSWORD } }
+            - name: SQM_CH_APP_PASSWORD
+              valueFrom: { secretKeyRef: { name: quadrasense, key: SQM_CH_APP_PASSWORD } }
+            - name: Auth__TwoStep__SecretKey
+              valueFrom: { secretKeyRef: { name: quadrasense, key: SQM_TWO_STEP_KEY } }
+            - name: Postgres__ConnectionString
+              value: Host=postgres.$(POD_NAMESPACE).svc;Port=5432;Database=sqm;Username=sqm_app;Password=$(SQM_PG_APP_PASSWORD);GSS Encryption Mode=Disable;SSL Mode=VerifyFull;Root Certificate=/etc/quadrasense/ca/service-ca.crt
+            - name: ClickHouse__ConnectionString
+              value: Host=clickhouse.$(POD_NAMESPACE).svc;Port=8443;Protocol=https;Database=sqm;Username=sqm_app;Password=$(SQM_CH_APP_PASSWORD)
+            # Trusted beside the system's own authorities, which .NET reads from their directory.
+            - { name: SSL_CERT_FILE, value: /etc/quadrasense/ca/service-ca.crt }
+            - { name: ASPNETCORE_ENVIRONMENT, value: Production }
+            # HTTPS for nginx; the plain port answers the metrics and nothing else.
+            - { name: ASPNETCORE_HTTPS_PORTS, value: "8443" }
+            - { name: ASPNETCORE_HTTP_PORTS, value: "9464" }
+            - { name: Kestrel__Certificates__Default__Path, value: /etc/quadrasense/tls/tls.crt }
+            - { name: Kestrel__Certificates__Default__KeyPath, value: /etc/quadrasense/tls/tls.key }
+            # The person's address comes from nginx, which nobody can go round (network.yaml).
+            - { name: ASPNETCORE_FORWARDEDHEADERS_ENABLED, value: "true" }
+            - { name: Import__RunWorkerInProcess, value: "false" }
+            - { name: ImportStorage__RootPath, value: /var/lib/quadrasense/uploads }
+            - { name: Monitoring__QueuePath, value: /var/lib/quadrasense/recording }
+            - { name: Monitoring__QueueBytes, value: "1073741824" }
+            - { name: Monitoring__WebCertificate, value: "web:443" }
+          ports:
+            - { name: https, containerPort: 8443 }
+            - { name: metrics, containerPort: 9464 }
+          # Started once it has reached ClickHouse, so a release that cannot stops at its first replica and the old
+          # one goes on serving. After that a ClickHouse that is away does not take the API with it: signing in, the
+          # imports and Monitoring still work, and the pages say what is wrong.
+          startupProbe:
+            httpGet: { path: /health/ready, port: https, scheme: HTTPS }
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet: { path: /health/live, port: https, scheme: HTTPS }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health/live, port: https, scheme: HTTPS }
+            periodSeconds: 20
+            timeoutSeconds: 10
+            failureThreshold: 6
+          lifecycle:
+            preStop:
+              # Long enough for nginx to stop sending new requests here.
+              exec: { command: [sleep, "5"] }
+          resources:
+            requests: { cpu: 200m, memory: 512Mi, ephemeral-storage: 100Mi }
+            limits: { cpu: "2", memory: 1536Mi, ephemeral-storage: 1Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: recording, mountPath: /var/lib/quadrasense/recording }
+            - { name: uploads, mountPath: /var/lib/quadrasense/uploads }
+            - { name: tls, mountPath: /etc/quadrasense/tls, readOnly: true }
+            - { name: service-ca, mountPath: /etc/quadrasense/ca, readOnly: true }
+      volumes:
+        - name: tmp
+          emptyDir: { medium: Memory, sizeLimit: 64Mi }
+        - name: uploads
+          persistentVolumeClaim: { claimName: uploads }
+        - name: tls
+          secret: { secretName: api-tls, defaultMode: 0440 }
+        - name: service-ca
+          configMap: { name: service-ca }
+  volumeClaimTemplates:
+    - metadata:
+        name: recording
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: { storage: 2Gi }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api

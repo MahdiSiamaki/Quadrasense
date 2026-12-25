@@ -49,7 +49,7 @@ public sealed partial class RestoreAuthorisation
         _commandTimeout = postgres.Value.CommandTimeoutSeconds;
     }
 
-    [GeneratedRegex(@"^sqm-\d{8}T\d{6}Z\.dump$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"^sqm-\d{8}T\d{6}Z\.dump(\.gpg)?$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex BackupName();
 
     /// <summary>Checks the person and their code, and returns a token for one restore of one file.</summary>
@@ -59,7 +59,7 @@ public sealed partial class RestoreAuthorisation
         if (string.IsNullOrWhiteSpace(file) || !BackupName().IsMatch(file))
         {
             return RestoreAuthorisationResult.Refused(
-                "name one of the backup job's files, as sqm-YYYYMMDDTHHMMSSZ.dump");
+                "name one of the backup job's files, as sqm-YYYYMMDDTHHMMSSZ.dump or .dump.gpg");
         }
 
         await using var connection = await _db.OpenAsync(ct).ConfigureAwait(false);

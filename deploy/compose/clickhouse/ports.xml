@@ -1,0 +1,13 @@
+<clickhouse>
+    <!--
+      Only the ports something uses: HTTP for the API, the worker and the migrator, the native protocol
+      for the container's own healthcheck and an operator's clickhouse-client, and the metrics.
+
+      The image also answers as a MySQL server (9004), as a PostgreSQL server (9005) and for replication
+      (9009). Nothing here speaks any of them, and a listener nobody uses is only one more thing to attack
+      (MCI red line 1-4, the hardening of the ISMS service audit, row E1).
+    -->
+    <mysql_port remove="remove"/>
+    <postgresql_port remove="remove"/>
+    <interserver_http_port remove="remove"/>
+</clickhouse>

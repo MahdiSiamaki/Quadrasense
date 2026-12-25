@@ -1,0 +1,63 @@
+# What one environment adds: the values of MCI's delivery and of its tickets. Every value here is invented; the real
+# ones never enter this repository, which is public. README.md says where they live and how this file is used.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# The overlay's own namespace again. Without it, what is made in this file belongs to no namespace, and the API
+# does not find its settings.
+namespace: quadrasense-dev
+
+resources:
+  - ../overlays/dev
+  # A page of the platform's own for each number, once it reads this project's metrics:
+  # - ../components/monitoring
+
+# The four images of one release. dev and uat name the commit; production names the digests uat approved, because a
+# tag can be moved and only "prd" tags are kept (README.md, "A release").
+images:
+  - { name: quadrasense/api, newName: registry.example.internal:5000/quadrasense/api, newTag: 0123456789ab }
+  - { name: quadrasense/worker, newName: registry.example.internal:5000/quadrasense/worker, newTag: 0123456789ab }
+  - { name: quadrasense/migrator, newName: registry.example.internal:5000/quadrasense/migrator, newTag: 0123456789ab }
+  - { name: quadrasense/web, newName: registry.example.internal:5000/quadrasense/web, newTag: 0123456789ab }
+  # The two databases' images are the makers' own, and the cluster fetches them from Docker Hub. Where it may not, a
+  # registry of the platform that holds them; the version stays the manifests':
+  # - { name: postgres, newName: registry.example.internal:5000/library/postgres }
+  # - { name: clickhouse/clickhouse-server, newName: registry.example.internal:5000/clickhouse/clickhouse-server }
+
+# Settings of the API that are not secret, by the names of docs/operations/deployment/03-mci-openshift.md section 2.
+# Their passwords go into a Secret of the same name, api-settings.
+configMapGenerator:
+  - name: api-settings
+    literals:
+      - Api__CorsOrigins=https://quadrasense-dev.example.internal
+      # - Audit__Syslog__Host=collector.example.internal
+      # - Audit__Syslog__Protocol=Tls
+
+patches:
+  # The ingress address, by ticket.
+  - target: { kind: Service, name: web }
+    patch: |-
+      - { op: add, path: /spec/loadBalancerIP, value: 192.0.2.10 }
+  # The class of shared file storage. Block storage is the cluster's default and needs no name.
+  - target: { kind: PersistentVolumeClaim, name: uploads }
+    patch: |-
+      - { op: add, path: /spec/storageClassName, value: shared-files }
+  # The label the platform maps to the egress address, by ticket: only once the API has something outside to call,
+  # together with the policy below.
+  # - target: { kind: StatefulSet, name: api }
+  #   patch: |-
+  #     - { op: add, path: /spec/template/metadata/labels/egress, value: the-label-of-the-ticket }
+
+# The way out, one rule for each address and port that a network request has opened:
+# resources:
+#   - outside.yaml
+#
+#   apiVersion: networking.k8s.io/v1
+#   kind: NetworkPolicy
+#   metadata: { name: api-outside }
+#   spec:
+#     podSelector: { matchLabels: { app.kubernetes.io/name: api } }
+#     policyTypes: [Egress]
+#     egress:
+#       - to: [{ ipBlock: { cidr: 192.0.2.20/32 } }]
+#         ports: [{ port: 6514, protocol: TCP }]

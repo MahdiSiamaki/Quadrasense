@@ -1,0 +1,118 @@
+# Quadrasense on MCI's GitLab - docs/operations/deployment/03-mci-openshift.md, section 3.
+#
+# In that project: Settings > CI/CD > General pipelines > CI/CD configuration file = deploy/openshift/gitlab-ci.yml.
+# The file .gitlab-ci.yml in the root is the department's pipeline, for the department's server; the two share the
+# build and scan scripts and nothing else.
+#
+#   probe    by hand, once: what the group's runner can do and reach, before anything relies on it
+#   test     the server's and the interface's tests
+#   build    the four images, kaniko, into the first site's Nexus, tagged with the commit
+#   scan     each image before anybody can promote it: a critical vulnerability with a fix stops the release
+#   promote  by hand, once the security office has approved uat: the same images, by digest, into the production
+#            Nexus under tags the clean-up keeps. Nothing is built again.
+#
+# It deploys nothing. ArgoCD does, from the deployment repository (README.md here, "A release").
+#
+# Variables of the group, never written here: this file is in a public repository.
+#   REGISTRY_TEST, REGISTRY_PRODUCTION          the push address of each site's Nexus, host:port
+#   NEXUS_USER                                  the project's user, the same at both
+#   NEXUS_TEST_PASS, NEXUS_PRODUCTION_PASS      Masked and Protected
+#   NUGET_SOURCE, NPM_REGISTRY                  package mirrors, when there are any; empty = the public ones
+
+stages: [probe, test, build, scan, promote]
+
+variables:
+  IMAGE_PREFIX: quadrasense
+  # The same versions as the department's pipeline; OpenShiftManifestTests compares them.
+  DOTNET_SDK_VERSION: "10.0.400"
+  KANIKO_IMAGE: martizih/kaniko:v1.28.6-debug
+  TRIVY_VERSION: "0.76.2"
+  REGCTL_IMAGE: regclient/regctl:v0.11.6-alpine
+
+default:
+  tags: [quadrasense-build]
+
+.main: &main
+  - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+probe:
+  stage: probe
+  when: manual
+  allow_failure: true
+  image: node:24.24.0-alpine
+  script:
+    - id
+    - grep -E '^Cap(Eff|Bnd)' /proc/self/status
+    - ls -l /var/run/docker.sock 2>/dev/null || echo "no Docker socket - kaniko does not need one"
+    - for u in "https://$REGISTRY_TEST/v2/" "https://$REGISTRY_PRODUCTION/v2/" https://registry-1.docker.io/v2/ https://mcr.microsoft.com/v2/ https://mirror.gcr.io/v2/ "${NUGET_SOURCE:-https://api.nuget.org/v3/index.json}" "${NPM_REGISTRY:-https://registry.npmjs.org/}"; do
+        node -e 'fetch(process.argv[1]).then(r=>console.log("reached  ",r.status,process.argv[1]),e=>console.log("NOT      ",e.cause?.code??e.message,process.argv[1]))' "$u";
+      done
+
+test:backend:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:$DOTNET_SDK_VERSION
+  script:
+    - dotnet restore backend/Sqm.slnx ${NUGET_SOURCE:+--source "$NUGET_SOURCE"}
+    # No database here: the integration tests skip, and say so. A skip is not a pass (CLAUDE.md).
+    - dotnet test backend/Sqm.slnx --no-restore
+    # Packages with a published vulnerability, ours and the ones they bring (ISMS service audit, row G3).
+    - dotnet list backend/Sqm.slnx package --vulnerable --include-transitive | tee vulnerable.txt
+    - "! grep -qE '(High|Critical)' vulnerable.txt"
+
+test:frontend:
+  stage: test
+  image: node:24.24.0-alpine
+  script:
+    - cd frontend
+    - npm ci --no-audit --no-fund ${NPM_REGISTRY:+--registry "$NPM_REGISTRY"}
+    - npm test
+    - npm run build
+    - npm audit --omit=dev --audit-level=high
+
+build:
+  stage: build
+  image: { name: $KANIKO_IMAGE, entrypoint: [""] }
+  rules: *main
+  parallel:
+    matrix:
+      - COMPONENT: [api, worker, migrator, web]
+  retry: { max: 2, when: script_failure }
+  script:
+    - REGISTRY_PUSH="$REGISTRY_TEST" NEXUS_PUSH_USER="$NEXUS_USER" NEXUS_PUSH_PASS="$NEXUS_TEST_PASS"
+      sh deploy/ci/kaniko-build.sh "$COMPONENT"
+
+scan:
+  stage: scan
+  image: { name: "aquasec/trivy:$TRIVY_VERSION", entrypoint: [""] }
+  rules: *main
+  parallel:
+    matrix:
+      - COMPONENT: [api, worker, migrator, web]
+  variables:
+    REGISTRY_PULL: $REGISTRY_TEST
+    TRIVY_USERNAME: $NEXUS_USER
+    TRIVY_PASSWORD: $NEXUS_TEST_PASS
+    TRIVY_DB_REPOSITORY: mirror.gcr.io/aquasec/trivy-db:2
+    TRIVY_CACHE_DIR: $CI_PROJECT_DIR/.trivycache
+    TRIVY_NO_PROGRESS: "true"
+  cache: { key: trivy-db, paths: [.trivycache/] }
+  script:
+    - sh deploy/ci/trivy-scan.sh "$COMPONENT"
+  artifacts:
+    when: always
+    paths: [trivy-$COMPONENT.txt]
+    expire_in: 1 year
+
+promote:
+  stage: promote
+  image: { name: $REGCTL_IMAGE, entrypoint: [""] }
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+  script:
+    - printf '%s' "$NEXUS_TEST_PASS" | regctl registry login "$REGISTRY_TEST" -u "$NEXUS_USER" --pass-stdin
+    - printf '%s' "$NEXUS_PRODUCTION_PASS" | regctl registry login "$REGISTRY_PRODUCTION" -u "$NEXUS_USER" --pass-stdin
+    - sh deploy/openshift/promote.sh
+  artifacts:
+    paths: [production-images.yaml]
+    expire_in: never

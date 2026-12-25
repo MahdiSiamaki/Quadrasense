@@ -123,10 +123,14 @@ from a checksum. A filesystem read failure requires repairing the mount.
 |---|---|---|
 | sqm-recording | 9464 `/metrics?scope=recording` | recording-rules.yml |
 | sqm-worker | 9465 `/metrics` | worker-rules.yml |
-| sqm-clickhouse | 9363 `/metrics` | worker-rules.yml |
+| sqm-clickhouse | 9363 `/metrics` | worker-rules.yml, capacity-rules.yml |
+| the API, as before | 9464 `/metrics` | prometheus-rules.yml |
+| on a cluster: its own figures of volumes and containers | the platform's | capacity-rules.yml |
 
 Use `params: {scope: [recording]}` in the recording job. Keep the existing API scrape on 9464 `/metrics`. Restrict all four jobs to
-the internal network. Send alerts through infrastructure independent of
+the internal network. Port 9464 answers `/metrics` and `/health` and nothing else: every other address is
+404 there, the sign-in's too. On OpenShift the same jobs are PodMonitors and the same rules PrometheusRules
+(`deploy/openshift/components/monitoring`, written by `tools/openshift_rules.py`). Send alerts through infrastructure independent of
 PostgreSQL. Check pending count, bytes, oldest age, free budget, failures,
 quarantine and the most recent commit in this process. Verify recovery by
 watching pending age and bytes fall to zero, then check the alert clears.
@@ -139,6 +143,15 @@ counter. After six poll intervals or two minutes, whichever is longer, a
 stale loop requests shutdown. Compose restarts an exited worker. Configure
 a platform liveness probe for a completely frozen process. A busy step that
 stops making progress while the heartbeat continues needs a job-level check.
+
+### The web address's certificate
+
+`Monitoring__WebCertificate` names the front door as the API reaches it: `web:8443` in Compose, `web:443` on
+OpenShift. Once an hour the API begins an encrypted connection there, reads when the certificate ends and hangs
+up. The end is `quadrasense_web_certificate_expiry_timestamp_seconds`; two alerts (30 days, 7 days) and one notice to
+the administrators for each of a month before, a week before and the end itself follow from it. Whoever signed the
+certificate does not matter, so a self-signed one is watched too. The first look after a start may find nobody,
+because the web server waits for the API: the next is five minutes later.
 
 ## Choosing a time range
 

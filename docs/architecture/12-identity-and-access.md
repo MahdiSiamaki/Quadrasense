@@ -320,6 +320,10 @@ docker compose run --rm migrate dotnet Sqm.Migrator.dll --reset-password --usern
 docker compose run --rm migrate dotnet Sqm.Migrator.dll --reset-two-step --username <name>
 ```
 
+On OpenShift the same two run in the `maintenance` job, `deploy/openshift/README.md`. (Until 2026-12-25 compose never
+handed these words to the program and answered with `dotnet`'s help: a release older than that needs
+`--entrypoint dotnet` before `migrate`, and then only `Sqm.Migrator.dll …`.)
+
 The password is typed, never an argument; it must meet the policy and be changed at the next sign-in. The
 account is unlocked and every session ended, and the audit names `command line` as the actor. The Users
 page warns while fewer than two active accounts can manage users and roles. There is no such route in the

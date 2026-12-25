@@ -292,6 +292,10 @@ if (builder.Configuration.GetValue("Audit:SealingEnabled", true))
 // Prometheus scrapes on their own port.
 builder.Services.AddSingleton<Sqm.Application.Operations.ISecurityNoticeStore, Sqm.Infrastructure.Operations.PostgresSecurityNoticeStore>();
 builder.Services.AddSingleton<Sqm.Application.Operations.IOperationsStatus, Sqm.Infrastructure.Operations.PostgresOperationsStatus>();
+builder.Services.AddSingleton(sp => new Sqm.Api.Operations.WebCertificate(
+    builder.Configuration[Sqm.Api.Operations.WebCertificate.Setting],
+    sp.GetRequiredService<TimeProvider>(),
+    sp.GetRequiredService<ILogger<Sqm.Api.Operations.WebCertificate>>()));
 builder.Services.AddSingleton<Sqm.Api.Operations.MetricsEndpoint>();
 builder.Services.AddSingleton<Sqm.Api.Operations.SecurityNoticeService>();
 if (builder.Configuration.GetValue("Security:Notices:Enabled", true))
@@ -469,8 +473,9 @@ if (twoStepOptions.RequiredForEveryone && !twoStepOptions.IsAvailable)
 }
 
 // ---------------------------------------------------------------- pipeline
-// Order matters: correlation ID first so every later log line and every error
-// response carries it.
+// Order matters: the metrics port is closed to everything else before anything else runs, then the
+// correlation ID, so every later log line and every error response carries it.
+Sqm.Api.Operations.MetricsEndpoint.Guard(app);
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.Use(app.Services.GetRequiredService<Sqm.Api.Operations.OperationalLog>().ObserveAsync);
 app.UseMiddleware<SecurityHeadersMiddleware>();

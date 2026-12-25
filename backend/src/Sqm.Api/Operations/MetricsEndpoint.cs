@@ -41,15 +41,43 @@ public sealed class MetricsEndpoint : IDisposable
     private readonly IOperationsStatus _status;
     private readonly IOptions<MetricsOptions> _options;
     private readonly IOptions<AuditOptions> _audit;
+    private readonly WebCertificate _certificate;
     private readonly SemaphoreSlim _reading = new(1, 1);
     private (DateTimeOffset At, string Text)? _cached;
 
     /// <summary>Creates the endpoint.</summary>
-    public MetricsEndpoint(IOperationsStatus status, IOptions<MetricsOptions> options, IOptions<AuditOptions> audit)
+    public MetricsEndpoint(
+        IOperationsStatus status, IOptions<MetricsOptions> options, IOptions<AuditOptions> audit, WebCertificate certificate)
     {
         _status = status;
         _options = options;
         _audit = audit;
+        _certificate = certificate;
+    }
+
+    /// <summary>Keeps the metrics port to the metrics and the health probes. First in the pipeline.</summary>
+    /// <remarks>
+    /// Kestrel serves every route on every port it listens on, so without this the port would answer the whole API to
+    /// whoever may reach it - and it speaks plain HTTP, also where the API's own port is encrypted (OpenShift).
+    /// </remarks>
+    public static void Guard(IApplicationBuilder app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+
+        var port = app.ApplicationServices.GetRequiredService<IOptions<MetricsOptions>>().Value.Port;
+
+        app.Use((http, next) =>
+        {
+            if (http.Connection.LocalPort != port
+                || http.Request.Path.StartsWithSegments("/metrics", StringComparison.Ordinal)
+                || http.Request.Path.StartsWithSegments("/health", StringComparison.Ordinal))
+            {
+                return next(http);
+            }
+
+            http.Response.StatusCode = StatusCodes.Status404NotFound;
+            return Task.CompletedTask;
+        });
     }
 
     /// <summary>Maps <c>/metrics</c>.</summary>
@@ -83,7 +111,8 @@ public sealed class MetricsEndpoint : IDisposable
 
             var text = Render(
                 await _status.SnapshotAsync(ct).ConfigureAwait(false), _audit.Value.Syslog.IsConfigured,
-                await _status.SecretExpiriesAsync(ct).ConfigureAwait(false));
+                await _status.SecretExpiriesAsync(ct).ConfigureAwait(false),
+                await _certificate.EndsAtAsync(ct).ConfigureAwait(false));
             _cached = (DateTimeOffset.UtcNow, text);
             return text;
         }
@@ -97,7 +126,9 @@ public sealed class MetricsEndpoint : IDisposable
     public void Dispose() => _reading.Dispose();
 
     /// <summary>Formats one reading. Public for the tests.</summary>
-    public static string Render(OperationsSnapshot s, bool exportEnabled, IReadOnlyList<SecretExpiry>? secrets = null)
+    public static string Render(
+        OperationsSnapshot s, bool exportEnabled, IReadOnlyList<SecretExpiry>? secrets = null,
+        DateTimeOffset? certificateEndsAt = null)
     {
         ArgumentNullException.ThrowIfNull(s);
 
@@ -140,6 +171,8 @@ public sealed class MetricsEndpoint : IDisposable
         Gauge(text, "quadrasense_security_notices_pending", "Security notices that have reached nobody yet.", s.NoticesPending);
         Gauge(text, "quadrasense_administrators",
             "Active accounts that can manage users and roles: one is worth a warning (ADR-027).", s.Administrators);
+        Gauge(text, "quadrasense_web_certificate_expiry_timestamp_seconds",
+            "When the certificate the web address presents ends (ADR-042).", certificateEndsAt?.ToUnixTimeSeconds());
 
         if (secrets is { Count: > 0 })
         {

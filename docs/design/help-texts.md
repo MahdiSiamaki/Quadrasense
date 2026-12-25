@@ -916,6 +916,8 @@ Mark a text `stays`, `shortened`, `moved to` with its article, or `removed` with
 | `stored.import.tacCancelled` | Cancelled before TAC version {idVersion} was registered; what it had loaded was dropped. | Imports | stays |
 | `stored.import.tacLength` | The TAC was not exactly 8 digits. Such a row cannot match any IMEI, so the devices it describes will show as unregistered. | Imports | stays |
 | `stored.import.wrongColumn` | Column {nColumn} is '{column}', expected '{expected}'. Every column here is text, so a reordered header would load without a single error and put the wrong values in every column. | Imports | stays |
+| `stored.notice.certificateExpired` | The certificate of the web address expired {time} UTC. Ask the certificate authority for a new one; from then on browsers refuse the address. | Notifications | stays |
+| `stored.notice.certificateExpires` | The certificate of the web address expires {time} UTC. Ask the certificate authority for a new one; from then on browsers refuse the address. | Notifications | stays |
 | `stored.notice.expired` | The secret of {client} ({idClient}) expired {time} UTC. Issue a new one on the API clients page and give it to the system's operator. | Notifications | stays |
 | `stored.notice.expires` | The secret of {client} ({idClient}) expires {time} UTC. Issue a new one on the API clients page and give it to the system's operator. | Notifications | stays |
 | `stored.notice.lock` | The account {account} was locked after repeated failed sign-ins, until {time} UTC. | Notifications | stays |

@@ -61,6 +61,7 @@ services:
       - ./clickhouse/memory.xml:/etc/clickhouse-server/config.d/memory.xml:ro
       - ./clickhouse/system-logs.xml:/etc/clickhouse-server/config.d/system-logs.xml:ro
       - ./clickhouse/logging.xml:/etc/clickhouse-server/config.d/logging.xml:ro
+      - ./clickhouse/ports.xml:/etc/clickhouse-server/config.d/ports.xml:ro
       - ./clickhouse/users.xml:/etc/clickhouse-server/users.d/sqm-users.xml:ro
     ulimits:
       nofile: { soft: 262144, hard: 262144 }
@@ -80,7 +81,7 @@ services:
 
   postgres:
     <<: *hardened
-    image: ${POSTGRES_IMAGE:-postgres:17.11-bookworm}
+    image: ${POSTGRES_IMAGE:-postgres:17.12-bookworm}
     environment:
       POSTGRES_DB: sqm
       POSTGRES_USER: sqm
@@ -129,8 +130,13 @@ services:
       SQM_CLICKHOUSE_CONNECTION: "Host=clickhouse;Port=8123;Database=sqm;Username=sqm_migrator;Password=${SQM_CH_MIGRATOR_PASSWORD}"
       # For `--authorise-restore`, which checks an administrator's authenticator code (ADR-029).
       SQM_TWO_STEP_KEY: ${SQM_TWO_STEP_KEY:-}
-    entrypoint: ["sh", "-c"]
+    # No entrypoint, neither the image's nor one here: `docker compose run --rm migrate dotnet Sqm.Migrator.dll
+    # --reset-password ...` must run exactly that. With ["sh", "-c"] here it ran `dotnet` alone and printed its
+    # help - the way back in, and the way to a restore, until 2026-12-25.
+    entrypoint: []
     command:
+      - sh
+      - -c
       - >-
         dotnet Sqm.Migrator.dll --target postgres --dir db/operational/migrations &&
         dotnet Sqm.Migrator.dll --target clickhouse --dir db/analytics/migrations
@@ -141,7 +147,7 @@ services:
   # psql itself, so it never appears on a command line.
   grants:
     <<: *hardened
-    image: ${POSTGRES_IMAGE:-postgres:17.11-bookworm}
+    image: ${POSTGRES_IMAGE:-postgres:17.12-bookworm}
     restart: "no"
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -235,6 +241,8 @@ services:
       Audit__Syslog__TrustedCaPath: ${SQM_SYSLOG_CA_FILE:-}
       Monitoring__QueuePath: /var/lib/quadrasense/recording
       Monitoring__QueueBytes: ${SQM_RECORDING_BYTES:-1073741824}
+      # The end of the certificate people are shown is read here, hourly, and announced a month before it.
+      Monitoring__WebCertificate: web:8443
     volumes:
       - api-recording:/var/lib/quadrasense/recording
       - uploads:/var/lib/quadrasense/uploads
@@ -292,7 +300,7 @@ services:
   # come from this directory. As sqm_backup, which can read every row and change nothing else.
   backup:
     <<: *hardened
-    image: ${POSTGRES_IMAGE:-postgres:17.11-bookworm}
+    image: ${POSTGRES_IMAGE:-postgres:17.12-bookworm}
     depends_on:
       grants: { condition: service_completed_successfully }
     environment:
@@ -302,6 +310,8 @@ services:
       PGPASSWORD: ${SQM_PG_BACKUP_PASSWORD:-}
       SQM_BACKUP_AT: ${SQM_BACKUP_AT:-23:00}
       SQM_BACKUP_KEEP: ${SQM_BACKUP_KEEP:-7}
+      # Encrypts each backup before it reaches the disk. Empty: as it is, and the log says so.
+      SQM_BACKUP_KEY: ${SQM_BACKUP_KEY:-}
     volumes:
       - ./backup:/backup-scripts:ro
       # Mounted where the postgres image keeps a directory any user may write (mode 1777), so a new
@@ -318,7 +328,7 @@ services:
   # needs the owner, which a restore must have and the daily job must not.
   restore:
     <<: *hardened
-    image: ${POSTGRES_IMAGE:-postgres:17.11-bookworm}
+    image: ${POSTGRES_IMAGE:-postgres:17.12-bookworm}
     profiles: [restore]
     restart: "no"
     environment:
@@ -326,6 +336,7 @@ services:
       PGUSER: sqm
       PGDATABASE: sqm
       PGPASSWORD: ${SQM_PG_OWNER_PASSWORD}
+      SQM_BACKUP_KEY: ${SQM_BACKUP_KEY:-}
     volumes:
       - ./backup:/backup-scripts:ro
       - postgres-backups:/var/lib/postgresql/data:ro

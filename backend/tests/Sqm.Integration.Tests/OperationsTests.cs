@@ -73,9 +73,10 @@ public sealed class OperationsTests
     private PostgresSecurityNoticeStore Notices() => new(_fixture.DataSource, AppPostgres);
 
     private static NoticeRules Rules(
-        int failedSignIns = 1_000_000, TimeSpan? overdueAfter = null, bool exportEnabled = false) =>
+        int failedSignIns = 1_000_000, TimeSpan? overdueAfter = null, bool exportEnabled = false,
+        DateTimeOffset? certificateEndsAt = null) =>
         new(failedSignIns, TimeSpan.FromMinutes(10), overdueAfter ?? TimeSpan.FromDays(3650),
-            exportEnabled, TimeSpan.FromMinutes(15));
+            exportEnabled, TimeSpan.FromMinutes(15), CertificateEndsAt: certificateEndsAt);
 
     private async Task<long> NoticeCountAsync(string dedupeKey) =>
         await _fixture.ScalarAsync<long>(
@@ -254,6 +255,44 @@ public sealed class OperationsTests
         }
     }
 
+    [Theory]
+    [InlineData(40, null, null)]
+    [InlineData(20, "soon", "expires soon")]
+    [InlineData(3, "week", "expires soon")]
+    [InlineData(-1, "ended", "has expired")]
+    public async Task The_web_certificate_raises_a_notice_a_month_before_its_end_in_its_last_week_and_after_it(
+        int days, string? stage, string? subject)
+    {
+        SkipWithoutDatabase();
+
+        // A second of its own for every case, so no two of them share a key.
+        var ends = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds())
+            .AddDays(days).AddSeconds(-Random.Shared.Next(1, 40_000));
+        var key = $"web_certificate_expiring:{ends.ToUnixTimeSeconds()}:";
+        foreach (var each in new[] { "soon", "week", "ended" })
+        {
+            _notices.Add(key + each);
+        }
+
+        await Notices().RaiseDueAsync(Rules(certificateEndsAt: ends), Ct);
+        await Notices().RaiseDueAsync(Rules(certificateEndsAt: ends), Ct);
+
+        var raised = await _fixture.ScalarAsync<string?>(
+            "SELECT string_agg(split_part(dedupe_key, ':', 3) || '|' || subject || '|' || body, '\n') "
+            + "FROM auth.security_notice WHERE dedupe_key LIKE @key", ("key", key + "%"));
+
+        if (stage is null)
+        {
+            Assert.Null(raised);
+            return;
+        }
+
+        Assert.StartsWith($"{stage}|The web certificate {subject}|", raised, StringComparison.Ordinal);
+        Assert.Contains(ends.UtcDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+            raised, StringComparison.Ordinal);
+        Assert.DoesNotContain("\n", raised, StringComparison.Ordinal);
+    }
+
     // ======================================================================= notices sent
 
     private SecurityNoticeService Service(IContactDelivery delivery, NoticeRules? rules = null)
@@ -267,6 +306,7 @@ public sealed class OperationsTests
                 BackupOverdueAfter = r.BackupOverdueAfter,
             }),
             Options.Create(new AuditOptions()),
+            new WebCertificate(null, TimeProvider.System, NullLogger<WebCertificate>.Instance),
             NullLogger<SecurityNoticeService>.Instance);
     }
 
@@ -394,16 +434,10 @@ public sealed class OperationsTests
         SkipWithoutDatabase();
         var (_, auditor) = await CreateAsync(null, "auditor");
 
-        // A test server's connections have local port 0: a metrics port of 0 is the one they reach.
-        using var host = _factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("Metrics:Port", "0");
-            builder.UseSetting("Auth:TwoStep:SecretKey", Convert.ToBase64String(new byte[32]));
-            builder.UseSetting("Auth:TwoStep:RequiredForEveryone", "false");
-            builder.UseSetting("Auth:Captcha:Enabled", "false");
-        });
-
-        using (var client = host.CreateClient())
+        // A test server's connections have local port 0: a metrics port of 0 is the one they reach. It answers nothing
+        // but the metrics, so the pages are asked of a second host.
+        using (var scraped = _factory.WithWebHostBuilder(builder => builder.UseSetting("Metrics:Port", "0")))
+        using (var client = scraped.CreateClient())
         {
             using var metrics = await client.GetAsync("/metrics", Ct);
             Assert.Equal(System.Net.HttpStatusCode.OK, metrics.StatusCode);
@@ -413,6 +447,12 @@ public sealed class OperationsTests
             Assert.Contains("quadrasense_backup_last_success_timestamp_seconds ", text, StringComparison.Ordinal);
         }
 
+        using var host = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Auth:TwoStep:SecretKey", Convert.ToBase64String(new byte[32]));
+            builder.UseSetting("Auth:TwoStep:RequiredForEveryone", "false");
+            builder.UseSetting("Auth:Captcha:Enabled", "false");
+        });
         using var browser = new Browser(host);
         using var login = await browser.PostAsync("/api/v1/auth/login", new { username = auditor, password = Password });
         Assert.Equal(System.Net.HttpStatusCode.OK, login.StatusCode);
@@ -449,29 +489,31 @@ public sealed class OperationsTests
 
     private const string File = "sqm-20261127T230000Z.dump";
 
-    [Fact]
-    public async Task A_current_authenticator_code_of_an_administrator_authorises_one_restore_of_one_file()
+    [Theory]
+    [InlineData(File)]
+    [InlineData(File + ".gpg")] // encrypted, where the server has a key for it (ADR-042)
+    public async Task A_current_authenticator_code_of_an_administrator_authorises_one_restore_of_one_file(string file)
     {
         SkipWithoutDatabase();
         var (_, username, secret) = await AdministratorWithAuthenticatorAsync();
 
-        var result = await Authoriser().AuthoriseAsync(username, File, CodeNow(secret), Ct);
+        var result = await Authoriser().AuthoriseAsync(username, file, CodeNow(secret), Ct);
 
         Assert.True(result.IsGranted, result.Reason);
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(result.Token!));
         var stored = await _fixture.ScalarAsync<string>(
             "SELECT file || ' ' || authorised_by FROM ops.restore_authorisation WHERE token_sha256 = @hash",
             ("hash", hash));
-        Assert.Equal($"{File} {username}", stored);
+        Assert.Equal($"{file} {username}", stored);
         Assert.InRange(result.ExpiresAt!.Value - DateTimeOffset.UtcNow, TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(11));
 
         var audited = await _fixture.ScalarAsync<string>(
             "SELECT detail->>'file' FROM audit.event WHERE action = @action AND actor_name = @user AND outcome = 'success' "
             + "ORDER BY id DESC LIMIT 1", ("action", RestoreAuthorisation.Action), ("user", username));
-        Assert.Equal(File, audited);
+        Assert.Equal(file, audited);
 
         // The same code twice is refused: it was taken.
-        var again = await Authoriser().AuthoriseAsync(username, File, CodeNow(secret), Ct);
+        var again = await Authoriser().AuthoriseAsync(username, file, CodeNow(secret), Ct);
         Assert.False(again.IsGranted);
     }
 
@@ -611,7 +653,8 @@ public sealed class MetricsTests : IClassFixture<WebApplicationFactory<Program>>
     public void Every_metric_an_alert_rule_names_is_one_the_api_serves()
     {
         var rules = System.IO.File.ReadAllText(Path.Combine(RepositoryRoot(), "deploy", "monitoring", "prometheus-rules.yml"));
-        var served = MetricsEndpoint.Render(Everything(), exportEnabled: true, [new SecretExpiry("lodestone", 1_800_000_000)]);
+        var served = MetricsEndpoint.Render(Everything(), exportEnabled: true, [new SecretExpiry("lodestone", 1_800_000_000)],
+            DateTimeOffset.FromUnixTimeSeconds(1_800_000_000));
 
         var named = Regex.Matches(rules, @"\bquadrasense_[a-z0-9_]+\b", RegexOptions.None, TimeSpan.FromSeconds(1))
             .Select(m => m.Value).Distinct(StringComparer.Ordinal).ToList();
@@ -644,6 +687,25 @@ public sealed class MetricsTests : IClassFixture<WebApplicationFactory<Program>>
         using var response = await client.GetAsync("/metrics", Ct);
 
         Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_metrics_port_answers_the_metrics_and_the_probes_and_nothing_else()
+    {
+        // Every connection of a test server arrives at port 0, so here each one arrives at the metrics port.
+        using var host = _factory.WithWebHostBuilder(builder => builder.UseSetting("Metrics:Port", "0"));
+        using var client = host.CreateClient();
+
+        using var journal = await client.GetAsync("/metrics?scope=recording", Ct);
+        Assert.Equal(System.Net.HttpStatusCode.OK, journal.StatusCode);
+        using var live = await client.GetAsync("/health/live", Ct);
+        Assert.Equal(System.Net.HttpStatusCode.OK, live.StatusCode);
+
+        // The API is on every port Kestrel listens on, and this one is not encrypted where the API's own is.
+        using var login = await client.PostAsync("/api/v1/auth/login", new StringContent("{}", Encoding.UTF8, "application/json"), Ct);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, login.StatusCode);
+        using var devices = await client.GetAsync("/api/v1/devices/facets", Ct);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, devices.StatusCode);
     }
 
     private static string RepositoryRoot([CallerFilePath] string source = "")

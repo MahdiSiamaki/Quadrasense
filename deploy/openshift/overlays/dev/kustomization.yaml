@@ -1,0 +1,34 @@
+# Development: one replica of each, small stores, invented data only.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: quadrasense-dev
+
+resources:
+  - ../../base
+
+configMapGenerator:
+  - name: web-namespace
+    literals:
+      - namespace.inc=set $sqm_api_name api.quadrasense-dev.svc;
+
+replicas:
+  - { name: api, count: 1 }
+  - { name: web, count: 1 }
+
+patches:
+  # Before MCI's internal authority has issued a certificate for this address: the platform's own, which a browser
+  # warns about. Take this patch out when the site brings a web-tls Secret of its own.
+  - target: { kind: Service, name: web }
+    patch: |-
+      - op: add
+        path: /metadata/annotations/service.beta.openshift.io~1serving-cert-secret-name
+        value: web-tls
+  - target: { kind: StatefulSet, name: clickhouse }
+    patch: |-
+      - { op: replace, path: /spec/template/spec/containers/0/resources/requests/memory, value: 2Gi }
+      - { op: replace, path: /spec/template/spec/containers/0/resources/limits/cpu, value: "4" }
+      - { op: replace, path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage, value: 200Gi }
+  - target: { kind: PersistentVolumeClaim, name: uploads }
+    patch: |-
+      - { op: replace, path: /spec/resources/requests/storage, value: 50Gi }

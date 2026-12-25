@@ -1,0 +1,139 @@
+# What runs before the application on every deployment: the migrations of both stores, then the roles and grants of
+# PostgreSQL. Each does nothing when there is nothing to do. Under ArgoCD they are hooks of the sync, in waves after
+# the stores and before the application (a PreSync hook would run before the stores exist the first time), and a
+# failed one stops the deployment with the old version still running. By hand, delete the finished jobs first
+# (README.md): a job cannot be changed.
+#
+# Each waits for a server that does not answer yet: a pod's network rules arrive a moment after the pod, and a job
+# has one connection to lose (ADR-042).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  # Few, so that a migration that fails stops the deployment within a minute or two: what a second try could mend, a
+  # store that does not answer yet, the migrator waits for itself.
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: migrate
+    spec:
+      serviceAccountName: quadrasense
+      automountServiceAccountToken: false
+      imagePullSecrets: [{ name: quadrasense-registry }]
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: migrate
+          image: quadrasense/migrator:unset
+          command: [sh, -c]
+          args:
+            - >-
+              dotnet Sqm.Migrator.dll --target postgres --dir db/operational/migrations &&
+              dotnet Sqm.Migrator.dll --target clickhouse --dir db/analytics/migrations
+          env:
+            - name: POD_NAMESPACE
+              valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+            - name: SQM_PG_OWNER_PASSWORD
+              valueFrom: { secretKeyRef: { name: quadrasense, key: SQM_PG_OWNER_PASSWORD } }
+            - name: SQM_CH_MIGRATOR_PASSWORD
+              valueFrom: { secretKeyRef: { name: quadrasense, key: SQM_CH_MIGRATOR_PASSWORD } }
+            # The owners: schema change is the migrator's job and nobody else's.
+            - name: SQM_POSTGRES_CONNECTION
+              value: Host=postgres.$(POD_NAMESPACE).svc;Port=5432;Database=sqm;Username=sqm;Password=$(SQM_PG_OWNER_PASSWORD);GSS Encryption Mode=Disable;SSL Mode=VerifyFull;Root Certificate=/etc/quadrasense/ca/service-ca.crt
+            - name: SQM_CLICKHOUSE_CONNECTION
+              value: Host=clickhouse.$(POD_NAMESPACE).svc;Port=8443;Protocol=https;Database=sqm;Username=sqm_migrator;Password=$(SQM_CH_MIGRATOR_PASSWORD)
+            - { name: SSL_CERT_FILE, value: /etc/quadrasense/ca/service-ca.crt }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi, ephemeral-storage: 50Mi }
+            limits: { cpu: "1", memory: 512Mi, ephemeral-storage: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: service-ca, mountPath: /etc/quadrasense/ca, readOnly: true }
+      volumes:
+        - name: tmp
+          emptyDir: { medium: Memory, sizeLimit: 64Mi }
+        - name: service-ca
+          configMap: { name: service-ca }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: grants
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  # Enough for a first deployment by hand, where nothing makes it wait for the migrations: it fails until the tables
+  # exist, and is tried again after 10, 20, 40 ... seconds. Ten minutes in all, or a wrong grant would take half an
+  # hour to be called a failure.
+  backoffLimit: 10
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: grants
+    spec:
+      serviceAccountName: quadrasense
+      automountServiceAccountToken: false
+      imagePullSecrets: [{ name: quadrasense-registry }]
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: grants
+          image: postgres:17.12-bookworm
+          command: [sh, -c]
+          args:
+            - >-
+              set -e;
+              n=0; until pg_isready -q -t 2 || [ "$((n += 1))" -ge 60 ]; do sleep 2; done;
+              for f in /grants/*.sql; do
+                echo "applying $f";
+                psql -X -q -v ON_ERROR_STOP=1 -c '\getenv app_password SQM_PG_APP_PASSWORD' -c '\getenv backup_password SQM_PG_BACKUP_PASSWORD' -f "$f";
+              done
+          env:
+            - name: POD_NAMESPACE
+              valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+            - { name: PGHOST, value: postgres.$(POD_NAMESPACE).svc }
+            - { name: PGUSER, value: sqm }
+            - { name: PGDATABASE, value: sqm }
+            - { name: PGSSLMODE, value: verify-full }
+            - { name: PGSSLROOTCERT, value: /etc/quadrasense/ca/service-ca.crt }
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: quadrasense, key: SQM_PG_OWNER_PASSWORD } }
+            - name: SQM_PG_APP_PASSWORD
+              valueFrom: { secretKeyRef: { name: quadrasense, key: SQM_PG_APP_PASSWORD } }
+            - name: SQM_PG_BACKUP_PASSWORD
+              valueFrom: { secretKeyRef: { name: quadrasense, key: SQM_PG_BACKUP_PASSWORD } }
+          resources:
+            requests: { cpu: 20m, memory: 32Mi, ephemeral-storage: 50Mi }
+            limits: { cpu: 500m, memory: 256Mi, ephemeral-storage: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: grants, mountPath: /grants, readOnly: true }
+            - { name: service-ca, mountPath: /etc/quadrasense/ca, readOnly: true }
+      volumes:
+        - name: tmp
+          emptyDir: { medium: Memory, sizeLimit: 64Mi }
+        - name: grants
+          configMap: { name: database-grants }
+        - name: service-ca
+          configMap: { name: service-ca }
