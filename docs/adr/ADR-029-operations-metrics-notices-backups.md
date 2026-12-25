@@ -5,6 +5,8 @@
 with the infrastructure team), and the owner on 2026-11-26: every security mechanism of Ganjineh, the red
 lines first; a backup job in the stack - scheduled, verified, kept N, alerts - whose restore needs an
 authenticator code. Phase 3 of that work.
+**Added to by ADR-042 (2026-12-25):** a notice and an alert before the web address's certificate ends; the
+metrics' port answers the metrics and the probes and nothing else; backups are encrypted once there is a key.
 
 ## Context
 
@@ -82,6 +84,8 @@ own version), running `deploy/compose/backup/backup.sh`:
 
 1. `docker compose stop api worker backup`
 2. `docker compose run --rm migrate dotnet Sqm.Migrator.dll --authorise-restore --username <admin> --file <dump>`
+   (until 2026-12-25 the service's entrypoint swallowed these words and `dotnet` printed its help: the drill below ran
+   the program directly, and nobody had yet run the command as it is written here)
    - asks for that administrator's code; the account must be active, hold `system.admin` and have an
    authenticator. **Authenticator only:** a recovery code is for getting back in, not for authorising this.
    A wrong code counts towards the lockout and is audited, as a wrong second step is. It prints a token that

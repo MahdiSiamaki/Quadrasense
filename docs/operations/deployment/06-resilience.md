@@ -148,6 +148,14 @@ by the recorded ID. Never edit historical seals. Test a new enrolment,
 an old authenticator, rejection of a repeated code and a complete chain
 verification before closing the rotation window.
 
+**The backup key** (`SQM_BACKUP_KEY`, ADR-042) is simpler: only the backup and
+restore scripts read it, and a new one counts for the backups made from then on.
+Every older backup still needs the key it was made with, so keep that until the
+last of them is gone - a week with seven kept, and for ever in the archive below,
+which deletes nothing. To restore an older one, put its key back into `.env` for
+that one command. Without its key nobody can open a backup, not even its owner:
+keep the key where the backups are not, and where somebody will find it.
+
 ## Daily offsite copy and quarterly rehearsal
 
 Disabled by default. Obtain an approved, encrypted, access-controlled remote
@@ -172,6 +180,7 @@ timer with infrastructure before enabling. Keep secrets in a separate vault.
    It verifies a dump less than 25 hours old, takes a native analytics
    backup, copies originals and verifies checksums before publishing
    `latest`. Schedule after the operational dump in a quiet import window.
+   An encrypted dump is copied as it is, and its key never is.
    The stores have separate cutoffs. Reconcile imports after restoration.
 4. After verification install the optional service and timer under
    `deploy/compose/backup` with systemd. The default is 02:00 UTC daily.

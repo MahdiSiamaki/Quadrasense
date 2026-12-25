@@ -7,16 +7,20 @@ this page is how it is done and what was checked.
 
 | Image | Built from | Base | Listens | Writes to | Health |
 |---|---|---|---|---|---|
-| `quadrasense/api` | `deploy/images/backend/Dockerfile`, target `api` | `mcr.microsoft.com/dotnet/aspnet:10.0.11` | 8080 | the uploads volume; `/tmp` | `/health/live`, `/health/ready` (checks ClickHouse) |
-| `quadrasense/worker` | same, target `worker` | same | - | reads the uploads volume; `/tmp` | none yet (backlog) |
+| `quadrasense/api` | `deploy/images/backend/Dockerfile`, target `api` | `mcr.microsoft.com/dotnet/aspnet:10.0.16` | 8080; 9464 for metrics and probes only | the uploads volume, its journal; `/tmp` | `/health/live`, `/health/ready` (checks ClickHouse) |
+| `quadrasense/worker` | same, target `worker` | same | 9465 for metrics and its probe | reads the uploads volume; `/tmp` | `/health/live` (its heartbeat and its loop) |
 | `quadrasense/migrator` | same, target `migrator` | same | - | nothing; runs and exits | exit code |
-| `quadrasense/web` | `deploy/images/web/Dockerfile` | `nginxinc/nginx-unprivileged:1.28-alpine`; built with `node:24.19.0-alpine` | 8080, 8443 | `/tmp` only | `/healthz` |
-| ClickHouse | not built - `clickhouse/clickhouse-server:25.8.33.6` | - | 8123 (9000 unused) | its volume; `/tmp` | `SELECT 1` |
-| PostgreSQL | not built - `postgres:17.11-bookworm` | - | 5432 | its volume; `/tmp`, `/var/run/postgresql` | `pg_isready` |
+| `quadrasense/web` | `deploy/images/web/Dockerfile` | `nginx:1.30.9-alpine`; built with `node:24.24.0-alpine` | 8080, 8443 | `/tmp` only | `/healthz` |
+| ClickHouse | not built - `clickhouse/clickhouse-server:25.8.33.6` | - | 8123, or 8443 on OpenShift; 9363 for metrics (9000 unused, the rest switched off) | its volume; `/tmp` | `SELECT 1` |
+| PostgreSQL | not built - `postgres:17.12-bookworm` | - | 5432 | its volume; `/tmp`, `/var/run/postgresql` | `pg_isready` |
 
 The .NET build is pinned to SDK **10.0.400**, global.json's version, because a different feature band
 ships different analyzers and, with warnings as errors, a different verdict (CLAUDE.md, "Cloud
 sessions"). The build compiles with `TreatWarningsAsErrors` like every other build of this code.
+
+**On the department's server** the web image is still built on `nginxinc/nginx-unprivileged:1.28-alpine` and
+`node:24.19.0-alpine`: its pipeline takes both from the department's Nexus, which had no newer tag of either on
+2026-12-25 (`05-…`, request 10). The Dockerfile works with both pairs.
 
 ## The contract - why the same image runs on the VM and on OpenShift
 
@@ -59,11 +63,17 @@ stderr before falling back to the password it authenticates with anyway.
 - hashed assets are cached for a year, `index.html` never;
 - security headers and a Content-Security-Policy of `'self'` on everything nginx serves (styles also
   allow inline, for ECharts' tooltips); the API sets its own on `/api/`;
-- `server.conf` serves HTTP on 8080. A deployment mounts `deploy/compose/web/server-https.conf` over
-  it: TLS 1.2 and 1.3 on 8443, plain HTTP redirecting.
+- `server-http.conf`, the image's own `server.conf`, serves HTTP on 8080. A deployment mounts
+  `deploy/compose/web/server-https.conf` over it: TLS 1.2 and 1.3 on 8443, with forward secrecy and authenticated
+  ciphers only, plain HTTP redirecting;
+- `api.inc` says how the API is reached, once for all three locations that forward to it. OpenShift mounts its own over
+  it: HTTPS, with the API's certificate checked;
+- **a WAF or another proxy in front** is named in a file mounted as `/etc/nginx/sqm/trusted-proxy.inc`. Without it every
+  request seems to come from the proxy: one sign-in limit for everybody, and its address in every audit entry.
 
 The base image's own entrypoint scripts rewrite `/etc/nginx` at start-up; on a read-only filesystem
-they cannot, so the image starts nginx directly.
+they cannot, so the image starts nginx directly. That, and a `nginx.conf` that writes only to `/tmp`, is all
+`nginx-unprivileged` would add, so the base is nginx's own image since 2026-12-25: its security fixes come first there.
 
 **ClickHouse.** Its entrypoint supports a non-root `--user` (it skips `chown`) and the image's
 directories are world-writable, so it needs only configuration, mounted into `config.d` / `users.d`:
@@ -74,6 +84,9 @@ directories are world-writable, so it needs only configuration, mounted into `co
 | `users.xml` | passwords from the environment (`from_env`); `default` locked to loopback, because the entrypoint that normally does that would have to write into `/etc` (`CLICKHOUSE_SKIP_USER_SETUP=1`) |
 | `memory.xml` | the server ceiling as **80% of the container's limit**, read from the cgroup |
 | `system-logs.xml` | the laptop's five disabled system logs, plus a 30-day TTL on the two kept |
+| `prometheus.xml` | metrics on 9363 |
+| `ports.xml` | takes away three doors nothing uses: the imitations of MySQL and PostgreSQL, and the inter-server port |
+| `tls.xml` (OpenShift only) | HTTPS on 8443 in place of HTTP on 8123 |
 
 **PostgreSQL.** The Debian variant, not Alpine (the development stack's): its entrypoint handles a UID
 missing from `/etc/passwd`, and `PGDATA` is a subdirectory of the volume so that `initdb` creates it
@@ -111,7 +124,7 @@ certificates, `.claude/` (worktrees with whole copies of the repository), tests,
 | | Microsoft / Debian / Alpine (chosen for now) | Red Hat UBI |
 |---|---|---|
 | .NET | `mcr.microsoft.com/dotnet/aspnet` - Ubuntu; patched first, by the vendor of the SDK the build is pinned to | `ubi9`/`ubi10` `dotnet-100-runtime` - not reachable from the laptop on 2026-10-22, so untested |
-| nginx | `nginxinc/nginx-unprivileged` (Alpine) - non-root by design | `ubi9/nginx-124` - runs non-root on OpenShift by design |
+| nginx | `nginx` (Alpine), run non-root by our own configuration | `ubi9/nginx-124` - runs non-root on OpenShift by design |
 | Stores | official images (Ubuntu, Debian) | none for ClickHouse; `rhel9/postgresql-16` (16, not 17) |
 
 The red lines make Red Hat the operating system (§1-1 row 3). Whether that reaches container base
@@ -127,11 +140,20 @@ MCI's red line §1-1 row 5 asks for the latest patches on everything and scanned
   and artifact; a **critical vulnerability that a newer package fixes stops the release** before the deploy stage. One with
   no fix yet cannot be patched by rebuilding, and is reported without stopping it. If Trivy or its database cannot be
   read through Nexus, the job ends amber, *not scanned* - never green. The stage is commented out of `.gitlab-ci.yml`
-  by the owner's decision of 2026-11-29 until Trivy is in Nexus (`05-…`, request 9).
+  by the owner's decision of 2026-11-29 until Trivy is in Nexus (`05-…`, request 9). MCI's own pipeline
+  (`deploy/openshift/gitlab-ci.yml`) has it switched on: Trivy is reached directly there.
 - **Monthly, and whenever a scan finds a fixed critical**, the pinned tags move forward: the .NET runtime and SDK to the
   newest patch of their band (`ASPNET_VERSION`, `DOTNET_SDK_VERSION`, `global.json` only within its feature band), nginx and
   Node to their newest patch release, PostgreSQL and ClickHouse to the newest patch of their line. A tag is moved in one
   commit, tested and released like any other; nothing updates itself, so a build stays reproducible.
+- **With them, the packages we build from**: `dotnet list backend/Sqm.slnx package --vulnerable --include-transitive` and
+  `npm audit` in `frontend/`. What each finds is fixed in the same commit, or written down here with the reason it can wait.
+- **How long a fix may take** (`07-…`, D3): a critical vulnerability 7 days, a high one 30, the rest with the monthly
+  patches, counted from the day it is known. Later than that needs the owner's word, written into `08-…` §7.
+
+| Patched | What moved | Left, and why |
+|---|---|---|
+| 2026-12-25 | .NET 10.0.11 → 10.0.16, PostgreSQL 17.11 → 17.12, nginx 1.28 → 1.30.9, Node 24.19.0 → 24.24.0, Vite 8.3 → 8.4.4 and three packages under it | **ClickHouse 25.8 has no newer patch: its line has ended** (README, decision 5). Eight findings in packages that only run our tests - `happy-dom` and what `@vue/test-utils` brings: none is in the product, none reads anything from outside, and the fix of each is a new major version. The .NET SDK stays 10.0.400: `global.json`, the laptop, the cloud's setup and both pipelines move together (`docs/backlog.md`) |
 
 ## Verified
 

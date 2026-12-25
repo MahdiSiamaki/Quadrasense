@@ -48,7 +48,7 @@ What that means for Quadrasense - **its builds break this rule today**:
 
 | Quadrasense needs | Through Nexus? |
 |---|---|
-| Docker Hub images: `node`, `nginx-unprivileged`, `clickhouse-server`, `postgres` | yes - `<nexus-pull>` proxies Docker Hub |
+| Docker Hub images: `node`, `nginx-unprivileged`, `clickhouse-server`, `postgres` | those it already holds. `<nexus-pull>` proxies Docker Hub, and on 2026-12-25 it handed out no new tag: request 10 |
 | Microsoft's .NET images (`mcr.microsoft.com/dotnet/sdk`, `…/aspnet`) | **no** - Nexus's only Docker proxy is Docker Hub's: request 1 (section 8) |
 | npm packages | yes - `<npm-group>`, readable without a login |
 | NuGet packages | **yes**, though the guide does not list it: a `nuget-group` (nuget.org proxy + hosted), readable without a login |
@@ -358,6 +358,14 @@ And on 2026-10-26, from the first pipelines (349 on a branch, 366 on `main`) and
 | The first deploy (369) | failed before its script ran: `prepare environment: exit status 1`, the runner user's `.bash_logout` (section 3, "When runners go wrong"); the owner removed it |
 | **The first deploy that ran (370)** | `5ea39f54` on `<server>`: `current` → `releases/5ea39f54`; API, web and worker from `<nexus-pull>`; API and web healthy; the tag and registry recorded in `.env`; ClickHouse recreated once, as predicted for the move to `current`, and Postgres untouched; the data intact - 288,618,519 events through 2026-02-28, the same 35 completed imports |
 
+And on 2026-12-25, asked from `<server>` before this month's patches were taken (nothing was changed there):
+
+| | Found |
+|---|---|
+| Docker Hub tags `<nexus-pull>` did not hold yet: nginx 1.30.9, Node 24.24.0, PostgreSQL 17.12, two of ClickHouse | **none of the five is handed out.** So a new version of any of them cannot come through the pipeline (request 10) |
+| NuGet and npm groups | hand out this month's packages |
+| `<server>` itself | reaches Docker Hub without Nexus, and a transfer is sometimes cut. The two stores' images come that way: `deploy-release.sh` fetches them first, in up to five attempts, before it touches anything that runs |
+
 ## 5. Credentials - where each one lives
 
 | Credential | Lives in | Never in |
@@ -402,7 +410,7 @@ push to the default branch of <gitlab>
 | Tests | `dotnet restore` from Nexus's NuGet group, `dotnet test`; the frontend's `npm ci` from Nexus's npm group, `npm test`, `npm run build` | `.gitlab-ci.yml` |
 | Images | `<nexus-push>/quadrasense/{api,worker,migrator,web}:<short sha>` - default branch only | |
 | **Deploy runner** | shell executor on `<server>`, Group runner of the Quadrasense group, tag `quadrasense-deploy`, Protected; `gitlab-runner` in `docker` and `deploy` | `deploy/host/install-deploy-runner.sh` |
-| Deploy | each commit gets `/opt/quadrasense/releases/<sha>` (its compose files and grants), `.env` and `tls/` linked from `/opt/quadrasense/config`; pull the four images by tag; wait while an import is being processed (up to 90 minutes - the job's timeout is 2 h); point `current` at the release and `docker compose up -d --no-build` **from `current`**, back to the previous release if that fails; wait for the API and web to report healthy (5 minutes, else the job fails); record the tag in `.env`; five releases kept | `deploy/compose/deploy-release.sh` |
+| Deploy | each commit gets `/opt/quadrasense/releases/<sha>` (its compose files and grants), `.env` and `tls/` linked from `/opt/quadrasense/config`; pull the four images by tag, and the stores' when their version moved; wait while an import is being processed (up to 90 minutes - the job's timeout is 2 h); point `current` at the release and `docker compose up -d --no-build` **from `current`**, back to the previous release if that fails; wait for the API and web to report healthy (5 minutes, else the job fails); record the tag in `.env`; five releases kept | `deploy/compose/deploy-release.sh` |
 | Why from `current` | ClickHouse mounts its config files by relative path, and Compose hashes the resolved path: from each release's own directory every deploy would have recreated ClickHouse. Measured on `<server>` 2026-10-26 - the hash differed for every directory and stayed the same through a symlink, whatever it pointed at; Postgres mounts no files and was never affected. The first pipeline deploy recreates ClickHouse once (from the checkout's directory to `current`), never again | |
 | **.NET base images through Nexus** | `mirror:dotnet` copies `dotnet/sdk` and `dotnet/aspnet` (linux/amd64 only) from MCR to `<nexus-push>/quadrasense/dotnet/…` with regctl, on every pipeline of `main`, before the tests. It copies only what Nexus lacks - after the first run, two manifest checks - and so also puts the copies back if the 30-day cleanup removes them. The builds take them from `<nexus-pull>` (`SDK_IMAGE`, `RUNTIME_IMAGE`). Allowed to fail, so an unreachable MCR stops nothing once the copies exist. Checked on the laptop against a local registry: the first copy moved the layers and left a single-platform manifest; the second moved nothing. A stopgap for request 1 (section 8): it still reaches MCR itself | `.gitlab-ci.yml`; image `regclient/regctl:v0.11.6-alpine` (Docker Hub, so through Nexus) |
 | Retry | a build that fails is tried twice more: builds run after the tests pass, so a failure is almost always a transfer | `.gitlab-ci.yml` |
@@ -450,8 +458,8 @@ behind it; that is untested (`docs/backlog.md`).
 | `REGISTRY_PUSH` | `<nexus-push>` | - |
 | `NUGET_SOURCE` | `<nexus>/repository/nuget-group/index.json` | - |
 | `NPM_REGISTRY` | `<npm-group>` | - |
-| `NODE_IMAGE` | `<nexus-pull>/library/node:24.19.0-alpine` | - |
-| `NGINX_IMAGE` | `<nexus-pull>/nginxinc/nginx-unprivileged:1.28-alpine` | - |
+| `NODE_IMAGE` | `<nexus-pull>/library/node:24.19.0-alpine`. **Wins over the Dockerfile**, which has a newer one: move it once request 10 is met | - |
+| `NGINX_IMAGE` | `<nexus-pull>/nginxinc/nginx-unprivileged:1.28-alpine`. The same: then `<nexus-pull>/library/nginx:1.30.9-alpine` | - |
 | `NEXUS_PULL_USER`, `NEXUS_PULL_PASS` | `<pull-user>` and its password | Protected; the password also Masked and hidden (a name under 8 characters cannot be masked, and is not a secret) |
 | `NEXUS_PUSH_USER`, `NEXUS_PUSH_PASS` | `<push-user>` and its password | Protected; the password also Masked and hidden |
 | `DOCKER_AUTH_CONFIG` | **not needed** - `docker-global` pulls job images from `<nexus-pull>` with its host's own login (section 4) | - |
@@ -489,6 +497,7 @@ a test pipeline on another branch gets empty credentials - `username is empty` (
 | 7 | **How GitHub's `main` reaches `<gitlab>`** after a pull request is merged. The owner's routine (2026-10-26): new code lands on the laptop; the laptop session pushes, opens the pull request, merges it once verified, and pushes `main` to `<gitlab>` over HTTPS - way (c) below, which is now the routine rather than a stopgap (`CLAUDE.md`, Git); the runners build and deploy | **decided 2026-10-26: (c)**. A cloud session does not merge, so nothing but the laptop moves `main`. Before that: The owner chose a timer on `<server>` pushing to `<gitlab>` over SSH with a write deploy key - and it is not built: the red lines say git over HTTPS, not SSH, and *servers pull* (`04-…`, §2-2 row 2), and section 5 gives a server read-only access only. Compliant ways: **(a)** `<gitlab>`'s own pull mirror from the public GitHub URL (Settings → Repository → Mirroring repositories; a paid GitLab feature, and `<gitlab>` must reach github.com); **(b)** a scheduled pipeline that fetches GitHub and pushes with the job token (the instance runner must reach github.com; the probe says); **(c)** the developer pushes from the laptop, over HTTPS with their own credential. (a) and (b) would matter only if `main` could move anywhere but the laptop |
 | 8 | **`<gitlab>`'s `main` held only GitLab's template README** (`Initial commit`, by the project's creator, 2026-10-24), with no history in common with the code | **Done 2026-10-26**: the owner allowed one force push on `main`, and `main` became GitHub's (`654018b`, pushed with `-o ci.skip`); merge request !1 was closed by the owner, and the project's page shows the project's own README. The owner turns force pushes off again. Nothing else on `<gitlab>` is lost by it - checked 2026-10-25: of its commits, only that README and six on two `wip/` branches are missing from GitHub, and the six are already on GitHub's `main` as the same changes (`git cherry`) and on the laptop's branches |
 | 9 | **Trivy and its vulnerability database through Nexus** (`aquasec/trivy` and `aquasec/trivy-db:2` on Docker Hub; the database is an OCI artifact). The `scan` stage (ADR-031) reads both through Nexus's Docker Hub proxy - the binary taken out of Trivy's image by regctl. If Nexus cannot serve either, the job ends *not scanned* (exit 3, amber) rather than passing; a mirror the department provides is a value of `TRIVY_IMAGE` or `TRIVY_DB_REPOSITORY` | **open**: pipeline 527 (2026-11-29) - Nexus answered *not found* for `aquasec/trivy:0.76.2` while serving the Docker Hub images it already held. The `scan` stage is switched off until this is done (the owner, 2026-11-29) |
+| 10 | **New Docker Hub tags through Nexus.** Its proxy hands out what it already holds and answers *not found* for anything newer (section 4, 2026-12-25), so nginx and Node cannot be patched here: nginx 1.28 no longer gets security fixes, and Node 24.19.0 lacks those of 24.24.0 | **open**: ask the department to let the proxy reach Docker Hub again, or to load `library/nginx:1.30.9-alpine` and `library/node:24.24.0-alpine`. Then the owner moves `NGINX_IMAGE` and `NODE_IMAGE`, and the next push builds on them |
 
 ## 9. Order of work
 
