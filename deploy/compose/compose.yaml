@@ -303,6 +303,8 @@ services:
       PGPASSWORD: ${SQM_PG_BACKUP_PASSWORD:-}
       SQM_BACKUP_AT: ${SQM_BACKUP_AT:-23:00}
       SQM_BACKUP_KEEP: ${SQM_BACKUP_KEEP:-7}
+      # Encrypts each backup before it reaches the disk. Empty: as it is, and the log says so.
+      SQM_BACKUP_KEY: ${SQM_BACKUP_KEY:-}
     volumes:
       - ./backup:/backup-scripts:ro
       # Mounted where the postgres image keeps a directory any user may write (mode 1777), so a new
@@ -327,6 +329,7 @@ services:
       PGUSER: sqm
       PGDATABASE: sqm
       PGPASSWORD: ${SQM_PG_OWNER_PASSWORD}
+      SQM_BACKUP_KEY: ${SQM_BACKUP_KEY:-}
     volumes:
       - ./backup:/backup-scripts:ro
       - postgres-backups:/var/lib/postgresql/data:ro

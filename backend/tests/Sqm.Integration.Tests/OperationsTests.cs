@@ -449,29 +449,31 @@ public sealed class OperationsTests
 
     private const string File = "sqm-20261127T230000Z.dump";
 
-    [Fact]
-    public async Task A_current_authenticator_code_of_an_administrator_authorises_one_restore_of_one_file()
+    [Theory]
+    [InlineData(File)]
+    [InlineData(File + ".gpg")] // encrypted, where the server has a key for it (ADR-042)
+    public async Task A_current_authenticator_code_of_an_administrator_authorises_one_restore_of_one_file(string file)
     {
         SkipWithoutDatabase();
         var (_, username, secret) = await AdministratorWithAuthenticatorAsync();
 
-        var result = await Authoriser().AuthoriseAsync(username, File, CodeNow(secret), Ct);
+        var result = await Authoriser().AuthoriseAsync(username, file, CodeNow(secret), Ct);
 
         Assert.True(result.IsGranted, result.Reason);
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(result.Token!));
         var stored = await _fixture.ScalarAsync<string>(
             "SELECT file || ' ' || authorised_by FROM ops.restore_authorisation WHERE token_sha256 = @hash",
             ("hash", hash));
-        Assert.Equal($"{File} {username}", stored);
+        Assert.Equal($"{file} {username}", stored);
         Assert.InRange(result.ExpiresAt!.Value - DateTimeOffset.UtcNow, TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(11));
 
         var audited = await _fixture.ScalarAsync<string>(
             "SELECT detail->>'file' FROM audit.event WHERE action = @action AND actor_name = @user AND outcome = 'success' "
             + "ORDER BY id DESC LIMIT 1", ("action", RestoreAuthorisation.Action), ("user", username));
-        Assert.Equal(File, audited);
+        Assert.Equal(file, audited);
 
         // The same code twice is refused: it was taken.
-        var again = await Authoriser().AuthoriseAsync(username, File, CodeNow(secret), Ct);
+        var again = await Authoriser().AuthoriseAsync(username, file, CodeNow(secret), Ct);
         Assert.False(again.IsGranted);
     }
 
