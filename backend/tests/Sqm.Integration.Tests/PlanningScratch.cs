@@ -90,10 +90,14 @@ internal sealed class PlanningScratch(string prefix) : IAsyncDisposable
 
     public ClickHousePlanningReader Reader() => new(Connection, new Factory());
 
+    /// <summary>Reads the catalogue's radio profiles, as the worker does before it plans.</summary>
+    public async Task ParseCatalogueAsync(CancellationToken ct) =>
+        await new ClickHouseTacVersionStore(Connection, new Factory(), NullLogger<ClickHouseTacVersionStore>.Instance).ParseRadioAsync(1, ct);
+
     /// <summary>A run that has its rules and no chunk yet.</summary>
     public async Task<PlanningRun> PlanAsync(PlanningOptions options, CancellationToken ct)
     {
-        await new ClickHouseTacVersionStore(Connection, new Factory(), NullLogger<ClickHouseTacVersionStore>.Instance).ParseRadioAsync(1, ct);
+        await ParseCatalogueAsync(ct);
 
         var inputs = await Store().ReadPlanningInputsAsync(ct);
         Assert.True(inputs.Ready, inputs.NotReadyReason);
