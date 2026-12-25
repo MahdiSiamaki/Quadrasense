@@ -130,8 +130,13 @@ services:
       SQM_CLICKHOUSE_CONNECTION: "Host=clickhouse;Port=8123;Database=sqm;Username=sqm_migrator;Password=${SQM_CH_MIGRATOR_PASSWORD}"
       # For `--authorise-restore`, which checks an administrator's authenticator code (ADR-029).
       SQM_TWO_STEP_KEY: ${SQM_TWO_STEP_KEY:-}
-    entrypoint: ["sh", "-c"]
+    # No entrypoint, neither the image's nor one here: `docker compose run --rm migrate dotnet Sqm.Migrator.dll
+    # --reset-password ...` must run exactly that. With ["sh", "-c"] here it ran `dotnet` alone and printed its
+    # help - the way back in, and the way to a restore, until 2026-12-25.
+    entrypoint: []
     command:
+      - sh
+      - -c
       - >-
         dotnet Sqm.Migrator.dll --target postgres --dir db/operational/migrations &&
         dotnet Sqm.Migrator.dll --target clickhouse --dir db/analytics/migrations
