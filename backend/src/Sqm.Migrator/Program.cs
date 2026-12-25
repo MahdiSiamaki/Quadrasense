@@ -1,4 +1,5 @@
 using System.Globalization;
+using Sqm.Infrastructure.Operations;
 using Sqm.Migrator;
 
 // Forward-only schema migrator for both stores.
@@ -67,7 +68,10 @@ static async Task<int> Run(string[] args, CancellationToken cancellationToken)
         _ => throw new InvalidOperationException($"unknown target: {options.Target}"),
     };
 
-    await target.OpenAsync(cancellationToken).ConfigureAwait(false);
+    // Five minutes: a large ClickHouse takes about two to start.
+    await FirstAnswer.WaitAsync(target.OpenAsync, TimeSpan.FromMinutes(5), TimeSpan.FromSeconds(2),
+        why => Console.WriteLine($"{target.Description} does not answer yet, waiting for it: {why}"), cancellationToken)
+        .ConfigureAwait(false);
     await target.EnsureHistoryTableAsync(cancellationToken).ConfigureAwait(false);
 
     var applied = await target.GetAppliedAsync(cancellationToken).ConfigureAwait(false);
@@ -200,7 +204,7 @@ internal static class CommandLine
         Sqm.Migrator --reset-two-step --username <name>
             gets somebody back into an account when no administrator can. See BreakGlass.
 
-        Sqm.Migrator --authorise-restore --username <administrator> --file <sqm-...dump>
+        Sqm.Migrator --authorise-restore --username <administrator> --file <sqm-...dump[.gpg]>
             lets one backup be restored, with that administrator's authenticator code. See
             AuthoriseRestore and deploy/compose/backup/restore.sh.
         """;

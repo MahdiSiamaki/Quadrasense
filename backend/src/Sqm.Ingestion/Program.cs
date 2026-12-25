@@ -1,6 +1,7 @@
 using Sqm.Application.DataImport;
 using Sqm.Infrastructure.ClickHouse;
 using Sqm.Infrastructure.DataImport;
+using Sqm.Infrastructure.Operations;
 using Sqm.Ingestion;
 using Sqm.Ingestion.Processing;
 
@@ -394,8 +395,14 @@ if (args.Contains("--backfill-imsi") || args.Contains("--backfill-imei"))
 // binding_event to be partitioned by day. On a monthly-partitioned table the same statement
 // removes a whole month - a failure that would look like a successful import and be noticed
 // weeks later, if at all.
-await host.Services.GetRequiredService<IAnalyticsIngestionStore>()
-    .EnsureSchemaAsync(CancellationToken.None).ConfigureAwait(false);
+//
+// A store that does not answer yet is waited for: without that, every release on a cluster began with a
+// crash and a restart (ADR-042).
+await FirstAnswer.WaitAsync(
+    host.Services.GetRequiredService<IAnalyticsIngestionStore>().EnsureSchemaAsync,
+    TimeSpan.FromMinutes(5), TimeSpan.FromSeconds(2),
+    why => Console.WriteLine($"ClickHouse does not answer yet, waiting for it: {why}"),
+    CancellationToken.None).ConfigureAwait(false);
 
 await host.RunAsync().ConfigureAwait(false);
 return 0;
