@@ -16,6 +16,7 @@ import TimelineView from '@/features/timeline/TimelineView.vue'
 import { formatFull } from '@/lib/format'
 import ColumnHeading from './ColumnHeading.vue'
 import RiskLevelBadge from './RiskLevelBadge.vue'
+import ImeiClassesView from './ImeiClassesView.vue'
 import RiskLevels from './RiskLevels.vue'
 import RiskNew from './RiskNew.vue'
 import RiskListView from './RiskListView.vue'
@@ -37,9 +38,9 @@ const data = computed(() => status.data.value ?? null)
 const overview = useRiskOverview(() => data.value?.ready === true)
 const daily = useRiskDaily(() => data.value?.ready === true)
 
-type Tab = 'overview' | 'imei' | 'sim' | 'number' | 'rules'
+type Tab = 'overview' | 'imei' | 'sim' | 'number' | 'classes' | 'rules'
 
-const LISTS: Record<Exclude<Tab, 'overview' | 'rules'>, { label: string; lists: RiskListKind[]; permission: string }> = {
+const LISTS: Record<Exclude<Tab, 'overview' | 'classes' | 'rules'>, { label: string; lists: RiskListKind[]; permission: string }> = {
   imei: { get label() { return t('dashboard.titles.sharedImeis') }, lists: ['ImeiWindow', 'ImeiLifetime'], permission: Permission.LookupImei },
   sim: { get label() { return t('dashboard.titles.simsOnManyImeis') }, lists: ['Sims'], permission: Permission.LookupImsi },
   number: { get label() { return t('charts.simChanges') }, lists: ['Numbers'], permission: Permission.LookupSubscriber },
@@ -51,15 +52,16 @@ const lists = computed(() => (Object.keys(LISTS) as ListTab[]).filter(key => can
 const tabs = computed(() => [
   { id: 'overview', label: t('screens.risk.overview') },
   ...lists.value.map(id => ({ id, label: LISTS[id].label, quiet: !data.value?.ready })),
+  { id: 'classes', label: t('imeiClasses.tab') },
   { id: 'rules', label: t('dashboard.widget.labels.rules') },
 ].map(item => ({ ...item, to: { query: { tab: item.id } } })))
 const tab = computed<Tab>(() => {
   const target = route.query['tab']
-  return target === 'rules' ? target : lists.value.find(id => id === target) ?? 'overview'
+  return target === 'rules' || target === 'classes' ? target : lists.value.find(id => id === target) ?? 'overview'
 })
 
 function rulesOf(t: Tab): RiskRule[] {
-  if (t === 'overview' || t === 'rules') return []
+  if (t === 'overview' || t === 'classes' || t === 'rules') return []
   return (data.value?.rules ?? []).filter((r) => LISTS[t].lists.includes(r.list))
 }
 
@@ -108,7 +110,7 @@ function drill(identifier: string) {
           </I18nT>
         </Notice>
 
-        <SplitView v-if="data.ready || tab === 'overview' || tab === 'rules'" :aside="!!current">
+        <SplitView v-if="data.ready || tab === 'overview' || tab === 'classes' || tab === 'rules'" :aside="!!current">
           <div class="min-w-0">
             <!-- Overview: counts only, naming nobody. -->
             <div v-if="tab === 'overview'" class="flex flex-col gap-3">
@@ -159,6 +161,8 @@ function drill(identifier: string) {
             </Card>
             </div>
 
+            <ImeiClassesView v-else-if="tab === 'classes'" :compact="!!current" :can-export="can(Permission.DataExport)" @drill="drill" />
+
             <RiskListView
               v-else-if="tab !== 'rules'"
               :key="tab"
@@ -181,10 +185,11 @@ function drill(identifier: string) {
                     <th scope="col" class="text-end font-medium [overflow-wrap:normal]!">{{ t('screens.risk.storedFrom2') }}</th>
                     <th scope="col" class="font-medium">{{ t('dashboard.cards.risk.status.column.atMost') }}</th>
                     <th scope="col" class="text-end font-medium"><ColumnHeading :label="t('riskLists.length')" /></th>
+                    <th v-if="can(Permission.CaseView)" scope="col" class="text-end font-medium">{{ t('cases.mark.ruleCases') }}</th>
                     <th scope="col" class="font-medium">{{ t('riskLists.setAsideBy') }}</th>
                   </template>
                   <template #cells="{ row: r }">
-                    <td>
+                    <td class="py-1.5">
                       <p class="font-medium text-[var(--c-text)]">{{ RULE_TITLES[r.rule] ?? r.rule }}</p>
                       <p class="text-2xs text-[var(--c-text-muted)]">{{ riskDescription(r) }}</p>
                     </td>
@@ -206,12 +211,23 @@ function drill(identifier: string) {
                     </td>
                     <td class="tabular text-end">{{ formatFull(r.floor) }}</td>
                     <td><RiskLevelBadge :level="r.ceiling" compact /></td>
-                    <td class="tabular text-end">
+                    <td class="tabular py-1.5 text-end">
                       <template v-if="counts.get(r.rule)">
                         {{ formatFull(counts.get(r.rule)!.listed) }}
                         <span class="block text-2xs whitespace-nowrap text-[var(--c-text-muted)]">{{ counts.get(r.rule)!.reference === null
                           ? t('riskLists.noReference') : t('riskLists.reference', { n: formatFull(counts.get(r.rule)!.reference!) }) }}</span>
+                        <span v-if="counts.get(r.rule)!.runs" class="block text-2xs whitespace-nowrap text-[var(--c-text-muted)]">{{ t('riskRuns.range', { n: formatFull(counts.get(r.rule)!.runs!.count), least: formatFull(counts.get(r.rule)!.runs!.least), most: formatFull(counts.get(r.rule)!.runs!.most) }, counts.get(r.rule)!.runs!.count) }}</span>
                         <span v-if="counts.get(r.rule)!.capped" class="block text-2xs font-medium text-[var(--c-warning-text)]">{{ t('riskLists.held') }}</span>
+                      </template>
+                      <template v-else>—</template>
+                    </td>
+                    <td v-if="can(Permission.CaseView)" class="tabular py-1.5 text-end">
+                      <template v-if="counts.get(r.rule)?.cases">
+                        {{ formatFull(counts.get(r.rule)!.cases!.opened) }}
+                        <template v-if="counts.get(r.rule)!.cases!.opened">
+                          <span class="block text-2xs whitespace-nowrap text-[var(--c-text-muted)]">{{ t('cases.mark.ruleConfirmed', { n: formatFull(counts.get(r.rule)!.cases!.confirmed) }) }}</span>
+                          <span class="block text-2xs whitespace-nowrap text-[var(--c-text-muted)]">{{ t('cases.mark.ruleDismissed', { n: formatFull(counts.get(r.rule)!.cases!.dismissed) }) }}</span>
+                        </template>
                       </template>
                       <template v-else>—</template>
                     </td>

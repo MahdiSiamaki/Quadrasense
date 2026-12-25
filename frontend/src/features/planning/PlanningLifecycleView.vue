@@ -13,6 +13,7 @@ import Card from '@/design-system/Card.vue'
 import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import { formatFull, formatPercent } from '@/lib/format'
 import HelpTip from '@/design-system/HelpTip.vue'
+import PlanningAgeNumbers from './PlanningAgeNumbers.vue'
 import PlanningBrandsCard from './PlanningBrandsCard.vue'
 
 const { t } = useI18n()
@@ -208,6 +209,8 @@ function pct(value: number | null) {
           </DataTable>
         </Card>
       </div>
+
+      <PlanningAgeNumbers :run="data.run" :filter="filter" :model-age="data.modelAge" :device-age="data.deviceAge" />
     </template>
     <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
   </div>

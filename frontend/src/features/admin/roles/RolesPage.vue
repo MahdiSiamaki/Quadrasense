@@ -2,6 +2,8 @@
 import HelpTip from '@/design-system/HelpTip.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
 import Checkbox from '@/design-system/Checkbox.vue'
+import Field from '@/design-system/Field.vue'
+import Select from '@/design-system/Select.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import { roleDescription, roleName, serviceText } from '@/i18n/service'
 import { formatFull } from '@/lib/format'
@@ -15,6 +17,7 @@ import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import { useCreateRole, usePermissionCatalogue, useRoles } from '@/api/admin'
 import { useAuth, Permission } from '@/features/auth/useAuth'
 import { ApiError } from '@/api/client'
+import { STARTING_SETS, type StartingSet } from './startingSets'
 
 const { t } = useI18n()
 
@@ -41,6 +44,14 @@ const code = ref('')
 const displayName = ref('')
 const description = ref('')
 const selected = ref<string[]>([])
+/** Where the ticks came from: nothing, a starting set, or a copy of a role. Any of them can be changed after. */
+const start = ref('')
+watch(start, (from) => {
+  const [kind, key] = from.split(':')
+  const codes = kind === 'set' ? STARTING_SETS[key as StartingSet] : kind === 'role' ? roles.data.value?.find((r) => r.code === key)?.permissionCodes : []
+  const known = new Set(catalogue.data.value?.map((p) => p.code))
+  selected.value = [...(codes ?? [])].filter((code) => known.has(code))
+})
 
 watch(creating, (open) => {
   if (!open) return
@@ -48,6 +59,7 @@ watch(creating, (open) => {
   displayName.value = ''
   description.value = ''
   selected.value = []
+  start.value = ''
   create.reset()
 })
 
@@ -208,6 +220,18 @@ async function submit() {
           :optional-note="t('phrases.roleNote')"
           :placeholder="t('screens.roles.whatThisRoleIsFor')"
         />
+
+        <Field v-slot="{ control }" :label="t('roleSets.from')" :hint="t('roleSets.hint')">
+          <Select v-bind="control" v-model="start" outer-class="max-w-sm">
+            <option value="">{{ t('roleSets.empty') }}</option>
+            <optgroup :label="t('roleSets.sets')">
+              <option v-for="(_, key) in STARTING_SETS" :key="key" :value="`set:${key}`">{{ t(`roleSets.names.${key}`) }}</option>
+            </optgroup>
+            <optgroup :label="t('roleSets.copies')">
+              <option v-for="role in roles.data.value ?? []" :key="role.code" :value="`role:${role.code}`" dir="auto">{{ roleName(role) }}</option>
+            </optgroup>
+          </Select>
+        </Field>
 
         <fieldset>
           <legend class="text-xs font-medium text-[var(--c-text-secondary)]">

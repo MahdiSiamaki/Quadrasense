@@ -15,8 +15,9 @@ import ImsiSearchPanel from '@/features/lookup/ImsiSearchPanel.vue'
 import RelationshipGraph from '@/features/lookup/RelationshipGraph.vue'
 import SubscriberBindings from '@/features/lookup/SubscriberBindings.vue'
 import TimelineView from '@/features/timeline/TimelineView.vue'
-import { takePrefill } from '@/lib/prefill'
+import { handedOver, takePrefill } from '@/lib/prefill'
 import EntityPanel from './EntityPanel.vue'
+import ExtractDialog from '@/features/extracts/ExtractDialog.vue'
 import { KIND_NAME, KIND_PERMISSION, readIdentifier, type KindChoice, type Resolved } from './identifier'
 
 const { t } = useI18n()
@@ -112,6 +113,10 @@ watch(view, (v) => {
   if (!opened.value.has(v)) opened.value = new Set([...opened.value, v])
 })
 
+/** Links as a list or as a picture: kept while one identifier leads to the next. */
+const linksAs = ref<'list' | 'picture'>('list')
+const extracting = ref(false)
+
 const same = (a: Resolved, b: Resolved) => a.kind === b.kind && a.value === b.value
 
 function search() {
@@ -123,10 +128,11 @@ function search() {
 }
 
 /** Opens an identifier reached from a view: a neighbour, a SIM of a prefix, a binding's member. */
-function follow(identifier: string) {
+function follow(identifier: string, on: View = 'details') {
   const r = readIdentifier(identifier, 'auto')
   if (!r.ok || !permitted(r.resolved.kind)) return
   if (current.value && same(current.value, r.resolved)) return
+  startOn = on
   trail.value = [...trail.value, r.resolved]
   show(r.resolved)
 }
@@ -163,14 +169,18 @@ const views = computed<Tab<View>[]>(() => [
 
 // An identifier handed over by a dashboard's quick lookup: in memory, never the URL or history.
 // Its relationships target lands on Relationships, as it did when that was a page of its own.
-onMounted(() => {
+function takeHanded() {
   const forRelationships = takePrefill('explorer:relationships')
   const prefill = forRelationships ?? takePrefill('explorer')
   if (prefill === null) return
   if (forRelationships !== null) startOn = 'relationships'
+  choice.value = 'auto'
   input.value = prefill
   search()
-})
+}
+onMounted(takeHanded)
+// The search box in the sidebar can hand one over while this page is open.
+watch(handedOver, takeHanded, { flush: 'post' })
 </script>
 
 <template>
@@ -225,13 +235,16 @@ onMounted(() => {
             <IdentifierText :value="label(current)" :kind="current.kind" />
           </p>
         </div>
-        <Button v-if="previous" size="sm" variant="ghost" @click="back">
-          <span>
-  <I18nT keypath="screens.explorer.goBackTo" scope="global">
-    <template #identifier><IdentifierText :value="label(previous)" :kind="previous.kind" /></template>
-  </I18nT>
-</span>
-        </Button>
+        <div class="flex flex-wrap items-center gap-2">
+          <Button v-if="previous" size="sm" variant="ghost" @click="back">
+            <span>
+              <I18nT keypath="screens.explorer.goBackTo" scope="global">
+                <template #identifier><IdentifierText :value="label(previous)" :kind="previous.kind" /></template>
+              </I18nT>
+            </span>
+          </Button>
+          <Button v-if="complete && can(Permission.ExtractIssue)" size="sm" @click="extracting = true">{{ t('extracts.one') }}</Button>
+        </div>
       </div>
 
       <!-- A prefix is many SIMs: its list is the whole answer, and choosing a SIM opens it. -->
@@ -268,13 +281,17 @@ onMounted(() => {
           </div>
 
           <div v-if="complete && opened.has('relationships')" v-show="view === 'relationships'">
-            <RelationshipGraph :identifier="current.value" @explore="follow" />
+            <RelationshipGraph
+              v-model:as="linksAs" :identifier="current.value"
+              @explore="(identifier) => follow(identifier, linksAs === 'picture' ? 'relationships' : 'details')"
+            />
           </div>
 
           <div v-if="complete && opened.has('history')" v-show="view === 'history'">
             <TimelineView :identifier="current.value" :closable="false" @drill="follow" />
           </div>
         </div>
+        <ExtractDialog v-if="complete" :subject="extracting ? { kind: current.kind, value: current.value } : null" @close="extracting = false" />
       </template>
     </template>
   </div>

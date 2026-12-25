@@ -14,6 +14,8 @@ export type NavIconName =
   | 'explorer'
   | 'planning'
   | 'risk'
+  | 'cases'
+  | 'reports'
   | 'imports'
   | 'quality'
   | 'monitoring'
@@ -46,6 +48,8 @@ const PATHS: Record<NavIconName, readonly string[]> = {
     'M12 8v4',
     'M12 16h.01',
   ],
+  cases: ['M4 7h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z', 'M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2', 'M3 12.5h18', 'M12 11.5v2'],
+  reports: ['M6 2h8l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z', 'M14 2v5h5', 'M9 17v-3', 'M12 17v-5', 'M15 17v-2'],
   imports: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'm17 8-5-5-5 5', 'M12 3v12'],
   quality: ['M22 11.08V12a10 10 0 1 1-5.93-9.14', 'm9 11 3 3L22 4'],
   help: ['M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0Z', 'M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3', 'M12 17h.01'],

@@ -114,6 +114,8 @@ export interface DashboardFilters {
   operatingSystem?: string
   tac?: string
   msisdnPrefix?: string
+  /** The number of a saved segment of models (NF-10). */
+  segment?: string
   includeUnknownDevice?: boolean
 }
 

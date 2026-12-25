@@ -17,6 +17,7 @@ export type FieldKind =
   | 'enum'
   | 'enumList'
   | 'int'
+  | 'number'
   | 'bool'
   | 'string'
   | 'stringList'
@@ -73,6 +74,7 @@ export interface WidgetContract {
     rangePattern: string
     textFilterMaxLength: number
     tacPattern: string
+    segmentPattern: string
     refreshMinutes: number[]
   }
   groups: { id: WidgetGroupId; name: string }[]

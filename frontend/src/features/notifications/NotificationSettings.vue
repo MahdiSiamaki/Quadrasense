@@ -7,6 +7,7 @@ import Card from '@/design-system/Card.vue'
 import Notice from '@/design-system/Notice.vue'
 import PageHeader from '@/design-system/PageHeader.vue'
 import Toggle from '@/design-system/Toggle.vue'
+import FigureAlertList from './FigureAlertList.vue'
 
 /**
  * What the bell tells this person. A choice applies at once, as on Appearance: no Save button.
@@ -20,9 +21,10 @@ const save = useSaveNotificationChoices()
 
 const GROUPS: { key: string; kinds: NotificationKind[] }[] = [
   { key: 'file', kinds: ['feedLate', 'feedMissing', 'importFailed', 'importHeld', 'dayFlagged'] },
-  { key: 'runs', kinds: ['riskReady', 'planningReady'] },
+  { key: 'runs', kinds: ['riskReady', 'planningReady', 'reportReady', 'figureReached'] },
+  { key: 'cases', kinds: ['caseGiven', 'caseSecond', 'watchChanged'] },
   { key: 'approvals', kinds: ['exportWaiting', 'exportDecided'] },
-  { key: 'system', kinds: ['backupOverdue'] },
+  { key: 'system', kinds: ['backupOverdue', 'reviewDue'] },
 ]
 
 const on = computed(() => new Map((choices.data.value?.kinds ?? []).map((k) => [k.kind, k.on])))
@@ -55,5 +57,6 @@ function choose(kind: NotificationKind, wanted: boolean) {
         </div>
       </Card>
     </AsyncBoundary>
+    <FigureAlertList />
   </div>
 </template>

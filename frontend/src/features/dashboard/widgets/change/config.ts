@@ -3,6 +3,7 @@
  * `registry/widget-contract.json` declares them.
  */
 import type { VendorRanking } from '@/api/dashboard'
+import type { Period } from '@/api/whatChanged'
 
 export type ChangeSeries = 'added' | 'removed' | 'net' | 'ineffective' | 'cumulative'
 
@@ -39,4 +40,10 @@ export type PeriodComparisonConfig = {
   baselineTo: string | null
   aggregate: 'total' | 'dailyAverage'
   change: 'absolute' | 'percent' | 'both'
+}
+
+/** `over`: against the file before, the week before or the month before. */
+export type WhatChangedConfig = {
+  over: Period
+  limit: number
 }

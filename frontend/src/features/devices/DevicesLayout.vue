@@ -11,6 +11,6 @@ provide(deviceVisit, newVisit())
 </script>
 
 <template>
-  <DevicesHeader v-if="route.name !== 'device-detail'" />
+  <DevicesHeader v-if="route.name !== 'device-detail' && route.name !== 'segment-compare'" />
   <RouterView />
 </template>

@@ -4,11 +4,12 @@
  * lookup box is never saved.
  */
 import { defineWidget } from '@/features/dashboard/types/widget'
-import type { ExplorerAggregateConfig, ModelNetworkAgeConfig, QuickLookupConfig } from './config'
+import type { ExplorerAggregateConfig, ModelNetworkAgeConfig, QuickLookupConfig, TextConfig } from './config'
 import ExplorerAggregateWidget from './ExplorerAggregateWidget.vue'
 import ExplorerQuerySettings from './ExplorerQuerySettings.vue'
 import ModelNetworkAgeWidget from './ModelNetworkAgeWidget.vue'
 import QuickLookupWidget from './QuickLookupWidget.vue'
+import TextWidget from './TextWidget.vue'
 
 export const definitions = [
   defineWidget<ExplorerAggregateConfig>({
@@ -82,5 +83,20 @@ export const definitions = [
       showDetail: { label: 'nameModel', section: 'display', visual: true },
     },
     exports: { csv: true, image: true },
+  }),
+
+  defineWidget<TextConfig>({
+    type: 'tools.text',
+    growth: 'figures',
+    tags: ['text', 'note', 'explanation', 'link', 'words', 'guide'],
+    aliases: ['note', 'description', 'instructions', 'heading'],
+    icon: 'list',
+    unit: 'noneText',
+    source: 'Nothing is read: the words are part of the dashboard.',
+    timeScope: 'none',
+    caveats: ['textLinksInside'],
+    component: TextWidget,
+    fields: { text: { label: 'text', section: 'data', help: 'textMarks', rows: 9 } },
+    exports: { csv: false, image: true },
   }),
 ]

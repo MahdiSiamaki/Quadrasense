@@ -9,7 +9,7 @@ import Field from '@/design-system/Field.vue'
 import FilterBar from '@/design-system/FilterBar.vue'
 import { deviceVisit } from './deviceVisit'
 import { useI18n } from 'vue-i18n'
-import { computed, inject, ref, watch } from 'vue'
+import { computed, inject, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Card from '@/design-system/Card.vue'
 import Pagination from '@/design-system/Pagination.vue'
@@ -24,6 +24,12 @@ import {
 } from '@/api/devices'
 import { formatCompact, formatFull } from '@/lib/format'
 import { recall, remember } from '@/lib/session-memory'
+import { useModelTags, useSaveSegment, useSegments, type ModelFilter } from '@/api/catalogue'
+import { Permission, useAuth } from '@/features/auth/useAuth'
+import NameDialog from '@/features/dashboard/components/NameDialog.vue'
+import { useRouter } from 'vue-router'
+import { filterParts } from './modelFilter'
+import ModelFilterFields from './ModelFilterFields.vue'
 import HelpTip from '@/design-system/HelpTip.vue'
 
 const { t } = useI18n()
@@ -67,16 +73,24 @@ const submitted = ref(query.value.trim())
 const manufacturer = ref('')
 const deviceType = ref('')
 const operatingSystem = ref('')
+/** LTE, 5G, eSIM, satellite, slots, year and tag (IM-04), then a saved segment (NF-10). */
+const more = ref<ModelFilter>({})
+const segment = ref('')
 const sort = ref<DeviceSort>('bindings')
 const descending = ref(true)
 const page = ref(1)
 const pageSize = 40
 const facets = useDeviceFacets()
+const STATED = /^(yes|no|unknown)$/
+const ALLOWED = { lte: STATED, fiveG: STATED, esim: STATED, satellite: STATED, simSlots: /^(1|2|more)$/, allocatedFrom: /^(19|20)\d\d$/, allocatedTo: /^(19|20)\d\d$/, tag: /^\d{1,9}$/ }
+const part = (key: keyof typeof ALLOWED) => computed({ get: () => (more.value[key] ?? '') as string, set: (value) => { more.value = { ...more.value, [key]: value } } })
 
 const { address } = useFilterAddress({
   manufacturer: param(manufacturer),
   deviceType: param(deviceType, undefined, 'type'),
   operatingSystem: param(operatingSystem, undefined, 'os'),
+  ...Object.fromEntries((['lte', 'fiveG', 'esim', 'satellite', 'simSlots', 'allocatedFrom', 'allocatedTo', 'tag'] as const).map((key) => [key, param(part(key), (value) => ALLOWED[key].test(value))])),
+  segment: param(segment, (value) => /^\d{1,9}$/.test(value)),
   sort: param(sort, SORTS),
   // Earlier bookmarks use dir. Missing direction follows the selected column.
   descending: {
@@ -91,6 +105,26 @@ const { address } = useFilterAddress({
 const visit = inject(deviceVisit)!
 watch(address, value => { visit.catalogue = value }, { immediate: true, flush: 'sync' })
 
+const router = useRouter()
+const { can } = useAuth()
+const tags = useModelTags(() => !!more.value.tag)
+const segments = useSegments(() => !!segment.value)
+const chosen = computed(() => segments.data.value?.find((s) => String(s.id) === segment.value))
+/** The filters on screen as a segment: everything but the words searched for, which find one model and not a kind of model. */
+const asSegment = computed<ModelFilter>(() => Object.fromEntries(Object.entries({ manufacturer: manufacturer.value, deviceType: deviceType.value, operatingSystem: operatingSystem.value, ...more.value }).filter(([, value]) => value)))
+const canSave = computed(() => can(Permission.DashboardCreate) && Object.keys(asSegment.value).length > 0 && !submitted.value && !segment.value)
+const saving = reactive({ open: false })
+const save = useSaveSegment()
+async function saveSegment(named: { name: string; description: string }) {
+  try {
+    await save.mutateAsync({ ...named, filter: asSegment.value })
+    saving.open = false
+    await router.push('/devices/segments')
+  } catch {
+    // Said in the dialog, which stays open.
+  }
+}
+
 function clearSearch() {
   query.value = ''
   submit()
@@ -100,6 +134,8 @@ const chips = computed(() => [
   manufacturer.value && { text: manufacturer.value, remove: () => { manufacturer.value = '' } },
   deviceType.value && { text: deviceType.value, remove: () => { deviceType.value = '' } },
   operatingSystem.value && { text: operatingSystem.value, remove: () => { operatingSystem.value = '' } },
+  ...filterParts(more.value, tags.data.value).map((p) => ({ text: p.text, more: true, remove: () => { for (const key of p.keys) part(key as keyof typeof ALLOWED).value = '' } })),
+  segment.value && { text: t('modelFilter.one', { name: t('modelFilter.segment'), value: chosen.value?.name ?? '…' }), more: true, remove: () => { segment.value = '' } },
 ])
 
 const filters = computed(() => ({
@@ -107,6 +143,8 @@ const filters = computed(() => ({
   manufacturer: manufacturer.value || null,
   deviceType: deviceType.value || null,
   operatingSystem: operatingSystem.value || null,
+  more: more.value,
+  segment: Number(segment.value) || null,
   sort: sort.value,
   descending: descending.value,
   page: page.value,
@@ -131,11 +169,11 @@ function clearAll() {
   manufacturer.value = ''
   deviceType.value = ''
   operatingSystem.value = ''
+  more.value = {}
+  segment.value = ''
 }
 
-const hasFilters = computed(
-  () => !!(submitted.value || manufacturer.value || deviceType.value || operatingSystem.value),
-)
+const hasFilters = computed(() => !!submitted.value || !!segment.value || Object.keys(asSegment.value).length > 0)
 
 /** Clicking a column sorts by it; clicking the active column reverses it. */
 function sortBy(column: DeviceSort) {
@@ -220,11 +258,16 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
           </option>
         </Select>
       </Field>
+      <template #more><ModelFilterFields v-model="more" v-model:segment="segment" /></template>
       <template #note>
         <p v-if="term.hint" class="mt-2 text-xs text-[var(--c-text-secondary)]">{{ term.hint }}</p>
       </template>
     </FilterBar>
     <FilterResults :count="data?.total" :pending="search.isPlaceholderData.value" :failed="search.isError.value" :revision="search.dataUpdatedAt.value" />
+    <NameDialog
+      :open="saving.open" :title="t('segments.save')" :description="t('segments.saveText')" initial-name="" :submit-label="t('segments.save')" :busy="save.isPending.value" :error="save.error.value"
+      :notes="filterParts(asSegment, tags.data.value).map((p) => p.text)" @close="saving.open = false" @submit="saveSegment"
+    />
 
     <!--
       What the identifier turned out to be. Shown as its own panel rather than a toast, because it
@@ -247,6 +290,7 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
         <p v-if="data" class="tabular text-xs text-[var(--c-text-secondary)]">
           {{ t('screens.devices.modelTiming', { n: formatFull(data.total), ms: formatFull(data.timing.elapsedMs) }, data.total) }}
         </p>
+        <Button v-if="canSave" size="sm" @click="save.reset(); saving.open = true">{{ t('segments.save') }}</Button>
       </template>
       <!-- The table loads as its own rows, a page of them, so the note under it does not jump down a screen (R43). -->
       <div v-if="data && data.items.length === 0" class="px-4 py-14 text-center">
@@ -315,7 +359,7 @@ function ariaSort(column: DeviceSort): 'ascending' | 'descending' | 'none' {
                     />
                     <span class="min-w-0">
                       <bdi class="truncate-name font-medium">{{ displayName(d) }}</bdi>
-                      <bdi class="block truncate text-2xs text-[var(--c-text-muted)]">
+                      <bdi class="truncate-name block! w-fit text-2xs text-[var(--c-text-muted)]">
                         {{
                           isRealDevice(d)
                             ? (d.vendor ?? d.manufacturer ?? t('screens.devices.unknownManufacturer'))

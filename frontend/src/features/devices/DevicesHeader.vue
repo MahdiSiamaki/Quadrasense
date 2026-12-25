@@ -10,6 +10,7 @@ const visit = inject(deviceVisit)!
 const { t } = useI18n()
 const route = useRoute()
 const arrivals = computed(() => route.name === 'new-models')
+const segments = computed(() => route.name === 'segments')
 
 const idle = ref(false)
 let cancel: (() => void) | undefined
@@ -41,10 +42,11 @@ const tabs = computed(() => [
     quiet: status.data.value?.ready === false,
     count: ready.value && !list.isPlaceholderData.value ? list.data.value?.total : undefined,
   },
+  { id: 'segments', label: t('segments.tab'), to: { path: '/devices/segments' } },
 ])
 </script>
 
 <template>
-  <PageHeader fresh :title="t('nav.devices')" article="devices" :tabs="tabs" :tab="arrivals ? 'new-models' : 'devices'"
-    :help="arrivals ? t('screens.devices.deviceModelsTheDailyFilesNamedFor') : t('screens.devices.everyDeviceModelOnTheNetworkBy')" />
+  <PageHeader fresh :title="t('nav.devices')" article="devices" :tabs="tabs" :tab="arrivals ? 'new-models' : segments ? 'segments' : 'devices'"
+    :help="segments ? t('segments.help') : arrivals ? t('screens.devices.deviceModelsTheDailyFilesNamedFor') : t('screens.devices.everyDeviceModelOnTheNetworkBy')" />
 </template>

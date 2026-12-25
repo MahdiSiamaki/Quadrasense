@@ -2,6 +2,7 @@
 import type { BrandRow, LifecycleView, PlanningBreakdownRow, PlanningClass, PlanningRun, PlanningTrendPoint } from '@/api/planning'
 import { ago, around, chance, NEWEST, today } from './days'
 import { MODELS, numberOf, pick } from './models'
+import { ALL, modelsOf, segmentFilter } from './catalogue'
 import { FileAnswer, on, page } from './server'
 import shapes from './shapes.json'
 
@@ -12,7 +13,7 @@ const runs: PlanningRun[] = [
   { runId: 371, asOfSequence: 268, asOfDate: '2026-10-31', publishedAt: ago(60 * 24 * 32), hasNumbers: true, hasModelIndex: true, method: 2 },
 ]
 const runOf = (query: URLSearchParams) => runs.find((r) => r.runId === Number(query.get('run'))) ?? runs[0]!
-const knowsPairs = (run: PlanningRun) => !today && run.runId !== 371
+const knowsPairs = (run: PlanningRun) => run.runId !== 371
 /** Each run a little different from the newest. */
 const drift = (run: PlanningRun) => ({ 412: 1, 397: 0.994, 371: 0.981 })[run.runId] ?? 1
 
@@ -21,13 +22,15 @@ function part(query: URLSearchParams): number {
   const vendor = query.get('vendor')
   const model = query.get('model')
   const type = query.get('deviceType')
+  const segment = segmentFilter(query.get('segment'))
   let left = 1
   if (vendor) left *= (shapes.vendors.find((v) => v.key.toLowerCase() === vendor.toLowerCase())?.percent ?? 0.6) / 100
   if (model) left *= 0.018
   if (type) left *= (shapes.deviceTypes.find((t) => t.key === type)?.percent ?? 0.6) / 100
+  if (segment) left *= modelsOf(segment).reduce((sum, m) => sum + m.bindings, 0) / ALL.reduce((sum, m) => sum + m.bindings, 0)
   return left
 }
-const filtered = (query: URLSearchParams) => ['vendor', 'model', 'deviceType'].some((name) => query.get(name))
+const filtered = (query: URLSearchParams) => ['vendor', 'model', 'deviceType', 'segment'].some((name) => query.get(name))
 const cut = (n: number, by: number) => (by === 1 ? n : Math.round(n * by))
 
 /** Every count in a view, for a run and a filter. Shares, bands, codes and ids stay. */
@@ -53,9 +56,33 @@ for (const view of ['sunset', 'esim', 'bands', 'ntn', 'iot'] as const) {
     return {
       run, filtered: filtered(query), ...scaled(rest, by),
       ...(trend ? { trend: classTrend(rest.classes, part(query)) } : {}), ...(modelTrend ? { modelTrend: scaled(modelTrend, part(query)) } : {}),
+      ...(view === 'esim' && !today ? { certain: run.runId === 371 ? null : { sims: Math.round(2_870 * Math.min(1, by * 3)), models: 41 } } : {}),
+      ...(view === 'bands' && !today ? matched(by) : {}),
     }
   })
 }
+/** Our own bands (IM-14): nobody has entered them, until somebody does. */
+let ours: { lte: number[]; nr: number[] } = { lte: [], nr: [] }
+on('PUT /planning/our-bands', ({ body }) => (ours = { lte: body.lte, nr: body.nr }))
+function matched(by: number) {
+  const total = shapes.bands.totalNumbers
+  const classes = (kind: 'lte' | 'nr', mine: number[], rows: { band: number; numbers: number }[], silent: number) => {
+    if (!mine.length) return []
+    const held = mine.map((band) => rows.find((r) => r.band === band)?.numbers ?? 0)
+    const most = Math.max(...rows.map((r) => r.numbers))
+    const [least, best] = [Math.min(...held), Math.max(...held)]
+    const every = Math.round(least * 0.985)
+    const sizes = { all: every, some: Math.max(0, best - every), none: Math.max(0, most - best), 'no-bands': silent }
+    const label = { all: `Every one of the operator's ${kind.toUpperCase()} bands`, some: 'Some of them', none: 'None of them', 'no-bands': `${kind === 'lte' ? 'LTE' : '5G'} stated, no band listed to match` }
+    return (['all', 'some', 'none', 'no-bands'] as const).map((key) => ({ class: `${kind}-${key}`, label: label[key], numbers: cut(sizes[key], by), bindings: cut(sizes[key] * 1.2, by), handsets: cut(sizes[key] * 0.93, by), sharePercent: (sizes[key] / total) * 100 }))
+  }
+  const mark = (rows: any[], mine: number[]) => scaled(rows.map((r) => ({ ...r, operator: mine.includes(r.band) })), by)
+  return {
+    operatorLte: ours.lte, operatorNr: ours.nr, lteMatch: classes('lte', ours.lte, shapes.bands.lteBands, 121_000), nrMatch: classes('nr', ours.nr, shapes.bands.nrBands, 34_600),
+    lteBands: mark(shapes.bands.lteBands, ours.lte), nrBands: mark(shapes.bands.nrBands, ours.nr), noData: shapes.bands.noData.filter((n) => n.topic !== "The operator's bands"),
+  }
+}
+
 /** A point for each run, ending where the classes stand. */
 function classTrend(classes: PlanningClass[], by: number): PlanningTrendPoint[] {
   return [...runs].reverse().flatMap((run) => classes.map((c) => ({
@@ -86,13 +113,24 @@ on('GET /planning/slots', ({ query, empty }) => {
 
 // --- breakdowns, numbers and files -----------------------------------------------------------------------------------
 
+/** Numbers on a phone of a model's year or older, or held since a month or longer (IM-15). */
+function aged(code: string): number {
+  const [by, upTo] = [code.slice(0, 5), code.slice(code.indexOf('-') + 1)]
+  const rows = by === 'model' ? shapes.lifecycle.modelAge.filter((a) => /^\d{4}$/.test(a.key) && a.key <= upTo) : shapes.lifecycle.deviceAge.filter((a) => a.key === 'dump' || (upTo !== 'dump' && a.key <= upTo))
+  return Math.round(rows.reduce((sum, a) => sum + a.handsets, 0) * 0.91)
+}
+const plain = (code: string, numbers: number): PlanningClass => ({ class: code, label: code, numbers, bindings: Math.round(numbers * 1.15), handsets: Math.round(numbers * 1.02), sharePercent: numbers / 750_000 })
 const classOf = (view: string, code: string): PlanningClass =>
+  view === 'age' ? plain(code, aged(code)) : code === 'iot-old' ? plain(code, 4_390_000) : listed(view, code)
+const listed = (view: string, code: string): PlanningClass =>
   (view === 'slots' ? SLOTS : [...((shapes as any)[view]?.classes ?? []), ...((shapes as any)[view]?.notAssessable ?? [])]).find((c: PlanningClass) => c.class === code)
   ?? (view === 'iot' ? (shapes.iot.devices as PlanningClass) : { class: code, label: code, numbers: 1_200_000, bindings: 1_400_000, handsets: 1_100_000, sharePercent: 1.6 })
-export const classRows = (view: string, code: string) => Math.min(classOf(view, code).numbers, 48_600)
+const queryOf = (body: any) => new URLSearchParams(Object.entries(body).filter(([, v]) => v).map(([k, v]) => [k, String(v)]))
+/** What a campaign list of it would hold, narrowed the same way. */
+export const classRows = (request: any) => cut(classOf(request.view, request.class).numbers, part(queryOf(request)))
 
 function weights(view: string, code: string, by: string): { key: string; label: string; tac: string | null; weight: number }[] {
-  const old = code === 'exposed' || view === 'iot'
+  const old = code === 'exposed' || view === 'iot' || view === 'age'
   const models = MODELS.filter((m) => (view === 'iot' ? /Modem|Dongle/.test(m.type) : old ? m.type !== 'Smartphone' : code === 'single-sim' ? m.imeis !== '2' : code === 'capable' ? /iPhone|S2|A5[56]/.test(m.name) : m.type === 'Smartphone'))
   if (by === 'tac') return models.map((m) => ({ key: m.tac, label: `${m.brand} ${m.name}`, tac: m.tac, weight: m.bindings }))
   if (by === 'model') {
@@ -122,7 +160,8 @@ on('GET /planning/breakdown', ({ query, empty }) => {
   return { run: runOf(query), view, class: code, by, rows: empty ? [] : rows.slice(0, 50), total: empty ? 0 : by === 'tac' ? 24_310 : by === 'model' ? 9_120 : rows.length }
 })
 on('POST /planning/numbers', ({ body, empty }) => {
-  const whole = classOf(body.view, body.class)
+  const all = classOf(body.view, body.class)
+  const whole = { ...all, numbers: cut(all.numbers, part(queryOf(body))) }
   const total = empty ? 0 : Math.min(whole.numbers, 10_000)
   const { rows, ...at } = page(Array.from({ length: total }, (_, i) => i), body)
   const kinds = weights(body.view, body.class, 'model').map((m) => m.label)
@@ -164,7 +203,7 @@ on('GET /planning/lifecycle', ({ query, empty }) => {
   const now = knowsPairs(run)
   return {
     run, filtered: filtered(query), ...scaled(now ? counted : lifecycle, part(query) * drift(run)), ...(empty ? { built: false } : {}),
-    ...(today ? {} : { pairedModels: now ? 12_105 : null }),
+    pairedModels: now ? 12_105 : null,
   }
 })
 
@@ -178,7 +217,7 @@ const BRANDS: [brand: string, left: number, stayed: number, draws: number][] = [
 const MONTHS = ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']
 const sizeOf = (month: string) => ({ '2026-01': 0.022, '2026-05': 0.071, '2026-11': 0.094 })[month] ?? 0.1016 + (chance(month) - 0.5) * 0.02
 
-function brands(months: string[]): BrandRow[] {
+export function brands(months: string[]): BrandRow[] {
   const size = 0.92 * months.reduce((sum, m) => sum + sizeOf(m), 0)
   const move = (from: string, to: string, by: number) => {
     const [, left, stayed] = BRANDS.find((b) => b[0] === from)!

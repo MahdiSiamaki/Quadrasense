@@ -4,21 +4,21 @@ import { ago, chance, DELIVERED, NEWEST, shift, today } from './days'
 import { flaggedFor } from './quality'
 import { imeiOf, imsiOf, MODELS, numberOf, pick } from './models'
 import { simChangesOn } from './network'
-import { FileAnswer, on, page, rowsOf } from './server'
+import { FileAnswer, hooks, on, page, rowsOf } from './server'
 import shapes from './shapes.json'
 
 const VERSION = 'f9a02c5e'
 const BEFORE = shift(NEWEST, -1)
 const start = (rule: { windowDays: number | null }) => (rule.windowDays ? shift(NEWEST, 1 - rule.windowDays) : null)
 
-const rules: RiskRule[] = (shapes.risk.rules as unknown as RiskRule[]).map((r) => ({
+export const rules: RiskRule[] = (shapes.risk.rules as unknown as RiskRule[]).map((r) => ({
   ...r, windowFrom: start(r), windowTo: r.windowDays ? NEWEST : null, daysWithData: r.windowDays,
   flaggedDays: r.windowDays ? [...new Set(r.cappingChecks.flatMap((c) => flaggedFor(c as 'ShiftedImei', start(r)!)))].sort() : [],
 }))
 
 /** How long each list is, how many of it rest on clean evidence, how many are new, and how long it was in the clean month. */
 interface Length { listed: number; anomalies: number; fresh: number; reference: number | null; top: number; quality: number }
-const LENGTH: Record<string, Length> = {
+export const LENGTH: Record<string, Length> = {
   SharedImeiSims30: { listed: 512, anomalies: 14, fresh: 23, reference: 500, top: 4_180, quality: 0 },
   SharedImeiNumbers30: { listed: 511, anomalies: 13, fresh: 22, reference: 500, top: 4_160, quality: 0 },
   SharedImeiSimsEver: { listed: 634, anomalies: 634, fresh: 6, reference: null, top: 61_400, quality: 0 },
@@ -36,13 +36,14 @@ on('GET /risk/status', () => ({
   run: { asOf: NEWEST, publishedAt: ago(60 * 20), stale: null, staleCode: null }, rules, deviceTypes: shapes.risk.deviceTypes, notReadyCode: null, settingsProblems: null,
 }))
 on('GET /risk/overview', ({ empty }) => ({
-  ruleSetVersion: VERSION, asOf: NEWEST, ...(today ? {} : { comparedWith: BEFORE }),
+  ruleSetVersion: VERSION, asOf: NEWEST, comparedWith: BEFORE,
   rules: rules.map((r): RiskOverviewRule => {
     const l = empty ? { ...LENGTH[r.rule]!, listed: 0, anomalies: 0, fresh: 0, quality: 0 } : LENGTH[r.rule]!
     const signals = held(l) || !r.windowDays ? 0 : l.listed - l.anomalies
     return {
-      rule: r.rule, level: !l.listed ? 'Observation' : signals && !today ? 'RiskSignal' : 'Anomaly', capped: l.listed > 0 && (today ? r.windowDays !== null : held(l)),
+      rule: r.rule, level: !l.listed ? 'Observation' : signals ? 'RiskSignal' : 'Anomaly', capped: l.listed > 0 && held(l),
       listed: l.listed, signals, anomalies: l.listed - signals, dataQuality: l.quality, newEntries: l.fresh, reference: l.reference,
+      ...(today || empty ? {} : { runs: { count: 30, least: Math.round(l.listed * 0.93), most: Math.round(l.listed * 1.04) }, cases: hooks.casesOf(r.rule) }),
     }
   }),
 }))
@@ -59,6 +60,12 @@ on('GET /risk/distribution', ({ query }) => {
   const at = (n: number | null) => (n === null ? null : Math.max(rule.floor, Math.round(n * scale)))
   const buckets = shapes.riskDistribution.map((b) => ({ ...b, from: at(b.from)!, to: at(b.to) })).filter((b, i, all) => i === all.length - 1 || b.from !== all[i + 1]!.from)
   return { rule: rule.rule, unit: rule.unit, threshold: rule.threshold, floor: rule.floor, buckets, asOf: NEWEST }
+})
+on('GET /risk/runs', ({ query }) => {
+  const rule = rules.find((r) => r.rule === query.get('rule')) ?? rules[0]!
+  const threshold = Number(query.get('threshold') ?? rule.threshold)
+  const now = listFor({ rule: rule.rule, threshold }).rows.length
+  return { rule: rule.rule, threshold, runs: DELIVERED.slice(-30).map((asOf, i) => ({ asOf, listed: asOf === NEWEST ? now : Math.round(now * (0.93 + (i / 30) * 0.04 + chance(rule.rule + asOf) * 0.07)) })) }
 })
 on('GET /risk/device-types', ({ query }) => ({
   rule: query.get('rule'), basis: rules.find((r) => r.rule === query.get('rule'))?.family === 'Sim' ? 'most frequent TAC in 20 days' : 'handset', rows: shapes.riskDeviceTypes,
@@ -103,7 +110,7 @@ function reason(rule: RiskRule, value: number, threshold: number, tacs: number, 
 
 const made = new Map<string, RiskRow[]>()
 /** Three times as many entries as the list holds, so a lower threshold has something to show. */
-function entries(rule: RiskRule, view: string): RiskRow[] {
+export function entries(rule: RiskRule, view: string): RiskRow[] {
   const known = made.get(rule.rule + view)
   if (known) return known
   const l = LENGTH[rule.rule]!
@@ -116,12 +123,12 @@ function entries(rule: RiskRule, view: string): RiskRow[] {
   const spread = (words: string, many: number) => new Set([...order].sort((a, b) => chance(`${words}${rule.rule}${a}`) - chance(`${words}${rule.rule}${b}`)).slice(0, many))
   const fresh = spread('new', l.fresh)
   const mixed = spread('mixed', l.anomalies)
+  const sizes = order.map((i) => limit + 1 + Math.floor((l.top - limit) * (1 - i / listed) ** 9 * (0.9 + chance(`${rule.family}${i}`) * 0.1))).sort((a, b) => b - a)
   const rows = Array.from({ length: count }, (_, i): RiskRow => {
     const key = `${rule.family}${i}`
-    const above = 1 - i / listed
-    const value = i < listed ? limit + 1 + Math.floor((l.top - limit) * above ** 9 * (0.9 + chance(key) * 0.1)) : Math.max(rule.floor, Math.round(limit * (1 - (i - listed) / (2.4 * listed))))
-    const whole = today ? rule.windowDays !== null : held(l)
-    const level = i >= listed ? 'Observation' : whole || !rule.windowDays || quality || (!today && mixed.has(i)) ? 'Anomaly' : today ? 'Anomaly' : 'RiskSignal'
+    const value = i < listed ? sizes[i]! : Math.max(rule.floor, Math.round(limit * (1 - (i - listed) / (2.4 * listed))))
+    const whole = held(l)
+    const level = i >= listed ? 'Observation' : whole || !rule.windowDays || quality || mixed.has(i) ? 'Anomaly' : 'RiskSignal'
     const model = pick(rule.family === 'Imei' ? MODELS.filter((m) => m.type !== 'Smartphone' || chance(m.tac) > 0.6) : MODELS, key)
     const additions = Math.round(value * (1.1 + chance(`${key}adds`) * 0.7))
     const setAside = quality ? Math.round(additions * 0.8) : mixed.has(i) && rule.windowDays ? Math.max(1, Math.round(additions * (0.03 + chance(`${key}aside`) * 0.3))) : 0
@@ -143,7 +150,7 @@ function entries(rule: RiskRule, view: string): RiskRow[] {
           }
         : { changes7: Math.min(7, value), changes7Raw: Math.min(7, value + (quality ? 3 : 0)), lastChange: shift(NEWEST, -(i % 3)) }
     return {
-      key: rule.family === 'Imei' ? imeiOf(model.tac, key) : rule.family === 'Sim' ? imsiOf(key) : numberOf(key), drillable: true, level, assessable: !quality, ...(today ? {} : { isNew: !quality && fresh.has(i) }),
+      key: rule.family === 'Imei' ? imeiOf(model.tac, key) : rule.family === 'Sim' ? imsiOf(key) : numberOf(key), drillable: true, level, assessable: !quality, isNew: !quality && fresh.has(i),
       reasons: [reason(rule, Math.min(value, rule.family === 'Number' ? 7 : value), limit, tacs, setAside, additions, level, i < listed && whole)], values,
     } as RiskRow
   })
@@ -158,14 +165,17 @@ function listFor(request: RiskListRequest) {
   if (request.view !== 'dataQuality') rows = rows.filter((r) => r.reasons[0]!.value > threshold)
   if (threshold !== rule.threshold) {
     rows = rows.map((r) => {
-      const level = r.level === 'Observation' ? (rule.windowDays && !today && !held(LENGTH[rule.rule]!) ? 'RiskSignal' : 'Anomaly') : r.level
+      const level = r.level === 'Observation' ? (rule.windowDays && !held(LENGTH[rule.rule]!) ? 'RiskSignal' : 'Anomaly') : r.level
       const was = r.reasons[0]!
       return { ...r, level, reasons: [{ ...was, level, threshold, text: was.text.replace(/threshold: more than [\d,]+/, `threshold: more than ${n(threshold)}`) }] }
     })
   }
   if (request.deviceTypes?.length) rows = rows.filter((r) => request.deviceTypes!.includes(String(r.values['deviceType'] ?? 'Smartphone')))
   if (request.level) rows = rows.filter((r) => r.level === request.level)
+  // A person's verdict stands above what the rules say (ADR-014).
+  rows = rows.map((r) => (hooks.confirmed(r.key) ? { ...r, level: 'ConfirmedFraud' } : r))
   if (request.newOnly) rows = rows.filter((r) => r.isNew)
+  if (request.withoutCase) rows = rows.filter((r) => !hooks.hasCase(r.key))
   return { rule, threshold, rows }
 }
 on('POST /risk/list', ({ body, empty }) => {
@@ -173,7 +183,7 @@ on('POST /risk/list', ({ body, empty }) => {
   const at = page(empty ? [] : rows, body)
   return {
     rule: rule.rule, view: body.view ?? 'risk', kind: rule.family === 'Imei' ? 'imei' : rule.family === 'Sim' ? 'imsi' : 'msisdn', threshold, tacsThreshold: rule.tacsThreshold, overridden: threshold !== rule.threshold,
-    columns: columnsOf(rule), ...at, reachable: Math.min(at.total, 10_000), masked: false, ruleSetVersion: VERSION, asOf: NEWEST, ...(today ? {} : { comparedWith: BEFORE, newEntries: empty ? 0 : rows.filter((r) => r.isNew).length }), elapsedMs: 212,
+    columns: columnsOf(rule), ...at, reachable: Math.min(at.total, 10_000), masked: false, ruleSetVersion: VERSION, asOf: NEWEST, comparedWith: BEFORE, newEntries: empty ? 0 : rows.filter((r) => r.isNew).length, elapsedMs: 212,
   }
 })
 on('POST /risk/export', () => new FileAnswer('prototype.csv', 'This file is made up and holds no identifiers.\n'))
@@ -191,6 +201,6 @@ on('POST /risk/entity', ({ body }) => {
   ].filter((l) => l.family !== family)
   return {
     kind: family === 'Imei' ? 'imei' : family === 'Sim' ? 'imsi' : 'msisdn', family, stored: !!row, level: row?.level ?? 'Observation', assessable: true, reasons: row?.reasons ?? [],
-    values: row?.values ?? {}, columns: columnsOf(rule), ruleSetVersion: VERSION, asOf: NEWEST, pattern: row?.level ?? 'Observation', linked,
+    values: row?.values ?? {}, columns: columnsOf(rule), ...(today || family !== 'Imei' ? {} : { imeiClass: { class: Number(row?.values['sims30'] ?? 0) > 50 ? 'shared' : 'nothing', sims: Number(row?.values['sims30'] ?? 1), limit: 50 } }), ruleSetVersion: VERSION, asOf: NEWEST, pattern: row?.level ?? 'Observation', linked,
   }
 })

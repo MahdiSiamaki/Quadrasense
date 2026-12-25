@@ -71,6 +71,7 @@ const STANDARD_TITLES: Record<string, keyof Words['titles']> = {
   'Unknown device': 'unknownDevice',
   'Unregistered TAC': 'unregisteredTac',
   'Vendor movement': 'vendorMovement',
+  'What changed': 'whatChanged',
   'Workers and rebuilds': 'workersAndRebuilds',
 }
 

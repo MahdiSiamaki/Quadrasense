@@ -1,7 +1,8 @@
 /** Device models, and the new ones - with and without those a handful of SIMs hold (IM-05). */
 import type { NewModel } from '@/api/modelArrivals'
 import { apart, chance, DELIVERED, FIRST, NEWEST, shift, today } from './days'
-import { imeiOf, imsiOf, MODELS, modelOf, numberOf, pick } from './models'
+import { ALL, anyModel, matches, modelsOf, segmentFilter, stated, tagsOn } from './catalogue'
+import { imeiOf, imsiOf, MODELS, numberOf, pick } from './models'
 import { on, page, Refusal } from './server'
 import shapes from './shapes.json'
 
@@ -11,9 +12,8 @@ const summary = (m: (typeof MODELS)[number]) => ({
 })
 on('POST /devices/search', ({ body }) => {
   const term = (body.query ?? '').toLowerCase()
-  let rows = MODELS.filter((m) => (!term || `${m.brand} ${m.name} ${m.model} ${m.tac}`.toLowerCase().includes(term.length >= 14 ? term.slice(0, 8) : term))
-    && (!body.manufacturer || m.vendor === body.manufacturer || m.maker === body.manufacturer) && (!body.brand || m.brand === body.brand)
-    && (!body.deviceType || m.type === body.deviceType) && (!body.operatingSystem || m.system === body.operatingSystem) && m.bindings >= (body.minBindings ?? 0)).map(summary)
+  const segment = segmentFilter(body.segment)
+  let rows = (segment ? modelsOf(segment) : ALL).filter((m) => (!term || `${m.brand} ${m.name} ${m.model} ${m.tac}`.toLowerCase().includes(term.length >= 14 ? term.slice(0, 8) : term)) && matches(m, body) && m.bindings >= (body.minBindings ?? 0)).map(summary)
   const by = (body.sort ?? 'bindings') as 'bindings'
   rows = rows.sort((a, b) => (typeof a[by] === 'number' ? a[by] - b[by] : String(a[by] ?? '').localeCompare(String(b[by] ?? ''))) * (body.descending === false ? 1 : -1))
   const at = page(rows, body, 40)
@@ -55,7 +55,7 @@ on('GET /devices/arrivals', ({ query }) => {
   const key = (day: string) => (grain === 'month' ? `${day.slice(0, 7)}-01` : shift(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7)))
   const periods = new Map<string, { periodStart: string; models: number; knownModels: number }>()
   for (const m of news) {
-    if (onFewSims(m) && !today) continue
+    if (onFewSims(m)) continue
     const period = periods.get(key(m.firstSeen)) ?? { periodStart: key(m.firstSeen), models: 0, knownModels: 0 }
     period.models++
     if (chance(`k${m.tac}`) > 0.06) period.knownModels++
@@ -68,17 +68,18 @@ on('GET /devices/new-models', ({ query, empty }) => {
   const to = query.get('to') ?? NEWEST
   const kept = empty ? [] : news.filter((m) => m.firstSeen >= from && m.firstSeen <= to && (!query.get('brand') || m.brand!.toLowerCase().includes(query.get('brand')!.toLowerCase())) && (!query.get('deviceType') || m.deviceType === query.get('deviceType')))
   const only = query.get('fewSims') === 'true'
-  const at = page(today ? kept : kept.filter((m) => onFewSims(m) === only), { page: query.get('page'), pageSize: query.get('pageSize') })
-  return { ...at, from, to, dataThrough: NEWEST, ...(today ? {} : { fewSimsLeftOut: only ? 0 : kept.filter(onFewSims).length }) }
+  const at = page(kept.filter((m) => onFewSims(m) === only), { page: query.get('page'), pageSize: query.get('pageSize') })
+  return { ...at, from, to, dataThrough: NEWEST, fewSimsLeftOut: only ? 0 : kept.filter(onFewSims).length }
 })
 
 // --- one model -------------------------------------------------------------------------------------------------------
 
 on('GET /devices/:tac', ({ at }) => {
-  const m = modelOf(at[0]) ?? MODELS[0]!
+  const m = anyModel(at[0]) ?? MODELS[0]!
+  const says = (ability: 'lte' | 'fiveG' | 'esim') => ({ yes: true, no: false, unknown: null })[stated(m, ability)]
   return {
-    ...summary(m), tac: at[0], oem: m.maker, organisationId: null, allocationDate: m.allocated, lastUpdatedDate: m.allocated, bluetooth: 'Yes', nfc: 'Yes', wlan: 'Yes', simSlots: m.slots, imeiQuantity: m.imeis,
-    bands: '4G: LTE FDD BAND 1, LTE FDD BAND 3, LTE FDD BAND 7, LTE FDD BAND 8, LTE FDD BAND 20 | 2G/3G: GSM 900, GSM 1800, WCDMA FDD Band 1, WCDMA FDD Band 8', capabilities: { lte: true, fiveG: / 5g/i.test(m.name), esim: false, imsEmergency: null },
+    ...summary(m), ...(today ? {} : { tags: tagsOn(at[0]!) }), tac: at[0], oem: m.maker, organisationId: null, allocationDate: m.allocated, lastUpdatedDate: m.allocated, bluetooth: 'Yes', nfc: 'Yes', wlan: 'Yes', simSlots: m.slots, imeiQuantity: m.imeis,
+    bands: '4G: LTE FDD BAND 1, LTE FDD BAND 3, LTE FDD BAND 7, LTE FDD BAND 8, LTE FDD BAND 20 | 2G/3G: GSM 900, GSM 1800, WCDMA FDD Band 1, WCDMA FDD Band 8', capabilities: { lte: says('lte'), fiveG: says('fiveG'), esim: says('esim'), imsEmergency: null },
     population: { bindings: m.bindings, handsets: Math.round(m.bindings * 0.69), sims: m.bindings, subscribers: Math.round(m.bindings * 0.99), bindingsAtStart: Math.round(m.bindings * 0.97), changePercent: 3.1, vsNetworkPoints: -3, firstSeen: FIRST, lastSeen: NEWEST },
     knownToGsma: true, hasImage: false, imageSourceNote: null, imageUpdatedAt: null, tacVersionId: 11,
   }

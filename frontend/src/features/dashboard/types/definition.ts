@@ -12,7 +12,7 @@ export type CountBy = 'bindings' | 'subscribers' | 'handsets'
 export type RangeToken = string
 
 /** Lens fields a widget type may honour. */
-export type LensFilter = 'vendor' | 'deviceType' | 'operatingSystem' | 'tac' | 'includeUnknownDevice'
+export type LensFilter = 'vendor' | 'deviceType' | 'operatingSystem' | 'tac' | 'segment' | 'includeUnknownDevice'
 
 /**
  * The view a dashboard is looked at through. Never an MSISDN, IMSI or IMEI: a TAC names a device
@@ -26,6 +26,8 @@ export interface DashboardLens {
   deviceType?: string
   operatingSystem?: string
   tac?: string
+  /** The number of a saved segment of models (NF-10). */
+  segment?: string
 }
 
 /** A widget's position on the stored 12-column desktop grid. */

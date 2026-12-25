@@ -3,6 +3,7 @@ import Button from '@/design-system/Button.vue'
 import Field from '@/design-system/Field.vue'
 import Search from '@/design-system/Search.vue'
 import Icon from '@/design-system/Icon.vue'
+import StatusBadge from '@/design-system/StatusBadge.vue'
 /**
  * Choosing a dashboard: the person's own, those shared with them, and the templates. For someone
  * with dashboard.manage, everybody else's on request - an administrator needs to find a dashboard to
@@ -151,6 +152,7 @@ function level(d: DashboardSummary) {
             <span v-if="d.isFavorite" class="text-xs text-[var(--c-warning-text)]">★<span class="sr-only"> {{ t('dashboard.switcher.favourite') }}</span></span>
             <span v-if="d.isDefault" class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.switcher.default') }}</span>
             <span v-if="d.isShared" class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.switcher.shared') }}</span>
+            <StatusBadge v-if="d.official" compact tone="accent" :dot="false">{{ t('dashboard.official.mark') }}</StatusBadge>
           </button>
         </section>
 
@@ -169,6 +171,7 @@ function level(d: DashboardSummary) {
               <span class="block"><bdi class="truncate-name">{{ d.name }}</bdi></span>
               <span class="block truncate text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.switcher.by', { owner: d.owner.displayName }) }} · {{ level(d) }}</span>
             </span>
+            <StatusBadge v-if="d.official" compact tone="accent" :dot="false">{{ t('dashboard.official.mark') }}</StatusBadge>
             <span v-if="d.isFavorite" class="text-xs text-[var(--c-warning-text)]">★<span class="sr-only"> {{ t('dashboard.switcher.favourite') }}</span></span>
             <span v-if="d.isDefault" class="text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.switcher.default') }}</span>
           </button>

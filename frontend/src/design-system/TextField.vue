@@ -47,7 +47,7 @@ const props = withDefaults(
     revealable?: boolean
     /** The keyboard a phone offers. */
     unit?: string
-    inputmode?: 'text' | 'numeric' | 'tel' | 'email'
+    inputmode?: 'text' | 'numeric' | 'decimal' | 'tel' | 'email'
     maxlength?: number
     min?: number
     /** Set out for a short code: centred, in figures of one width. */
@@ -132,13 +132,13 @@ onMounted(() => {
           :class="[
             size === 'lg' ? 'py-2' : '',
             revealable ? 'pe-9' : '',
-            unit ? 'pe-16' : '',
+            unit ? (unit.length > 8 ? 'pe-24' : 'pe-16') : '',
             code ? 'tabular text-center font-mono text-lg tracking-[0.3em]' : '',
           ]"
           @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
         />
 
-        <span v-if="unit" class="pointer-events-none absolute end-2.5 top-1/2 max-w-14 -translate-y-1/2 truncate-name text-xs text-[var(--c-text-secondary)]">{{ unit }}</span>
+        <span v-if="unit" class="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 truncate-name text-xs text-[var(--c-text-secondary)]" :class="unit.length > 8 ? 'max-w-22' : 'max-w-14'">{{ unit }}</span>
         <button
           v-if="revealable"
           type="button"

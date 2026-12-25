@@ -7,6 +7,11 @@ import DataTable, { type DataColumn } from '@/design-system/DataTable.vue'
 import DateText from '@/design-system/DateText.vue'
 import IdentifierText from '@/design-system/IdentifierText.vue'
 import StatusBadge from '@/design-system/StatusBadge.vue'
+import { useCaseMarks } from '@/api/cases'
+import CaseActions from '@/features/cases/CaseActions.vue'
+import CaseMark from '@/features/cases/CaseMark.vue'
+import { Permission, useAuth } from '@/features/auth/useAuth'
+import { deviceName } from '@/lib/device-name'
 import { formatFull } from '@/lib/format'
 import RiskLevelBadge from './RiskLevelBadge.vue'
 import RiskMeasure from './RiskMeasure.vue'
@@ -15,6 +20,12 @@ import { riskColumns } from './riskColumns'
 const props = defineProps<{ page: RiskListResult; compact?: boolean; label: string }>()
 const emit = defineEmits<{ drill: [identifier: string]; history: [identifier: string] }>()
 const { t } = useI18n()
+const { can } = useAuth()
+
+// The cases and watches of the rows on this page, asked for once. A masked row names nobody, so it can have neither.
+const subjects = computed(() => props.page.rows.filter((r) => r.drillable).map((r) => ({ kind: props.page.kind, value: r.key })))
+const marks = useCaseMarks(subjects, () => !props.page.masked && can(Permission.CaseView))
+const markOf = (row: RiskRow) => marks.data.value?.marks.find((m) => m.subject.value === row.key) ?? null
 
 const layout = computed(() => riskColumns(props.page, !!props.compact))
 const columns = computed<DataColumn[]>(() => [
@@ -34,7 +45,7 @@ const copied = shallowRef<{ row: RiskRow; ok: boolean }>()
 watch(() => props.page, () => { revision.value++; copied.value = undefined })
 
 function device(row: RiskRow) {
-  return [row.values.brand, row.values.model].filter(Boolean).join(' ') || '—'
+  return deviceName(row.values.brand, row.values.model) ?? '—'
 }
 function measureLabel(column: RiskColumn) {
   if (column.name === 'addDays30') return t('riskTable.days30')
@@ -62,6 +73,7 @@ async function copy(row: RiskRow) {
         <span v-if="page.view === 'risk'" class="flex flex-wrap items-center gap-1">
           <RiskLevelBadge :level="row.level" compact />
           <StatusBadge v-if="row.isNew" tone="accent" :dot="false" compact>{{ t('riskLists.new') }}</StatusBadge>
+          <CaseMark v-if="markOf(row)" :mark="markOf(row)!" />
         </span>
         <span v-else class="block text-xs leading-tight text-[var(--c-text-secondary)]">
           {{ t(row.assessable ? 'dashboard.cards.risk.list.overBeforeScreens' : 'dashboard.cards.risk.list.mostlySetAside') }}
@@ -74,8 +86,8 @@ async function copy(row: RiskRow) {
         <IdentifierText v-else :value="row.key" />
       </template>
       <div v-else-if="column.key === 'device'" class="leading-tight">
-        <bdi class="truncate-name block!">{{ device(row) }}</bdi>
-        <bdi class="truncate-name block! text-xs leading-tight text-[var(--c-text-secondary)]">{{ row.values.deviceType ?? '—' }}</bdi>
+        <bdi class="truncate-name block! w-fit">{{ device(row) }}</bdi>
+        <bdi class="truncate-name block! w-fit text-xs leading-tight text-[var(--c-text-secondary)]">{{ row.values.deviceType ?? '—' }}</bdi>
       </div>
       <DateText v-else-if="column.key === 'lastChange'" :value="row.values.lastChange as string | null" />
       <span v-else-if="column.key === 'addDays30' && typeof row.values.addDays30 === 'number'">
@@ -97,6 +109,7 @@ async function copy(row: RiskRow) {
           <div v-if="row.drillable && !page.masked" class="mt-3 flex flex-wrap items-center gap-2">
             <Button size="sm" @click="emit('history', row.key)">{{ t('riskTable.history') }}</Button>
             <Button size="sm" variant="ghost" @click="copy(row)">{{ t(`riskTable.copy${page.kind}`) }}</Button>
+            <CaseActions :subject="{ kind: page.kind, value: row.key }" :origin="{ source: 'risk', rule: page.rule }" :mark="markOf(row)" />
             <span aria-live="polite">{{ copied?.row === row ? t(copied.ok ? 'riskTable.copied' : 'riskTable.failed') : '' }}</span>
           </div>
         </div>

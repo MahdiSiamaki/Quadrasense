@@ -90,7 +90,12 @@ function laidOut(node: TemplateNode): TemplateNode[] {
   )
 }
 
+/** A whole sentence with a date among its words. Without a `tag` it draws no box, so each of its pieces is an item. */
+const isSentence = (node: TemplateNode) =>
+  node.type === ELEMENT && node.tag === 'I18nT' && !node.props?.some((prop) => prop.name === 'tag' || prop.arg?.content === 'tag')
+
 function mixes(children: TemplateNode[]): boolean {
+  if (children.some(isSentence)) return true
   const inline = children.some((child) => child.type === ELEMENT && INLINE.has(child.tag ?? ''))
   const words = children.some(
     (child) => child.type === INTERPOLATION || (child.type === TEXT && String(child.content).trim() !== ''),
@@ -236,6 +241,8 @@ describe('a date or an identifier inside a sentence', () => {
     expect(brokenIn(page('<p class="flex"><template v-if="d">As of <DateText :value="d" /></template></p>'))).toHaveLength(1)
     expect(brokenIn(page(`<p :class="on ? 'flex' : ''">{{ n }} days to <DateText :value="d" /></p>`))).toHaveLength(1)
     expect(brokenIn(page('<Button size="sm">Back to <IdentifierText :value="n" /></Button>'))).toHaveLength(1)
+    expect(brokenIn(page('<span class="inline-flex gap-2"><I18nT keypath="k"><template #day /></I18nT></span>'))).toHaveLength(1)
+    expect(brokenIn(page('<span class="inline-flex gap-2"><I18nT keypath="k" tag="span"><template #day /></I18nT></span>'))).toEqual([])
     expect(brokenIn(page('<Button size="sm"><span>Back to <IdentifierText :value="n" /></span></Button>'))).toEqual([])
     expect(brokenIn(page('<p class="inline-flex"><span>Data through <DateText :value="d" /></span></p>'))).toEqual([])
     expect(brokenIn(page('<li class="flex gap-3"><DateText :value="d" /><span>words</span></li>'))).toEqual([])

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { parseDay } from '@/lib/jalali'
 import { param, useFilterAddress, useFilterText } from '@/lib/useFilterAddress'
+import { takePrefill } from '@/lib/prefill'
 import FilterResults from '@/design-system/FilterResults.vue'
 import FilterBar from '@/design-system/FilterBar.vue'
 import MonitoringHeader from '@/features/monitoring/MonitoringHeader.vue'
@@ -86,11 +87,13 @@ useFilterAddress({
     if (applied.start && applied.end && applied.start > applied.end) applied.start = applied.end = ''
   },
 })
+/** Another page hands over the person it means: a person is never part of an address. */
+applied.actorUserId = Number(takePrefill('audit-person')) || applied.actorUserId
 const { draft: search } = useFilterText(keys.search)
 const { draft: request, apply: commitRequest } = useFilterText(keys.correlationId, true)
 const { draft: ip, apply: commitIp } = useFilterText(keys.sourceIp, true)
 const { draft: actor, apply: commitActor } = useFilterText(keys.actor, true)
-const actorId = ref('')
+const actorId = ref(String(applied.actorUserId ?? ''))
 watch(keys.actorUserId, id => { actorId.value = String(id ?? '') }, { flush: 'sync' })
 const wrongIp = computed(() => !!ip.value.trim() && !validIp(ip.value.trim()))
 const wrongId = computed(() => !!actorId.value.trim() && (!/^[1-9]\d*$/.test(actorId.value.trim()) || !Number.isSafeInteger(Number(actorId.value))))
@@ -249,7 +252,7 @@ function detailText(record: AuditRecord): string {
         <template #cell="{ row: entry, column }">
           <DateText v-if="column.key === 'when'" :value="entry.occurredAt" as="datetime" />
           <template v-else-if="column.key === 'who'">
-            <Button v-if="entry.actorUserId" wrap variant="link" size="sm" :disabled="dirty"
+            <Button v-if="entry.actorUserId" wrap variant="link" size="sm" class="-ms-2" :disabled="dirty"
               :aria-label="t('logs.userOnly') + ' · ' + entry.actorName"
               @click.stop="narrow({ actorUserId: entry.actorUserId, actor: '' })">
               <bdi>{{ entry.actorName }}</bdi>

@@ -4,11 +4,12 @@ import type { ExplorerQueryRequest } from '@/api/explorer'
 import type { PairedHandset, PairRule, RelatedNode } from '@/api/relationships'
 import { apart, chance, DELIVERED, FIRST, NEWEST, shift, today } from './days'
 import { imeiOf, imsiOf, MODELS, modelOf, numberOf, pick } from './models'
-import { FileAnswer, fa, on, page, Refusal, rowsOf } from './server'
+import { FileAnswer, fa, hooks, on, page, Refusal, REZA, rowsOf, wrote } from './server'
+import { grantsOf } from './sharing'
 import shapes from './shapes.json'
 
 /** Every identifier here is made up. `from` null: held since before the daily files began; `to` null: held now. */
-interface Held { msisdn: string; imsi: string; imei: string; from: string | null; to: string | null }
+export interface Held { msisdn: string; imsi: string; imei: string; from: string | null; to: string | null }
 
 const number = (n: number) => `912123400${n}`
 const sim = (n: number) => `43211123400${String(n).padStart(4, '0')}`
@@ -29,6 +30,9 @@ const both = (pair: Pair, msisdn: string, imsi: string, from: string | null, to:
 
 /** The numbers the review page opens. Any other number gets an ordinary one of its own. */
 const HELD: Held[] = [
+  // 8: its SIM came into the phone number 1 had left, and was in the new one for three days.
+  { msisdn: number(8), imsi: sim(801), imei: imei('35172330', '123411'), from: '2026-09-02', to: null },
+  ...both(A54, number(8), sim(801), '2026-10-03', '2026-10-06'),
   // 1: a new SIM three days ago, in the same phone.
   { msisdn: number(1), imsi: sim(101), imei: imei('35172330', '123411'), from: null, to: '2026-08-14' },
   ...both(A54, number(1), sim(101), '2026-08-14', '2026-11-27'),
@@ -60,15 +64,16 @@ function ordinary(id: string): Held[] {
   else held.imsi = id
   return [held]
 }
-type Kind = 'msisdn' | 'imsi' | 'imei'
-const kindOf = (id: string): Kind => (id.length === 10 ? 'msisdn' : id.length === 14 ? 'imei' : 'imsi')
-const heldBy = (id: string) => {
+export type Kind = 'msisdn' | 'imsi' | 'imei'
+export const kindOf = (id: string): Kind => (id.length === 10 ? 'msisdn' : id.length === 14 ? 'imei' : 'imsi')
+export const isMade = (id: string) => HELD.some((h) => h[kindOf(id)] === id)
+export const heldBy = (id: string) => {
   const found = HELD.filter((h) => h[kindOf(id)] === id)
   return found.length ? found : ordinary(id)
 }
-const distinct = (rows: Held[], kind: Kind) => [...new Set(rows.map((r) => r[kind]))]
-const last = (h: Held) => h.to ?? h.from
-const pairOf = (id: string) => PAIRS.find((p) => p.one === id || p.two === id)
+export const distinct = (rows: Held[], kind: Kind) => [...new Set(rows.map((r) => r[kind]))]
+export const last = (h: Held) => h.to ?? h.from
+export const pairOf = (id: string) => PAIRS.find((p) => p.one === id || p.two === id)
 
 // --- now, and what changed -------------------------------------------------------------------------------------------
 
@@ -117,11 +122,11 @@ const named = (h: Held) => {
   const m = modelOf(h.imei)
   return { tac: h.imei.slice(0, 8), manufacturer: m?.brand ?? null, marketingName: m?.name ?? null, deviceType: m?.type ?? null }
 }
-const newestFirst = (rows: Held[]) => [...rows].sort((a, b) => Number(!!a.to) - Number(!!b.to) || (last(b) ?? '').localeCompare(last(a) ?? ''))
+export const newestFirst = (rows: Held[]) => [...rows].sort((a, b) => Number(!!a.to) - Number(!!b.to) || (last(b) ?? '').localeCompare(last(a) ?? ''))
 on('POST /lookup/msisdn', ({ body, empty }) => {
   const rows = empty ? [] : newestFirst(heldBy(body.msisdn))
   return {
-    msisdn: body.msisdn, wellFormed: true, count: rows.length, leftOut: 0, identifiers: 'Full', ...(today ? {} : { current: rows.length ? currentUse(rows) : null }),
+    msisdn: body.msisdn, wellFormed: true, count: rows.length, leftOut: 0, identifiers: 'Full', current: rows.length ? currentUse(rows) : null,
     bindings: rows.map((h) => ({ msisdn: h.msisdn, imsi: h.imsi, imei: h.imei, ...named(h), isActive: !h.to, lastChangeDate: last(h) })),
   }
 })
@@ -138,7 +143,7 @@ on('POST /lookup/imsi/search', ({ body, empty }) => {
       distinctSubscribers: distinct(rows, 'msisdn').length, distinctHandsets: distinct(rows, 'imei').length, activeBindings: rows.filter((h) => !h.to).length,
       firstSeen: rows.some((h) => !h.from) ? FIRST : rows.map((h) => h.from!).sort()[0], lastSeen: rows.map(last).filter(Boolean).sort().at(-1) ?? null, everTouchedByDailyFile: rows.some((h) => h.from), firstSeenIsDumpWindow: rows.some((h) => !h.from),
     } : null,
-    ...(today ? {} : { current: exact && rows.length ? currentUse(rows) : null }),
+    current: exact && rows.length ? currentUse(rows) : null,
   }
 })
 on('POST /lookup/imsi/history', ({ body }) => ({
@@ -166,7 +171,6 @@ on('POST /explorer/entity', ({ body }) => {
 // --- relationships ---------------------------------------------------------------------------------------------------
 
 /** Today's page knows two patterns for every model: the next serial number, and a TAC a hundred higher. */
-const knownToday = (p: Pair) => p.rule === 'nextSerial' || p.rule === 'general'
 on('POST /relationships/explore', ({ body, empty }) => {
   const id: string = body.identifier
   const kind = kindOf(id)
@@ -180,7 +184,7 @@ on('POST /relationships/explore', ({ body, empty }) => {
     }
   }))
   const pairs = distinct(rows, 'imei').flatMap((one) => { const p = pairOf(one); return p && (kind === 'imei' ? one === id : p.one === one) ? [{ p, other: p.one === one ? p.two : p.one }] : [] })
-  const paired: PairedHandset[] = pairs.filter(({ p }) => !today || knownToday(p)).map(({ p, other }) => ({
+  const paired: PairedHandset[] = pairs.map(({ p, other }) => ({
     imei: other, marketingName: modelOf(other)?.name ?? null, sharedSubscribers: 1, rule: p.rule, phonesLearned: p.phones, step: p.step,
   }))
   return {
@@ -220,7 +224,23 @@ on('POST /timeline', ({ body }) => {
 
 // --- the query builder -----------------------------------------------------------------------------------------------
 
-const catalogue = { ...shapes.catalogue, dataThrough: NEWEST }
+/** What IM-11 adds: the model's abilities, our own tags and segments, the planning class and the first day. */
+const YES_NO = ['Equals']
+const ONE_OF = ['Equals', 'In', 'NotEquals', 'NotIn']
+const field = (name: string, label: string, type: string, operators: string[], description: string, values: string[] | null = null) => ({ name, label, type, operators, groupable: true, permission: null, description, values })
+const MODEL_FIELDS = [
+  ...[['lte', 'LTE (4G)'], ['nr', '5G'], ['esim', 'eSIM'], ['satellite', 'Satellite']].map(([name, label]) => field(name!, label!, 'Boolean', YES_NO, 'From the GSMA record of the model. Models whose record does not say are in neither.')),
+  field('simSlots', 'SIM slots', 'Number', ['Equals', 'GreaterOrEqual', 'LessOrEqual'], 'How many SIMs the model takes, from its GSMA record.'),
+  field('tag', 'Tag', 'Label', ONE_OF, 'The tags your team gives to models, under Settings, Model tags.', hooks.tagNames()),
+  field('segment', 'Segment', 'Label', ONE_OF, 'A saved group of models, from Devices, Segments.', hooks.segmentNames()),
+]
+const BINDING_FIELDS = [
+  field('planningClass', 'Planning class', 'Label', ONE_OF, 'The class of the number in the newest planning run.', ['Ready: LTE or 5G', 'Ready: LTE-M / NB-IoT only', 'Exposed: 2G/3G only', 'Not assessable']),
+  field('firstSeen', 'First seen', 'Date', ['Between', 'Equals', 'GreaterOrEqual', 'LessOrEqual', 'IsNull', 'IsNotNull'], 'The first day a daily file held this combination. Empty for what the initial dump already had.'),
+]
+const catalogue = {
+  ...shapes.catalogue, dataThrough: NEWEST, datasets: shapes.catalogue.datasets.map((d) => (today ? d : { ...d, fields: [...d.fields, ...MODEL_FIELDS, ...(d.dataset === 'Bindings' ? BINDING_FIELDS : [])] })),
+}
 const TOTAL = 24_300
 const fieldsOf = (query: ExplorerQueryRequest) => catalogue.datasets.find((d) => d.dataset === query.dataset)!
 function cell(field: string, i: number) {
@@ -230,15 +250,20 @@ function cell(field: string, i: number) {
   return ({
     msisdn: numberOf(id), imsi: imsiOf(id), imei: imeiOf(m.tac, id), tac: m.tac, brand: m.brand, model: m.name, manufacturer: m.maker, deviceType: m.type, operatingSystem: m.system,
     active: chance(id) > 0.2, lastChangeDate: day, date: day, change: chance(id) > 0.5 ? 'Added' : 'Removed',
-  } as Record<string, string | boolean>)[field] ?? null
+    lte: m.system !== 'NONE', nr: / 5g/i.test(m.name), esim: /iPhone|S2|A5[56]/.test(m.name), satellite: /BG95-S5/.test(m.name), simSlots: Number(m.slots) || 0, tag: hooks.tagOf(m.tac), segment: null,
+    planningClass: m.system === 'NONE' ? 'Exposed: 2G/3G only' : 'Ready: LTE or 5G', firstSeen: chance(`${id}f`) > 0.4 ? shift(day, -Math.floor(chance(`${id}g`) * 200)) : null,
+  } as Record<string, string | number | boolean | null>)[field] ?? null
 }
 const plan = (heavy = false) => ({ source: 'sqm.binding', access: heavy ? 'Scan' : 'Date partition', estimatedRows: heavy ? 38_000_000 : 6_200_000, verdict: heavy ? 'Moderate' : 'Light', budgetRows: 100_000_000, notes: [] })
 on('GET /explorer/catalogue', () => catalogue)
 const saved: any[] = [{
   id: 1, name: fa ? 'سیم‌کارت‌های تازه روی مودم' : 'New SIMs on modems', description: '', createdAt: `${NEWEST}T08:00:00Z`, updatedAt: `${NEWEST}T08:00:00Z`,
   query: { dataset: 'Events', where: { logic: 'And', children: [{ field: 'deviceType', operator: 'Equals', values: ['Modem'] }] }, columns: ['date', 'change', 'msisdn', 'imsi', 'model'] },
-}]
-on('GET /explorer/saved', () => saved)
+}, ...(today ? [] : [{
+  id: 2, name: wrote('4G phones without VoLTE, by brand', 'گوشی‌های 4G بدون VoLTE به تفکیک برند'), description: wrote('For the monthly VoLTE meeting', 'برای جلسهٔ ماهانهٔ VoLTE'), createdAt: `${shift(NEWEST, -18)}T08:00:00Z`, updatedAt: `${shift(NEWEST, -4)}T08:00:00Z`, sharedBy: REZA,
+  query: { dataset: 'Bindings', where: { logic: 'And', children: [{ field: 'lte', operator: 'Equals', values: ['true'] }, { field: 'active', operator: 'Equals', values: ['true'] }] }, groupBy: ['brand'], measures: [{ name: 'count', aggregate: 'Count' }] },
+}])]
+on('GET /explorer/saved', ({ empty }) => (empty ? [] : today ? saved : saved.map((q) => (q.sharedBy ? q : { ...q, sharedWith: grantsOf(`/explorer/saved/${q.id}`).length }))))
 on('POST /explorer/saved', ({ body }) => { const made = { ...body, id: saved.length + 1, createdAt: `${NEWEST}T08:00:00Z`, updatedAt: `${NEWEST}T08:00:00Z` }; saved.push(made); return made })
 on('POST /explorer/plan', () => plan())
 on('POST /explorer/query', ({ body }) => {

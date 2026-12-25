@@ -8,7 +8,7 @@
 //   cd frontend && LOOK=proposed npx vite build --config ../docs/design/prototypes/app/vite.config.mjs
 //
 // PROTOTYPES_OUT names <out>. Without it the builds go to frontend/node_modules/.prototype.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import path from 'node:path'
@@ -32,8 +32,13 @@ const packagesOfTheApp = {
   name: 'packages-of-the-app',
   enforce: 'pre',
   resolveId(id, importer) {
-    if (!slashed(importer ?? '').startsWith(here('./')) || !/^(?!@\/)[a-z@][^:]*$/i.test(id)) return null
-    return this.resolve(id, `${app}/src/main.ts`, { skipSelf: true })
+    if (!slashed(importer ?? '').startsWith(here('./'))) return null
+    // A helper the stand-in uses and today's interface does not have yet is this checkout's own. `@/` is a full path by now.
+    if (slashed(id).startsWith(`${app}/src/`)) {
+      const at = (root) => ['', '.ts', '/index.ts'].map((end) => root + slashed(id).slice(app.length) + end).find((file) => /\.\w+$/.test(file) && existsSync(file))
+      return at(app) ? null : (at(own) ?? null)
+    }
+    return /^[a-z@][^:]*$/i.test(id) ? this.resolve(id, `${app}/src/main.ts`, { skipSelf: true }) : null
   },
 }
 const standIn = {

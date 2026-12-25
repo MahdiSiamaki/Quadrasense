@@ -55,6 +55,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     anyOf: [Permission.RoleView],
   },
   {
+    to: '/settings/access-review',
+    key: 'accessReview',
+    label: 'Access review',
+    description: 'Twice a year: does everybody still need what they hold?',
+    group: 'Access',
+    anyOf: [Permission.UserManage],
+  },
+  {
     to: '/settings/security',
     key: 'security',
     label: 'Security',
@@ -68,7 +76,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     label: 'Identifier exports',
     description: 'Files that name numbers, SIMs or handsets: why, who approved, who downloaded.',
     group: 'Oversight',
-    anyOf: [Permission.DataExport, Permission.CampaignExport, Permission.CampaignApprove],
+    anyOf: [Permission.DataExport, Permission.CampaignExport, Permission.CampaignApprove, Permission.ExtractIssue],
   },
   {
     to: '/settings/api-clients',
@@ -77,6 +85,22 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     description: 'The systems that call the integration API, their scopes and their secrets.',
     group: 'Integration',
     anyOf: [Permission.IntegrationManage],
+  },
+  {
+    to: '/settings/model-tags',
+    key: 'modelTags',
+    label: 'Model tags',
+    description: 'What we know about models and GSMA does not.',
+    group: 'Catalogue',
+    anyOf: [Permission.CatalogueManage],
+  },
+  {
+    to: '/settings/vendor-names',
+    key: 'vendorNames',
+    label: 'Vendor names',
+    description: 'The one name each maker is counted under.',
+    group: 'Catalogue',
+    anyOf: [Permission.CatalogueManage],
   },
   {
     to: '/settings/device-images',

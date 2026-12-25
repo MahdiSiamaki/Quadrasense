@@ -1,8 +1,8 @@
 /** The import history, and the file the gate holds (NF-20). */
 import type { HoldMeasure, ImportHold, ImportJobDetail, ImportJobSummary, ImportStatus } from '@/api/imports'
-import { ago, around, DELIVERED, HELD, MISSING, NEWEST, shift, today } from './days'
+import { ago, around, DELIVERED, HELD, MISSING, NEWEST, shift } from './days'
 import { rowsOn } from './network'
-import { chosen, ME, on, page } from './server'
+import { ME, on, page, wrote } from './server'
 
 const file = (day: string) => `daily_subs_device_sim_info_${day}.csv`
 const job = (jobId: number, day: string, more: Partial<ImportJobSummary> = {}): ImportJobSummary => {
@@ -18,21 +18,11 @@ const job = (jobId: number, day: string, more: Partial<ImportJobSummary> = {}): 
 const waiting = { startedAt: null, finishedAt: null, durationMs: null, rowsInserted: 0, rowsInvalid: 0, warningCount: 0, isEffective: false }
 const SHORT = 3_402_118
 
-/** Today the short file goes in without a word; it is shown there only where the gate is the subject. */
-const letIn = today && chosen.item === 'NF-20'
-const latest: ImportJobSummary[] = today
-  ? letIn
-    ? [
-        job(9414, shift(HELD, 2), { rowsInput: 7_190_402, createdAt: ago(20), startedAt: ago(19), finishedAt: ago(3) }),
-        job(9413, shift(HELD, 1), { rowsInput: 7_061_377, createdAt: ago(31), startedAt: ago(30), finishedAt: ago(19) }),
-        job(9412, HELD, { rowsInput: SHORT, rowsInserted: SHORT, fileBytes: SHORT * 61, createdAt: ago(46), startedAt: ago(44), finishedAt: ago(36), durationMs: 480_000 }),
-      ]
-    : []
-  : [
-      job(9414, shift(HELD, 2), { ...waiting, status: 'Queued', rowsInput: 0, fileBytes: 438_600_000, createdAt: ago(20), cancellable: true }),
-      job(9413, shift(HELD, 1), { ...waiting, status: 'Queued', rowsInput: 0, fileBytes: 430_700_000, createdAt: ago(31), cancellable: true }),
-      job(9412, HELD, { ...waiting, status: 'Held', rowsInput: SHORT, fileBytes: SHORT * 61, createdAt: ago(46), startedAt: ago(44), cancellable: true }),
-    ]
+const latest: ImportJobSummary[] = [
+  job(9414, shift(HELD, 2), { ...waiting, status: 'Queued', rowsInput: 0, fileBytes: 438_600_000, createdAt: ago(20), cancellable: true }),
+  job(9413, shift(HELD, 1), { ...waiting, status: 'Queued', rowsInput: 0, fileBytes: 430_700_000, createdAt: ago(31), cancellable: true }),
+  job(9412, HELD, { ...waiting, status: 'Held', rowsInput: SHORT, fileBytes: SHORT * 61, createdAt: ago(46), startedAt: ago(44), cancellable: true }),
+]
 const jobs: ImportJobSummary[] = [
   ...latest,
   ...[...DELIVERED].reverse().map((day, i) => job(9411 - i, day)),
@@ -55,7 +45,7 @@ on('GET /imports', ({ query, empty }) => {
 })
 on('GET /imports/freshness', () => [
   {
-    sourceCode: 'SQM', latestBusinessDate: letIn ? shift(HELD, 2) : NEWEST, latestImportedAt: ago(letIn ? 3 : 151), daysBehind: letIn ? 19 : 22, missingBusinessDates: MISSING,
+    sourceCode: 'SQM', latestBusinessDate: NEWEST, latestImportedAt: ago(151), daysBehind: 22, missingBusinessDates: MISSING,
     failedLast7Days: 0, dashboardPendingSince: null, isSnapshot: false,
   },
   { sourceCode: 'TAC', latestBusinessDate: '2026-11-24', latestImportedAt: ago(60 * 24 * 6), daysBehind: 28, missingBusinessDates: [], failedLast7Days: 0, dashboardPendingSince: null, isSnapshot: true },
@@ -79,7 +69,7 @@ const measures: HoldMeasure[] = [
   { measure: 'malformedShare', value: 0.0004, usual: 0.0005, low: null, high: 0.0021, out: false },
 ]
 const hold: ImportHold = { heldAt: ago(42), files: 28, waitingBehind: 2, measures, decision: null, decidedBy: null, decidedAt: null, reason: null }
-const isHeld = () => !today && hold.decision === null
+const isHeld = () => hold.decision === null
 on('GET /imports/held', ({ empty }) => (isHeld() && !empty
   ? [{ jobId: 9412, sourceCode: 'SQM', originalFileName: file(HELD), businessDate: HELD, heldAt: hold.heldAt, waitingBehind: hold.waitingBehind, measures }]
   : []))
@@ -95,7 +85,7 @@ for (const decision of ['release', 'refuse'] as const) {
 
 on('GET /imports/:id', ({ at }): ImportJobDetail => {
   const summary = jobs.find((j) => j.jobId === Number(at[0])) ?? jobs[0]!
-  const held = summary.jobId === 9412 && !today
+  const held = summary.jobId === 9412
   const said = (minutes: number, stage: string | null, message: string, severity: 'info' | 'warning' = 'info') => ({ occurredAt: ago(minutes), severity, stage, message, detailJson: null })
   return {
     summary, hasEffectiveDay: summary.isEffective, fileId: summary.jobId + 40, sha256: '9f2c'.repeat(16), storedPath: `sqm/2026/${summary.originalFileName}`, isBlobPresent: true,
@@ -108,6 +98,23 @@ on('GET /imports/:id', ({ at }): ImportJobDetail => {
   }
 })
 
+on('GET /tac-versions/:id/effect', () => ({
+  bindings: 110_500_000, moved: 121_217,
+  kinds: [
+    { kind: 'new', tacs: 605, seen: 9, bindings: 1_310 }, { kind: 'name', tacs: 128, seen: 14, bindings: 1_640 }, { kind: 'maker', tacs: 30, seen: 2, bindings: 45 },
+    { kind: 'type', tacs: 1, seen: 1, bindings: 22 }, { kind: 'abilities', tacs: 8, seen: 3, bindings: 118_200 }, { kind: 'removed', tacs: 0, seen: 0, bindings: 0 },
+  ],
+  figures: [{ key: 'esim', before: 6.31, after: 6.42 }],
+  models: [
+    { tac: '35411277', field: 'esim', before: wrote('Not stated', 'اعلام نشده'), after: wrote('Yes', 'دارد'), bindings: 117_300 },
+    { tac: '35918031', field: 'model', before: 'TA-1567', after: 'Nokia 110 4G', bindings: 1_420 },
+    { tac: '86410907', field: 'model', before: null, after: 'Honor 400', bindings: 1_120 },
+    { tac: '35240119', field: 'esim', before: wrote('Not stated', 'اعلام نشده'), after: wrote('Yes', 'دارد'), bindings: 900 },
+    { tac: '86213404', field: 'maker', before: 'Beijing Xiaomi Electronics Co Ltd', after: 'Xiaomi Communications Co Ltd', bindings: 45 },
+    { tac: '35330118', field: 'type', before: 'Handheld', after: 'Smartphone', bindings: 22 },
+  ],
+  rebuild: { marts: 31, planning: 190 },
+}))
 on('GET /tac-versions', () => [
   { id: 12, jobId: 9399, versionLabel: 'v2026.11.24', datasetDate: '2026-11-24', status: 'Ready', rowCount: 274_000, diffAgainstId: 11, tacsAdded: 605, tacsUpdated: 167, tacsRemoved: 0, tacsUnchanged: 273_228, createdAt: ago(60 * 24 * 6), activatedAt: null, activatedBy: null, supersededAt: null },
   { id: 11, jobId: 9350, versionLabel: 'v2026.11.09', datasetDate: '2026-11-09', status: 'Active', rowCount: 273_395, diffAgainstId: 10, tacsAdded: 588, tacsUpdated: 204, tacsRemoved: 0, tacsUnchanged: 272_603, createdAt: ago(60 * 24 * 42), activatedAt: ago(60 * 24 * 42), activatedBy: 'sara', supersededAt: null },

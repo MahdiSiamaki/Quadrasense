@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
 import type { ExplorerColumn, ExplorerDataset, ExplorerQueryRequest } from './explorer'
-import type { PlanningNumbersView } from './planning'
+import type { ImeiClass } from './imeiClasses'
+import type { PlanningListView } from './planning'
 import type { RiskListRequest, RiskView } from './risk'
 
 /*
@@ -19,12 +20,16 @@ export type IdentifierKind = 'msisdn' | 'imsi' | 'imei'
 export type ExportSubject =
   | { source: 'explorer'; dataset: ExplorerDataset; conditions: string[] }
   | { source: 'risk'; rule: string; view: RiskView; asOf: string | null }
+  | { source: 'case'; case: number; check: string }
+  | { source: 'machineSims' }
+  | { source: 'imeiClass'; class: ImeiClass }
+  | { source: 'list'; count: number }
   | {
       source: 'campaign'
-      view: PlanningNumbersView
+      view: PlanningListView
       class: string
       reason: string | null
-      filter: { vendor: string | null; model: string | null; deviceType: string | null }
+      filter: { vendor: string | null; model: string | null; deviceType: string | null; segment?: string | null }
       asOfSequence: number
       asOfDate: string | null
     }
@@ -34,6 +39,8 @@ export interface IdentifierExport {
   subject: ExportSubject
   identifiers: IdentifierKind[]
   rowCount: number
+  /** Numbers of a campaign list held back for the comparison: they are not in the file. */
+  heldBack?: number
   purpose: string
   requestedBy: string
   requestedAt: string
@@ -61,15 +68,22 @@ export interface IdentifierExportList {
 export type IdentifierExportRequest =
   | { source: 'explorer'; query: ExplorerQueryRequest }
   | { source: 'risk'; list: RiskListRequest }
+  | { source: 'case'; case: number }
+  | { source: 'machineSims'; runId: number }
+  | { source: 'imeiClass'; class: ImeiClass; limit: number | null }
+  | { source: 'list'; identifiers: string[] }
   | {
       source: 'campaign'
-      view: PlanningNumbersView
+      view: PlanningListView
       class: string
       reason?: string | null
       vendor?: string
       model?: string
       deviceType?: string
+      segment?: number
       runId: number | null
+      /** A tenth stays out of the file, at random, to compare the campaign with (NF-11). */
+      holdBack?: boolean
     }
 
 const KEY = ['identifier-exports']

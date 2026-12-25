@@ -4,7 +4,7 @@ import type { Ref } from 'vue'
 /** The aggregate queries a refresh may repeat. Audited lists and queries are mutations: never these. */
 export const REFRESHABLE = new Set([
   'kpi', 'top', 'distribution', 'device-class-mix', 'capabilities', 'daily-changes', 'daily-churn', 'vendor-movement',
-  'feed-quality', 'quality-signals', 'model-arrivals', 'risk', 'imports', 'tac-versions', 'device',
+  'feed-quality', 'quality-signals', 'what-changed', 'model-arrivals', 'risk', 'imports', 'tac-versions', 'device',
 ])
 
 /**

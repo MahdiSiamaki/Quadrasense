@@ -35,6 +35,9 @@ import {
   useDuplicateDashboard,
   useSetDefault,
   useSetFavorite,
+  useSetOfficial,
+  useEarlierDashboard,
+  useRestoreDashboard,
   useUpdateDashboard,
   type DashboardList,
   type DashboardSummary,
@@ -52,6 +55,9 @@ import ActionMenu, { type ActionMenuItem } from './components/ActionMenu.vue'
 import NameDialog from './components/NameDialog.vue'
 import DeleteDialog from './components/DeleteDialog.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
+import VersionsDialog from './components/VersionsDialog.vue'
+import WallDialog from './components/WallDialog.vue'
+import { startWall, stopWall, wall } from './composables/wall'
 import ConflictDialog from './components/ConflictDialog.vue'
 import DashboardSettingsDialog from './components/DashboardSettingsDialog.vue'
 import AddWidgetDialog, { type WizardResult } from './components/AddWidgetDialog.vue'
@@ -119,14 +125,37 @@ const currentKey = computed(() =>
 )
 
 const editing = computed(() => draft.editing && draft.key === currentKey.value)
+
+/** An earlier version, looked at on the page itself before it is brought back (IM-03). Never in the address: it is a visit, not a place. */
+const lookingAt = ref<number | null>(null)
+const earlier = useEarlierDashboard(dashboardId, lookingAt)
+const was = computed(() => (lookingAt.value === null ? null : earlier.data.value ?? null))
+const restored = ref<{ from: number; now: number } | null>(null)
+watch(currentKey, () => { lookingAt.value = null; restored.value = null })
+const restore = useRestoreDashboard()
+function lookAt(revision: number | null) {
+  restore.reset()
+  restored.value = null
+  lookingAt.value = revision
+}
+async function restoreEarlier() {
+  if (!was.value || !detail.data.value) return
+  const from = was.value.revision
+  const saved = await restore.mutateAsync({ id: detail.data.value.id, revision: from, expectedRevision: detail.data.value.revision }).catch(() => null)
+  if (!saved) return
+  lookingAt.value = null
+  restored.value = { from, now: saved.revision }
+}
 const savedDefinition = computed<DashboardDefinition | null>(() => migrated.value?.definition ?? templateView.value?.definition ?? null)
-const definition = computed<DashboardDefinition | null>(() => (editing.value ? draft.definition : savedDefinition.value))
+const definition = computed<DashboardDefinition | null>(() => (
+  editing.value ? draft.definition : was.value ? migrateDefinition(was.value.definition).definition : savedDefinition.value))
 const widgets = computed<WidgetInstance[]>(() => definition.value?.widgets ?? [])
 const mode = computed<WidgetMode>(() => (editing.value ? 'edit' : 'view'))
 
 /** What it is called: its own name, or a template's in the reader's language. */
 const name = computed(() => {
   if (editing.value) return draft.name
+  if (was.value) return was.value.name
   if (detail.data.value) return detail.data.value.name
   if (template.value) return templateName(template.value)
   return target.value ? '' : t('nav.dashboard')
@@ -135,6 +164,7 @@ const name = computed(() => {
 const storedName = computed(() => template.value?.name ?? name.value)
 const description = computed(() => {
   if (editing.value) return draft.description
+  if (was.value) return was.value.description
   if (detail.data.value) return detail.data.value.description
   return template.value ? templateDescription(template.value) : ''
 })
@@ -199,7 +229,8 @@ function refresh() {
 
 let timer: ReturnType<typeof setInterval> | null = null
 watch(
-  () => [definition.value?.refreshMinutes ?? 0, editing.value] as const,
+  // A wall is never touched, so a dashboard that does not refresh by itself does there.
+  () => [definition.value?.refreshMinutes || (wall.value ? 15 : 0), editing.value] as const,
   ([minutes, isEditing]) => {
     if (timer) clearInterval(timer)
     timer = null
@@ -319,6 +350,8 @@ async function freeName(wanted: string) {
 }
 
 function onKeydown(event: KeyboardEvent) {
+  // The browser ends full screen itself; this is for a screen that would not give it.
+  if (event.key === 'Escape' && wall.value && !document.fullscreenElement) stopWall()
   if (!editing.value) return
   const target = event.target as HTMLElement | null
   if (target?.closest('input, textarea, select, [contenteditable="true"], dialog')) return
@@ -374,6 +407,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', onBeforeUnload)
   window.removeEventListener('keydown', onKeydown)
   document.removeEventListener('fullscreenchange', onFullscreenChange)
+  if (!route.name?.toString().startsWith('dashboard')) stopWall()
   if (timer) clearInterval(timer)
 })
 
@@ -504,6 +538,10 @@ async function toggleFavorite() {
   await setFavorite.mutateAsync({ id: detail.data.value.id, favorite: !detail.data.value.isFavorite })
 }
 
+const setOfficial = useSetOfficial()
+const official = computed(() => !!detail.data.value?.official)
+const versionsOpen = ref(false)
+
 async function loadOthers() {
   const all = await api.get<DashboardList>('/api/v1/dashboards', { scope: 'all' })
   others.value = all.others ?? []
@@ -515,6 +553,13 @@ const page = ref<HTMLElement | null>(null)
 const fullscreen = ref(false)
 function onFullscreenChange() {
   fullscreen.value = !!page.value && document.fullscreenElement === page.value.closest('main')
+  if (!document.fullscreenElement) stopWall()
+}
+const choosingWall = ref(false)
+async function showOnWall(stops: string[], seconds: number) {
+  choosingWall.value = false
+  await page.value?.closest('main')?.requestFullscreen().catch(() => undefined)
+  startWall(router, stops, seconds)
 }
 async function toggleFullscreen() {
   if (document.fullscreenElement) await document.exitFullscreen()
@@ -558,13 +603,20 @@ const moreItems = computed<ActionMenuItem[]>(() => {
   const items: ActionMenuItem[] = [
     { key: 'refresh', label: t('dashboard.page.refresh') },
     { key: 'fullscreen', label: fullscreen.value ? t('dashboard.page.exitFullScreen') : t('dashboard.page.fullScreen') },
+    { key: 'wall', label: t('wall.open') },
   ]
-  if (canCreate.value) items.push({ key: 'new', label: t('dashboard.menu.new') })
+  if (canCreate.value) items.push({ key: 'new', label: t('dashboard.menu.new'), separated: true })
   if (canCreate.value && (access.value?.canDuplicate || template.value)) {
     items.push({ key: 'duplicate', label: template.value ? t('dashboard.menu.ownCopy') : t('dashboard.menu.duplicate') })
   }
   if (canCreate.value) items.push({ key: 'import', label: t('dashboard.menu.import') })
-  if (access.value?.canEdit) items.push({ key: 'rename', label: t('dashboard.menu.rename'), separated: true })
+  if (access.value?.canEdit) {
+    items.push({ key: 'rename', label: t('dashboard.menu.rename'), separated: true })
+    items.push({ key: 'versions', label: t('versions.open') })
+  }
+  if (detail.data.value && can(Permission.DashboardManage)) {
+    items.push({ key: 'official', label: t(official.value ? 'dashboard.official.take' : 'dashboard.official.give'), separated: !access.value?.canEdit })
+  }
   items.push({
     key: 'default',
     label: isDefault.value ? t('dashboard.menu.stopOpeningAtHome') : t('dashboard.menu.openAtHome'),
@@ -634,6 +686,9 @@ async function downloadConfig() {
 function onMore(key: string) {
   if (key === 'refresh') refresh()
   else if (key === 'fullscreen') void toggleFullscreen()
+  else if (key === 'wall') choosingWall.value = true
+  else if (key === 'versions') versionsOpen.value = true
+  else if (key === 'official' && detail.data.value) setOfficial.mutate({ id: detail.data.value.id, official: !official.value })
   else if (key === 'settings') settings.value = true
   else if (key === 'new') nameDialog.value = 'new'
   else if (key === 'duplicate') nameDialog.value = template.value ? 'template' : 'duplicate'
@@ -701,7 +756,8 @@ const warningPending = computed(() => risk.isPending.value && !warnings.value.si
 <template>
   <div ref="page" class="flex flex-col gap-5">
     <!-- Title, switcher and actions -->
-    <PageHeader fresh article="dashboards" :help="t('dashboard.card.short')" :title="name || t('nav.dashboard')">
+    <h1 v-if="wall" class="text-xl font-semibold"><bdi>{{ name }}</bdi></h1>
+    <PageHeader v-else fresh article="dashboards" :help="t('dashboard.card.short')" :title="name || t('nav.dashboard')">
       <template v-if="description || showBinding" #help>
         <bdi v-if="description">{{ description }}</bdi>{{ description && showBinding ? ' ' : '' }}
         <I18nT v-if="showBinding" keypath="dashboard.page.binding" scope="global">
@@ -721,6 +777,7 @@ const warningPending = computed(() => risk.isPending.value && !warnings.value.si
           @open-template="(key) => router.push({ name: 'dashboard-template', params: { key }, query: route.query })"
           @load-others="loadOthers"
         />
+        <StatusBadge v-if="official && !editing" compact tone="accent" :dot="false" :aria-description="t('dashboard.official.note')">{{ t('dashboard.official.mark') }}</StatusBadge>
         <StatusBadge v-if="ownership && !editing" :aria-description="ownership.description" compact :dot="false">{{ ownership.label }}</StatusBadge>
         <StatusBadge v-if="editing" compact tone="accent">{{ t('dashboard.page.editing') }}</StatusBadge>
         <IconButton v-if="detail.data.value && !editing" icon="star" :size="28"
@@ -729,7 +786,8 @@ const warningPending = computed(() => risk.isPending.value && !warnings.value.si
           :label="detail.data.value.isFavorite ? t('dashboard.page.removeFavourite') : t('dashboard.page.addFavourite')"
           @click="toggleFavorite" />
       </template>
-      <template v-if="!editing" #actions>
+      <template v-if="was" #actions />
+      <template v-else-if="!editing" #actions>
         <Button v-if="canEdit" @click="startEditing">{{ t('actions.edit') }}</Button>
         <Button v-else-if="template && canCreate" @click="nameDialog = 'template'">{{ t('dashboard.page.makeCopy') }}</Button>
         <Button v-if="access?.canShare" @click="sharing = true">{{ t('actions.share') }}</Button>
@@ -758,6 +816,25 @@ const warningPending = computed(() => risk.isPending.value && !warnings.value.si
     </PageHeader>
     <!-- Use the notice's own line height and padding. In Persian one line
          can be taller than the minimum before any text wraps. -->
+    <Notice v-if="lookingAt !== null" tone="info">
+      <p v-if="was">
+        <I18nT keypath="versions.looking" scope="global">
+          <template #n>{{ formatFull(was.revision) }}</template>
+          <template #when><DateText :value="was.savedAt" as="datetime" /></template>
+          <template #person><bdi>{{ was.savedBy }}</bdi></template>
+        </I18nT>
+      </p>
+      <p v-else>{{ earlier.isError.value ? t('versions.failed') : t('states.loading') }}</p>
+      <p v-if="restore.isError.value" class="mt-1 text-[var(--c-danger-text)]"><bdi>{{ problemText(restore.error.value) }}</bdi></p>
+      <template #action>
+        <span class="flex flex-wrap gap-2">
+          <Button v-if="was" size="sm" variant="primary" :pending="restore.isPending.value" @click="restoreEarlier">{{ t('versions.restore') }}</Button>
+          <Button size="sm" @click="lookAt(null)">{{ t('versions.back') }}</Button>
+        </span>
+      </template>
+    </Notice>
+    <Notice v-else-if="restored" tone="info">{{ t('versions.restored', { from: formatFull(restored.from), n: formatFull(restored.now) }) }}</Notice>
+
     <div v-if="warningPending" class="animate-pulse rounded-[var(--radius-md)] bg-[var(--c-surface-sunken)]" aria-hidden="true">
       <Notice class="invisible" tone="warning">&nbsp;</Notice>
     </div>
@@ -784,13 +861,14 @@ const warningPending = computed(() => risk.isPending.value && !warnings.value.si
     <p v-if="problems.length" class="text-xs text-[var(--c-warning-text)]">{{ problems.join(' ') }}</p>
 
     <ViewBar
-      v-if="definition"
+      v-if="definition && !wall"
       :widgets="widgets"
       :view="view"
       :defaults="defaults"
       @count-by="onCountBy"
       @include-unknown="onIncludeUnknown"
       @range="onRange"
+      @segment="(id) => setFilter('segment', id || undefined)"
       @remove-filter="onRemoveFilter"
       @clear-filters="clearFilters"
     />
@@ -918,6 +996,16 @@ const warningPending = computed(() => risk.isPending.value && !warnings.value.si
       :max-widgets="maxWidgets"
       @close="wizard = { open: false, widget: null }"
       @done="onWizard"
+    />
+    <VersionsDialog
+      v-if="detail.data.value"
+      :open="versionsOpen" :dashboard-id="detail.data.value.id" :revision="detail.data.value.revision"
+      @close="versionsOpen = false"
+      @look="(revision) => { versionsOpen = false; lookAt(revision) }"
+    />
+    <WallDialog
+      :open="choosingWall" :list="list.data.value" :current="dashboardId !== null ? `/dashboards/${dashboardId}` : `/dashboards/templates/${template?.key ?? DEFAULT_TEMPLATE_KEY}`"
+      @close="choosingWall = false" @start="showOnWall"
     />
     <ShareDialog
       v-if="detail.data.value"

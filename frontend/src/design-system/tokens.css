@@ -379,6 +379,12 @@ html {
   background-color: var(--c-canvas);
 }
 
+/* In full screen the page behind keeps no room for its own scroll bar: it stood as a black strip beside the view. */
+html:has(:fullscreen) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
 body {
   margin: 0;
   background-color: var(--c-canvas);

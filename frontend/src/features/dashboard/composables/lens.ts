@@ -13,6 +13,7 @@ import { i18n } from '@/i18n'
 import { bucketLabel } from '@/lib/buckets'
 import { formatFull, isolated, plainRange } from '@/lib/format'
 import { CONTRACT, type WidgetTypeSpec } from '../registry/contract'
+import { segmentName } from './segmentNames'
 import type { CountBy, DashboardLens, LensFilter } from '../types/definition'
 
 export const DEFAULT_COUNT_BY: CountBy = 'bindings'
@@ -67,6 +68,10 @@ export function effectiveLens(
   if (supports(spec, 'tac')) {
     const tac = first(overrides.tac, u.tac, defaults.tac)
     if (tac !== undefined) result.tac = tac
+  }
+  if (supports(spec, 'segment')) {
+    const segment = first(overrides.segment, u.segment, defaults.segment)
+    if (segment !== undefined) result.segment = segment
   }
   return result
 }
@@ -138,6 +143,7 @@ export function sanitizeLens(lens: DashboardLens): DashboardLens {
     if (value && value.length <= CONTRACT.lens.textFilterMaxLength) result[key] = value
   }
   if (lens.tac && new RegExp(CONTRACT.lens.tacPattern).test(lens.tac)) result.tac = lens.tac
+  if (lens.segment && new RegExp(CONTRACT.lens.segmentPattern).test(lens.segment)) result.segment = lens.segment
   return result
 }
 
@@ -160,8 +166,11 @@ export function viewWords(view: DashboardLens): string[] {
     // Nothing said is hidden, as `effectiveLens` and the server have it.
     t(view.includeUnknownDevice ? 'dashboard.view.unknownShown' : 'dashboard.view.unknownHidden'),
     rangeLabel(view.range),
-    ...([...TEXT_FILTERS, 'tac'] as const)
+    ...([...TEXT_FILTERS, 'tac', 'segment'] as const)
       .filter((key) => view[key])
-      .map((key) => t('dashboard.view.filter', { filter: t(`dashboard.lens.filters.${key}`), value: isolated(bucketLabel(view[key]!)) })),
+      .map((key) => t('dashboard.view.filter', { filter: t(`dashboard.lens.filters.${key}`), value: isolated(filterValue(key, view[key]!)) })),
   ]
 }
+
+/** A filter's value as it is read: a bucket by its own words, a segment by its name. */
+export const filterValue = (key: LensFilter, value: string) => (key === 'segment' ? segmentName(value) : bucketLabel(value))

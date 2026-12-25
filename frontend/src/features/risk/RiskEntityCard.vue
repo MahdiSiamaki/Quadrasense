@@ -76,6 +76,11 @@ function family(name: string, count: number): string {
           </template>
         </dl>
       </template>
+      <!-- For information, beside the rules: what the data shows about the IMEI itself (NF-04). -->
+      <p v-if="data.imeiClass" class="text-2xs text-[var(--c-text-secondary)]">
+        {{ t('imeiClasses.one') }}: <span class="font-medium text-[var(--c-text)]">{{ t(`imeiClasses.name.${data.imeiClass.class}`) }}</span>
+        <template v-if="data.imeiClass.class !== 'nothing'"> · {{ t(`imeiClasses.why.${data.imeiClass.class}`, { n: formatFull(data.imeiClass.limit) }) }}</template>
+      </p>
       <div v-if="data.pattern === 'SuspiciousPattern'" class="flex flex-col gap-1 rounded-[var(--radius-md)] bg-[var(--c-warning-subtle)] px-3 py-2">
         <RiskLevelBadge level="SuspiciousPattern" compact class="w-fit" />
         <p class="text-2xs text-[var(--c-text)]">

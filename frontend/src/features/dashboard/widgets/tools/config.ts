@@ -23,3 +23,8 @@ export type ModelNetworkAgeConfig = {
   tac: string
   showDetail: boolean
 }
+
+/** Words on a dashboard. The marks they may hold are in `TextWidget.vue`. */
+export type TextConfig = {
+  text: string
+}

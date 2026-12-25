@@ -4,6 +4,8 @@
   It takes the place of `fetch` for `/api/` before the app sends anything. An answer that a page can change - a note added,
   a file let in, an export asked for - is changed here too, and is gone when the page is loaded again.
 */
+import type { DefectCase } from '@/api/quality'
+
 export interface Asked {
   url: URL
   query: URLSearchParams
@@ -33,29 +35,54 @@ export function on(line: string, answer: (asked: Asked) => unknown) {
 
 /** The requests an item is about. The state chosen on the review page touches these and leaves the rest of the page ready. */
 const ABOUT: Record<string, RegExp> = {
-  'IM-13': /\/(relationships|planning\/lifecycle)/,
-  'IM-16': /\/risk\/(overview|list)/,
-  'IM-17': /\/risk\/(overview|list)/,
-  'IM-05': /\/devices\/new-models/,
-  'IM-19': /\/quality\/file-measures/,
-  'NF-13': /\/notifications(\/choices)?$/,
-  'NF-20': /\/imports(\/held|\/\d+)?(\?|$)/,
-  'NF-01': /\/lookup\//,
-  'IM-08': /\/lookup\//,
-  'IM-01': /\/planning\//,
-  'NF-17': /\/notes/,
-  'NF-06': /\/planning\/slots/,
-  'NF-07': /\/(dashboard\/kpi|planning\/slots)/,
-  'NF-08': /\/planning\/brands/,
-  'NF-24': /\/(identifier|campaign)-exports/,
+  'NF-02': /\/(cases|watches)/,
+  'NF-03': /\/planning\/machine-sims/,
+  'NF-04': /\/risk\/imei-classes/,
+  'IM-18': /\/risk\/(runs|overview)/,
+  'IM-09': /\/lookup\/list/,
+  'IM-12': /\/lookup\/compare/,
+  'NF-05': /\/relationships\/picture/,
+  'IM-10': /\/explorer\/saved/,
+  'IM-11': /\/explorer\/(query|plan)/,
+  'NF-28': /\/extracts/,
+  'NF-09': /\/catalogue\/tags/,
+  'IM-04': /\/devices\/search/,
+  'NF-10': /\/catalogue\/segments$/,
+  compare: /\/catalogue\/segments\/compare/,
+  'IM-06': /\/devices\/\d+\/moves/,
+  'IM-07': /\/catalogue\/vendors/,
+  'NF-11': /\/campaigns/,
+  'IM-15': /\/planning\/(numbers|lifecycle|iot)/,
+  'IM-14': /\/planning\/bands/,
+  'NF-12': /\/planning\/esim/,
+  'NF-16': /\/dashboard\/what-changed/,
+  'NF-15': /\/reports/,
+  'NF-14': /\/(alerts|dashboard\/kpi)/,
+  'IM-02': /\/dashboard\/kpi/,
+  'IM-03': /\/versions/,
+  official: /\/dashboards$/,
+  wall: /\/dashboards$/,
+  'IM-20': /\/(quality\/|cases)/,
+  'NF-22': /\/cases\/\d+/,
+  'IM-21': /\/quality\/signals/,
+  'IM-22': /\/tac-versions/,
+  'NF-25': /\/audit\/reading/,
+  'NF-26': /\/access-review/,
+  'IM-23': /\/integration\/clients/,
+  sets: /\/(roles|permissions)$/,
+  'NF-19': /\/devices\/search/,
 }
 
-interface Chosen { language: 'en' | 'fa'; theme: 'light' | 'dark'; state: string; item: string; look: string; at: string; press: string }
+interface Chosen { language: 'en' | 'fa'; theme: 'light' | 'dark'; state: string; item: string; look: string; at: string; press: string; fill: string }
 export const chosen = (window as unknown as { __prototype: Chosen }).__prototype
 
 /** The people in it. None of them exists. */
 export const fa = chosen.language === 'fa'
-export const ME = fa ? 'سارا کریمی' : 'Sara Karimi'
+/** What people wrote themselves is in the language they write in. */
+export const wrote = (en: string, persian: string) => (fa ? persian : en)
+export const ME = wrote('Sara Karimi', 'سارا کریمی')
+export const REZA = wrote('Reza Moradi', 'رضا مرادی')
+export const NIMA = wrote('Nima Ahmadi', 'نیما احمدی')
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 const problem = (status: number, title: string) =>
@@ -92,6 +119,20 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   return problem(404, chosen.language === 'fa' ? 'این بخش در نمونهٔ آزمایشی نیست.' : 'This part is not in the prototype.')
 }
 
+/** What one part of the stand-in knows and another asks for. The part that knows fills it in. */
+export const hooks: {
+  hasCase: (value: string) => boolean
+  confirmed: (value: string) => boolean
+  /** The newest open or confirmed case about it. */
+  caseOf: (value: string) => number | null
+  defectCase: (check: string, day: string) => DefectCase | null
+  casesOf: (rule: string) => { opened: number; confirmed: number; dismissed: number }
+  /** Our own tags (NF-09) and segments (NF-10): asked for once, as the parts load. */
+  tagNames: () => string[]
+  tagOf: (tac: string) => string | null
+  segmentNames: () => string[]
+} = { hasCase: () => false, confirmed: () => false, caseOf: () => null, defectCase: () => null, casesOf: () => ({ opened: 0, confirmed: 0, dismissed: 0 }), tagNames: () => [], tagOf: () => null, segmentNames: () => [] }
+
 /** One page of a list. */
 export function page<T>(rows: T[], asked: { page?: number | string | null; pageSize?: number | string | null }, size = 25) {
   const at = Number(asked.page ?? 1) || 1
@@ -100,4 +141,4 @@ export function page<T>(rows: T[], asked: { page?: number | string | null; pageS
 }
 
 /** What a file of identifiers would hold, for each place one can be asked for. The parts that know fill it in. */
-export const rowsOf: Record<string, (request: any) => { rows: number; subject: any; identifiers: ('msisdn' | 'imsi' | 'imei')[] }> = {}
+export const rowsOf: Record<string, (request: any) => { rows: number; held?: boolean; subject: any; identifiers: ('msisdn' | 'imsi' | 'imei')[] }> = {}

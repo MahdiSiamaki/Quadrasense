@@ -14,6 +14,7 @@
     "rangePattern": "^\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2}$",
     "textFilterMaxLength": 120,
     "tacPattern": "^\\d{8}$",
+    "segmentPattern": "^[1-9]\\d{0,8}$",
     "refreshMinutes": [0, 5, 15, 30]
   },
   "groups": [
@@ -31,7 +32,7 @@
       "configVersion": 1,
       "group": "overview",
       "permissions": ["dashboard.view"],
-      "filters": ["vendor", "deviceType", "operatingSystem", "tac", "includeUnknownDevice"],
+      "filters": ["vendor", "deviceType", "operatingSystem", "tac", "segment", "includeUnknownDevice"],
       "measures": [],
       "time": "current",
       "execution": "auto",
@@ -42,14 +43,17 @@
         "numberFormat": { "kind": "enum", "default": "compact", "values": ["compact", "full"] },
         "precision": { "kind": "int", "default": 1, "min": 0, "max": 3 },
         "showDefinition": { "kind": "bool", "default": true },
-        "showQualifier": { "kind": "bool", "default": true }
+        "showQualifier": { "kind": "bool", "default": true },
+        "goal": { "kind": "number", "nullable": true, "default": null, "min": 0 },
+        "goalSide": { "kind": "enum", "default": "atLeast", "values": ["atLeast", "atMost"] },
+        "goalDay": { "kind": "date", "nullable": true, "default": null }
       }
     },
     "metric.kpiSummary": {
       "configVersion": 1,
       "group": "overview",
       "permissions": ["dashboard.view"],
-      "filters": ["vendor", "deviceType", "operatingSystem", "tac", "includeUnknownDevice"],
+      "filters": ["vendor", "deviceType", "operatingSystem", "tac", "segment", "includeUnknownDevice"],
       "measures": [],
       "time": "current",
       "execution": "auto",
@@ -76,14 +80,16 @@
         "grain": { "kind": "enum", "default": "day", "values": ["day", "week", "month"] },
         "chart": { "kind": "enum", "default": "line", "values": ["line", "area"] },
         "showFlagged": { "kind": "bool", "default": true },
-        "showMissing": { "kind": "bool", "default": true }
+        "showMissing": { "kind": "bool", "default": true },
+        "goal": { "kind": "number", "nullable": true, "default": null, "min": 0 },
+        "goalDay": { "kind": "date", "nullable": true, "default": null }
       }
     },
     "device.top": {
       "configVersion": 1,
       "group": "devices",
       "permissions": ["dashboard.view"],
-      "filters": ["vendor", "deviceType", "operatingSystem", "tac", "includeUnknownDevice"],
+      "filters": ["vendor", "deviceType", "operatingSystem", "tac", "segment", "includeUnknownDevice"],
       "measures": ["bindings", "subscribers", "handsets"],
       "time": "current",
       "execution": "auto",
@@ -103,7 +109,7 @@
       "configVersion": 1,
       "group": "devices",
       "permissions": ["dashboard.view"],
-      "filters": ["vendor", "deviceType", "operatingSystem", "tac", "includeUnknownDevice"],
+      "filters": ["vendor", "deviceType", "operatingSystem", "tac", "segment", "includeUnknownDevice"],
       "measures": ["bindings", "subscribers", "handsets"],
       "time": "current",
       "execution": "auto",
@@ -366,7 +372,7 @@
       "configVersion": 1,
       "group": "quality",
       "permissions": ["dashboard.view"],
-      "filters": ["vendor", "deviceType", "operatingSystem", "tac", "includeUnknownDevice"],
+      "filters": ["vendor", "deviceType", "operatingSystem", "tac", "segment", "includeUnknownDevice"],
       "measures": [],
       "time": "current",
       "execution": "auto",
@@ -593,6 +599,33 @@
       "size": { "w": 4, "h": 3, "minW": 3, "minH": 3 },
       "config": {
         "target": { "kind": "enum", "required": true, "default": "msisdn", "values": ["msisdn", "imsi", "relationships", "tac"] }
+      }
+    },
+    "change.whatChanged": {
+      "configVersion": 1,
+      "group": "change",
+      "permissions": ["dashboard.view"],
+      "filters": [],
+      "measures": [],
+      "time": "none",
+      "execution": "auto",
+      "size": { "w": 12, "h": 5, "minW": 4, "minH": 3 },
+      "config": {
+        "over": { "kind": "enum", "default": "week", "values": ["day", "week", "month"] },
+        "limit": { "kind": "int", "default": 5, "min": 3, "max": 8 }
+      }
+    },
+    "tools.text": {
+      "configVersion": 1,
+      "group": "tools",
+      "permissions": [],
+      "filters": [],
+      "measures": [],
+      "time": "none",
+      "execution": "none",
+      "size": { "w": 6, "h": 4, "minW": 2, "minH": 2 },
+      "config": {
+        "text": { "kind": "string", "required": true, "default": "", "maxLength": 2000 }
       }
     },
     "tools.modelNetworkAge": {

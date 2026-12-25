@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api } from './client'
+import type { CaseOutcome, CaseStatus } from './cases'
 import { i18n } from '@/i18n'
 
 /* Mirrors Sqm.Contracts.Quality. */
@@ -18,6 +19,14 @@ export interface FeedQualityFinding {
   flagged: boolean
   /** What was measured, against what - written for a person, shown as is. */
   explanation: string
+  case?: DefectCase | null
+}
+
+/** The case somebody opened about this check on this day, or on a day whose case was still open. */
+export interface DefectCase {
+  caseId: number
+  status: CaseStatus
+  outcome: CaseOutcome | null
 }
 
 /** What a whole file measures, each against the files just before it (IM-19). */
@@ -28,6 +37,7 @@ export interface FileMeasureFinding {
   measure: FileMeasureName
   value: number
   usual: number
+  case?: DefectCase | null
 }
 
 export interface FeedQualityDay {
@@ -167,6 +177,8 @@ export interface QualitySignal {
   periods: number
   /** Bindings over the base's bindings, 0 to 1. */
   share: number | null
+  /** The same share in each run kept, oldest first. */
+  trend?: { asOf: string; share: number }[]
 }
 
 export interface QualitySignalsResponse {

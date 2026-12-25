@@ -33,6 +33,8 @@ import type { ActionMenuItem } from './ActionMenu.vue'
 import WidgetFrame, { type FrameBadge } from './WidgetFrame.vue'
 import WidgetErrorBoundary from './WidgetErrorBoundary.vue'
 import NotesDialog from '@/features/notes/NotesDialog.vue'
+import FigureAlertDialog from '@/features/notifications/FigureAlertDialog.vue'
+import type { KpiMetric } from '../widgets/overview/kpiMetrics'
 import { isArticle, widgetArticle } from '@/features/help/articles'
 
 const props = withDefaults(
@@ -91,16 +93,16 @@ const badges = computed<FrameBadge[]>(() => {
   const list: FrameBadge[] = []
   const v = view.value
   const ignoresFilters =
-    (['vendor', 'deviceType', 'operatingSystem', 'tac'] as const).some((k) => v[k] && !s.filters.includes(k)) ||
+    (['vendor', 'deviceType', 'operatingSystem', 'tac', 'segment'] as const).some((k) => v[k] && !s.filters.includes(k)) ||
     (v.includeUnknownDevice === false && !s.filters.includes('includeUnknownDevice'))
-  if (ignoresFilters) {
+  if (ignoresFilters && props.widget.type !== 'tools.text') {
     list.push({ label: t('dashboard.card.networkWide'), description: t('dashboard.card.networkWideNote') })
   }
   // Risk cards count over each rule's own window. Operations cards show the system's state, not the data's days, so the
   // range does not concern them (the owner, 2026-12-19). What is left with a fixed window is an Explorer card: its query
-  // sets its days.
+  // sets its days. What changed writes its own two days on the card, and a text has none.
   const type = props.widget.type
-  if (v.range && v.range !== 'all' && !supportsRange(s) && !type.startsWith('risk.') && !type.startsWith('ops.')) {
+  if (v.range && v.range !== 'all' && !supportsRange(s) && type !== 'change.whatChanged' && type !== 'tools.text' && !type.startsWith('risk.') && !type.startsWith('ops.')) {
     const words = s.time === 'fixedWindow' ? 'dashboard.card.queryDays' : 'dashboard.card.currentPopulation'
     list.push({ label: t(words), description: t(`${words}Note`, { range: rangeLabel(v.range) }) })
   }
@@ -168,6 +170,7 @@ const menu = computed<ActionMenuItem[]>(() => {
       : null
     if (route) items.push({ key: route, label: t('dashboard.card.openFull') })
     if (definition.value.byDay) items.push({ key: 'notes', label: t('notes.open') })
+    if (figures.value.length) items.push({ key: 'alert', label: t('alerts.open') })
     const exportsOk = can('data.export')
     const hint = exportsOk ? undefined : t('dashboard.page.needs', { permissions: listed(['data.export']) })
     if (definition.value.exports.csv) items.push({ key: 'export:csv', label: t('dashboard.card.downloadCsv'), disabled: !exportsOk, hint })
@@ -178,8 +181,19 @@ const menu = computed<ActionMenuItem[]>(() => {
 })
 
 const notesOpen = ref(false)
+/** The figures this card shows, which a person can ask to be told about (NF-14). */
+const figures = computed<KpiMetric[]>(() => {
+  const { type, config } = props.widget
+  return type === 'metric.kpi' ? [config.metric as KpiMetric] : type === 'metric.kpiSummary' ? (config.metrics as KpiMetric[]) : []
+})
+const alertOpen = ref(false)
+const alertFilter = computed(() => {
+  const { vendor, deviceType, operatingSystem, tac, segment, includeUnknownDevice } = lens.value
+  return { vendor, deviceType, operatingSystem, tac, segment, includeUnknownDevice }
+})
 function act(key: string) {
   if (key === 'notes') notesOpen.value = true
+  else if (key === 'alert') alertOpen.value = true
   else emit('action', key)
 }
 
@@ -255,5 +269,6 @@ onBeforeUnmount(() => observer?.disconnect())
       </WidgetErrorBoundary>
     </WidgetFrame>
     <NotesDialog v-if="definition?.byDay" :open="notesOpen" @close="notesOpen = false" />
+    <FigureAlertDialog v-if="figures.length && mode === 'view'" :open="alertOpen" :metrics="figures" :filter="alertFilter" @close="alertOpen = false" />
   </div>
 </template>

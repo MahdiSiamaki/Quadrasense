@@ -2,6 +2,7 @@ import { formatDateBoth, formatFull, isolated } from '@/lib/format'
 import { useMutation, useQuery } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, onScopeDispose, toValue } from 'vue'
 import { api } from './client'
+import type { ImeiClass } from './imeiClasses'
 import { i18n } from '@/i18n'
 import { serviceText } from '@/i18n/service'
 
@@ -108,6 +109,10 @@ export interface RiskOverviewRule {
   newEntries: number | null
   /** The list's length in the clean reference month. */
   reference: number | null
+  /** How long the list was in the runs kept, at the threshold it has now. */
+  runs?: { count: number; least: number; most: number } | null
+  /** What became of the cases opened from it. */
+  cases?: { opened: number; confirmed: number; dismissed: number }
 }
 
 export interface RiskOverview {
@@ -163,6 +168,8 @@ export interface RiskListRequest {
   level?: RiskListLevel | null
   /** Only what was not on the list in the run before. */
   newOnly?: boolean
+  /** Only what nobody has opened a case about. */
+  withoutCase?: boolean
 }
 
 export interface RiskListResult {
@@ -201,6 +208,8 @@ export interface RiskEntity {
   asOf: string
   /** With the entities bound to it in the 30 days: SuspiciousPattern when two families signal. */
   pattern: RiskLevel
+  /** An IMEI's class, for information (api/imeiClasses). Absent for a SIM and a number. */
+  imeiClass?: { class: ImeiClass; sims: number; limit: number } | null
   /** Per family, how many bound entities have stored measures, and at which levels. Names nobody. */
   linked: { family: RiskFamily; stored: number; riskSignals: number; anomalies: number }[]
 }
@@ -213,6 +222,13 @@ export interface RiskDistribution {
   floor: number
   buckets: { from: number; to: number | null; clean: number; raw: number | null }[]
   asOf: string
+}
+
+/** How long a list was in each run, at one threshold. Kept with every run since the day this was built. */
+export interface RiskRuns {
+  rule: string
+  threshold: number
+  runs: { asOf: string; listed: number }[]
 }
 
 export interface RiskDeviceTypes {
@@ -237,6 +253,15 @@ export function useRiskDistribution(
     queryKey: computed(() => ['risk', 'distribution', toValue(rule)]),
     queryFn: ({ signal }) => api.get<RiskDistribution>('/api/v1/risk/distribution', { rule: toValue(rule) }, signal),
     enabled: computed(() => toValue(options.enabled ?? true) && !!toValue(rule)),
+    staleTime: 5 * 60_000,
+  })
+}
+
+export function useRiskRuns(rule: MaybeRefOrGetter<string | null>, threshold: MaybeRefOrGetter<number | null>) {
+  return useQuery({
+    queryKey: computed(() => ['risk', 'runs', toValue(rule), toValue(threshold)]),
+    queryFn: ({ signal }) => api.get<RiskRuns>('/api/v1/risk/runs', { rule: toValue(rule), threshold: toValue(threshold) }, signal),
+    enabled: computed(() => !!toValue(rule) && toValue(threshold) !== null),
     staleTime: 5 * 60_000,
   })
 }

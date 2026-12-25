@@ -8,6 +8,7 @@ import { useNotes } from '@/api/notes'
 import { adoptAppearance, releaseAppearance } from '@/lib/appearance'
 import { setChartNotes } from '@/lib/chart-notes'
 import AppSidebar from '@/features/shell/AppSidebar.vue'
+import SearchDialog from '@/features/shell/SearchDialog.vue'
 import { useSidebar } from '@/features/shell/useSidebar'
 import { reading, closeArticle } from '@/features/help/articles'
 
@@ -121,5 +122,6 @@ function onDrawerClick(event: MouseEvent) {
       </div>
     </main>
     <HelpPanel v-if="reading" />
+    <SearchDialog v-if="user" />
   </div>
 </template>

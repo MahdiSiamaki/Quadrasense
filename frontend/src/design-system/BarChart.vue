@@ -118,7 +118,7 @@ function render() {
       animation: false,
       // The bars give way to long names down to 24px. ECharts' own limit, a quarter of the width, cut off the name
       // or the figure on a phone, and the figures are printed at the bars' ends anyway.
-      grid: { left: mirrored ? room : 8, right: mirrored ? 8 : room, top: 8, bottom: 8, outerBoundsClampWidth: 24 },
+      grid: { left: mirrored ? room : 8, right: mirrored ? 8 : room, top: labelled && !props.horizontal ? 20 : 8, bottom: 8, outerBoundsClampWidth: 24 },
       tooltip: {
         ...tooltipBounds,
         trigger: 'item',

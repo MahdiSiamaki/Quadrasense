@@ -13,14 +13,18 @@ import glossary from './articles/glossary.json'
 import { links, TOPICS, type ArticleId } from './articles'
 import { plain, search } from './articles/search'
 import { useArticles } from './articles/words'
+import DateText from '@/design-system/DateText.vue'
+import { RELEASES, useNews } from './news'
 
 /**
- * The Help Center's start (W10, item 1): the search, the twelve topics, what is easily misread and the word list. Open to
+ * The Help Center's start (W10, item 1): the search, the fourteen topics, what is easily misread and the word list. Open to
  * everyone signed in; an article's link to its page shows only to people who may open that page.
  */
 const { t, locale } = useI18n()
 const messages = useArticles()
 
+const { unseen } = useNews()
+const newest = RELEASES[0]
 const words = ref('')
 useFilterAddress({ q: param(words) })
 const found = computed(() => search(messages.value, words.value))
@@ -48,6 +52,10 @@ const lang = computed(() => (locale.value === 'fa' ? 'fa' : 'en'))
       <Field v-slot="{ control }" :label="t('helpCenter.search')">
         <Search v-bind="control" v-model="words" :placeholder="t('helpCenter.searchExample')" />
       </Field>
+      <RouterLink v-if="newest && !words.trim()" to="/help/whats-new" class="mt-3 flex items-center gap-2 text-sm text-[var(--c-text-secondary)] hover:text-[var(--c-text)]">
+        <span v-if="unseen" class="size-2 rounded-full bg-[var(--c-accent)]" aria-hidden="true" />
+        <span><span class="font-medium text-[var(--c-accent)]">{{ t('news.title') }}</span>{{ ' · ' }}<DateText :value="newest.day" />{{ ' · ' }}<bdi>{{ newest.items[0]![lang].title }}</bdi></span>
+      </RouterLink>
     </div>
 
     <section v-if="words.trim()" class="mx-auto w-full max-w-2xl" :aria-label="t('helpCenter.results')">

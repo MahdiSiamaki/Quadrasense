@@ -37,6 +37,18 @@ export interface IntegrationScope {
   description: string
 }
 
+/** What one system did in the last 30 days, counted from the audit log. */
+export interface ClientUse {
+  id: number
+  calls: number
+  refused: number
+  lastCallAt: string | null
+  /** Calls a day, oldest first. */
+  trend: number[]
+  questions: { scope: string; calls: number; refused: number }[]
+  reasons: { reason: 'scope' | 'network' | 'token' | 'rate' | 'request'; count: number }[]
+}
+
 export interface IntegrationClientList {
   clients: IntegrationClient[]
   scopes: IntegrationScope[]
@@ -71,6 +83,14 @@ export function useIntegrationClients() {
   return useQuery({
     queryKey: CLIENTS_KEY,
     queryFn: ({ signal }) => api.get<IntegrationClientList>('/api/v1/integration/clients/', undefined, signal),
+  })
+}
+
+export function useClientUse() {
+  return useQuery({
+    queryKey: [...CLIENTS_KEY, 'use'],
+    queryFn: ({ signal }) => api.get<ClientUse[]>('/api/v1/integration/clients/use', { days: 30 }, signal),
+    staleTime: 60_000,
   })
 }
 

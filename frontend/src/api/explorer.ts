@@ -146,6 +146,10 @@ export interface SavedQuery {
   query: ExplorerQueryRequest
   createdAt: string
   updatedAt: string
+  /** Somebody else's, shared with this person: to run and to copy, not to change. */
+  sharedBy?: string | null
+  /** With how many people and roles this person shares it. */
+  sharedWith?: number
 }
 
 export interface EntitySummary {
@@ -174,7 +178,7 @@ export interface EntitySummary {
   networkAgeDays: number | null
 }
 
-const SAVED_KEY = ['explorer', 'saved'] as const
+export const SAVED_KEY = ['explorer', 'saved'] as const
 
 export function useExplorerCatalogue() {
   return useQuery({

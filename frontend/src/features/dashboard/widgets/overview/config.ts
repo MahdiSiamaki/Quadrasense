@@ -16,6 +16,10 @@ export type KpiConfig = {
   precision: number
   showDefinition: boolean
   showQualifier: boolean
+  /** In the figure's own unit; a percentage for the ones that are. */
+  goal: number | null
+  goalSide: 'atLeast' | 'atMost'
+  goalDay: string | null
 }
 
 /** metric.kpiSummary */
@@ -34,4 +38,6 @@ export type PopulationTrendConfig = {
   chart: 'line' | 'area'
   showFlagged: boolean
   showMissing: boolean
+  goal: number | null
+  goalDay: string | null
 }

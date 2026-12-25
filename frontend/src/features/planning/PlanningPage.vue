@@ -13,21 +13,23 @@ import { serviceText } from '@/i18n/service'
 import { I18nT, useI18n } from 'vue-i18n'
 import { computed, ref, useId, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useSegments } from '@/api/catalogue'
 import { useEsim, useIot, usePlanningStatus, useSunset, type PlanningFilter, type PlanningModelTrendPoint } from '@/api/planning'
 import AsyncBoundary from '@/design-system/AsyncBoundary.vue'
 import Button from '@/design-system/Button.vue'
+import SegmentedControl from '@/design-system/SegmentedControl.vue'
 import Card from '@/design-system/Card.vue'
 import DateText from '@/design-system/DateText.vue'
 import { Permission, useAuth } from '@/features/auth/useAuth'
 import { formatDateTimeBoth, formatFull, formatPercent, formatSequenceBoth } from '@/lib/format'
-import type { ExportSubject, IdentifierExportRequest } from '@/api/identifierExports'
-import IdentifierExportDialog from '@/features/exports/IdentifierExportDialog.vue'
 import { CLASS_COLORS, classSeries } from './classes'
 import PlanningBandsView from './PlanningBandsView.vue'
 import PlanningLifecycleView from './PlanningLifecycleView.vue'
 import PlanningBreakdown from './PlanningBreakdown.vue'
+import MachineSimsCard from './MachineSimsCard.vue'
 import PlanningNtnView from './PlanningNtnView.vue'
-import PlanningNumbers from './PlanningNumbers.vue'
+import PlanningCampaignsView from './PlanningCampaignsView.vue'
+import PlanningNumbersCard from './PlanningNumbersCard.vue'
 import PlanningSlotsView from './PlanningSlotsView.vue'
 import NotesButton from '@/features/notes/NotesButton.vue'
 import DeliveryText from './DeliveryText.vue'
@@ -49,7 +51,7 @@ const { t } = useI18n()
 const { can } = useAuth()
 const route = useRoute()
 
-type Tab = 'sunset' | 'bands' | 'esim' | 'slots' | 'lifecycle' | 'iot' | 'ntn'
+type Tab = 'sunset' | 'bands' | 'esim' | 'slots' | 'lifecycle' | 'iot' | 'ntn' | 'campaigns'
 const TABS: { value: Tab; label: string }[] = [
   { value: 'sunset', get label() { return t('screens.planning.label2g3GSunset') } },
   { value: 'bands', get label() { return t('screens.planning.bandsAnd5G') } },
@@ -58,6 +60,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'lifecycle', get label() { return t('screens.planning.lifecycle') } },
   { value: 'iot', get label() { return t('screens.planning.iotFleet') } },
   { value: 'ntn', get label() { return t('screens.planning.satellite') } },
+  { value: 'campaigns', get label() { return t('campaigns.tab') } },
 ]
 
 const tab = computed<Tab>(() => (TABS.some((t) => t.value === route.query['tab']) ? (route.query['tab'] as Tab) : 'sunset'))
@@ -67,19 +70,25 @@ const links = computed(() => TABS.map(({ value, label }) => ({
 const vendor = ref('')
 const model = ref('')
 const deviceType = ref('')
+const segment = ref('')
 const runKey = ref('')
+const WHOLE = (value: string) => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value))
 useFilterAddress({
-  run: param(runKey, value => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value))),
-  vendor: param(vendor), model: param(model), deviceType: param(deviceType),
+  run: param(runKey, WHOLE), vendor: param(vendor), model: param(model), deviceType: param(deviceType), segment: param(segment, WHOLE),
 }, { keep: ['tab'] })
 
 const filter = computed<PlanningFilter>(() => ({
   vendor: vendor.value || undefined,
   model: model.value || undefined,
   deviceType: deviceType.value || undefined,
+  segment: Number(segment.value) || undefined,
 }))
-const chips = computed(() => [vendor, model, deviceType].map(field =>
-  field.value && { text: field.value, remove: () => { field.value = '' } }))
+const segments = useSegments()
+const segmentName = computed(() => segments.data.value?.find((s) => s.id === Number(segment.value))?.name ?? t('segments.name'))
+const chips = computed(() => [
+  ...[vendor, model, deviceType].map(field => field.value && { text: field.value, remove: () => { field.value = '' } }),
+  segment.value && { text: segmentName.value, remove: () => { segment.value = '' } },
+])
 const { draft: vendorText, apply: commitVendor } = useFilterText(vendor, true)
 const { draft: modelText, apply: commitModel } = useFilterText(model, true)
 const { draft: typeText, apply: commitType } = useFilterText(deviceType, true)
@@ -189,39 +198,21 @@ function modelPoints(points: PlanningModelTrendPoint[] | undefined) {
   return [...bySeq.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v)
 }
 
-const canNumbers = computed(() => can(Permission.LookupSubscriber))
-
 /**
  * Whether a class's list can be narrowed by vendor, model or type: in a run that holds every number's
  * models, always; in one built before, for the exposed, LTE-M / NB-IoT-only and not-assessable classes
  * only (the server refuses the rest).
  */
-const filtered = computed(() => !!(filter.value.vendor || filter.value.model || filter.value.deviceType))
+const filtered = computed(() => !!(filter.value.vendor || filter.value.model || filter.value.deviceType || filter.value.segment))
 const narrowable = (view: 'sunset' | 'esim', planningClass: string) =>
   !filtered.value ||
   !!run.value?.hasModelIndex ||
   (view === 'sunset' && ['ready-lpwan', 'exposed', 'not-assessable'].includes(planningClass))
-const canCampaign = computed(() => can(Permission.CampaignExport) && can(Permission.LookupSubscriber))
-const requesting = ref<'sunset' | 'esim' | null>(null)
 const NOT_NARROWABLE = computed(() => t('phrases.olderDelivery'))
 
-/** What the open request asks for, and the size of its class where the page already knows it. */
-const campaign = computed<{ request: IdentifierExportRequest; subject: ExportSubject; rows: number | null } | null>(() => {
-  const view = requesting.value ?? 'sunset'
-  const planningClass = chosen.value[view]
-  const why = view === 'sunset' && planningClass === 'not-assessable' ? reason.value : null
-  const data = view === 'esim' ? esim.data.value : sunset.data.value
-  if (!run.value) return null
-  return {
-    request: { source: 'campaign', view, class: planningClass, reason: why, runId: run.value.runId, ...filter.value },
-    subject: {
-      source: 'campaign', view, class: planningClass, reason: why,
-      filter: { vendor: filter.value.vendor ?? null, model: filter.value.model ?? null, deviceType: filter.value.deviceType ?? null },
-      asOfSequence: run.value.asOfSequence, asOfDate: run.value.asOfDate,
-    },
-    rows: why ? null : (data?.classes.find((c) => c.class === planningClass)?.numbers ?? null),
-  }
-})
+/** The IoT devices to list (IM-15): all of them, or those a 2G and 3G switch-off leaves without a network. */
+const iotClass = ref<'iot' | 'iot-old'>('iot')
+const IOT = computed(() => [{ value: 'iot' as const, label: t('numbersBy.iotAll') }, { value: 'iot-old' as const, label: t('numbersBy.iotOld') }])
 </script>
 
 <template>
@@ -267,6 +258,9 @@ const campaign = computed<{ request: IdentifierExportRequest; subject: ExportSub
             <bdi v-else>{{ data.stale }}</bdi>
           </Notice>
 
+          <!-- The campaigns are what became of earlier lists: no delivery and no filter changes them. -->
+          <PlanningCampaignsView v-if="tab === 'campaigns'" />
+          <template v-else>
           <FilterBar :chips="chips">
             <Field v-slot="{ control }" :label="t('screens.planning.delivery')">
               <Select v-bind="control" v-model="deliveryId">
@@ -299,6 +293,12 @@ const campaign = computed<{ request: IdentifierExportRequest; subject: ExportSub
               </Select>
               <Search v-else v-bind="control" v-model="typeText" :placeholder="t('dashboard.widget.options.any')"
                 @keydown.enter="commitType" @blur="commitType" @clear="commitType" />
+            </Field>
+            <Field v-if="segments.data.value?.length || segment" v-slot="{ control }" :label="t('segments.name')">
+              <Select v-bind="control" v-model="segment">
+                <option value="">{{ t('dashboard.widget.options.any') }}</option>
+                <option v-for="s in segments.data.value ?? []" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
+              </Select>
             </Field>
           </FilterBar>
           <FilterResults v-if="primary" :count="primary.count" :pending="primary.pending" :revision="primary.revision" />
@@ -424,15 +424,10 @@ const campaign = computed<{ request: IdentifierExportRequest; subject: ExportSub
                   />
                 </Card>
 
-                <Card v-if="canNumbers && run.hasNumbers" :title="t('screens.planning.theNumbers')">
-                  <template v-if="narrowable('sunset', chosen.sunset)">
-                    <div v-if="canCampaign" class="mb-2 flex justify-end">
-                      <Button size="sm" variant="secondary" @click="requesting = 'sunset'">{{ t('screens.planning.requestACampaignList') }}</Button>
-                    </div>
-                    <PlanningNumbers view="sunset" :planning-class="chosen.sunset" :reason="reason" :run="run.runId" :filter="filter" />
-                  </template>
-                  <p v-else class="text-xs text-[var(--c-text-secondary)]">{{ NOT_NARROWABLE }}</p>
-                </Card>
+                <PlanningNumbersCard
+                  view="sunset" :planning-class="chosen.sunset" :reason="reason" :run="run" :filter="filter" :unavailable="!narrowable('sunset', chosen.sunset) && NOT_NARROWABLE"
+                  :rows="sunset.data.value.classes.find((c) => c.class === chosen.sunset)?.numbers ?? null"
+                />
               </template>
               <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
             </template>
@@ -464,6 +459,13 @@ const campaign = computed<{ request: IdentifierExportRequest; subject: ExportSub
                 <p class="text-2xs text-[var(--c-text-muted)]">
                   {{ t('screens.planning.notStatedIsMostlyOlderHandsetsGSMA') }}
                 </p>
+
+                <Card v-if="esim.data.value.certain" :title="t('esimCertain.title')">
+                  <div class="flex flex-wrap items-center gap-x-6 gap-y-1">
+                    <p class="tabular text-2xl font-semibold">{{ formatFull(esim.data.value.certain.sims) }}</p>
+                    <p class="max-w-prose flex-1 basis-80 text-xs text-pretty text-[var(--c-text-secondary)]">{{ t('esimCertain.text') }}</p>
+                  </div>
+                </Card>
 
                 <div v-for="n in esim.data.value.noData" :key="n.topic" class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-xs">
                   <p class="font-medium">{{ t('screens.planning.missingTopic', { topic: serviceText(n.topic) }) }}</p>
@@ -504,15 +506,10 @@ const campaign = computed<{ request: IdentifierExportRequest; subject: ExportSub
                   />
                 </Card>
 
-                <Card v-if="canNumbers && run.hasNumbers" :title="t('screens.planning.theNumbers')">
-                  <template v-if="narrowable('esim', chosen.esim)">
-                    <div v-if="canCampaign" class="mb-2 flex justify-end">
-                      <Button size="sm" variant="secondary" @click="requesting = 'esim'">{{ t('screens.planning.requestACampaignList') }}</Button>
-                    </div>
-                    <PlanningNumbers view="esim" :planning-class="chosen.esim" :run="run.runId" :filter="filter" />
-                  </template>
-                  <p v-else class="text-xs text-[var(--c-text-secondary)]">{{ NOT_NARROWABLE }}</p>
-                </Card>
+                <PlanningNumbersCard
+                  view="esim" :planning-class="chosen.esim" :run="run" :filter="filter" :unavailable="!narrowable('esim', chosen.esim) && NOT_NARROWABLE"
+                  :rows="esim.data.value.classes.find((c) => c.class === chosen.esim)?.numbers ?? null"
+                />
               </template>
               <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
             </template>
@@ -592,6 +589,8 @@ const campaign = computed<{ request: IdentifierExportRequest; subject: ExportSub
                   {{ t('screens.planning.devicesAreDistinctIMEIsEstimatedSIMsCarried') }}
                 </p>
 
+                <MachineSimsCard :run="run.runId" />
+
                 <div v-for="n in iot.data.value.noData" :key="n.topic" class="rounded-[var(--radius-md)] border bg-[var(--c-surface-sunken)] px-4 py-3 text-xs">
                   <p class="font-medium">{{ t('screens.planning.missingTopic', { topic: serviceText(n.topic) }) }}</p>
                   <p class="mt-0.5 text-[var(--c-text-secondary)]">{{ serviceText(n.reason) }}</p>
@@ -607,21 +606,14 @@ const campaign = computed<{ request: IdentifierExportRequest; subject: ExportSub
                     :can-open-device="can(Permission.DeviceView)"
                   />
                 </Card>
+
+                <PlanningNumbersCard view="iot" :planning-class="iotClass" :run="run" :filter="filter">
+                  <SegmentedControl v-model="iotClass" :options="IOT" :label="t('screens.planning.theNumbers')" size="sm" />
+                </PlanningNumbersCard>
               </template>
               <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
             </template>
           </section>
-
-          <IdentifierExportDialog
-            v-if="canCampaign && campaign"
-            :open="requesting !== null"
-            :request="campaign.request"
-            :subject="campaign.subject"
-            :identifiers="['msisdn']"
-            :rows="campaign.rows"
-            file-name="campaign.csv"
-            @close="requesting = null"
-          />
 
           <details class="rounded-[var(--radius-md)] border px-4 py-3 text-xs text-[var(--c-text-secondary)]">
             <summary class="cursor-pointer font-medium text-[var(--c-text)]">{{ t('screens.planning.howTheseAreCounted') }}</summary>
@@ -658,6 +650,7 @@ const campaign = computed<{ request: IdentifierExportRequest; subject: ExportSub
 </li>
             </ul>
           </details>
+          </template>
         </template>
         <p v-if="data.catalogue" class="tabular text-xs text-[var(--c-text-secondary)]">
           {{ t('shell.catalogueModels', { n: formatFull(data.catalogue.models) }, data.catalogue.models) }}

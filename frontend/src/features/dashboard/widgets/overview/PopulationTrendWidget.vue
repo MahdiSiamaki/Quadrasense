@@ -101,6 +101,8 @@ const flaggedBuckets = computed(() => buckets.value.filter((b) => b.flaggedDays.
           :grain="grain"
           :chart="config.chart ?? 'line'"
           :flagged="feed.flagged.value"
+          :goal="config.goal ?? null"
+          :goal-day="config.goalDay ?? null"
           height="100%"
         />
       </div>

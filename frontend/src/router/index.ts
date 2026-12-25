@@ -98,6 +98,18 @@ const routes: RouteRecordRaw[] = [
         meta: { titleKey: 'pages.newModels', permission: Permission.DeviceView },
       },
       {
+        path: '/devices/segments',
+        name: 'segments',
+        component: () => import('@/features/devices/SegmentsPage.vue'),
+        meta: { titleKey: 'pages.segments', permission: Permission.DeviceView },
+      },
+      {
+        path: '/devices/segments/compare',
+        name: 'segment-compare',
+        component: () => import('@/features/devices/SegmentComparePage.vue'),
+        meta: { titleKey: 'pages.segmentCompare', permission: Permission.DeviceView },
+      },
+      {
         // Eight digits, matching every TAC in the GSMA export. The constraint is real validation as
         // well as routing: a malformed code never reaches a query.
         path: '/devices/:tac(\\d{8})',
@@ -127,11 +139,56 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'nav.risk', permission: Permission.RiskView },
   },
   {
+    path: '/cases',
+    name: 'cases',
+    component: () => import('@/features/cases/CasesPage.vue'),
+    meta: { titleKey: 'nav.cases', permission: Permission.CaseView },
+  },
+  {
+    // The case's own number, which names nobody.
+    path: '/cases/:id(\\d+)',
+    name: 'case',
+    component: () => import('@/features/cases/CasePage.vue'),
+    meta: { titleKey: 'pages.case', permission: Permission.CaseView },
+  },
+  {
+    path: '/cases/:id(\\d+)/evidence',
+    name: 'case-evidence',
+    component: () => import('@/features/cases/CaseEvidencePage.vue'),
+    meta: { titleKey: 'pages.evidence', permission: Permission.CaseView, chrome: false },
+  },
+  {
+    // An extract's own number: the identifier it is about is never in the address.
+    path: '/extracts/:id(\\d+)',
+    name: 'extract',
+    component: () => import('@/features/extracts/ExtractPage.vue'),
+    meta: { titleKey: 'pages.extract', permission: Permission.ExtractIssue, chrome: false },
+  },
+  {
     // The tab and the vendor/model/type filter are in the query; numbers never are - pages of them are POSTed.
     path: '/planning',
     name: 'planning',
     component: () => import('@/features/planning/PlanningPage.vue'),
     meta: { titleKey: 'pages.planning', permission: Permission.PlanningView },
+  },
+  {
+    path: '/reports',
+    name: 'reports',
+    component: () => import('@/features/reports/ReportsPage.vue'),
+    meta: { titleKey: 'nav.reports', permission: Permission.DashboardView },
+  },
+  {
+    path: '/reports/:month(\\d{4}-\\d{2})',
+    name: 'report',
+    component: () => import('@/features/reports/ReportPage.vue'),
+    meta: { titleKey: 'pages.report', permission: Permission.DashboardView, chrome: false },
+  },
+  {
+    // Counts of two groups, never a number: whoever sees Planning sees what a campaign changed.
+    path: '/planning/campaigns/:id(\\d+)',
+    name: 'campaign',
+    component: () => import('@/features/planning/CampaignPage.vue'),
+    meta: { titleKey: 'pages.campaign', permission: Permission.PlanningView },
   },
   {
     // Counts and rates only: behind import.view, as the feed-quality figures it sits beside.
@@ -244,6 +301,12 @@ const routes: RouteRecordRaw[] = [
         meta: { titleKey: 'pages.role', permission: Permission.RoleView },
       },
       {
+        path: 'access-review',
+        name: 'access-review',
+        component: () => import('@/features/admin/users/AccessReviewPage.vue'),
+        meta: { titleKey: 'settings.sections.accessReview', permission: Permission.UserManage },
+      },
+      {
         path: 'security',
         name: 'security',
         component: () => import('@/features/admin/security/SecurityPage.vue'),
@@ -255,7 +318,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/features/exports/IdentifierExportsPage.vue'),
         meta: {
           titleKey: 'settings.sections.identifierExports',
-          anyPermission: [Permission.DataExport, Permission.CampaignExport, Permission.CampaignApprove],
+          anyPermission: [Permission.DataExport, Permission.CampaignExport, Permission.CampaignApprove, Permission.ExtractIssue],
         },
       },
       {
@@ -270,6 +333,18 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/features/devices/DeviceImageReviewPage.vue'),
         meta: { titleKey: 'settings.sections.deviceImages', permission: Permission.DeviceImageManage },
       },
+      {
+        path: 'model-tags',
+        name: 'model-tags',
+        component: () => import('@/features/devices/ModelTagsPage.vue'),
+        meta: { titleKey: 'settings.sections.modelTags', permission: Permission.CatalogueManage },
+      },
+      {
+        path: 'vendor-names',
+        name: 'vendor-names',
+        component: () => import('@/features/devices/VendorNamesPage.vue'),
+        meta: { titleKey: 'settings.sections.vendorNames', permission: Permission.CatalogueManage },
+      },
     ],
   },
   /*
@@ -282,6 +357,7 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'nav.help' },
     children: [
       { path: '', name: 'help', component: () => import('@/features/help/HelpCenterPage.vue'), meta: { titleKey: 'pages.helpCenter' } },
+      { path: 'whats-new', name: 'whats-new', component: () => import('@/features/help/WhatsNewPage.vue'), meta: { titleKey: 'news.title' } },
       {
         path: 'api-reference',
         name: 'help-api-reference',

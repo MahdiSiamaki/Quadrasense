@@ -43,9 +43,12 @@ const props = withDefaults(
     chart: 'line' | 'area'
     /** Delivered days the feed itself looked wrong, date to reason. */
     flagged?: ReadonlyMap<string, string>
+    /** Drawn as a dashed line the axis always reaches, however far the figure is from it. */
+    goal?: number | null
+    goalDay?: string | null
     height?: string
   }>(),
-  { flagged: () => new Map<string, string>(), height: '100%' },
+  { flagged: () => new Map<string, string>(), goal: null, goalDay: null, height: '100%' },
 )
 const { t } = useI18n()
 
@@ -89,6 +92,8 @@ function render() {
   const line = cssVar('--viz-1')
 
   const keys = props.buckets.map((b) => b.key)
+  const { goal, goalDay } = props
+  const goalWords = goal === null ? '' : t(goalDay ? 'goal.lineBy' : 'goal.line', { n: formatCompact(goal), day: goalDay ? plainDay(goalDay) : '' })
   const drawn = new Set(keys)
   const noted = notesAt((day) => {
     const key = bucketKey(day, props.grain)
@@ -162,6 +167,14 @@ function render() {
           markArea: feedQualityMarkArea(keys, flaggedKeys),
         },
         ...noteMarks(noted.keys()),
+        // A series of its own, unseen: a mark alone does not stretch the axis, and the goal would be off the chart.
+        ...(goal === null ? [] : [{
+          type: 'line' as const, data: keys.map(() => goal), silent: true, symbol: 'none', lineStyle: { opacity: 0 }, itemStyle: { color: muted },
+          markLine: {
+            silent: true, symbol: 'none', data: [{ yAxis: goal }], lineStyle: { type: 'dashed' as const, color: cssVar('--c-text-secondary'), width: 1.5 },
+            label: { position: 'insideStartTop' as const, color: cssVar('--c-text-secondary'), fontSize: 11, formatter: goalWords },
+          },
+        }]),
       ],
     },
     { notMerge: true },
@@ -195,7 +208,7 @@ onBeforeUnmount(() => {
   chart.value = null
 })
 
-watch(() => [props.buckets, props.grain, props.chart, props.flagged], render, { deep: true })
+watch(() => [props.buckets, props.grain, props.chart, props.flagged, props.goal, props.goalDay], render, { deep: true })
 watch(notesByDay, render)
 watch(revision, () => requestAnimationFrame(render))
 </script>

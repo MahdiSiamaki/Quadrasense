@@ -11,7 +11,6 @@ const reviewed: Record<string, number> = {
   'admin/users/UserPermissionsPanel.vue': 1, // translated permission label
   'dashboard/components/DashboardSwitcher.vue': 3, // two bylines and a template title
   'dashboard/components/WidgetFrame.vue': 1, // badges
-  'devices/DeviceListPage.vue': 1, // dir="auto" on the vendor
   'shell/AppSidebar.vue': 4, // navigation
   'timeline/TimelineChart.vue': 2, // the time axis and its labels are always LTR
 }

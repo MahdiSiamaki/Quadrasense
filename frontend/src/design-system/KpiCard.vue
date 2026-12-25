@@ -109,5 +109,6 @@ const toneClass = computed(
         {{ qualifier }}
       </span>
     </p>
+    <slot name="foot" />
   </div>
 </template>

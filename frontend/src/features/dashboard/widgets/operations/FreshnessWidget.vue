@@ -129,7 +129,7 @@ const link = computed(() => props.mode === 'view')
           >
             <template #runs><DayRuns :days="missing" :limit="showAllRuns ? undefined : RUNS_SHOWN" /></template>
             <template #more>
-              <Button @click="showAllRuns = true" variant="link" size="sm" wrap>
+              <Button @click="showAllRuns = true" variant="link" size="sm" wrap class="h-auto! border-0! px-0! text-xs!">
                 {{ t('dashboard.cards.freshness.morePeriods', { n: formatFull(hiddenRuns) }, hiddenRuns) }}
               </Button>
             </template>

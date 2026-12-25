@@ -83,8 +83,8 @@ const bars = computed(() =>
           <thead class="sticky top-0 z-[1] bg-[var(--c-surface-sunken)] text-start text-2xs text-[var(--c-text-muted)]">
             <tr>
               <th scope="col" class="px-2 py-1.5 font-medium">{{ t('dashboard.cards.signals.column.category') }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t(`dashboard.cards.signals.column.${config.unit}`) }}</th>
-              <th scope="col" class="px-2 py-1.5 text-end font-medium">{{ t('dashboard.cards.signals.column.share') }}</th>
+              <th scope="col" class="px-2 py-1.5 text-end font-medium whitespace-nowrap">{{ t(`dashboard.cards.signals.column.${config.unit}`) }}</th>
+              <th scope="col" class="px-2 py-1.5 text-end font-medium whitespace-nowrap">{{ t('dashboard.cards.signals.column.share') }}</th>
             </tr>
           </thead>
           <template v-for="g in groups" :key="g.group">
@@ -100,8 +100,8 @@ const bars = computed(() =>
                   <bdi class="font-medium">{{ c.label }}</bdi>
                   <bdi class="block text-2xs text-[var(--c-text-muted)]">{{ c.meaning }}</bdi>
                 </th>
-                <td class="tabular px-2 py-1.5 text-end">{{ formatFull(value(c)) }}</td>
-                <td class="tabular px-2 py-1.5 text-end">{{ share(c) }}</td>
+                <td class="tabular px-2 py-1.5 text-end whitespace-nowrap">{{ formatFull(value(c)) }}</td>
+                <td class="tabular px-2 py-1.5 text-end whitespace-nowrap">{{ share(c) }}</td>
               </tr>
             </tbody>
           </template>

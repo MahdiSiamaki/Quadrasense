@@ -15,7 +15,7 @@ import { useRoute, type LocationQuery } from 'vue-router'
 import type { CountBy, DashboardLens } from '../types/definition'
 import { isValidRange, sanitizeLens } from './lens'
 
-export const LENS_FILTER_KEYS = ['vendor', 'deviceType', 'operatingSystem', 'tac'] as const
+export const LENS_FILTER_KEYS = ['vendor', 'deviceType', 'operatingSystem', 'tac', 'segment'] as const
 export type LensFilterKey = (typeof LENS_FILTER_KEYS)[number]
 
 const MAX_VALUE_LENGTH = 120

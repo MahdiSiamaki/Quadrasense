@@ -39,9 +39,13 @@ import RiskDistributionChart from './RiskDistributionChart.vue'
 import RiskDailyChart from './RiskDailyChart.vue'
 import RiskNew from './RiskNew.vue'
 import DimensionTable from '@/design-system/DimensionTable.vue'
-import { useRiskDaily, useRiskDeviceTypes, useRiskDistribution } from '@/api/risk'
+import { useRiskDaily, useRiskDeviceTypes, useRiskDistribution, useRiskRuns } from '@/api/risk'
+import BarChart from '@/design-system/BarChart.vue'
+import { Permission, useAuth } from '@/features/auth/useAuth'
+import { formatDayMonth } from '@/lib/format'
 
 const { t, locale } = useI18n()
+const { can } = useAuth()
 
 /**
  * One family's lists: pick a rule, see who is over its threshold, open one.
@@ -66,6 +70,8 @@ const deviceType = ref('')
 /** One level, or '' for both; and only what the run before did not have. */
 const level = ref<RiskListLevel | ''>('')
 const newOnly = ref(false)
+/** Only what nobody has opened a case about. */
+const withoutCase = ref(false)
 /** What the list shows, as one choice: both risk levels, one of them, or what crossed through feed defects alone. */
 const shown = computed<RiskListLevel | 'dataQuality' | ''>({
   get: () => (view.value === 'dataQuality' ? 'dataQuality' : level.value),
@@ -85,6 +91,12 @@ const ruleName = computed(() => rule.value?.rule ?? null)
 const distribution = useRiskDistribution(ruleName)
 const typeBreakdown = useRiskDeviceTypes(computed(() => (hasDeviceType.value ? ruleName.value : null)))
 const daily = useRiskDaily(computed(() => rule.value?.list === 'Numbers'))
+const runs = useRiskRuns(ruleName, threshold)
+const earlier = computed(() => (runs.data.value?.runs ?? []).map((r) => ({ key: formatDayMonth(r.asOf), count: r.listed, percent: 0 })))
+const range = computed(() => {
+  const all = (runs.data.value?.runs ?? []).map((r) => r.listed)
+  return all.length > 1 ? { n: all.length, least: Math.min(...all), most: Math.max(...all) } : null
+})
 const analysisKey = 'sqm.risk.analysis'
 const showAnalysis = ref(false)
 try {
@@ -154,6 +166,7 @@ const chips = computed(() => [
   deviceType.value && { text: deviceType.value, remove: () => { deviceType.value = '' } },
   view.value === 'risk' && level.value && { text: LEVEL_LABELS[level.value], remove: () => { level.value = '' } },
   view.value === 'risk' && newOnly.value && { text: t('riskLists.newOnly'), remove: () => { newOnly.value = false } },
+  view.value === 'risk' && withoutCase.value && { text: t('cases.mark.without'), remove: () => { withoutCase.value = false } },
 ])
 useFilterAddress({
   rule: param(selected, name => props.rules.some(r => r.rule === name)),
@@ -161,11 +174,12 @@ useFilterAddress({
   deviceTypes: param(deviceType, v => hasDeviceType.value && props.deviceTypes.includes(v)),
   level: param(level, ['RiskSignal', 'Anomaly']),
   newOnly: param(newOnly),
+  withoutCase: param(withoutCase),
   pageSize: param(pageSize, [50, 100, 500]),
 }, { page, privateFilters: [threshold, tacsThreshold], keep: ['tab'], scope: 'tab' })
 
 function narrowing() {
-  return view.value === 'risk' ? { level: level.value || null, newOnly: newOnly.value } : {}
+  return view.value === 'risk' ? { level: level.value || null, newOnly: newOnly.value, withoutCase: withoutCase.value } : {}
 }
 
 // One change can replace the rule, reset both thresholds and go to page one.
@@ -183,7 +197,7 @@ function requestList() {
     ...narrowing(),
   })
 }
-watch([selected, view, threshold, tacsThreshold, deviceType, level, newOnly, page, pageSize], requestList, { immediate: true })
+watch([selected, view, threshold, tacsThreshold, deviceType, level, newOnly, withoutCase, page, pageSize], requestList, { immediate: true })
 
 /** The list on screen as a file: whole, not a page of it. */
 const wanted = computed<RiskListRequest>(() => ({
@@ -213,7 +227,7 @@ function resetList() {
   reset()
   deviceType.value = ''
   level.value = ''
-  newOnly.value = false
+  newOnly.value = withoutCase.value = false
   page.value = 1
 }
 </script>
@@ -268,8 +282,11 @@ function resetList() {
           </Select>
         </template>
       </Field>
-      <template v-if="view === 'risk' && result?.comparedWith" #check>
-        <Checkbox v-model="newOnly" :label="t('riskLists.newOnly')" />
+      <template v-if="view === 'risk' && (result?.comparedWith || can(Permission.CaseView))" #check>
+        <div class="flex flex-wrap gap-x-5 gap-y-1">
+          <Checkbox v-if="result?.comparedWith" v-model="newOnly" :label="t('riskLists.newOnly')" />
+          <Checkbox v-if="can(Permission.CaseView)" v-model="withoutCase" :label="t('cases.mark.without')" />
+        </div>
       </template>
     </FilterBar>
     <FilterResults :count="result?.total" :pending="list.isPending.value" :failed="!!error" :revision="list.submittedAt.value" />
@@ -317,6 +334,11 @@ function resetList() {
           <RiskDailyChart v-if="daily.data.value" :days="daily.data.value.days" />
           <p v-else class="py-10 text-center text-2xs text-[var(--c-text-muted)]">{{ t('dashboard.sharing.loading') }}</p>
         </div>
+        <div v-if="earlier.length > 1" class="rounded-[var(--radius-lg)] border bg-[var(--c-surface)] p-4 xl:col-span-full">
+          <h3 class="text-xs font-semibold text-[var(--c-text)]">{{ t('riskRuns.title') }}</h3>
+          <p class="mb-2 text-2xs text-[var(--c-text-muted)]">{{ t('riskRuns.subtitle', { n: formatFull(runs.data.value!.threshold) }) }}</p>
+          <BarChart :data="earlier" :horizontal="false" height="11rem" :unit="RULE_UNITS[rule?.rule ?? ''] ?? ''" :show-percent="false" />
+        </div>
       </div>
     </section>
 
@@ -325,7 +347,7 @@ function resetList() {
         <h2 class="tabular text-sm font-semibold">
           {{ result ? t(`riskHeading.${result.kind}`, { n: formatFull(result.total) }, result.total) : '…' }}
         </h2>
-        <span class="inline-flex items-center gap-2 text-xs text-[var(--c-text-secondary)]">
+        <span class="text-xs text-[var(--c-text-secondary)]">
           <I18nT v-if="rule.windowDays && rule.windowTo" keypath="riskHeading.days" scope="global">
             <template #n>{{ formatFull(rule.windowDays) }}</template>
             <template #day><DateText :value="rule.windowTo" /></template>
@@ -346,6 +368,7 @@ function resetList() {
             <template v-if="heldAsWhole">{{ ' ' }}{{ t('riskLists.heldLong') }}</template>
           </HelpTip>
         </span>
+        <span v-if="range && view === 'risk'" class="tabular text-xs text-[var(--c-text-secondary)]">{{ t('riskRuns.range', { n: formatFull(range.n), least: formatFull(range.least), most: formatFull(range.most) }, range.n) }}</span>
         <RiskNew v-if="view === 'risk'" :count="result?.newEntries ?? null" :since="result?.comparedWith ?? null" />
         <div class="ms-auto flex flex-wrap items-center gap-2">
           <Button variant="ghost" :aria-expanded="showAnalysis" @click="showAnalysis = !showAnalysis">
