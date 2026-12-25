@@ -12,6 +12,11 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Added
 
+- The system described for MCI's OpenShift: its Kubernetes files for development, acceptance, production and the recovery
+  site, every connection between the parts encrypted and only the needed ones open, MCI's own pipeline, and a runbook; tried
+  on a small Kubernetes with an ArgoCD of its own ([#153])
+- The administrators are told a month, a week and at the end that the web certificate runs out, and alerts watch it and every
+  disk at 70 and 85% ([#153])
 - Which handset a number is on now, how sure that is, and when its SIM and its handset last changed, on every lookup of a
   number or a SIM ([#148])
 - The second SIM: whose phones hold our SIM in one slot and whose in both, physical phones beside handsets, and which
@@ -71,6 +76,10 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Fixed
 
+- The runbook's commands that let an administrator back in and that authorise a restore reach the program: on the
+  department's server they had printed a help text instead ([#153])
+- The migrator and the worker wait for a database that does not answer yet, a planning run waits for the first data, and a
+  release fetches the databases' images before it stops anything ([#153])
 - A dashboard in full screen scrolls again and has its ground, where the light theme stood on black, and a test that finds
   class names without a rule; the satellite view on Network planning opens at once after its first reading ([#152])
 - Words that ran together where a sentence is written in two pieces - "Sealed and intact.Every one of…" on the audit log
@@ -108,6 +117,9 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Security
 
+- Backups are encrypted once the server has a key for them; the measurement port answers measurements only; ClickHouse and
+  nginx offer the ports and ciphers that are used and no others ([#153])
+- December's patches: .NET 10.0.16, PostgreSQL 17.12, nginx 1.30, Node 24.24 and Vite 8.4 ([#153])
 - One rule for every file that names numbers, SIMs or handsets: a reason that is kept, 10,000 rows a person a day, and a
   second person above that and for every campaign list ([#148])
 - Subscribers' identifiers are out of the repository's files: documents mask them as the product does, tests use
@@ -115,6 +127,8 @@ pull request adds its own line ([CONTRIBUTING](CONTRIBUTING.md#the-changelog)).
 
 ### Documentation
 
+- MCI's current red lines, DevOps guide and service audit compared with the system row by row, with a service record and a plan
+  for capacity, incidents and continuity; the growth of the data measured again ([#153])
 - The README as things are today: where the days are imported, its figures measured again, the department VM's refresh
   times, and the whole layout ([#150])
 - How long the daily population rebuild takes on the department VM: 23 and 25 minutes after its first two imports,
@@ -333,6 +347,7 @@ The first 84 commits, from 2026-09-12 to 2026-09-24, went straight to `main`. Wh
 - **The name**, a mark drawn rather than shipped, a glossary, and the working agreements.
 
 [`a717b6d`]: https://github.com/MahdiSiamaki/Quadrasense/commit/a717b6dd8c34c00ed92e11c56e6e608948cb5127
+[#153]: https://github.com/MahdiSiamaki/Quadrasense/pull/153
 [#152]: https://github.com/MahdiSiamaki/Quadrasense/pull/152
 [#150]: https://github.com/MahdiSiamaki/Quadrasense/pull/150
 [#149]: https://github.com/MahdiSiamaki/Quadrasense/pull/149
