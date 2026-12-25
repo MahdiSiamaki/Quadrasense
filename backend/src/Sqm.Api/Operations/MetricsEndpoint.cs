@@ -52,6 +52,31 @@ public sealed class MetricsEndpoint : IDisposable
         _audit = audit;
     }
 
+    /// <summary>Keeps the metrics port to the metrics and the health probes. First in the pipeline.</summary>
+    /// <remarks>
+    /// Kestrel serves every route on every port it listens on, so without this the port would answer the whole API to
+    /// whoever may reach it - and it speaks plain HTTP, also where the API's own port is encrypted (OpenShift).
+    /// </remarks>
+    public static void Guard(IApplicationBuilder app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+
+        var port = app.ApplicationServices.GetRequiredService<IOptions<MetricsOptions>>().Value.Port;
+
+        app.Use((http, next) =>
+        {
+            if (http.Connection.LocalPort != port
+                || http.Request.Path.StartsWithSegments("/metrics", StringComparison.Ordinal)
+                || http.Request.Path.StartsWithSegments("/health", StringComparison.Ordinal))
+            {
+                return next(http);
+            }
+
+            http.Response.StatusCode = StatusCodes.Status404NotFound;
+            return Task.CompletedTask;
+        });
+    }
+
     /// <summary>Maps <c>/metrics</c>.</summary>
     public static void Map(IEndpointRouteBuilder app)
     {

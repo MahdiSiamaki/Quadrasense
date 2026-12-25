@@ -469,8 +469,9 @@ if (twoStepOptions.RequiredForEveryone && !twoStepOptions.IsAvailable)
 }
 
 // ---------------------------------------------------------------- pipeline
-// Order matters: correlation ID first so every later log line and every error
-// response carries it.
+// Order matters: the metrics port is closed to everything else before anything else runs, then the
+// correlation ID, so every later log line and every error response carries it.
+Sqm.Api.Operations.MetricsEndpoint.Guard(app);
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.Use(app.Services.GetRequiredService<Sqm.Api.Operations.OperationalLog>().ObserveAsync);
 app.UseMiddleware<SecurityHeadersMiddleware>();

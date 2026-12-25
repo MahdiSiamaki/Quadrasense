@@ -394,16 +394,10 @@ public sealed class OperationsTests
         SkipWithoutDatabase();
         var (_, auditor) = await CreateAsync(null, "auditor");
 
-        // A test server's connections have local port 0: a metrics port of 0 is the one they reach.
-        using var host = _factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("Metrics:Port", "0");
-            builder.UseSetting("Auth:TwoStep:SecretKey", Convert.ToBase64String(new byte[32]));
-            builder.UseSetting("Auth:TwoStep:RequiredForEveryone", "false");
-            builder.UseSetting("Auth:Captcha:Enabled", "false");
-        });
-
-        using (var client = host.CreateClient())
+        // A test server's connections have local port 0: a metrics port of 0 is the one they reach. It answers nothing
+        // but the metrics, so the pages are asked of a second host.
+        using (var scraped = _factory.WithWebHostBuilder(builder => builder.UseSetting("Metrics:Port", "0")))
+        using (var client = scraped.CreateClient())
         {
             using var metrics = await client.GetAsync("/metrics", Ct);
             Assert.Equal(System.Net.HttpStatusCode.OK, metrics.StatusCode);
@@ -413,6 +407,12 @@ public sealed class OperationsTests
             Assert.Contains("quadrasense_backup_last_success_timestamp_seconds ", text, StringComparison.Ordinal);
         }
 
+        using var host = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Auth:TwoStep:SecretKey", Convert.ToBase64String(new byte[32]));
+            builder.UseSetting("Auth:TwoStep:RequiredForEveryone", "false");
+            builder.UseSetting("Auth:Captcha:Enabled", "false");
+        });
         using var browser = new Browser(host);
         using var login = await browser.PostAsync("/api/v1/auth/login", new { username = auditor, password = Password });
         Assert.Equal(System.Net.HttpStatusCode.OK, login.StatusCode);
@@ -646,6 +646,25 @@ public sealed class MetricsTests : IClassFixture<WebApplicationFactory<Program>>
         using var response = await client.GetAsync("/metrics", Ct);
 
         Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_metrics_port_answers_the_metrics_and_the_probes_and_nothing_else()
+    {
+        // Every connection of a test server arrives at port 0, so here each one arrives at the metrics port.
+        using var host = _factory.WithWebHostBuilder(builder => builder.UseSetting("Metrics:Port", "0"));
+        using var client = host.CreateClient();
+
+        using var journal = await client.GetAsync("/metrics?scope=recording", Ct);
+        Assert.Equal(System.Net.HttpStatusCode.OK, journal.StatusCode);
+        using var live = await client.GetAsync("/health/live", Ct);
+        Assert.Equal(System.Net.HttpStatusCode.OK, live.StatusCode);
+
+        // The API is on every port Kestrel listens on, and this one is not encrypted where the API's own is.
+        using var login = await client.PostAsync("/api/v1/auth/login", new StringContent("{}", Encoding.UTF8, "application/json"), Ct);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, login.StatusCode);
+        using var devices = await client.GetAsync("/api/v1/devices/facets", Ct);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, devices.StatusCode);
     }
 
     private static string RepositoryRoot([CallerFilePath] string source = "")
