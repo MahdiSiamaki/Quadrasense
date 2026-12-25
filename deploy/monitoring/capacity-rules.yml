@@ -1,0 +1,59 @@
+# Warnings before something is full: at 70% there is time to ask for more, at 85% there is not much left. The two
+# thresholds are the ISMS service audit's (row L1), and what each one asks of whom is in
+# docs/operations/deployment/09-capacity-incidents-continuity.md.
+#
+# The first group reads what ClickHouse says of its own disk, which works anywhere. The second reads what a cluster
+# measures of every volume and container; without one it has nothing to say, and is silent.
+groups:
+  - name: capacity
+    rules:
+      - alert: AnalyticsStorageFilling
+        expr: ClickHouseAsyncMetrics_DiskUsed_default / ClickHouseAsyncMetrics_DiskTotal_default > 0.70
+        for: 30m
+        labels: {severity: warning}
+        annotations:
+          summary: The analytics store's disk is over 70% full
+          description: Ask for more now. Merges need free space beside the data, so the last tenth cannot be used.
+      - alert: AnalyticsStorageNearlyFull
+        expr: ClickHouseAsyncMetrics_DiskUsed_default / ClickHouseAsyncMetrics_DiskTotal_default > 0.85
+        for: 10m
+        labels: {severity: critical}
+        annotations:
+          summary: The analytics store's disk is over 85% full
+          description: Hold the imports until there is more space. A full disk stops every import and every merge.
+      - alert: AnalyticsStorageFullWithinSixWeeks
+        expr: predict_linear(ClickHouseAsyncMetrics_DiskAvailable_default[7d], 42 * 86400) < 0
+        for: 6h
+        labels: {severity: warning}
+        annotations:
+          summary: At the last week's growth the analytics store's disk is full within six weeks
+  - name: capacity-cluster
+    rules:
+      - alert: VolumeFilling
+        expr: kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes > 0.70
+        for: 30m
+        labels: {severity: warning}
+        annotations:
+          summary: The volume {{ $labels.persistentvolumeclaim }} is over 70% full
+      - alert: VolumeNearlyFull
+        expr: kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes > 0.85
+        for: 10m
+        labels: {severity: critical}
+        annotations:
+          summary: The volume {{ $labels.persistentvolumeclaim }} is over 85% full
+      - alert: MemoryNearLimit
+        expr: >-
+          max by (namespace, pod, container) (container_memory_working_set_bytes{container!=""})
+          / max by (namespace, pod, container) (kube_pod_container_resource_limits{resource="memory"}) > 0.85
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.container }} in {{ $labels.pod }} uses over 85% of its memory limit"
+      - alert: ProcessorNearLimit
+        expr: >-
+          sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{container!=""}[5m]))
+          / max by (namespace, pod, container) (kube_pod_container_resource_limits{resource="cpu"}) > 0.85
+        for: 30m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.container }} in {{ $labels.pod }} has used over 85% of its processor limit for half an hour"

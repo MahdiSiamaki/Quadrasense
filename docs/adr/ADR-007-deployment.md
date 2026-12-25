@@ -1,7 +1,8 @@
 # ADR-007: Deployment - containers that run as OpenShift runs them, the worker on its own
 
-- **Status:** Proposed - stage 1 (department VM) is built and was run end to end on the laptop;
-  stage 2 (MCI OpenShift) is planned, not built.
+- **Status:** Accepted - stage 1 (department VM) has been in use since 2026-10-24. Stage 2 (MCI OpenShift) is
+  written and was tried on a small Kubernetes on 2026-12-25; ADR-042 carries it on, and changes decision 5's
+  hook and decision 7's "when the namespace exists".
 - **Date:** 2026-10-22
 - **Asked for by:** the product owner: the whole system as docker compose, suitable for OpenShift,
   non-root; first on the department's VM, then on MCI's OpenShift.
@@ -55,7 +56,8 @@ MCI documents set the terms (`docs/operations/deployment/03-…`, `04-…`):
 
 5. **Schema change runs as one-shot jobs before the application starts**: `migrate` (both stores,
    forward-only, checksummed - unchanged) then `grants` (`db/operational/grants`, through `psql`).
-   API and worker start only after both succeed. On OpenShift they become ArgoCD PreSync Jobs.
+   API and worker start only after both succeed. On OpenShift they are hooks of ArgoCD's sync, in waves
+   between the stores and the application (ADR-042): before the sync, the stores would not exist yet.
 
 6. **Configuration from the environment; secrets never in an image or in Git.** On the VM an
    untracked `.env` (mode 600); on OpenShift, Secrets. ClickHouse reads its users' passwords from the
@@ -95,9 +97,9 @@ MCI documents set the terms (`docs/operations/deployment/03-…`, `04-…`):
 - **The VM's disk is too small for the data** - 182.5 GiB of ClickHouse and 40.6 GiB of originals
   against 200 GB with 41.9 GB on `/var` (`02-…`, section 1). Stage 1 waits on a data disk.
 - A deployment that is not HTTPS does not work: the session cookie is Secure. That is deliberate.
-- The worker has no health probe; a hung worker is not restarted. Recorded in `docs/backlog.md`.
-- ClickHouse's application users still hold every privilege (as in development). Two secrets, one
-  privilege set, until the GRANTs are written and tested (`04-…`, §1-4 row 11).
+- ~~The worker has no health probe; a hung worker is not restarted.~~ It has one since ADR-035: a heartbeat
+  and the state of its loop, on port 9465.
+- ~~ClickHouse's application users still hold every privilege.~~ Each has a grant list since ADR-031.
 
 ## Evidence
 

@@ -1,0 +1,239 @@
+# Written by tools/openshift_rules.py from deploy/monitoring/*.yml. Change a rule there and run it again.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: capacity
+spec:
+  groups:
+    - name: capacity
+      rules:
+        - alert: AnalyticsStorageFilling
+          expr: ClickHouseAsyncMetrics_DiskUsed_default / ClickHouseAsyncMetrics_DiskTotal_default > 0.70
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: The analytics store's disk is over 70% full
+            description: Ask for more now. Merges need free space beside the data, so the last tenth cannot be used.
+        - alert: AnalyticsStorageNearlyFull
+          expr: ClickHouseAsyncMetrics_DiskUsed_default / ClickHouseAsyncMetrics_DiskTotal_default > 0.85
+          for: 10m
+          labels: {severity: critical}
+          annotations:
+            summary: The analytics store's disk is over 85% full
+            description: Hold the imports until there is more space. A full disk stops every import and every merge.
+        - alert: AnalyticsStorageFullWithinSixWeeks
+          expr: predict_linear(ClickHouseAsyncMetrics_DiskAvailable_default[7d], 42 * 86400) < 0
+          for: 6h
+          labels: {severity: warning}
+          annotations:
+            summary: At the last week's growth the analytics store's disk is full within six weeks
+    - name: capacity-cluster
+      rules:
+        - alert: VolumeFilling
+          expr: kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes > 0.70
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: The volume {{ $labels.persistentvolumeclaim }} is over 70% full
+        - alert: VolumeNearlyFull
+          expr: kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes > 0.85
+          for: 10m
+          labels: {severity: critical}
+          annotations:
+            summary: The volume {{ $labels.persistentvolumeclaim }} is over 85% full
+        - alert: MemoryNearLimit
+          expr: >-
+            max by (namespace, pod, container) (container_memory_working_set_bytes{container!=""})
+            / max by (namespace, pod, container) (kube_pod_container_resource_limits{resource="memory"}) > 0.85
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.container }} in {{ $labels.pod }} uses over 85% of its memory limit"
+        - alert: ProcessorNearLimit
+          expr: >-
+            sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{container!=""}[5m]))
+            / max by (namespace, pod, container) (kube_pod_container_resource_limits{resource="cpu"}) > 0.85
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "{{ $labels.container }} in {{ $labels.pod }} has used over 85% of its processor limit for half an hour"
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: quadrasense
+spec:
+  groups:
+    - name: quadrasense-audit
+      rules:
+        - alert: QuadrasenseAuditChainBroken
+          expr: quadrasense_audit_chain_intact == 0
+          labels:
+            severity: critical
+          annotations:
+            summary: The audit trail has been altered
+            description: >-
+              An audit entry no longer matches its seal, or a seal is missing (ADR-028). The Audit Log page
+              names the first seal that fails; compare with the copy in the SIEM.
+
+        - alert: QuadrasenseAuditChainUnchecked
+          expr: time() - quadrasense_audit_chain_last_check_timestamp_seconds > 3 * 3600
+          labels:
+            severity: warning
+          annotations:
+            summary: The audit chain has not been checked for three hours
+            description: The API checks it hourly; it has not, so the sealing service may have stopped.
+
+        - alert: QuadrasenseAuditEntriesUnsealed
+          expr: quadrasense_audit_chain_unsealed_entries > 0
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Audit entries are waiting to be sealed
+            description: Entries older than a minute have had no seal for half an hour; sealing may have stopped.
+
+        - alert: QuadrasenseAuditExportDown
+          expr: quadrasense_audit_export_enabled == 1 and quadrasense_audit_export_failing == 1 and time() - quadrasense_audit_export_failing_since_timestamp_seconds > 900
+          labels:
+            severity: critical
+          annotations:
+            summary: The audit trail is not reaching the SIEM
+            description: >-
+              Sending to the SOC's collector has failed for 15 minutes (MCI red line 2-4 row 1). Entries
+              wait in the database and are sent once it answers.
+
+        - alert: QuadrasenseAuditExportBacklog
+          expr: quadrasense_audit_export_enabled == 1 and quadrasense_audit_export_backlog_entries > 10000
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: The SIEM is far behind the audit trail
+            description: More than 10,000 sealed entries have waited half an hour to be sent.
+
+    - name: quadrasense-backups
+      rules:
+        - alert: QuadrasenseBackupOverdue
+          expr: time() - quadrasense_backup_last_success_timestamp_seconds > 26 * 3600
+          labels:
+            severity: critical
+          annotations:
+            summary: No good backup of the operational database for over a day
+            description: >-
+              The backup job runs daily (ADR-029). Before the first good backup, the time counts from when
+              backups began to be expected, so a job that never started is overdue too.
+
+        - alert: QuadrasenseBackupFailed
+          expr: quadrasense_backup_last_failure_timestamp_seconds > quadrasense_backup_last_success_timestamp_seconds
+          labels:
+            severity: critical
+          annotations:
+            summary: The last backup of the operational database failed
+            description: The Security page shows why; ops.backup_run keeps the error.
+
+    - name: quadrasense-sign-in
+      rules:
+        - alert: QuadrasenseManyFailedSignIns
+          expr: quadrasense_sign_in_failures_15m > 30
+          labels:
+            severity: warning
+          annotations:
+            summary: Many failed sign-ins in fifteen minutes
+            description: More than 30 sign-ins failed in fifteen minutes, across every account. See the audit log.
+
+        - alert: QuadrasenseAccountsLocked
+          expr: quadrasense_accounts_locked > 3
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Several accounts are locked by failed sign-ins
+
+        - alert: QuadrasenseSecurityNoticesWaiting
+          expr: quadrasense_security_notices_pending > 0
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: Security notices are waiting to be sent
+            description: >-
+              No mail server or SMS gateway is configured, or no administrator has a proved contact. The
+              Security page lists the notices and why each waits.
+
+        - alert: QuadrasenseClientSecretExpiring
+          expr: quadrasense_integration_client_secret_expiry_timestamp_seconds - time() < 14 * 86400
+          labels:
+            severity: warning
+          annotations:
+            summary: An integration client's secret expires within two weeks
+            description: >-
+              The secret of {{ $labels.client }} stops working on its expiry date (ADR-030). Issue a new one on
+              the API clients page and give it to the system's operator before then.
+
+        - alert: QuadrasenseWebCertificateExpiring
+          expr: quadrasense_web_certificate_expiry_timestamp_seconds - time() < 30 * 86400
+          labels:
+            severity: warning
+          annotations:
+            summary: The web address's certificate ends within 30 days
+            description: >-
+              Ask the internal certificate authority for a new one now (MCI red line 2-1 row 8). After its last day
+              no browser opens the system without a warning, and no other system calls it at all.
+
+        - alert: QuadrasenseWebCertificateEndsThisWeek
+          expr: quadrasense_web_certificate_expiry_timestamp_seconds - time() < 7 * 86400
+          labels:
+            severity: critical
+          annotations:
+            summary: The web address's certificate ends within a week, or has ended
+
+        - alert: QuadrasenseOneAdministrator
+          expr: quadrasense_administrators < 2
+          for: 1d
+          labels:
+            severity: info
+          annotations:
+            summary: Fewer than two accounts can manage users and roles
+            description: If that one person is locked out, only the command-line reset gets anybody back in (ADR-027).
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: recording
+spec:
+  groups:
+    - name: recording
+      rules:
+        - alert: RecordingUnavailable
+          expr: sqm_recording_blocked == 1 or up{job="sqm-recording"} == 0
+          labels: {severity: critical}
+          annotations:
+            summary: Check the replica journal and its mount before retrying requests
+        - alert: RecordingBehind
+          expr: sqm_recording_oldest_seconds > 120 or sqm_recording_available_bytes < 67108864
+          for: 1m
+          labels: {severity: warning}
+          annotations:
+            summary: Check PostgreSQL and available journal space
+        - alert: RecordingNeedsRepair
+          expr: sqm_recording_quarantined > 0 or increase(sqm_recording_failures_total[5m]) > 0
+          labels: {severity: critical}
+          annotations:
+            summary: Inspect recording failures and preserve quarantined segments
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: worker
+spec:
+  groups:
+    - name: processing
+      rules:
+        - alert: ProcessingUnavailable
+          expr: up{job=~"sqm-worker|sqm-clickhouse"} == 0 or sqm_worker_live == 0
+          for: 2m
+          labels: {severity: critical}
+        - alert: WorkerHeartbeatWriteFailed
+          expr: increase(sqm_worker_heartbeat_failures_total[5m]) > 0
+          labels: {severity: warning}

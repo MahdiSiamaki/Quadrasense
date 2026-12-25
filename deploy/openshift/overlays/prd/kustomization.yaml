@@ -1,0 +1,56 @@
+# Production, at both sites: the recovery site runs the same overlay in a cluster of its own (README.md, "The recovery
+# site").
+#
+# The sizes are a start, not a measurement. The department server answers the whole history from 8 GiB; more memory pays
+# only once the limits written for that server are raised with it, one at a time, against a measurement
+# (docs/operations/dedicated-hardware.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: quadrasense-prd
+
+resources:
+  - ../../base
+
+configMapGenerator:
+  - name: web-namespace
+    literals:
+      - namespace.inc=set $sqm_api_name api.quadrasense-prd.svc;
+
+patches:
+  - target: { kind: StatefulSet, name: clickhouse }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests: { cpu: "2", memory: 32Gi, ephemeral-storage: 100Mi }
+          limits: { cpu: "24", memory: 64Gi, ephemeral-storage: 1Gi }
+      - { op: replace, path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage, value: 1500Gi }
+  - target: { kind: StatefulSet, name: postgres }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests: { cpu: 500m, memory: 2Gi, ephemeral-storage: 100Mi }
+          limits: { cpu: "4", memory: 4Gi, ephemeral-storage: 1Gi }
+      - { op: replace, path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage, value: 100Gi }
+  - target: { kind: StatefulSet, name: api }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests: { cpu: 500m, memory: 1Gi, ephemeral-storage: 100Mi }
+          limits: { cpu: "4", memory: 3Gi, ephemeral-storage: 1Gi }
+  - target: { kind: Deployment, name: worker }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests: { cpu: 500m, memory: 1Gi, ephemeral-storage: 100Mi }
+          limits: { cpu: "4", memory: 4Gi, ephemeral-storage: 1Gi }
+  - target: { kind: PersistentVolumeClaim, name: uploads }
+    patch: |-
+      - { op: replace, path: /spec/resources/requests/storage, value: 500Gi }
+  - target: { kind: PersistentVolumeClaim, name: backups }
+    patch: |-
+      - { op: replace, path: /spec/resources/requests/storage, value: 100Gi }

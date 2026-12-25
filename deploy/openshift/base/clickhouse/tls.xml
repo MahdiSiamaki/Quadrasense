@@ -1,0 +1,33 @@
+<clickhouse>
+    <!--
+      HTTPS in place of HTTP. In compose the stores share a private network with nobody else; on a
+      cluster the traffic between two pods crosses the nodes' network, and it carries subscriber data
+      (ISMS service audit, rows B5 and F1).
+
+      The certificate is the platform's, for the name clickhouse.<namespace>.svc. The clients prove
+      themselves by password (users.xml), so none of them needs a certificate of its own.
+      ClickHouse reads a renewed certificate again without a restart.
+    -->
+    <http_port remove="remove"/>
+    <https_port>8443</https_port>
+    <!-- The native protocol, in clear, inside the pod only: for an operator's clickhouse-client. -->
+    <tcp_port remove="remove"/>
+    <protocols>
+        <inside_the_pod>
+            <type>tcp</type>
+            <host>127.0.0.1</host>
+            <port>9000</port>
+        </inside_the_pod>
+    </protocols>
+    <openSSL>
+        <server>
+            <certificateFile>/etc/clickhouse-server/tls/tls.crt</certificateFile>
+            <privateKeyFile>/etc/clickhouse-server/tls/tls.key</privateKeyFile>
+            <verificationMode>none</verificationMode>
+            <loadDefaultCAFile>false</loadDefaultCAFile>
+            <disableProtocols>sslv2,sslv3,tlsv1,tlsv1_1</disableProtocols>
+            <cipherList>ECDHE+AESGCM:ECDHE+CHACHA20</cipherList>
+            <preferServerCiphers>true</preferServerCiphers>
+        </server>
+    </openSSL>
+</clickhouse>
