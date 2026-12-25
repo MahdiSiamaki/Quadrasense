@@ -236,6 +236,8 @@ services:
       Audit__Syslog__TrustedCaPath: ${SQM_SYSLOG_CA_FILE:-}
       Monitoring__QueuePath: /var/lib/quadrasense/recording
       Monitoring__QueueBytes: ${SQM_RECORDING_BYTES:-1073741824}
+      # The end of the certificate people are shown is read here, hourly, and announced a month before it.
+      Monitoring__WebCertificate: web:8443
     volumes:
       - api-recording:/var/lib/quadrasense/recording
       - uploads:/var/lib/quadrasense/uploads

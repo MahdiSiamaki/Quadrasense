@@ -25,6 +25,9 @@ public sealed class SecurityNoticeOptions
     /// <summary>How long before a system's secret expires its administrators are told (ADR-030).</summary>
     public TimeSpan SecretExpiryWarning { get; init; } = TimeSpan.FromDays(14);
 
+    /// <summary>How long before the web address's certificate ends the administrators are told (ADR-042).</summary>
+    /// <remarks>A month: a new one is asked for from the operator's own authority, by ticket.</remarks>
+    public TimeSpan CertificateExpiryWarning { get; init; } = TimeSpan.FromDays(30);
 }
 
 /// <summary>What is looked for, with this deployment's thresholds.</summary>
@@ -34,13 +37,17 @@ public sealed class SecurityNoticeOptions
 /// <param name="AuditExportEnabled">Whether a SIEM collector is configured.</param>
 /// <param name="AuditExportAlertAfter">How long the collector may be unreachable.</param>
 /// <param name="SecretExpiryWarning">How long before a client's secret expires to warn; 14 days when not given.</param>
+/// <param name="CertificateEndsAt">When the web address's certificate ends, where that is known.</param>
+/// <param name="CertificateExpiryWarning">How long before that to warn; 30 days when not given.</param>
 public sealed record NoticeRules(
     int FailedSignIns,
     TimeSpan FailedSignInWindow,
     TimeSpan BackupOverdueAfter,
     bool AuditExportEnabled,
     TimeSpan AuditExportAlertAfter,
-    TimeSpan? SecretExpiryWarning = null);
+    TimeSpan? SecretExpiryWarning = null,
+    DateTimeOffset? CertificateEndsAt = null,
+    TimeSpan? CertificateExpiryWarning = null);
 
 /// <summary>A notice to the administrators.</summary>
 /// <param name="Id">Its id.</param>

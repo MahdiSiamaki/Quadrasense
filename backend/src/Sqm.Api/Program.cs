@@ -292,6 +292,10 @@ if (builder.Configuration.GetValue("Audit:SealingEnabled", true))
 // Prometheus scrapes on their own port.
 builder.Services.AddSingleton<Sqm.Application.Operations.ISecurityNoticeStore, Sqm.Infrastructure.Operations.PostgresSecurityNoticeStore>();
 builder.Services.AddSingleton<Sqm.Application.Operations.IOperationsStatus, Sqm.Infrastructure.Operations.PostgresOperationsStatus>();
+builder.Services.AddSingleton(sp => new Sqm.Api.Operations.WebCertificate(
+    builder.Configuration[Sqm.Api.Operations.WebCertificate.Setting],
+    sp.GetRequiredService<TimeProvider>(),
+    sp.GetRequiredService<ILogger<Sqm.Api.Operations.WebCertificate>>()));
 builder.Services.AddSingleton<Sqm.Api.Operations.MetricsEndpoint>();
 builder.Services.AddSingleton<Sqm.Api.Operations.SecurityNoticeService>();
 if (builder.Configuration.GetValue("Security:Notices:Enabled", true))

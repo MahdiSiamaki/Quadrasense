@@ -2849,6 +2849,7 @@
       "backupFailed": "Backup failed",
       "backupOverdue": "Backup overdue",
       "secretExpiring": "Secret expiring",
+      "certificateExpiring": "Web certificate expiry",
       "signInPolicy": "Sign-in policy",
       "appliesToEveryAccount": "Applies to every account",
       "savePolicy": "Save policy",
@@ -4258,7 +4259,9 @@
       "none": "No backup of the database has succeeded since backups began to be expected, {time} UTC.",
       "last": "The last good backup of the database finished {time} UTC.",
       "expired": "The secret of {client} ({idClient}) expired {time} UTC. Issue a new one on the API clients page and give it to the system's operator.",
-      "expires": "The secret of {client} ({idClient}) expires {time} UTC. Issue a new one on the API clients page and give it to the system's operator."
+      "expires": "The secret of {client} ({idClient}) expires {time} UTC. Issue a new one on the API clients page and give it to the system's operator.",
+      "certificateExpires": "The certificate of the web address expires {time} UTC. Ask the certificate authority for a new one; from then on browsers refuse the address.",
+      "certificateExpired": "The certificate of the web address expired {time} UTC. Ask the certificate authority for a new one; from then on browsers refuse the address."
     }
   },
   "service": {

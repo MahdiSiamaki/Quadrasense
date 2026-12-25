@@ -189,6 +189,7 @@ Where one needs explaining, a Persian tooltip carries it.
 | Active · Superseded | فعال · جایگزین‌شده | Status of a GSMA catalogue version |
 | Archive · Nested archives | بستهٔ فشرده · بسته‌های تودرتو | The uploaded file name retains its spelling |
 | Client secret | رمز کلاینت | Of an integration client |
+| Web certificate | گواهی وب | Of the address people open. Not گواهینامه, which is a licence or a diploma |
 | Network planning · Operator bands | برنامه‌ریزی شبکه · باندهای اپراتور | Band identifiers keep their original form |
 | Data quality · Reference days | کیفیت داده · روزهای مرجع | The reference window for a feed check |
 | Pair of IMEIs · Radio (of a phone) | جفت IMEI · واحد رادیویی | The two IMEIs of one phone, one for each radio |

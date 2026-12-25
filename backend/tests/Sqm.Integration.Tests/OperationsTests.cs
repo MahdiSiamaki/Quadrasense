@@ -73,9 +73,10 @@ public sealed class OperationsTests
     private PostgresSecurityNoticeStore Notices() => new(_fixture.DataSource, AppPostgres);
 
     private static NoticeRules Rules(
-        int failedSignIns = 1_000_000, TimeSpan? overdueAfter = null, bool exportEnabled = false) =>
+        int failedSignIns = 1_000_000, TimeSpan? overdueAfter = null, bool exportEnabled = false,
+        DateTimeOffset? certificateEndsAt = null) =>
         new(failedSignIns, TimeSpan.FromMinutes(10), overdueAfter ?? TimeSpan.FromDays(3650),
-            exportEnabled, TimeSpan.FromMinutes(15));
+            exportEnabled, TimeSpan.FromMinutes(15), CertificateEndsAt: certificateEndsAt);
 
     private async Task<long> NoticeCountAsync(string dedupeKey) =>
         await _fixture.ScalarAsync<long>(
@@ -254,6 +255,44 @@ public sealed class OperationsTests
         }
     }
 
+    [Theory]
+    [InlineData(40, null, null)]
+    [InlineData(20, "soon", "expires soon")]
+    [InlineData(3, "week", "expires soon")]
+    [InlineData(-1, "ended", "has expired")]
+    public async Task The_web_certificate_raises_a_notice_a_month_before_its_end_in_its_last_week_and_after_it(
+        int days, string? stage, string? subject)
+    {
+        SkipWithoutDatabase();
+
+        // A second of its own for every case, so no two of them share a key.
+        var ends = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds())
+            .AddDays(days).AddSeconds(-Random.Shared.Next(1, 40_000));
+        var key = $"web_certificate_expiring:{ends.ToUnixTimeSeconds()}:";
+        foreach (var each in new[] { "soon", "week", "ended" })
+        {
+            _notices.Add(key + each);
+        }
+
+        await Notices().RaiseDueAsync(Rules(certificateEndsAt: ends), Ct);
+        await Notices().RaiseDueAsync(Rules(certificateEndsAt: ends), Ct);
+
+        var raised = await _fixture.ScalarAsync<string?>(
+            "SELECT string_agg(split_part(dedupe_key, ':', 3) || '|' || subject || '|' || body, '\n') "
+            + "FROM auth.security_notice WHERE dedupe_key LIKE @key", ("key", key + "%"));
+
+        if (stage is null)
+        {
+            Assert.Null(raised);
+            return;
+        }
+
+        Assert.StartsWith($"{stage}|The web certificate {subject}|", raised, StringComparison.Ordinal);
+        Assert.Contains(ends.UtcDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+            raised, StringComparison.Ordinal);
+        Assert.DoesNotContain("\n", raised, StringComparison.Ordinal);
+    }
+
     // ======================================================================= notices sent
 
     private SecurityNoticeService Service(IContactDelivery delivery, NoticeRules? rules = null)
@@ -267,6 +306,7 @@ public sealed class OperationsTests
                 BackupOverdueAfter = r.BackupOverdueAfter,
             }),
             Options.Create(new AuditOptions()),
+            new WebCertificate(null, TimeProvider.System, NullLogger<WebCertificate>.Instance),
             NullLogger<SecurityNoticeService>.Instance);
     }
 
@@ -613,7 +653,8 @@ public sealed class MetricsTests : IClassFixture<WebApplicationFactory<Program>>
     public void Every_metric_an_alert_rule_names_is_one_the_api_serves()
     {
         var rules = System.IO.File.ReadAllText(Path.Combine(RepositoryRoot(), "deploy", "monitoring", "prometheus-rules.yml"));
-        var served = MetricsEndpoint.Render(Everything(), exportEnabled: true, [new SecretExpiry("lodestone", 1_800_000_000)]);
+        var served = MetricsEndpoint.Render(Everything(), exportEnabled: true, [new SecretExpiry("lodestone", 1_800_000_000)],
+            DateTimeOffset.FromUnixTimeSeconds(1_800_000_000));
 
         var named = Regex.Matches(rules, @"\bquadrasense_[a-z0-9_]+\b", RegexOptions.None, TimeSpan.FromSeconds(1))
             .Select(m => m.Value).Distinct(StringComparer.Ordinal).ToList();
